@@ -459,6 +459,12 @@ importers:
       '@andesine/components':
         specifier: workspace:*
         version: link:../../packages/private/components
+      '@andesine/document':
+        specifier: workspace:*
+        version: link:../../packages/private/document
+      '@andesine/editor':
+        specifier: workspace:*
+        version: link:../../packages/private/editor
       '@andesine/pages':
         specifier: workspace:*
         version: link:../../packages/public/pages

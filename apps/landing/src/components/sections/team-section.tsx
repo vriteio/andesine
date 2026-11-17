@@ -23,7 +23,6 @@ const teamFeatures: FeatureCardProps[] = [
 
 const TeamSection: Component = () => (
   <Section
-    sectionId="team"
     id="team-title"
     title="Connect & collaborate."
     subtitle="Write together. Control access."

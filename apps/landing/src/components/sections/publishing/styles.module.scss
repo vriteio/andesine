@@ -1,7 +1,10 @@
-// Native horizontal feature rail
+// Native horizontal feature rail, spanning the entry pane with cards starting at the column's edge
 .rail {
-  padding-inline: max(1rem, calc((100% - 64rem) / 2 + 2rem));
-  scroll-padding-inline: max(1rem, calc((100vw - 64rem) / 2 + 2rem));
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  padding-inline: calc(50cqw - 50%);
+  // Scroll padding percentages refer to the rail itself, so use the column half-width.
+  scroll-padding-inline: max(0px, 50cqw - 22rem);
   mask-image: linear-gradient(
     to right,
     transparent,

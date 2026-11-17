@@ -37,6 +37,7 @@ const initEntryAnimations = (): void => {
     document.removeEventListener("focusin", revealFocused);
     motionPreference.removeEventListener("change", cleanup);
     window.removeEventListener("pagehide", cleanup);
+    document.removeEventListener("astro:before-swap", cleanup);
   };
 
   for (const element of elements) {
@@ -47,6 +48,8 @@ const initEntryAnimations = (): void => {
   document.addEventListener("focusin", revealFocused);
   motionPreference.addEventListener("change", cleanup);
   window.addEventListener("pagehide", cleanup, { once: true });
+  // View transitions swap the page without `pagehide`.
+  document.addEventListener("astro:before-swap", cleanup, { once: true });
 };
 
 export { initEntryAnimations };

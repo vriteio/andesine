@@ -1,4 +1,3 @@
-import { Section } from "../shared/section";
 import { links } from "../../links";
 import { AnimatedGradientCard } from "@andesine/components/fragments";
 import { Button, Card } from "@andesine/components/primitives";
@@ -141,12 +140,7 @@ const PlanComparison: Component = () => (
 
 const Pricing: Component<PricingProps> = (props) => {
   return (
-    <Section
-      sectionId="pricing"
-      id="pricing-title"
-      title="Simple pricing."
-      subtitle="Start writing. Grow together."
-    >
+    <div class="flex flex-col gap-6">
       <div class="grid gap-4 md:grid-cols-2">
         <Card shade class="flex flex-col bg-white! p-6 md:px-8" data-entry="up">
           <h3 class="flex items-center text-2xl font-semibold">Free</h3>
@@ -225,7 +219,7 @@ const Pricing: Component<PricingProps> = (props) => {
         </Card>
       </div>
       {props.detailed && <PlanComparison />}
-    </Section>
+    </div>
   );
 };
 

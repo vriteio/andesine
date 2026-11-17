@@ -1,12 +1,17 @@
 ---
-import LegalPage from "../components/shared/legal-page/index.astro";
+import Entry from "../components/shell/entry.astro";
 
 const title = "Andesine Support";
 const description = "Get help with Andesine.";
 ---
 
-<LegalPage title={title} description={description} path="/support/">
-  <h1>Andesine Support</h1>
+<Entry
+  title={title}
+  description={description}
+  path="/support/"
+  page="Support"
+  heading="Andesine Support"
+>
   <p>
     Email us at <a href="mailto:support@andesine.app">support@andesine.app</a>. We usually reply
     within two business days.
@@ -44,4 +49,4 @@ const description = "Get help with Andesine.";
     <a href="mailto:support@andesine.app">support@andesine.app</a> with the subject "Security" and the
     steps to reproduce the issue.
   </p>
-</LegalPage>
+</Entry>

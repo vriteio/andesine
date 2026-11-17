@@ -1,5 +1,5 @@
 ---
-import SitePage from "../../components/shared/site-page/index.astro";
+import Entry from "../../components/shell/entry.astro";
 import { Workflow } from "../../components/sections/workflow";
 
 const title = "Documentation — Andesine";
@@ -7,12 +7,13 @@ const description =
   "Write product and developer docs with your team and publish them to a hosted site or GitHub.";
 ---
 
-<SitePage
+<Entry
   title={title}
   description={description}
   path="/use-cases/documentation/"
+  page="Documentation"
   heading="Docs your whole team can write."
   subheading="Product and developer docs, hosted or in GitHub."
 >
   <Workflow />
-</SitePage>
+</Entry>

@@ -1,5 +1,5 @@
 ---
-import SitePage from "../../components/shared/site-page/index.astro";
+import Entry from "../../components/shell/entry.astro";
 import { EditorSection } from "../../components/sections/editor-section";
 
 const title = "Editor — Andesine";
@@ -7,12 +7,13 @@ const description =
   "Write and review docs together in a real-time editor, with roles, comments, and version history.";
 ---
 
-<SitePage
+<Entry
   title={title}
   description={description}
   path="/product/editor/"
+  page="Editor"
   heading="Write together in real time."
   subheading="One editor for writers, developers, and agents."
 >
   <EditorSection />
-</SitePage>
+</Entry>

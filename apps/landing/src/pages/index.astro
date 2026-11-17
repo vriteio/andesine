@@ -1,14 +1,10 @@
 ---
-import { LandingPage } from "../components/landing-page";
+import Shell from "../components/shell/shell.astro";
+import { HomeEntry } from "../components/shell/home-entry";
 import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
-import { SiteHeader } from "../components/shared/site-header";
 import { Publishing } from "../components/sections/publishing";
-import DocumentHead from "../components/shared/document-head/index.astro";
-import { PageScrollShadows } from "../components/shared/page-scroll-shadows";
-import { Analytics } from "../components/shared/analytics";
 import { generalFaqItems } from "../components/sections/faq";
 import { links } from "../links";
-import "../styles.scss";
 
 const title = "Andesine — Bring your content together";
 const description =
@@ -55,25 +51,14 @@ const jsonLd = {
 };
 ---
 
-<!doctype html>
-<html lang="en" class="scrollbar-contrast" style="background-color: #f9fafb">
-  <head>
-    <DocumentHead title={title} description={description} path="/" jsonLd={jsonLd} />
-  </head>
-  <body style="background-color: #f9fafb">
-    <PageScrollShadows client:load />
-    <Analytics client:only="solid-js" />
-    <LandingPage>
-      <SiteHeader slot="header" client:load />
-      <HeroRibbon slot="ribbon" client:load />
-      <Publishing slot="publishing" compact client:visible />
-    </LandingPage>
-    <script>
-      import { initEntryAnimations } from "../entry-animations";
-      import { loadWebMCPTools } from "@andesine/pages/webmcp";
+<Shell title={title} description={description} path="/" page="Home" jsonLd={jsonLd}>
+  <HomeEntry>
+    <HeroRibbon slot="ribbon" client:load />
+    <Publishing slot="publishing" compact client:visible />
+  </HomeEntry>
+  <script>
+    import { loadWebMCPTools } from "@andesine/pages/webmcp";
 
-      initEntryAnimations();
-      loadWebMCPTools("/docs/").catch((error: unknown) => console.warn(error));
-    </script>
-  </body>
-</html>
+    loadWebMCPTools("/docs/").catch((error: unknown) => console.warn(error));
+  </script>
+</Shell>

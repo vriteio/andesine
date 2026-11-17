@@ -6,7 +6,6 @@ interface ScreenshotSectionProps extends SectionProps, ScreenshotShowcaseProps {
 
 const ScreenshotSection: ParentComponent<ScreenshotSectionProps> = (props) => (
   <Section
-    sectionId={props.sectionId}
     id={props.id}
     title={props.title}
     subtitle={props.subtitle}

@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 
 const pages = Object.keys(import.meta.glob("./**/*.astro"))
-  .filter((file) => !file.includes("["))
+  // The editor demo opens local drafts only.
+  .filter((file) => !file.includes("[") && file !== "./try.astro")
   .map((file) => file.replace(/^\.\//, "/").replace(/(index)?\.astro$/, ""))
   .map((path) => (path.endsWith("/") ? path : `${path}/`));
 

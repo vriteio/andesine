@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@andesine/components": "workspace:*",
+    "@andesine/document": "workspace:*",
+    "@andesine/editor": "workspace:*",
     "@andesine/pages": "workspace:*",
     "@astrojs/solid-js": "^7.0.2",
     "astro": "^7.3.8",

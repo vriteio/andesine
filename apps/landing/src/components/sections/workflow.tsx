@@ -1,3 +1,4 @@
+import { ElementView } from "../shell/entry-blocks";
 import { FeatureDescription, type FeatureContentProps } from "../shared/feature-description";
 import { Card } from "@andesine/components/primitives";
 import { type Component, For } from "solid-js";
@@ -38,11 +39,8 @@ const steps: WorkflowStep[] = [
 ];
 
 const Workflow: Component = () => (
-  <section aria-labelledby="workflow-title" class="mx-auto w-full max-w-5xl px-4 md:px-8">
-    <h2 id="workflow-title" class="sr-only">
-      From draft to published content
-    </h2>
-    <ol class="grid gap-8 md:grid-cols-3">
+  <ElementView>
+    <ol aria-label="From draft to published content" class="grid gap-8 md:grid-cols-3">
       <For each={steps}>
         {(step, index) => (
           <li class="min-w-0" data-entry="up" data-entry-delay={index() * 125}>
@@ -75,7 +73,7 @@ const Workflow: Component = () => (
         )}
       </For>
     </ol>
-  </section>
+  </ElementView>
 );
 
 export { Workflow };

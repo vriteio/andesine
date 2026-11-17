@@ -1,0 +1,102 @@
+// Entry title, as `header[data-type="title"]` in the editor
+.title {
+  @apply mb-3 text-5xl font-semibold;
+}
+
+@screen lt-md {
+  .title {
+    @apply text-4xl;
+  }
+}
+
+// Editor content, copied from `.prose-editor` in `packages/private/editor/src/styles.scss`
+.entry {
+  --un-prose-lists: #6b7280;
+  font-kerning: none;
+
+  > :where(h2, p, ul) {
+    @apply relative;
+  }
+
+  > h2 {
+    @apply m-0;
+
+    &::before {
+      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
+      content: "H2";
+      font-family: "JetBrainsMonoVariable", monospace;
+    }
+  }
+
+  > p {
+    @apply my-2;
+  }
+
+  > ul p {
+    @apply m-0;
+  }
+
+  // Blocks after blocks, as `.prose` in the editor styles.
+  > :is(div, ul, p) + :is(ul, p, h2) {
+    @apply my-2;
+  }
+}
+
+@screen lt-md {
+  .entry > h2 {
+    font-size: 1.25em;
+
+    &::before {
+      @apply hidden;
+    }
+  }
+}
+
+// Hero ribbon, hidden over the text column with soft edges, so it uses only the margins
+.ribbon {
+  // Eased stops over 12rem, so the fade has no visible start.
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 1) calc(50% - 34.5rem),
+    rgba(0, 0, 0, 0.95) calc(50% - 33rem),
+    rgba(0, 0, 0, 0.82) calc(50% - 31.5rem),
+    rgba(0, 0, 0, 0.62) calc(50% - 30rem),
+    rgba(0, 0, 0, 0.4) calc(50% - 28.5rem),
+    rgba(0, 0, 0, 0.22) calc(50% - 27rem),
+    rgba(0, 0, 0, 0.1) calc(50% - 25.5rem),
+    rgba(0, 0, 0, 0.03) calc(50% - 24rem),
+    rgba(0, 0, 0, 0) calc(50% - 22.5rem),
+    rgba(0, 0, 0, 0) calc(50% + 22.5rem),
+    rgba(0, 0, 0, 0.03) calc(50% + 24rem),
+    rgba(0, 0, 0, 0.1) calc(50% + 25.5rem),
+    rgba(0, 0, 0, 0.22) calc(50% + 27rem),
+    rgba(0, 0, 0, 0.4) calc(50% + 28.5rem),
+    rgba(0, 0, 0, 0.62) calc(50% + 30rem),
+    rgba(0, 0, 0, 0.82) calc(50% + 31.5rem),
+    rgba(0, 0, 0, 0.95) calc(50% + 33rem),
+    rgba(0, 0, 0, 1) calc(50% + 34.5rem)
+  );
+}
+
+// Checked checkbox property, as the editor's checkbox mixin
+.checkbox {
+  @apply h-5 w-5 shrink-0 rounded-md bg-gradient-to-tr bg-center bg-no-repeat shadow-md shadow-tertiary/25;
+  background-image:
+    url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M20 6 9 17l-5-5'/%3e%3c/svg%3e"),
+    linear-gradient(to top right, var(--un-gradient-stops));
+  background-size:
+    1rem 1rem,
+    100% 100%;
+}
+
+// Mobile explorer sheet
+.sheet {
+  inset: auto 0 0;
+  max-height: 75dvh;
+  margin: 0;
+  width: 100%;
+
+  &::backdrop {
+    @apply bg-gray-50/20 backdrop-blur-sm;
+  }
+}

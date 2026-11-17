@@ -1,18 +1,22 @@
 ---
-import SitePage from "../components/shared/site-page/index.astro";
-import { FAQ, generalFaqItems } from "../components/sections/faq";
+import Entry from "../components/shell/entry.astro";
+import { FaqView } from "../components/shell/entry-blocks";
+import { generalFaqItems } from "../components/sections/faq";
 
 const title = "Open source — Andesine";
 const description =
   "Andesine is open source. Self-host it, read the code, and keep your content in open formats.";
 ---
 
-<SitePage
+<Entry
   title={title}
   description={description}
   path="/open-source/"
+  page="Open source"
   heading="Open source. Yours to run."
   subheading="Self-host Andesine, read the code, and keep your content."
 >
-  <FAQ items={generalFaqItems} />
-</SitePage>
+  <h2>A few more answers.</h2>
+  <p>Before you start writing.</p>
+  <FaqView items={generalFaqItems} />
+</Entry>

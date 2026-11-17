@@ -6,7 +6,6 @@ import { type Component } from "solid-js";
 // Use the light theme and sample content.
 const EditorSection: Component = () => (
   <ScreenshotSection
-    sectionId="editor"
     id="editor-title"
     title="A space to write."
     subtitle="Rich text meets structured content."

@@ -6,7 +6,6 @@ import { type Component } from "solid-js";
 // Use the light theme and sample documents.
 const SearchSection: Component = () => (
   <ScreenshotSection
-    sectionId="search"
     id="search-title"
     title="Find it. Ask it."
     subtitle="Search content. Get answers."

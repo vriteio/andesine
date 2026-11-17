@@ -1,0 +1,218 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { Explorer } from "./explorer";
+import styles from "./styles.module.scss";
+import DocumentHead from "../shared/document-head/index.astro";
+import { Analytics } from "../shared/analytics";
+import { Button, IconButton } from "@andesine/components/primitives";
+import { links } from "../../links";
+import "../../styles.scss";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  page: string;
+  jsonLd?: object;
+  /** A local draft: the editor fills the pane and scrolls itself. */
+  draft?: boolean;
+}
+
+const { title, description, path, page, jsonLd, draft } = Astro.props;
+const menu = [
+  { label: "Docs", icon: "i-lucide:book-open", link: links.docs },
+  { label: "GitHub", icon: "i-mdi:github", link: links.repository }
+];
+---
+
+<!doctype html>
+<html lang="en" class="h-full bg-gray-50 md:bg-gray-100" transition:animate="none">
+  <head>
+    <DocumentHead
+      title={title}
+      description={description}
+      path={path}
+      jsonLd={jsonLd}
+      noindex={draft}
+    />
+    <ClientRouter />
+  </head>
+  <body class="h-dvh overflow-hidden bg-gray-50 md:bg-gray-100">
+    <Analytics client:only="solid-js" transition:persist />
+    <div class="flex h-full min-h-0 w-full">
+      <aside class="hidden h-full w-62 shrink-0 py-3 md:flex">
+        <div class="flex h-full w-full flex-col p-2">
+          <div class="flex w-full gap-1 px-1">
+            <div class="relative flex items-center justify-center">
+              <div
+                class="absolute left-0 top-0 h-full w-full rounded-lg bg-gradient-to-tr opacity-10"
+              >
+              </div>
+              <IconButton
+                aria-label="Explorer"
+                variant="link"
+                hover={false}
+                iconProps={{ class: "h-5 w-5" }}
+                icon="i-lucide:files"
+              />
+            </div>
+            <IconButton
+              aria-label="Docs"
+              link={links.docs}
+              variant="ghost"
+              iconProps={{ class: "h-5 w-5" }}
+              icon="i-lucide:book-open"
+            />
+            <div class="flex-1"></div>
+            <IconButton
+              aria-label="Help"
+              link={links.legal.support}
+              variant="ghost"
+              iconProps={{ class: "h-5 w-5" }}
+              icon="i-lucide:help-circle"
+            />
+            <IconButton
+              aria-label="GitHub"
+              link={links.repository}
+              variant="ghost"
+              iconProps={{ class: "h-5 w-5" }}
+              icon="i-mdi:github"
+            />
+          </div>
+          <Explorer current={path} client:media="(min-width: 768px)" />
+          <div class="p-1">
+            <a
+              href={links.cloudApp}
+              class="flex w-full items-center gap-1 rounded-lg px-1 py-1 transition-colors @hover:bg-gray-200"
+            >
+              <div class="i-andesine:logo h-5 w-5 shrink-0 bg-gradient-to-tr"></div>
+              <span class="flex-1 truncate text-start text-sm font-medium">Andesine</span>
+              <span class="text-sm font-medium text-gray-700">Sign in</span>
+              <div class="i-lucide:log-in h-4 w-4 text-gray-400"></div>
+            </a>
+          </div>
+        </div>
+      </aside>
+      <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col md:py-3 md:pr-3">
+        <div
+          class="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-gray-50 md:rounded-2xl md:border md:border-gray-200 md:shadow-[0_0_12px_0px] md:shadow-gray-900/8"
+        >
+          <div
+            class="relative z-20 flex h-11 w-full shrink-0 items-center justify-center gap-1 p-2"
+          >
+            <span
+              class="mr-4 inline-flex flex-1 items-center justify-center overflow-hidden rounded-lg text-base font-medium leading-[1]"
+            >
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center">
+                <span class="i-andesine:logo h-4 w-4 bg-gradient-to-tr"></span>
+              </span>
+              <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+              <Button
+                variant="ghost"
+                badge
+                hover={false}
+                class="m-0.5 max-w-64 truncate p-0.5 text-sm"
+              >
+                Andesine
+              </Button>
+              <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+              <Button
+                variant="ghost"
+                badge
+                hover={false}
+                class="m-0.5 max-w-64 truncate p-0.5 text-sm"
+              >
+                {page}
+              </Button>
+              <div class="flex-1"></div>
+            </span>
+            <Button
+              variant="secondary"
+              badge
+              class="hidden items-center md:flex"
+              aria-label="Access"
+            >
+              <span
+                class:list={[
+                  draft ? "i-lucide:hard-drive" : "i-lucide:eye",
+                  "h-4 w-4 shrink-0 text-gray-400"
+                ]}></span>
+              <span class="px-1">{draft ? "Local draft" : "View only"}</span>
+            </Button>
+            <Button link={links.cloudSignUp} variant="primary">
+              {draft ? "Sign up to keep it" : "Start writing"}
+            </Button>
+          </div>
+          <div
+            class:list={[
+              "relative z-0 min-h-0 w-full flex-1",
+              draft
+                ? "flex"
+                : "@container overflow-y-auto overflow-x-hidden px-2.5 pb-10 pt-5 md:px-10 md:pb-24 md:pt-9"
+            ]}
+          >
+            <slot />
+          </div>
+        </div>
+        <nav
+          aria-label="Workspace navigation"
+          class="m-2 grid min-h-12 shrink-0 auto-cols-fr grid-flow-col items-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 shadow-[0_0_12px_0px] shadow-gray-900/8 md:hidden"
+        >
+          <button
+            type="button"
+            popovertarget="explorer-sheet"
+            aria-label="Explorer"
+            class="flex h-full w-full items-center justify-center"
+          >
+            <span class="i-lucide:files h-5 w-5 bg-gradient-to-tr"></span>
+          </button>
+          {
+            menu.map((item) => (
+              <a
+                href={item.link}
+                aria-label={item.label}
+                class="flex h-full w-full items-center justify-center"
+              >
+                <span class:list={[item.icon, "h-5 w-5 text-gray-500"]} />
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </div>
+    <div
+      id="explorer-sheet"
+      popover
+      class:list={[
+        styles.sheet,
+        "flex-col rounded-t-2xl border border-gray-200 bg-white p-2 pb-6 shadow-[0_0_12px_0px] shadow-gray-900/8 [&:popover-open]:flex"
+      ]}
+    >
+      <Explorer current={path} client:media="(max-width: 767.9px)" />
+    </div>
+    <script>
+      import { initEntryAnimations } from "../../entry-animations";
+
+      document.addEventListener("astro:page-load", initEntryAnimations);
+
+      // In dev, a new page's inline styles are unprocessed; keep those Vite already processed.
+      if (import.meta.env.DEV) {
+        document.addEventListener("astro:before-swap", ({ newDocument }) => {
+          newDocument.head
+            .querySelectorAll<HTMLElement>("style[data-vite-dev-id]")
+            .forEach((style) => {
+              const id = style.dataset.viteDevId!;
+              const current = document.head.querySelector<HTMLElement>(
+                `style[data-vite-dev-id="${CSS.escape(id)}"]`
+              );
+
+              if (!current) return;
+
+              current.dataset.astroTransitionPersist = id;
+              style.dataset.astroTransitionPersist = id;
+            });
+        });
+      }
+    </script>
+  </body>
+</html>

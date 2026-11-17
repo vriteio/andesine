@@ -1,0 +1,11 @@
+---
+import Shell from "../components/shell/shell.astro";
+import { DraftEditor } from "../components/shell/draft-editor";
+
+const title = "Try the editor — Andesine";
+const description = "Write in the Andesine editor without an account. Drafts stay in your browser.";
+---
+
+<Shell title={title} description={description} path="/try/" page="Local draft" draft>
+  <DraftEditor client:only="solid-js" />
+</Shell>

@@ -55,6 +55,8 @@ const Analytics: Component = () => {
       // The host can be a relay path, e.g. `/relay`; links still open PostHog.
       ui_host: "https://us.posthog.com",
       advanced_disable_feature_flags: true,
+      // View transitions change pages through the History API.
+      capture_pageview: "history_change",
       cross_subdomain_cookie: true,
       // Cookieless mode would clear a signed-in user's identity, which the app shares.
       ...(!identified && { cookieless_mode: "on_reject", opt_out_capturing_by_default: true }),

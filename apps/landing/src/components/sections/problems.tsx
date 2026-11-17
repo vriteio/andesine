@@ -1,14 +1,11 @@
-import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
+import { type FeatureCardProps } from "../shared/feature-card";
 import {
   DocsEditorGraphic,
   StructuredContentGraphic,
   AccessControlGraphic,
   HubGraphic
 } from "../shared/feature-graphics";
-import { Section } from "../shared/section";
 import { links } from "../../links";
-import { type Component, For } from "solid-js";
-import clsx from "clsx";
 
 interface Problem extends FeatureCardProps {
   icon: string;
@@ -46,34 +43,4 @@ const problems: Problem[] = [
   }
 ];
 
-const Problems: Component = () => (
-  <Section
-    sectionId="problems"
-    id="problems-title"
-    title="No more workarounds."
-    subtitle="One place for all of it."
-  >
-    <div class="grid gap-4 md:grid-cols-2">
-      <For each={problems}>
-        {(problem, index) => (
-          <a href={problem.link} class="group block h-full">
-            <FeatureCard
-              title={problem.title}
-              text={problem.text}
-              graphic={problem.graphic}
-              entryDelay={(index() % 2) * 125}
-              marker={
-                <>
-                  <span class={clsx(problem.icon, "h-4 w-4 shrink-0 text-tertiary")} />
-                  <span class="order-last i-lucide:arrow-up-right h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-tertiary" />
-                </>
-              }
-            />
-          </a>
-        )}
-      </For>
-    </div>
-  </Section>
-);
-
-export { Problems };
+export { problems };

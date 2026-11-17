@@ -1,5 +1,5 @@
 ---
-import SitePage from "../../components/shared/site-page/index.astro";
+import Entry from "../../components/shell/entry.astro";
 import { ContentStructure } from "../../components/sections/content-structure";
 
 const title = "Content model — Andesine";
@@ -7,12 +7,13 @@ const description =
   "Give every document the same shape with collections, properties, fragments, and schemas.";
 ---
 
-<SitePage
+<Entry
   title={title}
   description={description}
   path="/product/content-model/"
+  page="Content model"
   heading="Give every document the same shape."
   subheading="Collections, properties, and schemas keep content consistent."
 >
   <ContentStructure />
-</SitePage>
+</Entry>

@@ -1,16 +1,6 @@
-import styles from "./styles.module.scss";
-import { Section } from "../../shared/section";
-import { Card } from "@andesine/components/primitives";
-import { type Component, For } from "solid-js";
-import clsx from "clsx";
-
 interface FAQItem {
   question: string;
   answer: string;
-}
-
-interface FAQProps {
-  items: FAQItem[];
 }
 
 const generalFaqItems: FAQItem[] = [
@@ -44,40 +34,4 @@ const pricingFaqItems: FAQItem[] = [
   }
 ];
 
-const FAQ: Component<FAQProps> = (props) => (
-  <Section
-    sectionId="faq"
-    id="faq-title"
-    title="A few more answers."
-    subtitle="Before you start writing."
-  >
-    <Card shade class="bg-white! p-0" data-entry="up">
-      <For each={props.items}>
-        {(item) => (
-          <details
-            name="landing-faq"
-            class={clsx(styles.item, "border-b border-gray-200 last:border-b-0")}
-          >
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-6 py-5 text-base font-medium md:px-8">
-              <span>{item.question}</span>
-              <span
-                aria-hidden="true"
-                class={clsx(styles.indicator, "i-lucide:plus h-5 w-5 shrink-0")}
-              />
-            </summary>
-            <div
-              class={clsx(
-                styles.answer,
-                "px-6 pb-6 text-base leading-relaxed text-gray-500 md:px-8"
-              )}
-            >
-              <p class="max-w-3xl">{item.answer}</p>
-            </div>
-          </details>
-        )}
-      </For>
-    </Card>
-  </Section>
-);
-
-export { FAQ, generalFaqItems, pricingFaqItems };
+export { generalFaqItems, pricingFaqItems };

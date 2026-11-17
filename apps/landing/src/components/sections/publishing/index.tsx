@@ -8,7 +8,6 @@ import {
   GitHubSyncGraphic
 } from "../../shared/feature-graphics";
 import { FeatureCard, type FeatureCardProps } from "../../shared/feature-card";
-import { SectionHeadline } from "../../shared/section";
 import { IconButton } from "@andesine/components/primitives";
 import { type Component, createSignal, For, onCleanup, onMount } from "solid-js";
 import clsx from "clsx";
@@ -111,31 +110,13 @@ const Publishing: Component<PublishingProps> = (props) => {
   });
 
   return (
-    <section
-      id="features"
-      aria-labelledby="features-title"
-      class="relative flex flex-col gap-6 isolate md:gap-8"
-    >
-      <div class="mx-auto w-full max-w-5xl px-4 md:px-8">
-        <SectionHeadline
-          id="features-title"
-          title="From editor to product."
-          subtitle="Your content, delivered through the API."
-        />
-        <p class="mt-4 max-w-2xl text-base leading-relaxed text-gray-500" data-entry="left">
-          Choose a channel and read published content from your website or app. Need files instead?
-          Transform your content and sync it to GitHub.
-        </p>
-      </div>
+    <div class="relative isolate flex flex-col gap-6">
       {/* Explanatory diagrams, not product screenshots or a live repository state.
           Native scrolling remains available without JavaScript. */}
       <div
         id="publishing-strip"
         ref={viewport}
-        class={clsx(
-          styles.rail,
-          "mx-auto w-full max-w-[2135px] overflow-x-auto overscroll-x-contain snap-x snap-mandatory"
-        )}
+        class={clsx(styles.rail, "overflow-x-auto overscroll-x-contain snap-x snap-mandatory")}
         role="region"
         aria-label="Publishing features"
         tabIndex={0}
@@ -156,31 +137,29 @@ const Publishing: Component<PublishingProps> = (props) => {
           </For>
         </ol>
       </div>
-      <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 md:gap-8 md:px-8">
-        <div class="flex flex-wrap items-center justify-end gap-3">
-          <div class="flex gap-2">
-            <IconButton
-              icon="i-lucide:arrow-left"
-              aria-label="Previous publishing feature"
-              aria-controls="publishing-strip"
-              text="base"
-              size="medium"
-              disabled={atStart()}
-              onClick={() => move(-1)}
-            />
-            <IconButton
-              icon="i-lucide:arrow-right"
-              aria-label="Next publishing feature"
-              aria-controls="publishing-strip"
-              text="base"
-              size="medium"
-              disabled={atEnd()}
-              onClick={() => move(1)}
-            />
-          </div>
+      <div class="flex justify-end">
+        <div class="flex gap-2">
+          <IconButton
+            icon="i-lucide:arrow-left"
+            aria-label="Previous publishing feature"
+            aria-controls="publishing-strip"
+            text="base"
+            size="medium"
+            disabled={atStart()}
+            onClick={() => move(-1)}
+          />
+          <IconButton
+            icon="i-lucide:arrow-right"
+            aria-label="Next publishing feature"
+            aria-controls="publishing-strip"
+            text="base"
+            size="medium"
+            disabled={atEnd()}
+            onClick={() => move(1)}
+          />
         </div>
       </div>
-    </section>
+    </div>
   );
 };
 

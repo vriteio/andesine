@@ -1,12 +1,17 @@
 ---
-import LegalPage from "../components/shared/legal-page/index.astro";
+import Entry from "../components/shell/entry.astro";
 
 const title = "Andesine Privacy Policy";
 const description = "How Vrite, Inc. collects, uses, and protects data in Andesine.";
 ---
 
-<LegalPage title={title} description={description} path="/privacy/">
-  <h1>Andesine Privacy Policy</h1>
+<Entry
+  title={title}
+  description={description}
+  path="/privacy/"
+  page="Privacy policy"
+  heading="Andesine Privacy Policy"
+>
   <p>Effective date: November 9, 2026. Last updated: November 9, 2026.</p>
   <p>
     This policy explains what data Andesine collects, why we collect it, who we share it with, how
@@ -285,4 +290,4 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     <br />
     <a href="mailto:support@andesine.app">support@andesine.app</a>
   </p>
-</LegalPage>
+</Entry>
