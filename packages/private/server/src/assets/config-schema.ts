@@ -19,7 +19,10 @@ const assetConfigSchema = z.object({
   ),
   ASSET_S3_ACCESS_KEY_ID: optionalString,
   ASSET_S3_SECRET_ACCESS_KEY: optionalString,
-  ASSET_S3_FORCE_PATH_STYLE: z.stringbool().default(false),
+  ASSET_S3_FORCE_PATH_STYLE: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.stringbool().default(false)
+  ),
   ASSET_MAX_UPLOAD_BYTES: positiveInteger(DEFAULT_MAX_UPLOAD_BYTES, 64 * 1024 ** 2),
   ASSET_MAX_INPUT_PIXELS: positiveInteger(25_000_000, 100_000_000),
   ASSET_STORAGE_BYTES: positiveInteger(1024 ** 3),

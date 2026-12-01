@@ -42,6 +42,11 @@ import {
 
 const MAINTENANCE_QUEUE_NAME = "maintenance";
 const MAINTENANCE_INTERVAL_MS = 60_000;
+const ASSET_MAINTENANCE_JOB_NAMES = {
+  searchIndexing: "asset-search-indexing",
+  analysisRecovery: "asset-analysis-recovery",
+  maintenance: "asset-maintenance"
+};
 const queueRedisClient = createClient({ url: config.QUEUE_REDIS_URL });
 
 queueRedisClient.on("error", (error) => {
@@ -99,11 +104,13 @@ if (isExtensionRegistryEnabled()) {
 
 const assetStorage = createAssetStorage(config);
 if (assetStorage) {
-  maintenanceHandlers.set("asset-search-indexing", () => indexAssetSearch(typesenseClient));
+  maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.searchIndexing, () =>
+    indexAssetSearch(typesenseClient)
+  );
   jobHandlers.set(ASSET_ANALYSIS_JOB_NAME, (job) =>
     analyzeAsset(job.data.assetID as string, assetStorage)
   );
-  maintenanceHandlers.set("asset-analysis-recovery", () =>
+  maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.analysisRecovery, () =>
     scheduleAssetAnalyses(searchIndexingQueue)
   );
   jobHandlers.set(PROFILE_IMAGE_JOB_NAME, (job) =>
@@ -112,7 +119,7 @@ if (assetStorage) {
   jobHandlers.set(ASSET_PROCESS_JOB_NAME, (job) =>
     processAsset(job.data as unknown as AssetProcessJobData, assetStorage)
   );
-  maintenanceHandlers.set("asset-maintenance", () =>
+  maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.maintenance, () =>
     maintainAssets(searchIndexingQueue, assetStorage, typesenseClient)
   );
 }
@@ -295,9 +302,9 @@ const startBackgroundWorkers = async (): Promise<void> => {
       { name, data: {}, opts: SEARCH_INDEXING_DEFAULT_JOB_OPTIONS }
     );
   }
-  // A refresh scheduled before the registry was turned off would have no handler.
-  if (!maintenanceHandlers.has(EXTENSION_REGISTRY_JOB_NAME)) {
-    await maintenanceQueue.removeJobScheduler(EXTENSION_REGISTRY_JOB_NAME);
+  // Jobs scheduled before the registry or image storage was turned off would have no handler.
+  for (const name of [EXTENSION_REGISTRY_JOB_NAME, ...Object.values(ASSET_MAINTENANCE_JOB_NAMES)]) {
+    if (!maintenanceHandlers.has(name)) await maintenanceQueue.removeJobScheduler(name);
   }
   if (shutdownPromise) return;
 

@@ -67,6 +67,25 @@ services:
     volumes:
       - typesense-data:/data
 
+  # Optional image storage: `docker compose --profile garage up -d`, or COMPOSE_PROFILES=garage.
+  garage:
+    restart: unless-stopped
+    image: dxflrs/garage:v2.6.0
+    profiles: [garage]
+    # Creates the ASSET_S3_BUCKET bucket and the ASSET_S3_* key on the first start.
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    # Browsers load images from Garage, so a reverse proxy must serve this port over HTTPS.
+    ports:
+      - "127.0.0.1:${GARAGE_PORT:-3900}:3900"
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+      GARAGE_DEFAULT_BUCKET: ${ASSET_S3_BUCKET:-}
+      GARAGE_DEFAULT_ACCESS_KEY: ${ASSET_S3_ACCESS_KEY_ID:-}
+      GARAGE_DEFAULT_SECRET_KEY: ${ASSET_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+
   migrate:
     build:
       context: .
@@ -151,3 +170,4 @@ volumes:
   redis-data:
   queue-redis-data:
   typesense-data:
+  garage-data:
