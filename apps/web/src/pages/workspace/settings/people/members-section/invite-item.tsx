@@ -12,7 +12,7 @@ import {
 import { formatDate } from "#web/lib/primitives";
 
 const InviteItem: Component<{
-  invite: Invite & { inviteLink: string };
+  invite: Invite & { inviteLink?: string };
   roles: Role[];
   loading?: boolean;
   onCopyLink(link: string): void;
@@ -31,15 +31,17 @@ const InviteItem: Component<{
     const canResend = isMulti || Boolean(props.invite.email);
     const targetIDs = isMulti ? selectedIDs : [props.invite.id];
 
+    const link = props.invite.inviteLink;
+
     return [
-      ...(!isMulti
+      ...(!isMulti && link
         ? [
             [
               {
                 label: "Copy invite link",
                 shortcut: "$mod+alt+c",
                 icon: "i-lucide:link",
-                onClick: () => props.onCopyLink(props.invite.inviteLink)
+                onClick: () => props.onCopyLink(link)
               }
             ]
           ]

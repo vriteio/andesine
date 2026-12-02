@@ -1,5 +1,6 @@
 import { Card, Dropdown, Spinner, useShortcuts } from "@andesine/components";
 import {
+  createAsync,
   type RouteSectionProps,
   useLocation,
   useNavigate,
@@ -20,7 +21,8 @@ import { useLayout } from "#web/context/layout";
 import { config } from "#web/lib/api";
 import { PublishingProvider } from "#web/context/publishing";
 import { CommentsProvider } from "./comments/context";
-import { useWorkspace, WorkspaceProvider } from "#web/context/workspace";
+import { listWorkspacesQuery, useWorkspace, WorkspaceProvider } from "#web/context/workspace";
+import { GuestAccessPaused } from "#web/components/guest-access-paused";
 import { EditorToolbar } from "./editor-toolbar";
 import { Menu } from "./menu";
 import { ProfileMenu } from "./profile-menu";
@@ -108,7 +110,7 @@ const WorkspaceRightSidePanel: Component<WorkspaceRightSidePanelProps> = (props)
   );
 };
 
-const WorkspaceLayout: Component<RouteSectionProps> = (props) => {
+const WorkspaceContent: Component<RouteSectionProps> = (props) => {
   const params = useParams<{ slug?: string; workspaceID: string }>();
   const location = useLocation();
   const { layout, setLayout } = useLayout();
@@ -339,6 +341,27 @@ const WorkspaceLayout: Component<RouteSectionProps> = (props) => {
         </CommentsProvider>
       </PublishingProvider>
     </WorkspaceProvider>
+  );
+};
+/** A paused guest gets the paused page, without loading the workspace's data. */
+const WorkspaceLayout: Component<RouteSectionProps> = (props) => {
+  const params = useParams<{ workspaceID: string }>();
+  const workspaces = createAsync(() => listWorkspacesQuery());
+  const pausedWorkspace = () => {
+    return workspaces()?.find(({ id, accessPaused }) => id === params.workspaceID && accessPaused);
+  };
+
+  return (
+    <Show when={workspaces()}>
+      <Show when={pausedWorkspace()} fallback={<WorkspaceContent {...props} />}>
+        {(workspace) => (
+          <GuestAccessPaused
+            workspaceID={workspace().id}
+            accessRequested={workspace().accessRequested}
+          />
+        )}
+      </Show>
+    </Show>
   );
 };
 

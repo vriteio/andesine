@@ -13,6 +13,7 @@ import { isVisitorToken } from "#backend/lib/shares";
 import { Auth } from "#backend/services/auth";
 import type { beforeHandleAwarenessPayload } from "@hocuspocus/server";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { ORPCError } from "@orpc/server";
 import type { CollaborationContext } from "./types";
 
 const permissionError = (reason: "Unauthorized" | "Forbidden") => {
@@ -20,6 +21,9 @@ const permissionError = (reason: "Unauthorized" | "Forbidden") => {
     code: reason === "Unauthorized" ? 4401 : 4403,
     reason
   });
+};
+const toPermissionError = (error: unknown, reason: "Unauthorized" | "Forbidden") => {
+  return error instanceof ORPCError ? permissionError(reason) : error;
 };
 /** Read-only; visitors suggest through the comments API. */
 const authenticateVisitorCollaboration = async (input: {
@@ -71,10 +75,12 @@ const authenticateCollaboration = async (input: {
   try {
     unaffiliatedSession = await Auth.getSessionData({
       headers: requestHeaders,
-      requireWorkspace: false
+      requireWorkspace: false,
+      // An open editor must not reactivate a deactivated guest; page requests do.
+      passive: true
     });
-  } catch {
-    throw permissionError("Unauthorized");
+  } catch (error) {
+    throw toPermissionError(error, "Unauthorized");
   }
 
   if (unaffiliatedSession.type !== "session" || !unaffiliatedSession.session) {
@@ -132,9 +138,9 @@ const authenticateCollaboration = async (input: {
   let auth: SessionData;
 
   try {
-    auth = await Auth.getSessionData({ headers: requestHeaders });
-  } catch {
-    throw permissionError("Forbidden");
+    auth = await Auth.getSessionData({ headers: requestHeaders, passive: true });
+  } catch (error) {
+    throw toPermissionError(error, "Forbidden");
   }
 
   if (auth.type !== "session" || !auth.session || auth.workspaceID !== workspaceID) {

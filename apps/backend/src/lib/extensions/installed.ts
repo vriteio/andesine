@@ -1,4 +1,5 @@
-import { type ExtensionVersionManifest } from "@andesine/contracts/extensions";
+import { hasGuestSurfaces, type ExtensionVersionManifest } from "@andesine/contracts/extensions";
+import { ORPCError } from "@orpc/server";
 import { toUUID } from "@andesine/contracts/primitives";
 import {
   extensionDevelopmentVersions,
@@ -7,7 +8,7 @@ import {
   type DatabaseClient
 } from "@andesine/server/database";
 import { config } from "#backend/lib/config";
-import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
+import { getUserAuthorization, isGuestAuthorization, type SessionData } from "#backend/lib/policy";
 import { and, asc, eq, or, type SQL } from "drizzle-orm";
 
 interface InstalledExtension {
@@ -60,5 +61,32 @@ const isVisibleExtension = (auth: SessionData): SQL => {
   return or(isRegistryExtension, eq(extensions.developerID, toUUID(memberID)))!;
 };
 
-export { listInstalledExtensions, isVisibleExtension };
+const toManifestSurfaces = (manifest: ExtensionVersionManifest["manifest"]) => {
+  return {
+    blockActions: manifest.blockActions,
+    panels: manifest.panels,
+    pages: manifest.pages ?? []
+  };
+};
+const isGuestExtension = (manifest: ExtensionVersionManifest["manifest"]): boolean => {
+  return hasGuestSurfaces(toManifestSurfaces(manifest));
+};
+const assertGuestExtension = (
+  auth: SessionData,
+  manifest: ExtensionVersionManifest["manifest"] | null
+): void => {
+  const allowed = !isGuestAuthorization(auth) || (manifest && isGuestExtension(manifest));
+
+  if (allowed) return;
+
+  throw new ORPCError("NOT_FOUND", { message: "Extension not found" });
+};
+
+export {
+  assertGuestExtension,
+  isGuestExtension,
+  listInstalledExtensions,
+  isVisibleExtension,
+  toManifestSurfaces
+};
 export type { InstalledExtension };

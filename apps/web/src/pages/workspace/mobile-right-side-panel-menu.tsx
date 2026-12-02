@@ -16,7 +16,7 @@ interface MobileRightSidePanelMenuProps {
 }
 
 const MobileRightSidePanelMenu: Component<MobileRightSidePanelMenuProps> = (props) => {
-  const { content } = useWorkspace();
+  const { content, currentWorkspace } = useWorkspace();
   const publishing = usePublishing();
   const options = useRightSidePanelOptions();
   const { sheetOpened, setSheetOpened } = useComments();
@@ -24,7 +24,7 @@ const MobileRightSidePanelMenu: Component<MobileRightSidePanelMenuProps> = (prop
   const publishingAvailable = () => {
     const entryID = props.entryID;
 
-    if (!entryID || content.offline()) return false;
+    if (!entryID || content.offline() || currentWorkspace()?.guest) return false;
 
     const status = content.getEntryPublishingStatus(entryID);
 

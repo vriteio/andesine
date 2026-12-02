@@ -1,11 +1,12 @@
 import type { Invite, Membership, Role, UserProfile } from "#web/lib/api";
 
 interface WorkspaceMember extends Membership {
-  profile: UserProfile;
+  profile: Omit<UserProfile, "email"> & { email?: string };
   admin?: boolean;
 }
 interface InviteDetails extends Invite {
-  inviteLink: string;
+  /** Only for admins and the invite's creator. */
+  inviteLink?: string;
   workspaceID: string;
 }
 interface WorkspaceMemberListProps {
@@ -15,6 +16,8 @@ interface WorkspaceMemberListProps {
   currentUserID?: string;
   members: WorkspaceMember[];
   membersRefreshing?: boolean;
+  /** Shows only matching members; actions still see them all. */
+  matches(member: WorkspaceMember): boolean;
   refreshMembers(onRevalidated?: () => void): void;
   roles: Role[];
 }
@@ -25,6 +28,7 @@ interface InviteListProps {
   roles: Role[];
 }
 interface InvitationSubsectionProps {
+  label?: string;
   invites: InviteDetails[];
   roles: Role[];
 }

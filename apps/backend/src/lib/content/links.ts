@@ -4,8 +4,9 @@ import {
   publishingSnapshotEntries,
   type DatabaseTransaction as Database
 } from "@andesine/server/database";
+import { loadTreeContentPaths } from "./paths";
 import {
-  loadCurrentContentPaths,
+  type loadCurrentContentPaths,
   loadPublishedContentPaths,
   resolveEntrySlugID
 } from "@andesine/server/content";
@@ -125,7 +126,7 @@ const resolveEntryLinks = async (
 
   if (!links.length) return document;
 
-  const paths = loadedPaths ?? (await loadCurrentContentPaths(database, workspaceID));
+  const paths = loadedPaths ?? (await loadTreeContentPaths(database, workspaceID, authorization));
   const targets = new Map<string, string>();
   const findEntryByName = async (target: string): Promise<string | undefined> => {
     try {
@@ -216,7 +217,7 @@ const loadEntryReferences = async (
   if (!ids.length) return {};
 
   const uuids = ids.flatMap((id) => parseEntryID(id) ?? []);
-  const paths = loadedPaths ?? (await loadCurrentContentPaths(database, workspaceID));
+  const paths = loadedPaths ?? (await loadTreeContentPaths(database, workspaceID, authorization));
   const rows = uuids.length
     ? await database
         .select({ id: entries.id, name: entries.name, collectionID: entries.collectionID })

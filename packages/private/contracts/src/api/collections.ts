@@ -19,17 +19,17 @@ const collectionListType = z.object({
   data: z.array(publicCollectionType),
   pagination: paginationType
 });
-const restrictedGroupAssignmentType = z.object({
+const collectionGroupAccessType = z.object({
   groupID: id(),
   roleID: id()
 });
-const restrictedMemberAssignmentType = z.object({
+const collectionMemberAccessType = z.object({
   memberID: id(),
   roleID: id()
 });
-const restrictedAssignmentsType = z.object({
-  groups: z.array(restrictedGroupAssignmentType),
-  members: z.array(restrictedMemberAssignmentType)
+const collectionAccessListType = z.object({
+  groups: z.array(collectionGroupAccessType),
+  members: z.array(collectionMemberAccessType)
 });
 const hasOptionalParentSelector = (input: {
   parentID?: string;
@@ -42,13 +42,14 @@ const hasOptionalParentSelector = (input: {
   );
 };
 const collectionsContract = baseContract.prefix("/collections").router({
-  listRestrictedAssignments: sessionContract
-    .route({ method: "GET", path: "/{id}/restricted-assignments" })
+  /** Groups and members of a restricted collection, and guests of any collection. */
+  listAccess: sessionContract
+    .route({ method: "GET", path: "/{id}/access" })
     .input(z.object({ id: collectionType.shape.id }))
-    .output(restrictedAssignmentsType),
-  setRestrictedAssignments: sessionContract
-    .route({ method: "PUT", path: "/{id}/restricted-assignments" })
-    .input(z.object({ id: collectionType.shape.id }).extend(restrictedAssignmentsType.shape))
+    .output(collectionAccessListType),
+  setAccess: sessionContract
+    .route({ method: "PUT", path: "/{id}/access" })
+    .input(z.object({ id: collectionType.shape.id }).extend(collectionAccessListType.shape))
     .output(z.void()),
   create: authenticatedContract
     .errors(contentNameErrors)
@@ -221,7 +222,7 @@ const collectionsContract = baseContract.prefix("/collections").router({
       path: "/get"
     })
     .meta({ example: { collectionID: "coll_example" } })
-    .meta({ required: { session: true, key: ["read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:collections"] } })
     .input(
       z.object(collectionSelectorShape).refine(hasCollectionSelector, {
         message: "Use one of collectionID, collectionPath, or collectionSlugPath"
@@ -238,7 +239,7 @@ const collectionsContract = baseContract.prefix("/collections").router({
       path: "/list"
     })
     .meta({ example: { collectionID: "coll_example", limit: 20 } })
-    .meta({ required: { session: true, key: ["read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:collections"] } })
     .input(
       z
         .object({

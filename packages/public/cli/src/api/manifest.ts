@@ -4024,13 +4024,53 @@ const commands: APICommand[] = [
       {
         name: "roleID",
         location: "body",
-        required: true,
+        required: false,
         schema: {
           type: "string",
-          description: "ID of the role to assign"
+          description: "ID of the role to assign; required for members"
         },
         flag: "role-id",
         kind: "string",
+        nullable: false
+      },
+      {
+        name: "kind",
+        location: "body",
+        required: false,
+        schema: {
+          enum: ["member", "guest"],
+          type: "string",
+          description: "Invite a member (default) or a guest"
+        },
+        flag: "kind",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "collections",
+        location: "body",
+        required: false,
+        schema: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              collectionID: {
+                type: "string",
+                description: "ID of the collection"
+              },
+              roleID: {
+                type: "string",
+                description: "ID of the role; only its content and comments permissions apply"
+              }
+            },
+            required: ["collectionID", "roleID"]
+          },
+          description:
+            "Collections the person gets on accepting, each with a role: required for guests; restricted collections only for members. Inside a restricted collection, only the restricted collection itself can be granted."
+        },
+        flag: "collections",
+        kind: "json",
         nullable: false
       }
     ],
@@ -4097,6 +4137,56 @@ const commands: APICommand[] = [
     conditional: false,
     response: "json",
     pagination: "cursor"
+  },
+  {
+    id: "memberships.listAccess",
+    group: "memberships",
+    command: "list-access",
+    method: "get",
+    path: "/memberships/{id}/access",
+    summary: "List a membership's collections",
+    description:
+      "Lists the collections granted directly to a guest or member, with their roles; for members, restricted collections only. Group grants and collections you can't access are not included.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+    example: {
+      id: "ms_example"
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "id",
+        location: "path",
+        required: true,
+        schema: {
+          type: "string",
+          description: "ID of the membership"
+        },
+        flag: "id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json"
   },
   {
     id: "memberships.listInvites",
@@ -4310,14 +4400,95 @@ const commands: APICommand[] = [
     response: "empty"
   },
   {
+    id: "memberships.setAccess",
+    group: "memberships",
+    command: "set-access",
+    method: "put",
+    path: "/memberships/{id}/access",
+    summary: "Set a membership's collections",
+    description:
+      "Replaces the collections granted directly to a guest or member. Guests get access to these collections only, and only the content and comments permissions of each role apply. Guests can't be granted collections inside a restricted collection, only the restricted collection itself. Members can be granted restricted collections only. Grants on collections you can't access stay. Requires permission to delegate the roles.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+    example: {
+      id: "ms_example",
+      collections: [
+        {
+          collectionID: "col_example",
+          roleID: "rl_example"
+        }
+      ]
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "id",
+        location: "path",
+        required: true,
+        schema: {
+          type: "string",
+          description: "ID of the guest or member"
+        },
+        flag: "id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "collections",
+        location: "body",
+        required: true,
+        schema: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              collectionID: {
+                type: "string",
+                description: "ID of the collection"
+              },
+              roleID: {
+                type: "string",
+                description: "ID of the role; only its content and comments permissions apply"
+              }
+            },
+            required: ["collectionID", "roleID"]
+          }
+        },
+        flag: "collections",
+        kind: "json",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "empty"
+  },
+  {
     id: "memberships.update",
     group: "memberships",
     command: "update",
     method: "patch",
     path: "/memberships/{id}",
-    summary: "Change a member role",
+    summary: "Update a membership",
     description:
-      "Assigns a new role to a member. Requires the Pro plan and permission to delegate that role. Administrator assignments have additional restrictions.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+      "Assigns a new role to a member, switches a membership between member and guest, or deactivates or reactivates a guest. Switching to member needs roleID and removes the guest's collection grants; switching to guest keeps only collection grants. A guest deactivated here stays deactivated until reactivated here. Requires the Pro plan and permission to delegate the roles. Administrator assignments have additional restrictions.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
     example: {
       id: "ms_example",
       roleID: "rl_example"
@@ -4359,13 +4530,38 @@ const commands: APICommand[] = [
       {
         name: "roleID",
         location: "body",
-        required: true,
+        required: false,
         schema: {
           type: "string",
-          description: "New role ID"
+          description: "New role ID; members only"
         },
         flag: "role-id",
         kind: "string",
+        nullable: false
+      },
+      {
+        name: "kind",
+        location: "body",
+        required: false,
+        schema: {
+          enum: ["member", "guest"],
+          type: "string",
+          description: "Switch between member and guest"
+        },
+        flag: "kind",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "active",
+        location: "body",
+        required: false,
+        schema: {
+          type: "boolean",
+          description: "Deactivate (false) or reactivate (true) a guest"
+        },
+        flag: "active",
+        kind: "boolean",
         nullable: false
       }
     ],
@@ -4946,7 +5142,7 @@ const commands: APICommand[] = [
         required: false,
         schema: {
           type: "string",
-          description: "Publishing root collection whose content to list"
+          description: "Publishing root collection, or a collection in its tree, whose root to list"
         },
         flag: "collection-id",
         kind: "string",

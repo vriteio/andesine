@@ -2,7 +2,7 @@ import { entries, publishingChannels, publishingSnapshotEntries } from "@andesin
 import { mapPublishingChannel, type PublishingChannel } from "#backend/lib/data";
 import { withAuthorization } from "#backend/lib/policy";
 import { toUUID } from "@andesine/contracts/primitives";
-import { and, asc, count, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 interface PublishingChannelListItem extends PublishingChannel {
   assignmentCount?: number;
@@ -22,11 +22,17 @@ const listChannels = withAuthorization<ListChannelsInput, undefined, PublishingC
     const includeAssignmentCount = input.includeAssignmentCount;
 
     if (includeAssignmentCount) {
-      const visibleCollectionIDs = authorization.collections.map(({ id }) => toUUID(id));
+      // Guests' roots have no entry actions, so they don't count the root's entries.
+      const visibleCollectionIDs = authorization.collections
+        .filter(({ id }) => authorization.canEntry(id, "publishing:read"))
+        .map(({ id }) => toUUID(id));
+      const rootEntry = authorization.canEntry(null, "publishing:read")
+        ? isNull(entries.collectionID)
+        : sql`false`;
       const visibleEntry =
         visibleCollectionIDs.length > 0
-          ? or(isNull(entries.collectionID), inArray(entries.collectionID, visibleCollectionIDs))!
-          : isNull(entries.collectionID);
+          ? or(rootEntry, inArray(entries.collectionID, visibleCollectionIDs))!
+          : rootEntry;
       const channels = await database
         .select({
           assignmentCount: count(entries.id),

@@ -7,7 +7,7 @@ import { publishingChannelCodeType } from "../publishing/channel";
 import { PUBLISHED_CHANNEL_CODE } from "../publishing/constants";
 import { type } from "@orpc/contract";
 import * as z from "zod";
-import { authenticatedContract, baseContract, sessionContract } from "./base";
+import { authenticatedContract, baseContract, guestContract } from "./base";
 
 const explorerTreeType = z.object({
   collections: z.array(collectionType),
@@ -76,15 +76,15 @@ const publishingExplorerOverlayType = z.object({
   entries: z.array(publishingEntryOverlayType)
 });
 const syncContract = baseContract.router({
-  setCurrentEntry: sessionContract
+  setCurrentEntry: guestContract
     .input(
       z.object({
         entryID: id().describe("ID of the entry that the member opened")
       })
     )
     .output(z.void()),
-  getExplorerTree: sessionContract.output(explorerTreeType),
-  getEntryStates: sessionContract
+  getExplorerTree: guestContract.output(explorerTreeType),
+  getEntryStates: guestContract
     .input(
       z.object({
         entries: z
@@ -108,10 +108,10 @@ const syncContract = baseContract.router({
         )
       })
     ),
-  getExplorerOverlay: sessionContract
+  getExplorerOverlay: guestContract
     .input(z.object({ channel: publishingChannelCodeType }))
     .output(publishingExplorerOverlayType),
-  getPublishingStatus: sessionContract
+  getPublishingStatus: guestContract
     .input(
       z.object({
         channel: publishingChannelCodeType.optional().default(PUBLISHED_CHANNEL_CODE)

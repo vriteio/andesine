@@ -5,12 +5,8 @@ import { listCollections } from "./list";
 import { moveCollection } from "./move";
 import { updateCollection } from "./update";
 import { setCollectionRestricted } from "./set-restricted";
-import {
-  type RestrictedGroupAssignment,
-  type RestrictedMemberAssignment,
-  listRestrictedAssignments
-} from "./list-restricted-assignments";
-import { setRestrictedAssignments } from "./set-restricted-assignments";
+import { listCollectionAccess } from "./list-access";
+import { setCollectionAccess } from "./set-access";
 
 const Collections = {
   create: createCollection,
@@ -19,10 +15,9 @@ const Collections = {
   delete: deleteCollections,
   update: updateCollection,
   setRestricted: setCollectionRestricted,
-  listRestrictedAssignments,
-  setRestrictedAssignments,
+  listAccess: listCollectionAccess,
+  setAccess: setCollectionAccess,
   move: moveCollection
 };
 
 export { Collections };
-export type { RestrictedGroupAssignment, RestrictedMemberAssignment };

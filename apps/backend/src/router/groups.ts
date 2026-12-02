@@ -43,6 +43,25 @@ const groupsRouter = handlers.router({
       data: { id: input.id, invitationIDs, memberIDs, name }
     });
   }),
+  listAccess: authorizedHandlers.listAccess.handler(({ context, input }) => {
+    return Groups.listAccess({ id: input.id, auth: context.auth });
+  }),
+  setAccess: authorizedHandlers.setAccess.handler(async ({ context, input }) => {
+    const { affectedUserIDs, collectionIDs } = await Groups.setAccess({
+      id: input.id,
+      collections: input.collections,
+      auth: context.auth
+    });
+
+    for (const collectionID of collectionIDs) {
+      emitGroupEvent(context.auth.workspaceID, {
+        action: "restricted-assignments:update",
+        affectedUserIDs,
+        memberID: context.auth.session?.memberID,
+        data: { collectionID }
+      });
+    }
+  }),
   delete: authorizedHandlers.delete.handler(async ({ context, input }) => {
     const { affectedUserIDs } = await Groups.delete({
       id: input.id,

@@ -1,3 +1,4 @@
+import { GUEST_PERMISSIONS } from "@andesine/contracts/entities";
 import { useWorkspace } from "#web/context/workspace";
 import {
   notifyExtensionStorage,
@@ -15,7 +16,12 @@ const ExtensionMember: Component = () => {
       const workspace = currentWorkspace();
 
       return workspace
-        ? { workspaceID: workspace.id, admin: workspace.admin, permissions: workspace.permissions }
+        ? {
+            workspaceID: workspace.id,
+            admin: workspace.admin,
+            guest: workspace.guest,
+            permissions: workspace.guest ? GUEST_PERMISSIONS : workspace.permissions
+          }
         : null;
     })
   );

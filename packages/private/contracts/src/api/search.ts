@@ -28,7 +28,7 @@ const searchContract = baseContract.prefix("/search").router({
       path: "/current"
     })
     .meta({ example: { query: "installation", limit: 10 } })
-    .meta({ required: { session: true, key: ["read:entries", "read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:entries", "read:collections"] } })
     .meta({ aiUsage: semanticSearchUsage })
     .input(searchInputType)
     .output(searchResultType),
@@ -56,7 +56,11 @@ const searchContract = baseContract.prefix("/search").router({
       path: "/current/ask"
     })
     .meta({
-      required: { session: true, key: ["ai-answers", "read:entries", "read:collections"] },
+      required: {
+        guest: true,
+        session: true,
+        key: ["ai-answers", "read:entries", "read:collections"]
+      },
       aiUsage: { kind: "answer" },
       example: { question: "How do I install Andesine?" }
     })
@@ -89,7 +93,11 @@ const searchContract = baseContract.prefix("/search").router({
         "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically."
     })
     .meta({
-      required: { session: true, key: ["ai-answers", "read:entries", "read:collections"] },
+      required: {
+        guest: true,
+        session: true,
+        key: ["ai-answers", "read:entries", "read:collections"]
+      },
       aiUsage: { kind: "answer" },
       usageTiming: "generation"
     })

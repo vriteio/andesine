@@ -15,6 +15,7 @@ import { ExtensionHostActions } from "./components/extensions/host-actions";
 import { Analytics } from "./components/analytics";
 import { resetAnalytics } from "./lib/analytics";
 import { LayoutProvider } from "./context/layout";
+import { GuestAccessPaused } from "./components/guest-access-paused";
 import { authClient, client, config } from "./lib/api";
 import { getRequestEvent } from "solid-js/web";
 import { appendRedirectTo, normalizeRedirectTo, routes } from "./lib/navigation";
@@ -126,10 +127,28 @@ const rootRedirectQuery = query(async () => {
   return { success: true };
 }, "root-redirect");
 
+interface ErrorDetails {
+  code?: unknown;
+  data?: unknown;
+}
+interface GuestAccessPauseData {
+  workspaceID?: unknown;
+  accessRequested?: unknown;
+}
 interface AppErrorProps {
   reset(): void;
 }
 
+/** A paused guest's error, checked by shape as SSR errors aren't ORPCError instances. */
+const getGuestAccessPause = (error: unknown) => {
+  const details = error && typeof error === "object" ? (error as ErrorDetails) : null;
+  const data = details?.data as GuestAccessPauseData | undefined;
+  const workspaceID = typeof data?.workspaceID === "string" ? data.workspaceID : null;
+
+  if (details?.code !== "GUEST_ACCESS_PAUSED" || !workspaceID) return null;
+
+  return { workspaceID, accessRequested: data?.accessRequested === true };
+};
 const AppError = (props: AppErrorProps) => {
   const [retrying, setRetrying] = createSignal(false);
   const retry = async () => {
@@ -191,6 +210,10 @@ const RootLayout: ParentComponent = (props) => {
                   <LayoutProvider>
                     <ErrorBoundary
                       fallback={(error, reset) => {
+                        const paused = getGuestAccessPause(error);
+
+                        if (paused) return <GuestAccessPaused {...paused} />;
+
                         console.error("Failed to render the app", error);
                         return <AppError reset={reset} />;
                       }}

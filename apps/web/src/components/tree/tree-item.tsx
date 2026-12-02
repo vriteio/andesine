@@ -253,7 +253,10 @@ const TreeItem: Component<TreeItemProps> = (props) => {
                   "hidden media-mouse:group-hover:block"
               )}
             >
-              <Checkbox checked={props.selectionState ?? isSelected(props.id)} />
+              <Checkbox
+                checked={props.selectionState ?? isSelected(props.id)}
+                label={props.label}
+              />
             </div>
           </Show>
         </div>

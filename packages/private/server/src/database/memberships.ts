@@ -1,9 +1,21 @@
-import { foreignKey, index, pgTable, unique, uuid } from "drizzle-orm/pg-core";
+import { membershipKindType } from "@andesine/contracts/entities";
+import {
+  boolean,
+  foreignKey,
+  index,
+  pgEnum,
+  pgTable,
+  timestamp,
+  unique,
+  uuid
+} from "drizzle-orm/pg-core";
 import { entries } from "./entries";
 import { roles } from "./roles";
 import { timestamps } from "./shared";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
+
+const membershipKindEnum = pgEnum("membership_kind", membershipKindType.enum);
 
 const memberships = pgTable(
   "memberships",
@@ -15,7 +27,14 @@ const memberships = pgTable(
     userID: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Guests keep the Viewer role, as the column is required; their grants give access. */
     roleID: uuid("role_id").notNull(),
+    kind: membershipKindEnum("kind").notNull().default("member"),
+    lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    /** Deactivated by an admin, so only an admin reactivates the guest. */
+    deactivatedManually: boolean("deactivated_manually").notNull().default(false),
+    accessRequestedAt: timestamp("access_requested_at", { withTimezone: true }),
     currentEntryID: uuid("current_entry_id").references(() => entries.id, {
       onDelete: "set null"
     }),
@@ -34,4 +53,4 @@ const memberships = pgTable(
   ]
 );
 
-export { memberships };
+export { membershipKindEnum, memberships };

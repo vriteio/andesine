@@ -2,6 +2,7 @@
 import { pool } from "./database";
 import { reportPostHogUsage } from "./posthog/report-usage";
 import { reportStripeUsage } from "./stripe/report-usage";
+import { syncGuestSeats } from "./stripe/sync-guest-seats";
 
 interface UsageReporter {
   name: string;
@@ -11,6 +12,7 @@ interface UsageReporter {
 
 const reporters: UsageReporter[] = [
   { name: "Stripe", unit: "ledger rows processed", report: reportStripeUsage },
+  { name: "Stripe guest seats", unit: "guest seat quantities lowered", report: syncGuestSeats },
   { name: "PostHog", unit: "daily usage events sent", report: reportPostHogUsage }
 ];
 

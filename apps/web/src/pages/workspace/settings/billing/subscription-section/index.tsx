@@ -41,7 +41,10 @@ const SubscriptionSection: Component = () => {
       return [
         <>
           <span class="font-medium text-gray-700">
-            {formatUSD(details.seats * config.PRICE_PER_SEAT_USD)}
+            {formatUSD(
+              details.seats * config.PRICE_PER_SEAT_USD +
+                details.guestSeats * config.PRICE_PER_GUEST_SEAT_USD
+            )}
             <span class="opacity-50 mx-0.5">/</span>
             mo.
           </span>{" "}
@@ -53,6 +56,16 @@ const SubscriptionSection: Component = () => {
           </span>{" "}
           active
         </>,
+        ...(details.guestSeats > 0
+          ? [
+              <>
+                <span class="font-medium text-gray-700">
+                  {details.guestSeats} guest {details.guestSeats === 1 ? "seat" : "seats"}
+                </span>{" "}
+                active
+              </>
+            ]
+          : []),
         <>
           <span class="font-medium text-gray-700">
             {formatNumber(currentUsage.apiCalls.total)} of{" "}

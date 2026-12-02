@@ -5,3 +5,4 @@ export * from "./links";
 export * from "./preconditions";
 export * from "./collection-target";
 export * from "./bulk-errors";
+export * from "./paths";

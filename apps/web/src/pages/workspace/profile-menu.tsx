@@ -279,6 +279,11 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
                   <span class="min-w-0 flex-1 truncate text-start text-sm font-medium">
                     {currentWorkspace()?.name || "Workspace"}
                   </span>
+                  <Show when={currentWorkspace()?.guest}>
+                    <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
+                      Guest
+                    </span>
+                  </Show>
                   <div class="i-lucide:chevrons-up-down h-4 w-4 text-gray-400" />
                 </Show>
               </button>

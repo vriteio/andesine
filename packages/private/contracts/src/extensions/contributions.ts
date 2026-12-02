@@ -4,6 +4,12 @@ import { uniqueItems } from "../webhooks/events";
 import { extensionElementPropsType } from "./element-props";
 import { extensionStorageLimits } from "./storage";
 
+interface ExtensionSurfaces {
+  blockActions: ExtensionBlockAction[];
+  panels: ExtensionPanel[];
+  pages: ExtensionPage[];
+}
+
 type ExtensionElementView = z.output<typeof extensionElementViewType>;
 type ExtensionBlockAction = z.output<typeof extensionBlockActionType>;
 type ExtensionPanel = z.output<typeof extensionPanelType>;
@@ -121,7 +127,9 @@ const extensionBlockActionType = z.strictObject({
     .min(1)
     .max(ELEMENT_BLOCKS.length)
     .refine(uniqueItems, "Blocks must be unique"),
-  view: extensionViewNameType
+  view: extensionViewNameType,
+  /** Shown to guests too; their API calls and checks have the guest's access. */
+  guests: z.boolean().optional()
 });
 const panelType = { id: extensionStableIDType, name: labelType, icon: extensionIconType };
 const extensionPanelType = z.discriminatedUnion("side", [
@@ -130,7 +138,9 @@ const extensionPanelType = z.discriminatedUnion("side", [
     ...panelType,
     side: z.literal("right"),
     context: z.enum(["workspace", "collection", "entry"]),
-    view: extensionViewNameType
+    view: extensionViewNameType,
+    /** Shown to guests too, in a collection or entry context. */
+    guests: z.boolean().optional()
   })
 ]);
 /**
@@ -166,7 +176,9 @@ const extensionPageType = z.strictObject({
    */
   parent: extensionStableIDType.optional(),
   when: extensionPageWhenType.optional(),
-  view: extensionViewNameType
+  view: extensionViewNameType,
+  /** Shown to guests too, in a collection or entry context, without storage conditions. */
+  guests: z.boolean().optional()
 });
 const extensionContributionsType = {
   elementViews: z
@@ -190,6 +202,11 @@ const extensionContributionsType = {
         return count <= extensionContributionLimits.panelsPerSide;
       });
     }, `Use at most ${extensionContributionLimits.panelsPerSide} panels per side`)
+    .refine((panels) => {
+      return panels.every(
+        (panel) => panel.side === "left" || !panel.guests || panel.context !== "workspace"
+      );
+    }, "Guests see only collection and entry panels")
     .default([]),
   pages: z
     .array(extensionPageType)
@@ -227,6 +244,23 @@ const extensionContributionsType = {
           });
         }
 
+        // Guests can't read the extension's storage, and have no workspace context.
+        if (page.guests && (page.context === "workspace" || page.when?.storage)) {
+          context.addIssue({
+            code: "custom",
+            path: [index, "guests"],
+            message: "Guests see only collection and entry pages without storage conditions"
+          });
+        }
+
+        if (page.guests && parent && !parent.guests) {
+          context.addIssue({
+            code: "custom",
+            path: [index, "guests"],
+            message: "Show the parent page to guests too"
+          });
+        }
+
         if (page.parent && !parent) {
           context.addIssue({
             code: "custom",
@@ -244,6 +278,17 @@ const extensionContributionsType = {
     })
     .default([])
 };
+/** The surfaces that guests see; element views render for everyone. */
+const toGuestSurfaces = (surfaces: ExtensionSurfaces): ExtensionSurfaces => {
+  return {
+    blockActions: surfaces.blockActions.filter(({ guests }) => guests),
+    panels: surfaces.panels.filter((panel) => panel.side === "right" && panel.guests),
+    pages: surfaces.pages.filter(({ guests }) => guests)
+  };
+};
+const hasGuestSurfaces = (surfaces: ExtensionSurfaces): boolean => {
+  return Object.values(toGuestSurfaces(surfaces)).some((items) => items.length > 0);
+};
 
 export {
   extensionContributionLimits,
@@ -255,7 +300,9 @@ export {
   extensionPanelType,
   extensionPageType,
   extensionPageWhenType,
-  extensionContributionsType
+  extensionContributionsType,
+  hasGuestSurfaces,
+  toGuestSurfaces
 };
 export type {
   ExtensionElementView,

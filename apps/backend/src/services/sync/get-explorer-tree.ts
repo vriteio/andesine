@@ -182,7 +182,8 @@ const getExplorerTree = withAuthorization<GetExplorerTreeInput, undefined, Explo
         .filter((entry) => {
           const collectionID = entry.collectionID ? toCollectionID(entry.collectionID) : null;
 
-          return authorization.canAccessCollection(collectionID);
+          // A guest's root holds only their collections, not its entries.
+          return authorization.canEntry(collectionID, "entry:read");
         })
         .map((entry) => ({
           id: toEntryID(entry.id),
@@ -217,7 +218,7 @@ const getExplorerTree = withAuthorization<GetExplorerTreeInput, undefined, Explo
                 return (
                   hasUnpublishedChanges &&
                   !versionID &&
-                  authorization.canAccessCollection(collectionID)
+                  authorization.canEntry(collectionID, "publishing:read")
                 );
               })
               .map(({ entryID }) => entryID),
@@ -233,7 +234,9 @@ const getExplorerTree = withAuthorization<GetExplorerTreeInput, undefined, Explo
                   ? toCollectionID(entry.collectionID)
                   : null;
 
-                return hasUnpublishedChanges && authorization.canAccessCollection(collectionID);
+                return (
+                  hasUnpublishedChanges && authorization.canEntry(collectionID, "publishing:read")
+                );
               })
               .map(({ entryID }) => entryID)
           }

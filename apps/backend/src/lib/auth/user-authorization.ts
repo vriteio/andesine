@@ -1,5 +1,6 @@
 import { memberships, roles, users, workspaces } from "@andesine/server/database";
 import { db, redis } from "#backend/lib/adapters";
+import { getEffectivePlan } from "#backend/lib/billing";
 import {
   toMembershipID,
   toRoleID,
@@ -19,6 +20,8 @@ interface UserAuthorizationInput {
   headers: Headers;
   requireWorkspace?: boolean;
   oauth?: OAuthTokenDetails;
+  /** A check that isn't the user's own activity, e.g. of an open editor; records none. */
+  passive?: boolean;
 }
 interface OAuthTokenDetails {
   clientID: string;
@@ -29,6 +32,7 @@ interface OAuthTokenDetails {
 }
 
 const SESSION_TTL = 300;
+const GUEST_ACTIVITY_INTERVAL = 60 * 60 * 1000;
 const tryResolveUUID = (id: string | undefined | null) => {
   if (!id) return null;
   try {
@@ -122,7 +126,10 @@ const resolveUserAuthorization = async (input: UserAuthorizationInput): Promise<
       memberID: memberships.id,
       roleID: roles.id,
       permissions: roles.permissions,
-      baseRole: roles.baseRole
+      baseRole: roles.baseRole,
+      kind: memberships.kind,
+      lastActiveAt: memberships.lastActiveAt,
+      deactivatedAt: memberships.deactivatedAt
     })
     .from(memberships)
     .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceID))
@@ -136,6 +143,25 @@ const resolveUserAuthorization = async (input: UserAuthorizationInput): Promise<
     );
 
   if (!row) throw new ORPCError("UNAUTHORIZED");
+
+  const guest = row.kind === "guest";
+  const activityStale =
+    !row.lastActiveAt || Date.now() - row.lastActiveAt.getTime() > GUEST_ACTIVITY_INTERVAL;
+
+  // Reactivation sets the time for deactivated guests.
+  const recordsActivity =
+    guest &&
+    !row.deactivatedAt &&
+    activityStale &&
+    !input.passive &&
+    getEffectivePlan(row.subscriptionPlan) === "pro";
+
+  if (recordsActivity) {
+    await db
+      .update(memberships)
+      .set({ lastActiveAt: new Date() })
+      .where(eq(memberships.id, row.memberID));
+  }
 
   const data: SessionData = {
     id:
@@ -151,12 +177,17 @@ const resolveUserAuthorization = async (input: UserAuthorizationInput): Promise<
       userID: toUserID(userID),
       memberID: toMembershipID(row.memberID),
       roleID: toRoleID(row.roleID),
-      permissions: row.permissions,
-      admin: row.baseRole === "admin"
+      permissions: guest ? [] : row.permissions,
+      admin: !guest && row.baseRole === "admin",
+      ...(guest && { guest: true }),
+      ...(row.deactivatedAt && { deactivated: true })
     }
   };
 
-  if (input.type === "session") {
+  // Not when a passive check skipped a guest's stale activity, so their next request records it.
+  const skipsActivity = input.passive && guest && activityStale;
+
+  if (input.type === "session" && !row.deactivatedAt && !skipsActivity) {
     await redis.set(cacheKey, JSON.stringify(data), { EX: SESSION_TTL });
   }
 

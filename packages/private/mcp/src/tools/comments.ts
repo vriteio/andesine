@@ -3,6 +3,7 @@ import * as z from "zod";
 import { entryURL, resolveEntryID, runTool, type ToolContext } from "../context";
 
 type CommentThread = Awaited<ReturnType<ToolContext["client"]["comments"]["list"]>>["data"][number];
+type Member = Awaited<ReturnType<ToolContext["client"]["memberships"]["list"]>>["data"][number];
 
 const entrySchema = z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)");
 const readAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
@@ -30,9 +31,19 @@ const mapThread = (thread: CommentThread) => ({
     mentions: comment.mentionIDs.length ? comment.mentionIDs : undefined
   }))
 });
-/** Pages through the members until each email is found; fails on unknown emails. */
-const resolveMemberIDs = async (context: ToolContext, emails: string[]): Promise<string[]> => {
-  const pending = new Set(emails.map((email) => email.toLowerCase()));
+/** Guests' own lists have no kinds or roles, so their role stays unset. */
+const toRoleLabel = (member: Member): string | undefined => {
+  if (!member.kind) return undefined;
+  if (member.kind === "guest") return "Guest";
+
+  return member.admin ? "Administrator" : member.roleName;
+};
+/** Finds each email or membership ID (guests' lists have no emails); fails on unknown ones. */
+const resolveMemberIDs = async (context: ToolContext, mentions: string[]): Promise<string[]> => {
+  // IDs are case-sensitive; emails aren't.
+  const pending = new Set(
+    mentions.map((mention) => (mention.startsWith("ms_") ? mention : mention.toLowerCase()))
+  );
   const ids: string[] = [];
   let cursor: string | undefined;
 
@@ -40,16 +51,17 @@ const resolveMemberIDs = async (context: ToolContext, emails: string[]): Promise
     const { data, pagination } = await context.client.memberships.list({ cursor, limit: 100 });
 
     for (const member of data) {
-      const email = member.profile.email.toLowerCase();
+      const email = member.profile.email?.toLowerCase();
+      const found = pending.delete(member.id) || Boolean(email && pending.delete(email));
 
-      if (pending.delete(email)) ids.push(member.id);
+      if (found) ids.push(member.id);
     }
 
     cursor = pagination.nextCursor ?? undefined;
   } while (cursor && pending.size);
 
   if (pending.size) {
-    throw new Error(`No workspace members with these emails: ${[...pending].join(", ")}`);
+    throw new Error(`No workspace members with these emails or IDs: ${[...pending].join(", ")}`);
   }
 
   return ids;
@@ -110,7 +122,11 @@ const registerAddComment = (server: McpServer, context: ToolContext) => {
           .string()
           .optional()
           .describe("Replacement for the quoted text, for a new thread"),
-        mentions: z.array(z.email()).max(50).optional().describe("Emails of members to mention")
+        mentions: z
+          .array(z.union([z.email(), z.string().regex(/^ms_/)]))
+          .max(50)
+          .optional()
+          .describe("Emails or membership IDs (ms_...) of members to mention")
       },
       annotations: { ...writeAnnotations, title: "Add a comment" }
     },
@@ -153,7 +169,11 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
         mdx: z.string().optional().describe("Suggested blocks in MDX; set it or title"),
         title: z.string().optional().describe("Suggested entry title, instead of mdx"),
         content: z.string().optional().describe("Comment explaining the suggestion, in Markdown"),
-        mentions: z.array(z.email()).max(50).optional().describe("Emails of members to mention")
+        mentions: z
+          .array(z.union([z.email(), z.string().regex(/^ms_/)]))
+          .max(50)
+          .optional()
+          .describe("Emails or membership IDs (ms_...) of members to mention")
       },
       annotations: { ...writeAnnotations, title: "Suggest an edit" }
     },
@@ -217,7 +237,7 @@ const registerListMembers = (server: McpServer, context: ToolContext) => {
     {
       title: "List workspace members",
       description:
-        "Lists workspace members with their membership IDs (ms_...), names, emails and roles: emails for mentions, IDs for comment authors. Pass cursor from the previous page to continue.",
+        "Lists workspace members and guests with their membership IDs (ms_...), names, emails and roles: emails or IDs for mentions, IDs for comment authors. Guests have the role Guest; for guests, the list has no emails or roles. Pass cursor from the previous page to continue.",
       inputSchema: {
         cursor: z.string().optional().describe("nextCursor from the previous page"),
         limit: z.number().int().min(1).max(100).default(100)
@@ -232,7 +252,7 @@ const registerListMembers = (server: McpServer, context: ToolContext) => {
           id: member.id,
           name: member.profile.name,
           email: member.profile.email,
-          role: member.admin ? "Administrator" : member.roleName
+          role: toRoleLabel(member)
         })),
         nextCursor: pagination.nextCursor ?? undefined
       };

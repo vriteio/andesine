@@ -86,7 +86,8 @@ const authContract = baseContract.router({
     })
     .meta({
       required: {
-        session: true
+        session: true,
+        guest: true
       }
     })
     .output(

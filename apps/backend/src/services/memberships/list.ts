@@ -4,18 +4,25 @@ import { toPage, type Page, type PageInput } from "#backend/lib/api/pagination";
 import { toMembershipID, toRoleID, toUUID, toUserID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
 import { type Membership, type UserProfile } from "@andesine/contracts/entities";
-import { withAuthorization } from "#backend/lib/policy";
+import { isGuestAuthorization, withAuthorization } from "#backend/lib/policy";
 import { and, asc, eq, gt } from "drizzle-orm";
 
-interface MemberDetails extends Membership {
+interface MemberDetails extends Omit<Membership, "roleID" | "kind"> {
+  roleID?: string;
+  kind?: Membership["kind"];
   roleName?: string;
   admin?: boolean;
-  profile: UserProfile;
+  profile: Omit<UserProfile, "email"> & { email?: string };
+  lastActiveAt?: string | null;
+  deactivatedAt?: string | null;
+  accessRequestedAt?: string | null;
 }
 
 const listMembersOperation = async (
   input: PageInput & {
     workspaceID: string;
+    /** Guests see names and avatars only. */
+    guestView?: boolean;
   }
 ): Promise<Page<MemberDetails>> => {
   const limit = input.limit ?? DEFAULT_PAGE_SIZE;
@@ -24,6 +31,10 @@ const listMembersOperation = async (
       id: memberships.id,
       userID: memberships.userID,
       roleID: memberships.roleID,
+      kind: memberships.kind,
+      lastActiveAt: memberships.lastActiveAt,
+      deactivatedAt: memberships.deactivatedAt,
+      accessRequestedAt: memberships.accessRequestedAt,
       roleName: roles.name,
       baseRole: roles.baseRole,
       userName: users.name,
@@ -43,25 +54,41 @@ const listMembersOperation = async (
     .limit(limit + 1);
 
   return toPage(
-    rows.map((row) => ({
-      id: toMembershipID(row.id),
-      userID: toUserID(row.userID),
-      roleID: toRoleID(row.roleID),
-      roleName: row.roleName,
-      admin: row.baseRole === "admin",
-      profile: {
+    rows.map((row) => {
+      const guest = row.kind === "guest";
+      const profile = {
         id: toUserID(row.userID),
         name: row.userName,
-        email: row.userEmail,
         ...(row.userImage && { image: row.userImage })
+      };
+
+      if (input.guestView) {
+        return { id: toMembershipID(row.id), userID: profile.id, profile };
       }
-    })),
+
+      return {
+        id: toMembershipID(row.id),
+        userID: profile.id,
+        roleID: toRoleID(row.roleID),
+        kind: row.kind,
+        ...(!guest && { roleName: row.roleName }),
+        admin: !guest && row.baseRole === "admin",
+        profile: { ...profile, email: row.userEmail },
+        ...(guest && {
+          lastActiveAt: row.lastActiveAt?.toISOString() ?? null,
+          deactivatedAt: row.deactivatedAt?.toISOString() ?? null,
+          accessRequestedAt: row.accessRequestedAt?.toISOString() ?? null
+        })
+      };
+    }),
     limit
   );
 };
 const listMembers = withAuthorization<PageInput, undefined, Page<MemberDetails>>(
   { permissions: { session: true, key: ["read:memberships"] } },
-  async ({ workspaceID, input }) => listMembersOperation({ workspaceID, ...input })
+  async ({ auth, workspaceID, input }) => {
+    return listMembersOperation({ workspaceID, ...input, guestView: isGuestAuthorization(auth) });
+  }
 );
 
 export { listMembers };

@@ -10,7 +10,11 @@ import {
   subscribeToWorkspaceStateEvents
 } from "#backend/events";
 import { db } from "#backend/lib/adapters";
-import { hasAuthPermission, isSessionAuthorizationEvent } from "#backend/lib/policy";
+import {
+  hasAuthPermission,
+  isGuestAuthorization,
+  isSessionAuthorizationEvent
+} from "#backend/lib/policy";
 import { toUUID } from "@andesine/contracts/primitives";
 import { type Hocuspocus, type WebSocketLike } from "@hocuspocus/server";
 import { eq } from "drizzle-orm";
@@ -22,19 +26,21 @@ import {
 import type { CollaborationContext } from "./types";
 
 const registerCollaborationEvents = (collab: Hocuspocus<CollaborationContext>): void => {
-  const resetRestrictedConnections = (workspaceID: string) => {
+  /** Guests' trees also change with plain moves, e.g. out of their collections. */
+  const resetRestrictedConnections = (workspaceID: string, guestsOnly = false) => {
     const affectedSockets = new Set<WebSocketLike>();
 
     for (const document of collab.documents.values()) {
       for (const connection of document.getConnections()) {
         const auth = connection.context.auth;
 
-        if (
-          auth?.workspaceID === workspaceID &&
-          !hasAuthPermission(auth, "read:restricted_collections")
-        ) {
-          affectedSockets.add(connection.webSocket);
-        }
+        if (auth?.workspaceID !== workspaceID) continue;
+
+        const affected = guestsOnly
+          ? isGuestAuthorization(auth)
+          : !hasAuthPermission(auth, "read:restricted_collections");
+
+        if (affected) affectedSockets.add(connection.webSocket);
       }
     }
 
@@ -103,8 +109,9 @@ const registerCollaborationEvents = (collab: Hocuspocus<CollaborationContext>): 
       event.action === "collection:restore" ||
       (event.action === "collection:move" && event.data.restrictedBoundaryChanged === true) ||
       (event.action === "collection:update" && event.data.restricted !== undefined);
+    const changesGuestAccess = event.action === "collection:move" && event.data.parentChanged;
 
-    if (!changesAccess) return;
+    if (!changesAccess && !changesGuestAccess) return;
 
     void (async () => {
       const collectionID =
@@ -116,7 +123,7 @@ const registerCollaborationEvents = (collab: Hocuspocus<CollaborationContext>): 
 
       if (!collection) return;
 
-      resetRestrictedConnections(collection.workspaceID);
+      resetRestrictedConnections(collection.workspaceID, !changesAccess);
     })();
   });
 
@@ -126,7 +133,10 @@ const registerCollaborationEvents = (collab: Hocuspocus<CollaborationContext>): 
       return;
     }
 
-    if (event.action === "entry:move" && event.data.restrictedBoundaryChanged === true) {
+    // Reorders don't change access.
+    if (event.action === "entry:move" && event.data.collectionID !== undefined) {
+      const changesAccess = event.data.restrictedBoundaryChanged === true;
+
       void (async () => {
         const [entry] = await db
           .select({ workspaceID: entries.workspaceID })
@@ -135,7 +145,7 @@ const registerCollaborationEvents = (collab: Hocuspocus<CollaborationContext>): 
 
         if (!entry) return;
 
-        resetRestrictedConnections(entry.workspaceID);
+        resetRestrictedConnections(entry.workspaceID, !changesAccess);
       })();
       return;
     }

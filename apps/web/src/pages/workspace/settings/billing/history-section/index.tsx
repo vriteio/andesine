@@ -57,7 +57,13 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
                     {formatMonth(month.month)}
                   </button>
                 </td>
-                <td class="px-3 py-1.5 text-right">{month.seats ?? "—"}</td>
+                <td class="px-3 py-1.5 text-right">
+                  <Show when={month.guestSeats > 0} fallback={month.seats ?? "—"}>
+                    <Tooltip content="Member seats + guest seats" wrapperClass="inline-flex">
+                      {month.seats ?? 0}+{month.guestSeats}
+                    </Tooltip>
+                  </Show>
+                </td>
                 <td class="px-3 py-1.5 text-right">{formatNumber(month.apiCalls)}</td>
                 <td class="px-3 py-1.5 text-right">{formatNumber(month.aiCredits)}</td>
                 <td class="py-1.5 pl-3 text-right font-medium text-gray-700">

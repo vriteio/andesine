@@ -18,7 +18,9 @@ export {
   extensionBlockActionType,
   extensionPanelType,
   extensionPageType,
-  extensionPageWhenType
+  extensionPageWhenType,
+  hasGuestSurfaces,
+  toGuestSurfaces
 } from "./contributions";
 export type {
   ExtensionElementView,

@@ -1,11 +1,11 @@
-import { Button, Card, Input, Select, ToggleGroup } from "@andesine/components";
-import { debounce } from "@solid-primitives/scheduled";
+import { Button, Card, Select, ToggleGroup } from "@andesine/components";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { batch, type Component, createSignal, Show, startTransition, Suspense } from "solid-js";
 import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
 import { TreeSkeleton } from "#web/components/tree";
 import { useNotify } from "#web/context/notifications";
+import { AddListFilter, createListFilters, ListFilterChips } from "../list-filters";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
 import {
@@ -19,6 +19,7 @@ import {
   type SharingPolicy,
   sharingPolicyQuery
 } from "#web/lib/data";
+import { getErrorMessage } from "#web/lib/primitives";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 import { ShareDialog } from "../../share-dialog";
@@ -44,10 +45,22 @@ const MAX_EXPIRY_OPTIONS = [
   { value: "7", label: "7 days" },
   { value: "30", label: "30 days" }
 ];
-const KIND_OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "link", label: "Links" },
-  { value: "email", label: "Emails" }
+const FILTERS = [
+  {
+    key: "search",
+    label: "Entry or email",
+    icon: "i-lucide:text",
+    maxValues: 1
+  },
+  {
+    key: "kind",
+    label: "Shared via",
+    icon: "i-tabler:world-share",
+    options: [
+      { value: "link", label: "Links" },
+      { value: "email", label: "Emails" }
+    ]
+  }
 ];
 
 const isActive = (share: Share) => !share.expiresAt || new Date(share.expiresAt) > new Date();
@@ -57,7 +70,6 @@ const SharingSettingsPage: Component = () => {
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
   const [kind, setKind] = createSignal("all");
-  const [search, setSearch] = createSignal("");
   const [query, setQuery] = createSignal("");
   const [pageCount, setPageCount] = createSignal(1);
   const [removal, setRemoval] = createSignal<SharedEntry[]>([]);
@@ -68,6 +80,10 @@ const SharingSettingsPage: Component = () => {
   const [loadingPage, setLoadingPage] = createSignal(false);
   // Hidden until saved and reloaded.
   const [removedIDs, setRemovedIDs] = createSignal<string[]>([]);
+
+  // Signals keep old values during a transition, so changes compare to these.
+  let sent = { kind: "all", search: "" };
+
   const policy = createAsync(() => sharingPolicyQuery());
   const sharedEntries = createAsync(() => {
     return sharedEntriesQuery({
@@ -83,7 +99,10 @@ const SharingSettingsPage: Component = () => {
     onSuccess: () => revalidate(sharingPolicyQuery.key),
     onError: (error) => {
       console.error(error);
-      notify({ type: "error", text: "Failed to change the sharing settings" });
+      notify({
+        type: "error",
+        text: getErrorMessage(error, "Failed to change the sharing settings")
+      });
     }
   }));
   const removeMutation = createMutation(() => ({
@@ -105,7 +124,7 @@ const SharingSettingsPage: Component = () => {
     },
     onError: (error) => {
       console.error(error);
-      notify({ type: "error", text: "Failed to disable sharing" });
+      notify({ type: "error", text: getErrorMessage(error, "Failed to disable sharing") });
     }
   }));
   const shownPolicy = () => {
@@ -118,26 +137,30 @@ const SharingSettingsPage: Component = () => {
   const entries = () => {
     return (sharedEntries()?.data ?? []).filter(({ id }) => !removedIDs().includes(id));
   };
-  // Transitions keep the current list while the next one loads.
-  const updateQuery = debounce((value: string) => {
-    void startTransition(() => {
-      batch(() => {
-        setQuery(value.trim());
-        setPageCount(1);
-      });
-    });
-  }, 250);
-  const changeKind = (value: string) => {
-    // Clicking the selected option sends an empty value; it stays selected.
-    if (!value) return;
+  const filters = createListFilters(
+    () => FILTERS,
+    (next) => {
+      const kinds = [
+        ...new Set(next.filter(({ key }) => key === "kind").flatMap(({ values }) => values))
+      ];
+      // Both kinds match all entries.
+      const nextKind = kinds.length === 1 ? kinds[0]! : "all";
+      const search = next.find(({ key }) => key === "search")?.values[0]?.trim() ?? "";
 
-    void startTransition(() => {
-      batch(() => {
-        setKind(value);
-        setPageCount(1);
+      // Unchanged, so loaded pages stay.
+      if (nextKind === sent.kind && search === sent.search) return;
+
+      sent = { kind: nextKind, search };
+      // Transitions keep the current list while the next one loads.
+      void startTransition(() => {
+        batch(() => {
+          setKind(nextKind);
+          setQuery(search);
+          setPageCount(1);
+        });
       });
-    });
-  };
+    }
+  );
   // Confirms only when active shares are affected.
   const changeSharing = async (shareKind: ShareKind, enabled: boolean) => {
     const label = shareKind === "link" ? "link sharing" : "email sharing";
@@ -264,7 +287,7 @@ const SharingSettingsPage: Component = () => {
         </Setting>
         <Setting
           label="Email sharing"
-          description="Invited people sign in with their email. Turning it off pauses all invites."
+          description="People you share an entry with by email sign in to open it. Turning it off pauses these shares."
         >
           <ToggleGroup
             disabled={!canManagePolicy() || !policy() || policyMutation.isPending}
@@ -294,17 +317,11 @@ const SharingSettingsPage: Component = () => {
           description="Entries that people outside the workspace can open"
           fade={false}
         >
-          <ToggleGroup value={kind()} setValue={changeKind} options={KIND_OPTIONS} />
+          <Show when={entries().length > 0 || filters.filters().length > 0}>
+            <AddListFilter filters={filters} outlined />
+          </Show>
         </Setting>
-        <Input
-          class="mb-2"
-          placeholder="Search entries or emails"
-          value={search()}
-          setValue={(value) => {
-            setSearch(value);
-            updateQuery(value);
-          }}
-        />
+        <ListFilterChips filters={filters} />
         <Suspense
           fallback={<TreeSkeleton fullWidth itemHeight="2rem" rowCount={2} size="medium" />}
         >

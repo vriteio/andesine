@@ -27,6 +27,9 @@ interface WorkspaceInfo {
   exampleCollectionID?: string;
   permissions: Permission[];
   admin: boolean;
+  guest: boolean;
+  accessPaused: boolean;
+  accessRequested: boolean;
   subscriptionPlan: string;
   billingEnabled: boolean;
 }
@@ -265,6 +268,7 @@ const WorkspaceProvider: ParentComponent = (props) => {
 
     void (async () => {
       let retryDelay = 1_000;
+      let pauseShown = false;
 
       while (!abortController.signal.aborted && workspaceID() === currentWorkspaceID) {
         try {
@@ -313,6 +317,14 @@ const WorkspaceProvider: ParentComponent = (props) => {
             await updates.return?.();
           }
         } catch (error) {
+          const paused = (error as { code?: unknown } | null)?.code === "GUEST_ACCESS_PAUSED";
+
+          // Once, so approval mode shows the paused page; retries reactivate after the next input.
+          if (paused && !pauseShown) {
+            pauseShown = true;
+            void refreshWorkspaces();
+          }
+
           if (!abortController.signal.aborted) {
             if (!isOffline()) console.error("Workspace update stream disconnected", error);
 

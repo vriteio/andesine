@@ -143,4 +143,43 @@ const collectionMemberRoles = pgTable(
   ]
 );
 
-export { collectionGroupRoles, collectionMemberRoles, groupInvitations, groupMembers, groups };
+/** Collection grants of a guest invite, applied to `collection_member_roles` on accept. */
+const collectionInvitationRoles = pgTable(
+  "collection_invitation_roles",
+  {
+    workspaceID: uuid("workspace_id").notNull(),
+    collectionID: uuid("collection_id").notNull(),
+    invitationID: uuid("invitation_id").notNull(),
+    roleID: uuid("role_id").notNull(),
+    ...timestamps
+  },
+  (table) => [
+    primaryKey({ columns: [table.collectionID, table.invitationID] }),
+    foreignKey({
+      name: "collection_invitation_roles_workspace_collection_fk",
+      columns: [table.workspaceID, table.collectionID],
+      foreignColumns: [collections.workspaceID, collections.id]
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "collection_invitation_roles_workspace_invitation_fk",
+      columns: [table.workspaceID, table.invitationID],
+      foreignColumns: [invitations.workspaceID, invitations.id]
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "collection_invitation_roles_workspace_role_fk",
+      columns: [table.workspaceID, table.roleID],
+      foreignColumns: [roles.workspaceID, roles.id]
+    }).onDelete("restrict"),
+    index("collection_invitation_roles_invitation_id_idx").on(table.invitationID),
+    index("collection_invitation_roles_role_id_idx").on(table.roleID)
+  ]
+);
+
+export {
+  collectionGroupRoles,
+  collectionInvitationRoles,
+  collectionMemberRoles,
+  groupInvitations,
+  groupMembers,
+  groups
+};

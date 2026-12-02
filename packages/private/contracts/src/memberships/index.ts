@@ -5,3 +5,4 @@ export {
   inviteDeliveryResultType,
   acceptedInviteType
 } from "../api/schemas/memberships";
+export type { MemberDetails } from "../api/schemas/memberships";

@@ -26,6 +26,9 @@ const billingConfigSchema = billingModeConfigSchema
     STRIPE_PRO_SEAT_PRICE_ID: optionalBillingString.describe(
       "Stripe Price ID for Pro per-seat charge"
     ),
+    STRIPE_PRO_GUEST_SEAT_PRICE_ID: optionalBillingString.describe(
+      "Stripe Price ID for Pro per-guest-seat charge"
+    ),
     STRIPE_PRO_API_CALL_PRICE_ID: optionalBillingString.describe(
       "Stripe Price ID for Pro API calls over the pool, per unit"
     ),
@@ -44,6 +47,7 @@ const billingConfigSchema = billingModeConfigSchema
       "STRIPE_SECRET_KEY",
       "STRIPE_WEBHOOK_SECRET",
       "STRIPE_PRO_SEAT_PRICE_ID",
+      "STRIPE_PRO_GUEST_SEAT_PRICE_ID",
       "STRIPE_PRO_API_CALL_PRICE_ID",
       "STRIPE_PRO_API_CALL_METER_EVENT_NAME",
       "STRIPE_PRO_AI_CREDIT_PRICE_ID",

@@ -22,6 +22,8 @@ interface SearchDocumentAuthorizer {
 
 interface SearchIndexInput extends SearchFilterInput {
   authorizeDocuments?: SearchDocumentAuthorizer;
+  /** Applied to authorized documents, for example to show guests their own paths. */
+  mapDocument?: (document: SearchDocument) => SearchDocument;
   limit: number;
   maxChunksPerEntry?: number;
   query: string;
@@ -213,7 +215,10 @@ const searchIndex = async (input: SearchIndexInput): Promise<SearchIndexMatch[]>
 
   return matches
     .filter(({ document }) => authorizedDocumentIDs.has(document.id))
-    .slice(0, input.limit);
+    .slice(0, input.limit)
+    .map((match) => {
+      return input.mapDocument ? { ...match, document: input.mapDocument(match.document) } : match;
+    });
 };
 function search(input: SearchIndexInput & { scope: "published" }): Promise<PublishedSearchResult>;
 function search(input: SearchIndexInput): Promise<SearchResult>;

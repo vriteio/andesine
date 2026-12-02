@@ -38,6 +38,7 @@ const verifyInviteLink = (input: { id: string; expires: number; signature: strin
 const deliverInvite = async (input: {
   invite: DeliverableInvite;
   workspaceName: string;
+  collectionNames?: string[];
 }): Promise<{ emailDelivery: InviteDelivery; inviteLink: string }> => {
   const { invite, workspaceName } = input;
   const publicInviteID = toInviteID(invite.id);
@@ -61,7 +62,8 @@ const deliverInvite = async (input: {
     const delivery = await sendEmail(invite.email, "workspace-invite", {
       workspaceName,
       inviterName,
-      inviteLink
+      inviteLink,
+      collectionNames: input.collectionNames
     });
 
     return { emailDelivery: delivery.status, inviteLink };

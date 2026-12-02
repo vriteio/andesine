@@ -26,6 +26,7 @@ import {
   identifiedVisitorsQuery,
   revalidateShares
 } from "#web/lib/data";
+import { getErrorMessage } from "#web/lib/primitives";
 import { formatCount } from "./shared-entry-item";
 
 interface VisitorListProps {
@@ -144,7 +145,7 @@ const IdentifiedVisitors: Component = () => {
     },
     onError: (error) => {
       console.error(error);
-      notify({ type: "error", text: "Failed to revoke access" });
+      notify({ type: "error", text: getErrorMessage(error, "Failed to revoke access") });
     }
   }));
   // Transitions are global, so the button tracks its own.

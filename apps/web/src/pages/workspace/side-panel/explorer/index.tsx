@@ -41,7 +41,7 @@ import { sortExplorerEntryIDs } from "./sort-entries";
 
 const Explorer = () => {
   const [{ gap, itemHeight }, { setFocusedID }] = useTree();
-  const { content } = useWorkspace();
+  const { content, currentWorkspace } = useWorkspace();
   const publishing = usePublishing();
   const actions = useExplorerActions();
   const [dropRef, setDropRef] = createRef<HTMLElement | null>(null);
@@ -345,6 +345,11 @@ const Explorer = () => {
                     !pendingEntryOverlays().length
                   }
                 >
+                  <Show when={currentWorkspace()?.guest && !createOptions().length}>
+                    <div class="px-2 py-1.5 text-sm text-gray-400">
+                      No collections are shared with you yet
+                    </div>
+                  </Show>
                   <div>
                     <For each={createOptions()}>
                       {(option) => (

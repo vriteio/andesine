@@ -31,7 +31,7 @@ const schemaMigrationsContract = baseContract.router({
       path: "/collections/{collectionID}/schema-migration"
     })
     .meta({ example: { collectionID: "coll_example" } })
-    .meta({ required: { session: true, key: ["read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:collections"] } })
     .input(z.object({ collectionID: id().describe("ID of the affected collection") }))
     .output(schemaMigrationDetailsType.nullable()),
   get: authenticatedContract
@@ -44,7 +44,7 @@ const schemaMigrationsContract = baseContract.router({
       path: "/schema-migrations/{id}"
     })
     .meta({ example: { id: "smg_example" } })
-    .meta({ required: { session: true, key: ["read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:collections"] } })
     .input(z.object({ id: id().describe("ID of the schema migration") }))
     .output(schemaMigrationDetailsType)
 });

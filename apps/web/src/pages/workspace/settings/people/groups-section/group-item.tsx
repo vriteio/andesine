@@ -66,7 +66,7 @@ const GroupItem: Component<GroupItemProps> = (props) => {
         checkbox={props.canManage}
         selectable={props.canManage}
         class="min-h-8 px-1 py-0.5"
-        icon={<div class="i-lucide:users h-5.5 w-5.5 text-gray-400" />}
+        icon={<div class="i-tabler:users h-5.5 w-5.5 text-gray-400" />}
         onClick={() => props.canManage && props.onEdit()}
         renderLabel={(label) => (
           <div class="flex min-w-0 flex-1 items-center gap-1.5">

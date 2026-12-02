@@ -19,7 +19,7 @@ import {
   hasPermission
 } from "@andesine/contracts/permissions";
 import type { EntryAuthorizationSource } from "./authorized-entry-sources";
-import { hasAuthPermission, isAdminAuthorization } from "./permissions";
+import { hasAuthPermission, isAdminAuthorization, isGuestAuthorization } from "./permissions";
 import { getUserAuthorization, type VisitorAuthorization, type SessionData } from "./session";
 
 interface AuthorizedCollectionNode {
@@ -66,6 +66,16 @@ const ENTRY_CONTENT_ACTIONS: EntryAction[] = [
   "version:revert",
   "publishing:publish",
   "publishing:unpublish"
+];
+/** Guests edit existing entries only; they never change the tree, publish, or share. */
+const GUEST_CONTENT_ACTIONS: EntryAction[] = [
+  "entry:update",
+  "comment:create",
+  "comment:resolve",
+  "version:read",
+  "version:create",
+  "version:update",
+  "version:revert"
 ];
 
 const hasGrantedPermission = (
@@ -151,6 +161,78 @@ const getUserActions = (auth: SessionData, permissions: Permission[]): Collectio
   }
 
   return { collectionActions, entryActions };
+};
+/** The deepest grant applies; every restricted collection on the path needs its own grant. */
+const getGuestCollectionPermissions = (
+  collection: Collection,
+  restrictedBoundaryIDs: Set<string>,
+  permissionsByGrantID: Map<string, Permission[]>
+): Permission[] | null => {
+  const lineage = [...collection.ancestors, collection.id];
+  const grantID = [...lineage].reverse().find((collectionID) => {
+    return permissionsByGrantID.has(collectionID);
+  });
+  // Also above the grant, e.g. a granted collection whose parent was restricted later.
+  const ungrantedBoundary = lineage.some((collectionID) => {
+    return restrictedBoundaryIDs.has(collectionID) && !permissionsByGrantID.has(collectionID);
+  });
+
+  if (!grantID || ungrantedBoundary) return null;
+
+  return permissionsByGrantID.get(grantID)!;
+};
+/** Without a grant, only the root, which holds a guest's top-level collections. */
+const getGuestActions = (permissions: Permission[] | null): CollectionAccess => {
+  if (!permissions) return { collectionActions: ["collection:read"], entryActions: [] };
+
+  const entryActions: EntryAction[] = ["entry:read", "publishing:read"];
+
+  if (hasGrantedPermission(permissions, "content")) {
+    entryActions.push(...GUEST_CONTENT_ACTIONS);
+  } else if (hasGrantedPermission(permissions, "comments")) {
+    entryActions.push("comment:create");
+  }
+
+  return { collectionActions: ["collection:read"], entryActions };
+};
+const reparentGuestCollections = (
+  allCollections: Collection[],
+  visibleIDs: Set<string>,
+  rootID: string
+): Collection[] => {
+  const collectionsByID = new Map(allCollections.map((collection) => [collection.id, collection]));
+  const childIDsByParentID = new Map<string, string[]>();
+  const orderedIDs: string[] = [];
+  const visit = (collectionID: string): void => {
+    if (visibleIDs.has(collectionID)) orderedIDs.push(collectionID);
+
+    collectionsByID.get(collectionID)?.descendants.forEach(visit);
+  };
+  // Ancestors leave out the root, as in the workspace tree.
+  const getAncestors = (collection: Collection): string[] => {
+    return collection.ancestors.filter((collectionID) => visibleIDs.has(collectionID));
+  };
+
+  visit(rootID);
+
+  for (const collectionID of orderedIDs) {
+    const ancestors = getAncestors(collectionsByID.get(collectionID)!);
+    const parentID = collectionID === rootID ? null : (ancestors[ancestors.length - 1] ?? rootID);
+
+    if (parentID) {
+      childIDsByParentID.set(parentID, [...(childIDsByParentID.get(parentID) || []), collectionID]);
+    }
+  }
+
+  return orderedIDs.map((collectionID) => {
+    const collection = collectionsByID.get(collectionID)!;
+
+    return {
+      ...collection,
+      ancestors: getAncestors(collection),
+      descendants: childIDsByParentID.get(collectionID) || []
+    };
+  });
 };
 const getKeyActions = (auth: SessionData): CollectionAccess => {
   const permissions = auth.key?.permissions ?? auth.extension?.permissions;
@@ -296,15 +378,29 @@ const createAuthorizedCollectionTree = (
     input.allCollections.map((collection) => [collection.id, collection])
   );
 
+  const guest = isGuestAuthorization(input.auth);
+
   for (const collection of input.allCollections) {
     const boundaryIDs = getRestrictedBoundaryIDs(collection, restrictedBoundaryIDs);
+    const guestHidden = guest && input.auth.hideRestricted && boundaryIDs.length > 0;
+    const guestPermissions =
+      guest && !guestHidden
+        ? getGuestCollectionPermissions(
+            collection,
+            restrictedBoundaryIDs,
+            input.permissionsByBoundaryID
+          )
+        : null;
+    const guestRoot = guest && collection.id === root.id;
+    const hidden = guest
+      ? !guestPermissions && !guestRoot
+      : !isCollectionVisible(input.auth, collection, boundaryIDs, input.permissionsByBoundaryID);
 
-    if (!isCollectionVisible(input.auth, collection, boundaryIDs, input.permissionsByBoundaryID)) {
-      continue;
-    }
+    if (hidden) continue;
 
-    const access =
-      input.auth.type === "key" || input.auth.type === "extension"
+    const access = guest
+      ? getGuestActions(guestPermissions)
+      : input.auth.type === "key" || input.auth.type === "extension"
         ? getKeyActions(input.auth)
         : getUserActions(
             input.auth,
@@ -342,21 +438,38 @@ const createAuthorizedCollectionTree = (
     root.id
   );
 
-  const collections = input.allCollections
-    .filter((collection) => nodesByCollectionID.has(collection.id))
-    .map((collection) => ({
-      ...collection,
-      descendants: collection.descendants.filter((collectionID) => {
-        return nodesByCollectionID.has(collectionID);
-      })
-    }));
+  const visibleCollections = input.allCollections.filter((collection) => {
+    return nodesByCollectionID.has(collection.id);
+  });
+  const collections = guest
+    ? reparentGuestCollections(input.allCollections, new Set(nodesByCollectionID.keys()), root.id)
+    : visibleCollections.map((collection) => ({
+        ...collection,
+        descendants: collection.descendants.filter((collectionID) => {
+          return nodesByCollectionID.has(collectionID);
+        })
+      }));
+
+  // Re-parenting drops hidden ancestors, so guests' collections keep the publishing they inherit.
+  const publishingEnabledCollectionIDs = guest
+    ? new Set(
+        visibleCollections
+          .filter((collection) => {
+            return [...collection.ancestors, collection.id].some((collectionID) => {
+              return input.publishingEnabledCollectionIDs.has(collectionID);
+            });
+          })
+          .map((collection) => collection.id)
+      )
+    : input.publishingEnabledCollectionIDs;
 
   return new AuthorizedCollectionTree(
     collections,
     fullyVisibleCollectionIDs,
     nodesByCollectionID,
-    input.publishingEnabledCollectionIDs,
-    root.id
+    publishingEnabledCollectionIDs,
+    root.id,
+    guest
   );
 };
 const loadAssignedBoundaryPermissions = async (
@@ -458,6 +571,8 @@ const loadAuthorizedCollectionTree = async (
 class AuthorizedCollectionTree {
   readonly collections: Collection[];
   readonly rootID: string;
+  /** A guest's tree, with granted collections re-parented under the root. */
+  readonly guest: boolean;
   private readonly fullyVisibleCollectionIDs: Set<string>;
   private readonly nodesByCollectionID: Map<string, AuthorizedCollectionNode>;
   private readonly publishingEnabledCollectionIDs: Set<string>;
@@ -467,9 +582,11 @@ class AuthorizedCollectionTree {
     fullyVisibleCollectionIDs: Set<string>,
     nodesByCollectionID: Map<string, AuthorizedCollectionNode>,
     publishingEnabledCollectionIDs: Set<string>,
-    rootID: string
+    rootID: string,
+    guest = false
   ) {
     this.collections = collections;
+    this.guest = guest;
     this.fullyVisibleCollectionIDs = fullyVisibleCollectionIDs;
     this.nodesByCollectionID = nodesByCollectionID;
     this.publishingEnabledCollectionIDs = publishingEnabledCollectionIDs;

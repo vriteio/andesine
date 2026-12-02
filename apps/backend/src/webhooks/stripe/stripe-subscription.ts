@@ -16,6 +16,9 @@ const subscriptionValues = (
   const seatItem = subscription.items.data.find((item) => {
     return item.price.id === config.STRIPE_PRO_SEAT_PRICE_ID;
   });
+  const guestSeatItem = subscription.items.data.find((item) => {
+    return item.price.id === config.STRIPE_PRO_GUEST_SEAT_PRICE_ID;
+  });
   const apiUsageItem = subscription.items.data.find((item) => {
     return item.price.id === config.STRIPE_PRO_API_CALL_PRICE_ID;
   });
@@ -34,6 +37,7 @@ const subscriptionValues = (
     subscriptionData: {
       subscriptionID: subscription.id,
       seatItemID: isTerminal ? undefined : seatItem?.id,
+      guestSeatItemID: isTerminal ? undefined : guestSeatItem?.id,
       apiUsageItemID: isTerminal ? undefined : apiUsageItem?.id,
       aiCreditItemID: isTerminal ? undefined : aiCreditItem?.id,
       billingCycleAnchor: subscription.billing_cycle_anchor,

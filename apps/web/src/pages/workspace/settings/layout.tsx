@@ -12,7 +12,8 @@ import { ExtensionIcon } from "#web/components/extensions/extension-icon";
 import { useWorkspace } from "#web/context/workspace";
 import { config } from "#web/lib/api";
 import { isExtensionChange } from "#web/lib/extensions";
-import { useRouteData } from "#web/lib/navigation";
+import { usePageEntityName, useRouteData } from "#web/lib/navigation";
+import { useCanManageGuests } from "#web/lib/policy/guests";
 import { SettingsProvider } from "./settings-context";
 import { VerificationDialog } from "./verification-dialog";
 
@@ -23,6 +24,8 @@ const PageSpinner: Component = () => (
 );
 const SettingsLayout: Component<RouteSectionProps> = (props) => {
   const routeData = useRouteData();
+  const pageEntityName = usePageEntityName();
+  const canManageGuests = useCanManageGuests();
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string; keyID?: string; webhookID?: string }>();
@@ -46,11 +49,13 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
 
     if (!route || route === "personal") return true;
 
-    if (!currentWorkspace()) return false;
+    if (!currentWorkspace() || currentWorkspace()!.guest) return false;
 
     if (route === "workspace") return true;
 
     if (route === "invite") return hasPermission("memberships");
+
+    if (route === "guest" || route === "member") return canManageGuests();
 
     if (route === "group" || route === "role") {
       return (
@@ -59,7 +64,9 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
       );
     }
 
-    if (route === "people") return true;
+    if (route === "guests") return currentWorkspace()?.subscriptionPlan === "pro";
+
+    if (["members", "groups", "roles"].includes(route)) return true;
 
     if (route === "publishing") return true;
 
@@ -92,7 +99,7 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
       queryKeys.add("workspaces");
     }
 
-    if (route === "people") {
+    if (["members", "guests", "groups", "roles"].includes(route)) {
       if (event.action.startsWith("membership:") || event.action.startsWith("invite:")) {
         queryKeys.add("memberships");
         queryKeys.add("invites");
@@ -109,6 +116,20 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
     }
 
     if (route === "invite" && event.action.startsWith("role:")) {
+      queryKeys.add("roles");
+    }
+
+    const isPersonPageEvent =
+      ["guest", "member"].includes(route) &&
+      (event.action.startsWith("membership:") ||
+        event.action.startsWith("group:") ||
+        event.action.startsWith("role:") ||
+        event.action === "restricted-assignments:update");
+
+    if (isPersonPageEvent) {
+      queryKeys.add("memberships");
+      queryKeys.add("membership-access");
+      queryKeys.add("groups");
       queryKeys.add("roles");
     }
 
@@ -193,14 +214,12 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
   });
   createEffect(() => {
     const route = activeRoute();
-    const isPeopleSubpage = route === "group" || route === "invite" || route === "role";
+    const isPeopleSubpage = ["group", "invite", "role", "guest", "member"].includes(route);
 
     if (!currentWorkspace()) return;
 
     if (isPeopleSubpage && !canAccessRoute()) {
-      const fallbackRoute = "people";
-
-      navigate(`/${params.workspaceID || ""}/settings/${fallbackRoute}`, { replace: true });
+      navigate(`/${params.workspaceID || ""}/settings/members`, { replace: true });
     }
   });
 
@@ -240,7 +259,9 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
                               </div>
                             )}
                           </Show>
-                          <h1 class="min-w-0 text-4xl font-semibold md:text-5xl">{title()}</h1>
+                          <h1 class="min-w-0 text-4xl font-semibold md:text-5xl">
+                            {pageEntityName() ?? title()}
+                          </h1>
                         </div>
                         <Show
                           when={canAccessRoute()}

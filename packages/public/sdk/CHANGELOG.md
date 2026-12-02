@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.16.0
+
+- Guests: people outside the team with access to selected collections only, one guest seat each
+  while active. Only their roles' content and comments permissions apply: no creating, moving,
+  deleting or publishing entries.
+- `Membership.kind` is `member` or `guest`. `memberships.list` also returns `lastActiveAt`,
+  `deactivatedAt` and `accessRequestedAt` for guests, and guests' `roleName` and `admin` are
+  unset. `profile.email`, `roleID` and `kind` are optional, as guests' own requests don't get
+  emails, roles or kinds.
+- `memberships.invite` takes `kind: "guest"` with `collections` (`{ collectionID, roleID }`)
+  instead of `roleID`. Members still need `roleID`, and can also get restricted `collections`.
+  Guests need the Pro plan.
+- `memberships.update` takes `kind` to switch between member and guest (to member needs
+  `roleID` and removes the guest's collection grants), and `active` to deactivate (`false`) or
+  reactivate (`true`) a guest. `roleID` is optional.
+- New `memberships.listAccess` and `memberships.setAccess` read and replace the collections
+  granted directly to a guest, or the restricted collections granted to a member. They list and
+  change only collections you can access. A guest's restricted collection doesn't include the
+  collections inside it.
+- `memberships.list` works with MCP OAuth tokens.
+- Paths in guests' results (`entries`, `collections`, `search`, entry links) start at their
+  granted collections, without the names of collections they can't see. Two granted collections
+  with the same name give `CONFLICT` for paths; use IDs then.
+- `extensions.verifySession` returns `member.guest`.
+- `Invite.kind` is `member` or `guest`; invites from `memberships.listInvites` have `collections`,
+  and `inviteLink` only for admins and the invite's creator.
+- `workspaces.list` items have `guest`, and `accessPaused` and `accessRequested` for deactivated
+  guests who need approval to come back.
+- `publishing.getChannelContent` also takes a collection inside a publishing root's tree, and lists
+  that root. Guests can call it; collections you can't access give `NOT_FOUND`. Results and
+  publishing status don't return IDs of collections you can't access.
+
 ## 0.15.0
 
 - `shares` methods share one entry outside the workspace: `createLink` (a link anyone can open,

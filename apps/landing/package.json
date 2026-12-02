@@ -21,11 +21,11 @@
   "devDependencies": {
     "@andesine/uno-preset": "workspace:*",
     "@astrojs/check": "^0.9.10",
-    "@iconify/json": "^2.2.509",
+    "@iconify/json": "^2.2.562",
     "@types/three": "^0.185.4",
-    "@unocss/astro": "66.7.5",
-    "@unocss/reset": "^66.7.5",
+    "@unocss/astro": "66.13.0",
+    "@unocss/reset": "^66.13.0",
     "sass-embedded": "^1.100.0",
-    "unocss": "^66.7.5"
+    "unocss": "^66.13.0"
   }
 }

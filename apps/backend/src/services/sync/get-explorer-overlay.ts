@@ -151,6 +151,39 @@ const getExplorerOverlay = withAuthorization<
 
       return publishingCollection;
     };
+    // Guests see only their collections.
+    const isVisible = (collectionID: string | null) => {
+      return Boolean(collectionID && authorization.canEntry(collectionID, "publishing:read"));
+    };
+    const toVisibleID = (collectionID: string | null) => {
+      return collectionID && isVisible(collectionID) ? toCollectionID(collectionID) : null;
+    };
+    const toVisibleParentID = (collectionID: string | null) => {
+      let parent = collectionID ? snapshotCollectionsByID.get(collectionID) : undefined;
+
+      while (parent && !isVisible(parent.collectionID)) {
+        parent = parent.parentID ? snapshotCollectionsByID.get(parent.parentID) : undefined;
+      }
+
+      return parent ? toVisibleID(parent.collectionID) : toVisibleID(collectionID);
+    };
+    const findVisiblePublishingCollection = (collectionID: string | null) => {
+      const publishingCollection = findPublishingCollection(collectionID);
+
+      if (!publishingCollection || isVisible(publishingCollection.collectionID)) {
+        return publishingCollection;
+      }
+
+      let visibleCollection = collectionID ? snapshotCollectionsByID.get(collectionID) : undefined;
+
+      while (visibleCollection?.parentID && isVisible(visibleCollection.parentID)) {
+        visibleCollection = snapshotCollectionsByID.get(visibleCollection.parentID);
+      }
+
+      return visibleCollection && isVisible(visibleCollection.collectionID)
+        ? visibleCollection
+        : undefined;
+    };
     const collectionOverlays: PublishingCollectionOverlay[] = snapshotCollections.flatMap(
       (collection) => {
         const workingCollection = workingCollectionsByID.get(collection.collectionID);
@@ -161,7 +194,7 @@ const getExplorerOverlay = withAuthorization<
         if (workingCollection && !workingCollection.deletedAt) return [];
         if (!authorization.canEntry(collection.collectionID, "publishing:read")) return [];
 
-        const publishingCollection = findPublishingCollection(collection.collectionID);
+        const publishingCollection = findVisiblePublishingCollection(collection.collectionID);
         const parentID = collection.publishedRoot
           ? workingParent && !workingParent.deletedAt && workingParent.parentID
             ? workingParent.collectionID
@@ -180,7 +213,7 @@ const getExplorerOverlay = withAuthorization<
             collectionID: toCollectionID(collection.collectionID),
             name: collection.name,
             order: collection.rank,
-            parentID: parentID ? toCollectionID(parentID) : null,
+            parentID: toVisibleParentID(parentID),
             publishingCollectionID: toCollectionID(publishingCollection.collectionID),
             publishingCollectionName: publishingCollection.name,
             snapshotID: toSnapshotID(snapshot.id)
@@ -190,19 +223,21 @@ const getExplorerOverlay = withAuthorization<
     );
 
     const entryOverlays: PublishingEntryOverlay[] = rows.flatMap((row) => {
-      if (!authorization.canEntry(row.collectionID, "publishing:read")) return [];
+      // Guests don't see where an entry was published from when it's outside their collections.
+      const canReadPlaces =
+        authorization.canEntry(row.collectionID, "publishing:read") &&
+        authorization.canEntry(row.snapshotCollectionID, "publishing:read");
 
-      const publishingCollection = findPublishingCollection(row.snapshotCollectionID);
+      if (!canReadPlaces) return [];
+
+      const publishingCollection = findVisiblePublishingCollection(row.snapshotCollectionID);
 
       return [
         {
           canReadVersions: authorization.canEntry(row.collectionID, "version:read"),
           canUnpublish: authorization.canEntry(row.collectionID, "publishing:unpublish"),
           channel,
-          collectionID:
-            row.snapshotCollectionID && !row.collectionDeletedAt
-              ? toCollectionID(row.snapshotCollectionID)
-              : null,
+          collectionID: !row.collectionDeletedAt ? toVisibleID(row.snapshotCollectionID) : null,
           entryID: toEntryID(row.entryID),
           name: row.name || row.entryName,
           order: row.rank,
@@ -211,9 +246,7 @@ const getExplorerOverlay = withAuthorization<
             : null,
           publishingCollectionName: publishingCollection?.name || null,
           reason: row.deletedAt ? "deleted" : "moved",
-          snapshotCollectionID: row.snapshotCollectionID
-            ? toCollectionID(row.snapshotCollectionID)
-            : null,
+          snapshotCollectionID: toVisibleID(row.snapshotCollectionID),
           snapshotID: toSnapshotID(snapshot.id),
           versionID: toVersionID(row.versionID),
           workingCollectionID: row.collectionID ? toCollectionID(row.collectionID) : null

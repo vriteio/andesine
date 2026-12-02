@@ -1919,12 +1919,40 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Change a member role
-     * @description Assigns a new role to a member. Requires the Pro plan and permission to delegate that role. Administrator assignments have additional restrictions.
+     * Update a membership
+     * @description Assigns a new role to a member, switches a membership between member and guest, or deactivates or reactivates a guest. Switching to member needs roleID and removes the guest's collection grants; switching to guest keeps only collection grants. A guest deactivated here stays deactivated until reactivated here. Requires the Pro plan and permission to delegate the roles. Administrator assignments have additional restrictions.
      *
      *     Required API key permissions: memberships. Write permissions also grant read access for the same resource.
      */
     patch: operations["memberships.update"];
+    trace?: never;
+  };
+  "/memberships/{id}/access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a membership's collections
+     * @description Lists the collections granted directly to a guest or member, with their roles; for members, restricted collections only. Group grants and collections you can't access are not included.
+     *
+     *     Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     */
+    get: operations["memberships.listAccess"];
+    /**
+     * Set a membership's collections
+     * @description Replaces the collections granted directly to a guest or member. Guests get access to these collections only, and only the content and comments permissions of each role apply. Guests can't be granted collections inside a restricted collection, only the restricted collection itself. Members can be granted restricted collections only. Grants on collections you can't access stay. Requires permission to delegate the roles.
+     *
+     *     Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     */
+    put: operations["memberships.setAccess"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/memberships/invites": {
@@ -3772,6 +3800,12 @@ export interface components {
       permissions: components["schemas"]["Permission"][];
       /** @description Whether the current member has the system admin role */
       admin: boolean;
+      /** @description Whether the current user is a guest, with access to granted collections only */
+      guest: boolean;
+      /** @description Whether the user is a deactivated guest who needs approval to come back */
+      accessPaused: boolean;
+      /** @description Whether a paused guest has asked for access again */
+      accessRequested: boolean;
       /** @description Effective feature plan identifier */
       subscriptionPlan: string;
       /** @description Whether cloud billing is configured */
@@ -4650,31 +4684,47 @@ export interface components {
       id: string;
       /** @description ID of the user */
       userID: string;
-      /** @description ID of the role */
-      roleID: string;
+      /** @description ID of the role; ignored for guests */
+      roleID?: string;
+      /**
+       * @description Member (a seat with a workspace role) or guest (access to granted collections only)
+       * @enum {string}
+       */
+      kind?: "member" | "guest";
       /** @description Name of the member's assigned role */
       roleName?: string;
       /** @description Whether the member is an admin */
       admin?: boolean;
-      /** @description Public profile information for the member */
+      /** @description Public profile information for the member; no email for guests' requests */
       profile: {
         /** @description ID of the user */
         id: string;
         /** @description User's full name */
         name?: string;
         /** @description Email address */
-        email: string;
+        email?: string;
         /** @description URL of the user's avatar image */
         image?: string;
       };
+      /** @description When a guest was last active in the workspace */
+      lastActiveAt?: string | null;
+      /** @description When a guest was deactivated; deactivated guests have no access and no seat */
+      deactivatedAt?: string | null;
+      /** @description When a deactivated guest asked for access again */
+      accessRequestedAt?: string | null;
     };
     Invite: {
       /** @description ID of the invite */
       id: string;
       /** @description Email address of the invited user; none for a link anyone can accept */
       email?: string;
-      /** @description ID of the role to assign */
+      /** @description ID of the role to assign; ignored for guests */
       roleID: string;
+      /**
+       * @description Whether the invite adds a member or a guest
+       * @enum {string}
+       */
+      kind: "member" | "guest";
       /** @description ID of the member who created the invite */
       invitedBy?: string;
       /**
@@ -4686,8 +4736,15 @@ export interface components {
       createdAt: string;
       /** @description When the invite expires */
       expiresAt: string;
-      /** @description Signed URL for accepting the invitation */
-      inviteLink: string;
+      /** @description Collections a guest gets on accepting; empty for members */
+      collections: {
+        /** @description ID of the collection */
+        collectionID: string;
+        /** @description ID of the role; only its content and comments permissions apply */
+        roleID: string;
+      }[];
+      /** @description Signed URL for accepting the invitation; only for admins and the invite's creator */
+      inviteLink?: string;
       /** @description ID of the workspace the invite belongs to */
       workspaceID: string;
     };
@@ -10622,6 +10679,8 @@ export interface operations {
               id: string;
               /** @description ID of the user */
               userID: string;
+              /** @description Whether the member is a guest, with access to granted collections only */
+              guest: boolean;
               profile: {
                 id: string;
                 name?: string;
@@ -34346,8 +34405,20 @@ export interface operations {
            * @constant
            */
           link?: true;
-          /** @description ID of the role to assign */
-          roleID: string;
+          /** @description ID of the role to assign; required for members */
+          roleID?: string;
+          /**
+           * @description Invite a member (default) or a guest
+           * @enum {string}
+           */
+          kind?: "member" | "guest";
+          /** @description Collections the person gets on accepting, each with a role: required for guests; restricted collections only for members. Inside a restricted collection, only the restricted collection itself can be granted. */
+          collections?: {
+            /** @description ID of the collection */
+            collectionID: string;
+            /** @description ID of the role; only its content and comments permissions apply */
+            roleID: string;
+          }[];
         };
       };
     };
@@ -34872,7 +34943,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         /**
          * @example {
@@ -34880,8 +34951,543 @@ export interface operations {
          *     }
          */
         "application/json": {
-          /** @description New role ID */
-          roleID: string;
+          /** @description New role ID; members only */
+          roleID?: string;
+          /**
+           * @description Switch between member and guest
+           * @enum {string}
+           */
+          kind?: "member" | "guest";
+          /** @description Deactivate (false) or reactivate (true) a guest */
+          active?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": never;
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "memberships.listAccess": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path: {
+        /** @example ms_example */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            collections: {
+              /** @description ID of the collection */
+              collectionID: string;
+              /** @description ID of the role; only its content and comments permissions apply */
+              roleID: string;
+            }[];
+          };
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "memberships.setAccess": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path: {
+        /** @example ms_example */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "collections": [
+         *         {
+         *           "collectionID": "col_example",
+         *           "roleID": "rl_example"
+         *         }
+         *       ]
+         *     }
+         */
+        "application/json": {
+          collections: {
+            /** @description ID of the collection */
+            collectionID: string;
+            /** @description ID of the role; only its content and comments permissions apply */
+            roleID: string;
+          }[];
         };
       };
     };

@@ -22,6 +22,9 @@ interface WorkspaceListItem extends Pick<Workspace, "id" | "name" | "logo"> {
   exampleCollectionID?: string;
   permissions: Permission[];
   admin: boolean;
+  guest: boolean;
+  accessPaused: boolean;
+  accessRequested: boolean;
   subscriptionPlan: string;
   billingEnabled: boolean;
 }
@@ -46,6 +49,11 @@ const listWorkspaces = async (input: {
       permissions: roles.permissions,
       roleID: roles.id,
       baseRole: roles.baseRole,
+      kind: memberships.kind,
+      deactivatedAt: memberships.deactivatedAt,
+      deactivatedManually: memberships.deactivatedManually,
+      accessRequestedAt: memberships.accessRequestedAt,
+      guestReactivation: workspaces.guestReactivation,
       subscriptionPlan: workspaces.subscriptionPlan,
       exampleCollectionID: workspaces.exampleCollectionID
     })
@@ -67,15 +75,18 @@ const listWorkspaces = async (input: {
   });
   const items = await Promise.all(
     availableRows.map(async (row): Promise<WorkspaceListItem> => {
+      const guest = row.kind === "guest";
+      const permissions = guest ? [] : row.permissions;
       const auth: SessionData = {
         id: `workspace-list:${row.membershipID}`,
         type: "session",
         workspaceID: toWorkspaceID(row.id),
         subscriptionPlan: getEffectivePlan(row.subscriptionPlan),
         session: {
-          admin: row.baseRole === "admin",
+          admin: !guest && row.baseRole === "admin",
+          guest,
           memberID: toMembershipID(row.membershipID),
-          permissions: row.permissions,
+          permissions,
           roleID: toRoleID(row.roleID),
           userID: toUserID(row.userID)
         }
@@ -101,11 +112,18 @@ const listWorkspaces = async (input: {
           : undefined,
         userID: toUserID(row.userID),
         currentEntryID,
-        exampleCollectionID: row.exampleCollectionID
-          ? toCollectionID(row.exampleCollectionID)
-          : undefined,
-        permissions: row.permissions,
-        admin: row.baseRole === "admin",
+        // Guests may not see the example collection.
+        exampleCollectionID:
+          row.exampleCollectionID && !guest ? toCollectionID(row.exampleCollectionID) : undefined,
+        permissions,
+        admin: !guest && row.baseRole === "admin",
+        guest,
+        // Other deactivated guests reactivate on their next workspace request.
+        accessPaused:
+          guest &&
+          Boolean(row.deactivatedAt) &&
+          (row.deactivatedManually || row.guestReactivation === "approval"),
+        accessRequested: Boolean(row.accessRequestedAt),
         subscriptionPlan: getEffectivePlan(row.subscriptionPlan),
         billingEnabled: config.BILLING_ENABLED
       };

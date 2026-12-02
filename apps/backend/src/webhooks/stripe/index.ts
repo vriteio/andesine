@@ -86,7 +86,7 @@ const handleStripeWebhook = async (
       }
     }
 
-    const { applied, revokedInviteIDs } = await persistStripeWebhookResult({
+    const { applied, startsSubscription, revokedInviteIDs } = await persistStripeWebhookResult({
       eventID: event.id,
       workspaceID,
       update: result.update
@@ -118,6 +118,17 @@ const handleStripeWebhook = async (
           data: { id: toInviteID(inviteID) }
         });
       }
+    }
+
+    const paysRenewal =
+      event.type === "invoice.paid" && event.data.object.billing_reason === "subscription_cycle";
+
+    // Only logged, as the event is already stored; the next seat change catches up.
+    if ((startsSubscription || paysRenewal) && result.workspaceID) {
+      await Billing.updateSeats({
+        workspaceID: result.workspaceID,
+        newSubscription: startsSubscription
+      }).catch((error: unknown) => request.log.error(error, "Stripe webhook seat update failed"));
     }
   } catch (error) {
     await failStripeWebhookEvent(event.id, error);

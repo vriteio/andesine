@@ -2491,6 +2491,18 @@
             "type": "boolean",
             "description": "Whether the current member has the system admin role"
           },
+          "guest": {
+            "type": "boolean",
+            "description": "Whether the current user is a guest, with access to granted collections only"
+          },
+          "accessPaused": {
+            "type": "boolean",
+            "description": "Whether the user is a deactivated guest who needs approval to come back"
+          },
+          "accessRequested": {
+            "type": "boolean",
+            "description": "Whether a paused guest has asked for access again"
+          },
           "subscriptionPlan": {
             "type": "string",
             "description": "Effective feature plan identifier"
@@ -2506,6 +2518,9 @@
           "userID",
           "permissions",
           "admin",
+          "guest",
+          "accessPaused",
+          "accessRequested",
           "subscriptionPlan",
           "billingEnabled"
         ]
@@ -4177,7 +4192,12 @@
         "properties": {
           "id": { "type": "string", "description": "ID of the membership" },
           "userID": { "type": "string", "description": "ID of the user" },
-          "roleID": { "type": "string", "description": "ID of the role" },
+          "roleID": { "type": "string", "description": "ID of the role; ignored for guests" },
+          "kind": {
+            "enum": ["member", "guest"],
+            "type": "string",
+            "description": "Member (a seat with a workspace role) or guest (access to granted collections only)"
+          },
           "roleName": { "type": "string", "description": "Name of the member's assigned role" },
           "admin": { "type": "boolean", "description": "Whether the member is an admin" },
           "profile": {
@@ -4188,11 +4208,23 @@
               "email": { "type": "string", "description": "Email address" },
               "image": { "type": "string", "description": "URL of the user's avatar image" }
             },
-            "required": ["id", "email"],
-            "description": "Public profile information for the member"
+            "required": ["id"],
+            "description": "Public profile information for the member; no email for guests' requests"
+          },
+          "lastActiveAt": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "When a guest was last active in the workspace"
+          },
+          "deactivatedAt": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "When a guest was deactivated; deactivated guests have no access and no seat"
+          },
+          "accessRequestedAt": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "When a deactivated guest asked for access again"
           }
         },
-        "required": ["id", "userID", "roleID", "profile"]
+        "required": ["id", "userID", "profile"]
       },
       "Invite": {
         "type": "object",
@@ -4202,7 +4234,15 @@
             "type": "string",
             "description": "Email address of the invited user; none for a link anyone can accept"
           },
-          "roleID": { "type": "string", "description": "ID of the role to assign" },
+          "roleID": {
+            "type": "string",
+            "description": "ID of the role to assign; ignored for guests"
+          },
+          "kind": {
+            "enum": ["member", "guest"],
+            "type": "string",
+            "description": "Whether the invite adds a member or a guest"
+          },
           "invitedBy": {
             "type": "string",
             "description": "ID of the member who created the invite"
@@ -4214,9 +4254,24 @@
           },
           "createdAt": { "type": "string", "description": "When the invite was created" },
           "expiresAt": { "type": "string", "description": "When the invite expires" },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "collectionID": { "type": "string", "description": "ID of the collection" },
+                "roleID": {
+                  "type": "string",
+                  "description": "ID of the role; only its content and comments permissions apply"
+                }
+              },
+              "required": ["collectionID", "roleID"]
+            },
+            "description": "Collections a guest gets on accepting; empty for members"
+          },
           "inviteLink": {
             "type": "string",
-            "description": "Signed URL for accepting the invitation"
+            "description": "Signed URL for accepting the invitation; only for admins and the invite's creator"
           },
           "workspaceID": {
             "type": "string",
@@ -4226,10 +4281,11 @@
         "required": [
           "id",
           "roleID",
+          "kind",
           "status",
           "createdAt",
           "expiresAt",
-          "inviteLink",
+          "collections",
           "workspaceID"
         ]
       },
@@ -11851,6 +11907,10 @@
                       "properties": {
                         "id": { "type": "string", "description": "ID of the membership" },
                         "userID": { "type": "string", "description": "ID of the user" },
+                        "guest": {
+                          "type": "boolean",
+                          "description": "Whether the member is a guest, with access to granted collections only"
+                        },
                         "profile": {
                           "type": "object",
                           "properties": {
@@ -11865,7 +11925,7 @@
                           "required": ["id"]
                         }
                       },
-                      "required": ["id", "userID", "profile"]
+                      "required": ["id", "userID", "guest", "profile"]
                     },
                     "checks": {
                       "type": "array",
@@ -42720,9 +42780,31 @@
                     "const": true,
                     "description": "Create a single-use link that anyone can accept, instead of an email"
                   },
-                  "roleID": { "type": "string", "description": "ID of the role to assign" }
-                },
-                "required": ["roleID"]
+                  "roleID": {
+                    "type": "string",
+                    "description": "ID of the role to assign; required for members"
+                  },
+                  "kind": {
+                    "enum": ["member", "guest"],
+                    "type": "string",
+                    "description": "Invite a member (default) or a guest"
+                  },
+                  "collections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "collectionID": { "type": "string", "description": "ID of the collection" },
+                        "roleID": {
+                          "type": "string",
+                          "description": "ID of the role; only its content and comments permissions apply"
+                        }
+                      },
+                      "required": ["collectionID", "roleID"]
+                    },
+                    "description": "Collections the person gets on accepting, each with a role: required for guests; restricted collections only for members. Inside a restricted collection, only the restricted collection itself can be granted."
+                  }
+                }
               },
               "example": { "email": "editor@example.com", "roleID": "rl_example" }
             }
@@ -43046,8 +43128,8 @@
     "/memberships/{id}": {
       "patch": {
         "operationId": "memberships.update",
-        "summary": "Change a member role",
-        "description": "Assigns a new role to a member. Requires the Pro plan and permission to delegate that role. Administrator assignments have additional restrictions.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+        "summary": "Update a membership",
+        "description": "Assigns a new role to a member, switches a membership between member and guest, or deactivates or reactivates a guest. Switching to member needs roleID and removes the guest's collection grants; switching to guest keeps only collection grants. A guest deactivated here stays deactivated until reactivated here. Requires the Pro plan and permission to delegate the roles. Administrator assignments have additional restrictions.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
         "tags": ["memberships"],
         "parameters": [
           {
@@ -43066,13 +43148,23 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "roleID": { "type": "string", "description": "New role ID" } },
-                "required": ["roleID"]
+                "properties": {
+                  "roleID": { "type": "string", "description": "New role ID; members only" },
+                  "kind": {
+                    "enum": ["member", "guest"],
+                    "type": "string",
+                    "description": "Switch between member and guest"
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "description": "Deactivate (false) or reactivate (true) a guest"
+                  }
+                }
               },
               "example": { "roleID": "rl_example" }
             }
@@ -43658,6 +43750,669 @@
             "lang": "typescript",
             "label": "SDK",
             "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.memberships.remove({\n  id: \"ms_example\"\n});"
+          }
+        ]
+      }
+    },
+    "/memberships/{id}/access": {
+      "get": {
+        "operationId": "memberships.listAccess",
+        "summary": "List a membership's collections",
+        "description": "Lists the collections granted directly to a guest or member, with their roles; for members, restricted collections only. Group grants and collections you can't access are not included.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+        "tags": ["memberships"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "ID of the membership" },
+            "example": "ms_example"
+          },
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "collectionID": {
+                            "type": "string",
+                            "description": "ID of the collection"
+                          },
+                          "roleID": {
+                            "type": "string",
+                            "description": "ID of the role; only its content and comments permissions apply"
+                          }
+                        },
+                        "required": ["collectionID", "roleID"]
+                      }
+                    }
+                  },
+                  "required": ["collections"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-sdk-example": { "id": "ms_example" },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "SDK",
+            "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.memberships.listAccess({\n  id: \"ms_example\"\n});"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "memberships.setAccess",
+        "summary": "Set a membership's collections",
+        "description": "Replaces the collections granted directly to a guest or member. Guests get access to these collections only, and only the content and comments permissions of each role apply. Guests can't be granted collections inside a restricted collection, only the restricted collection itself. Members can be granted restricted collections only. Grants on collections you can't access stay. Requires permission to delegate the roles.\n\nRequired API key permissions: memberships. Write permissions also grant read access for the same resource.",
+        "tags": ["memberships"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "ID of the guest or member" },
+            "example": "ms_example"
+          },
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "collectionID": { "type": "string", "description": "ID of the collection" },
+                        "roleID": {
+                          "type": "string",
+                          "description": "ID of the role; only its content and comments permissions apply"
+                        }
+                      },
+                      "required": ["collectionID", "roleID"]
+                    }
+                  }
+                },
+                "required": ["collections"]
+              },
+              "example": {
+                "collections": [{ "collectionID": "col_example", "roleID": "rl_example" }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "anyOf": [{ "not": {} }, { "not": {} }] } }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-sdk-example": {
+          "id": "ms_example",
+          "collections": [{ "collectionID": "col_example", "roleID": "rl_example" }]
+        },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "SDK",
+            "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.memberships.setAccess({\n  id: \"ms_example\",\n  collections: [\n    {\n      collectionID: \"col_example\",\n      roleID: \"rl_example\"\n    }\n  ]\n});"
           }
         ]
       }
@@ -49908,7 +50663,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "description": "Publishing root collection whose content to list"
+              "description": "Publishing root collection, or a collection in its tree, whose root to list"
             },
             "allowEmptyValue": true,
             "allowReserved": true,

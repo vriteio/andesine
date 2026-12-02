@@ -20,12 +20,15 @@ interface WorkspaceInviteProps {
   workspaceName?: string;
   inviterName?: string;
   inviteLink?: string;
+  /** Names of the collections a guest gets; members have none. */
+  collectionNames?: string[];
 }
 
 const WorkspaceInvite: React.FC<WorkspaceInviteProps> = ({
   workspaceName = "My Workspace",
   inviterName = "Someone",
-  inviteLink = `${PUBLIC_APP_URL}/invite?id=inv_example&expires=1893456000&signature=example`
+  inviteLink = `${PUBLIC_APP_URL}/invite?id=inv_example&expires=1893456000&signature=example`,
+  collectionNames
 }) => (
   <Html>
     <EmailHead />
@@ -35,9 +38,19 @@ const WorkspaceInvite: React.FC<WorkspaceInviteProps> = ({
         <Container className="email-container bg-white mx-auto w-[560px]">
           <EmailHeader>You&apos;re invited to join {workspaceName}</EmailHeader>
           <Text className="text-[20px] leading-[28px]">
-            {inviterName} has invited you to collaborate as a member of{" "}
-            <strong>{workspaceName}</strong> in Andesine. Use the link below to accept the
-            invitation:
+            {collectionNames?.length ? (
+              <>
+                {inviterName} has invited you to collaborate on{" "}
+                <strong>{collectionNames.join(", ")}</strong> in <strong>{workspaceName}</strong> as
+                a guest.
+              </>
+            ) : (
+              <>
+                {inviterName} has invited you to collaborate as a member of{" "}
+                <strong>{workspaceName}</strong> in Andesine.
+              </>
+            )}{" "}
+            Use the link below to accept the invitation:
           </Text>
           <Section className="text-center mt-[12px] mb-[24px]">
             <Button

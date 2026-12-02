@@ -1,14 +1,11 @@
-import { memberships, workspaces } from "@andesine/server/database";
+import { workspaces } from "@andesine/server/database";
 // SPDX-License-Identifier: Elastic-2.0
 import { toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { db, stripe } from "#backend/lib/adapters";
+import { countGuestSeats, countMembers } from "#backend/lib/billing";
 import { config } from "#backend/lib/config";
 import { ORPCError } from "@orpc/server";
-import { count, eq } from "drizzle-orm";
-
-const getNextUTCMonthStart = (date: Date): Date => {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1));
-};
+import { eq } from "drizzle-orm";
 
 const createCheckout = async (input: {
   workspaceID: string;
@@ -44,10 +41,9 @@ const createCheckout = async (input: {
       throw new ORPCError("CONFLICT", { message: "Workspace deletion is in progress" });
     }
 
-    const [{ value: seatCount }] = await tx
-      .select({ value: count() })
-      .from(memberships)
-      .where(eq(memberships.workspaceID, workspaceUUID));
+    const seatCount = await countMembers(tx, workspaceUUID);
+    // Guests kept after a cancellation, or who joined on Free, are billed again.
+    const guestSeats = await countGuestSeats(tx, workspaceUUID);
     let customerID = workspace.customerID;
 
     if (!customerID) {
@@ -105,10 +101,15 @@ const createCheckout = async (input: {
     const existingSession = openSessions.data.find((session) => {
       return session.mode === "subscription" && session.metadata?.workspaceID === workspaceID;
     });
+    // Reused only with the current seats; members or guests may have changed since.
+    const seatMetadata = { seats: `${Math.max(seatCount, 1)}`, guestSeats: `${guestSeats}` };
+    const hasCurrentSeats =
+      existingSession?.metadata?.seats === seatMetadata.seats &&
+      existingSession.metadata.guestSeats === seatMetadata.guestSeats;
 
-    if (existingSession?.url) return { url: existingSession.url };
+    if (existingSession?.url && hasCurrentSeats) return { url: existingSession.url };
+    if (existingSession) await stripeClient.checkout.sessions.expire(existingSession.id);
 
-    const billingCycleAnchor = Math.floor(getNextUTCMonthStart(new Date()).getTime() / 1000);
     const session = await stripeClient.checkout.sessions.create({
       customer: customerID,
       mode: "subscription",
@@ -117,6 +118,9 @@ const createCheckout = async (input: {
           price: config.STRIPE_PRO_SEAT_PRICE_ID,
           quantity: Math.max(seatCount, 1)
         },
+        ...(guestSeats > 0
+          ? [{ price: config.STRIPE_PRO_GUEST_SEAT_PRICE_ID, quantity: guestSeats }]
+          : []),
         {
           price: config.STRIPE_PRO_API_CALL_PRICE_ID
         },
@@ -133,9 +137,10 @@ const createCheckout = async (input: {
       name_collection: { business: { enabled: true, optional: true } },
       tax_id_collection: { enabled: true },
       customer_update: { address: "auto", name: "auto" },
-      metadata: { workspaceID },
+      metadata: { workspaceID, ...seatMetadata },
       subscription_data: {
-        billing_cycle_anchor: billingCycleAnchor,
+        // Renewals on the 1st at 00:00 UTC, as the usage months; Stripe keeps short months on it.
+        billing_cycle_anchor_config: { day_of_month: 1, hour: 0, minute: 0, second: 0 },
         metadata: { workspaceID },
         proration_behavior: "create_prorations"
       }

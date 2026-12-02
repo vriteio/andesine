@@ -7,7 +7,8 @@ import {
 import { hasPermission } from "@andesine/contracts/permissions";
 import { toUUID } from "@andesine/contracts/primitives";
 import { getProfileImageURL } from "@andesine/server/assets";
-import { memberships, users } from "@andesine/server/database";
+import { extensions, memberships, users } from "@andesine/server/database";
+import { getExtensionManifest } from "@andesine/server/extensions";
 import { db, redis } from "#backend/lib/adapters";
 import { getEffectivePlan } from "#backend/lib/billing";
 import { config } from "#backend/lib/config";
@@ -16,6 +17,7 @@ import {
   type StoredExtensionSession
 } from "#backend/lib/extensions/session-tokens";
 import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
+import { isGuestExtension } from "#backend/lib/extensions/installed";
 import {
   loadAuthorizedCollectionTree,
   withAuthorization,
@@ -59,6 +61,8 @@ const verifySession = withAuthorization<VerifySessionInput, undefined, Extension
 
     const [member] = await db
       .select({
+        kind: memberships.kind,
+        deactivatedAt: memberships.deactivatedAt,
         name: users.name,
         email: users.email,
         image: users.image,
@@ -74,7 +78,18 @@ const verifySession = withAuthorization<VerifySessionInput, undefined, Extension
         )
       );
 
-    if (!member) throw invalid();
+    if (!member || member.deactivatedAt) throw invalid();
+
+    // Tokens made before a member became a guest need an extension with guest surfaces.
+    if (member.kind === "guest") {
+      const [row] = await db
+        .select()
+        .from(extensions)
+        .where(eq(extensions.id, toUUID(extension.extensionID)));
+      const manifest = row ? await getExtensionManifest(db, row) : null;
+
+      if (!manifest || !isGuestExtension(manifest)) throw invalid();
+    }
 
     const image = member.imageAssetID
       ? getProfileImageURL(config.PUBLIC_API_URL, member.imageAssetID)
@@ -88,7 +103,9 @@ const verifySession = withAuthorization<VerifySessionInput, undefined, Extension
           resolveUserAuthorization({
             userID: session.userID,
             type: "session",
-            headers: new Headers({ "x-workspace-id": session.workspaceID })
+            headers: new Headers({ "x-workspace-id": session.workspaceID }),
+            // An extension backend's checks aren't the guest's own activity.
+            passive: true
           }).then((memberAuth) => loadAuthorizedCollectionTree({ auth: memberAuth })),
           loadAuthorizedCollectionTree({ auth })
         ])
@@ -111,6 +128,7 @@ const verifySession = withAuthorization<VerifySessionInput, undefined, Extension
       member: {
         id: session.membershipID,
         userID: session.userID,
+        guest: member.kind === "guest",
         profile: {
           id: session.userID,
           ...(member.name && { name: member.name }),

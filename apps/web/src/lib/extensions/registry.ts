@@ -1,4 +1,5 @@
 import {
+  hasGuestSurfaces,
   type ExtensionBlockAction,
   type ExtensionConfigurationState,
   type ExtensionElementView,
@@ -160,6 +161,7 @@ const startExtension = async (options: RunningExtensionOptions): Promise<void> =
         host,
         grant,
         backend: backend ?? null,
+        guestSurfaces: hasGuestSurfaces({ blockActions, panels, pages }),
         configuration
       });
     },

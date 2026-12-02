@@ -11,6 +11,7 @@ import { type TypeMetadataInput, type TypeMetadata } from "@andesine/contracts/t
 import { withAuthorization } from "#backend/lib/policy";
 import { toSchemaMigrationID } from "@andesine/contracts/primitives";
 import { selectMetadataCollections } from "#backend/lib/type-metadata/selection";
+import { getGuestParentIDs } from "#backend/lib/content";
 import { createMetadataResult } from "#backend/lib/type-metadata/result";
 import { loadMetadataRevisions } from "#backend/lib/type-metadata/revisions";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
@@ -29,7 +30,7 @@ const getCurrent = withAuthorization<TypeMetadataInput, undefined, TypeMetadata>
     })
   },
   async ({ database, input, auth, authorization, workspaceID }) => {
-    const rows = await database
+    const workspaceRows = await database
       .select({
         id: collections.id,
         parentID: collections.parentID,
@@ -38,7 +39,16 @@ const getCurrent = withAuthorization<TypeMetadataInput, undefined, TypeMetadata>
       })
       .from(collections)
       .where(and(eq(collections.workspaceID, workspaceID), isNull(collections.deletedAt)));
-    const rootID = rows.find((row) => row.parentID === null)?.id;
+    // Guests' paths leave out hidden collections, so their names don't show.
+    const guestParentIDs = authorization.guest ? getGuestParentIDs(authorization) : null;
+    const rows = guestParentIDs
+      ? workspaceRows.flatMap((row) => {
+          return guestParentIDs.has(row.id)
+            ? [{ ...row, parentID: guestParentIDs.get(row.id) ?? null }]
+            : [];
+        })
+      : workspaceRows;
+    const rootID = workspaceRows.find((row) => row.parentID === null)?.id;
     const selected = selectMetadataCollections({
       rows,
       selectors: input.collections,

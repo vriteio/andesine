@@ -1,34 +1,42 @@
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
-import {
-  Button,
-  Fragment,
-  IconButton,
-  Input,
-  Select,
-  Skeleton,
-  ToggleGroup,
-  Tooltip
-} from "@andesine/components";
+import { Input, Select, Skeleton, ToggleGroup } from "@andesine/components";
 import { createAsync, revalidate, useNavigate, useParams, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
-import { type Component, createEffect, createSignal, Show, Suspense } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { type Component, createEffect, createSignal, on, Show } from "solid-js";
 
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
+import { FormFooter } from "../form-footer";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 import { NewInviteDialog, type InviteDialogDelivery } from "./new-invite-dialog";
-import { rolesQuery } from "#web/lib/data";
+import { groupsQuery, rolesQuery } from "#web/lib/data";
+import {
+  accessesAllRestricted,
+  type CollectionGrant,
+  CollectionGrants,
+  useHasRestrictedCollections,
+  useIsRestrictedGrant
+} from "../people/collection-grants";
+import { GroupMemberships } from "../people/group-memberships";
+import { GuestGrants } from "../people/guest-grants";
 
 interface CreatedInvite {
+  id: string;
   link: string;
   delivery: "sent" | "manual" | "failed";
 }
 interface FailedInvite {
   email: string;
   reason: string;
+}
+interface InviteInput {
+  emails: Array<string | undefined>;
+  roleID: string;
+  /** Guests' collections, or a member's restricted collections. */
+  grants?: CollectionGrant[];
+  groupIDs: string[];
 }
 
 type InviteMode = "email" | "link" | "bulk";
@@ -53,7 +61,7 @@ const getFailureReason = (error: unknown): string => {
   const hasReadableMessage = code === "FORBIDDEN" || code === "TOO_MANY_REQUESTS";
 
   if (code === "INVITE_ALREADY_PENDING") return "already invited";
-  if (code === "MEMBERSHIP_ALREADY_EXISTS") return "already a member";
+  if (code === "MEMBERSHIP_ALREADY_EXISTS") return "already in the workspace";
   if (hasReadableMessage && error instanceof Error) return error.message;
 
   return "failed";
@@ -62,18 +70,28 @@ const getFailureReason = (error: unknown): string => {
 const InviteSettingsPage: Component = () => {
   const notify = useNotify();
   const { currentWorkspace } = useWorkspace();
+  const hasRestrictedCollections = useHasRestrictedCollections();
+  const isRestrictedGrant = useIsRestrictedGrant();
   const { canGrantRole } = useDelegationPermissions();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
   // In the URL, so the page title follows it.
-  const [searchParams, setSearchParams] = useSearchParams<{ type?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams<{ kind?: string; type?: string }>();
   const roles = createAsync(() => rolesQuery());
+  const groups = createAsync(async () => {
+    return currentWorkspace()?.subscriptionPlan === "pro" ? groupsQuery() : [];
+  });
   const [email, setEmail] = createSignal("");
   const [emailText, setEmailText] = createSignal("");
-  const [selectedRoleID, setSelectedRoleID] = createSignal("");
+  const [editedRoleID, setSelectedRoleID] = createSignal<string>();
   const [inviteLink, setInviteLink] = createSignal("");
   const [delivery, setDelivery] = createSignal<InviteDialogDelivery>("sent");
-  const navigateToPeople = () => navigate(`/${params.workspaceID || ""}/settings/people`);
+  const [grants, setGrants] = createSignal<CollectionGrant[]>([]);
+  const [groupIDs, setGroupIDs] = createSignal<string[]>([]);
+  const guest = () => searchParams.kind === "guest";
+  const navigateBack = () => {
+    navigate(`/${params.workspaceID || ""}/settings/${guest() ? "guests" : "members"}`);
+  };
   const mode = (): InviteMode => {
     return searchParams.type === "link" || searchParams.type === "bulk"
       ? searchParams.type
@@ -94,6 +112,18 @@ const InviteSettingsPage: Component = () => {
       return canGrantRole(role) && (isPro() || role.baseRole === "admin");
     });
   };
+  // Derived, not set in an effect, so the server renders a selected role.
+  const selectedRoleID = () => {
+    const options = availableRoles();
+
+    return options.find(({ id }) => id === editedRoleID())?.id ?? options[0]?.id ?? "";
+  };
+  const restrictedGrants = () => grants().filter(isRestrictedGrant);
+  const showMemberGrants = () => {
+    const role = availableRoles().find(({ id }) => id === selectedRoleID());
+
+    return isPro() && Boolean(role) && hasRestrictedCollections() && !accessesAllRestricted(role!);
+  };
   const roleOptions = () => {
     return availableRoles().map((role) => ({ label: role.name, value: role.id }));
   };
@@ -104,6 +134,8 @@ const InviteSettingsPage: Component = () => {
     if (needsEmails && !emails().length) return "Email address is required";
     if (needsEmails && invalidEmail) return `Enter a valid email address: ${invalidEmail}`;
     if (emails().length > MAX_INVITES) return `Invite up to ${MAX_INVITES} addresses at a time`;
+    if (guest() && !isPro()) return "Guests are available on the Pro plan";
+    if (guest()) return grants().length ? "" : "Add at least one collection";
     if (!selectedRoleID()) return "Select a role";
     if (!availableRoles().some((role) => role.id === selectedRoleID())) {
       return "Select a role within your permissions";
@@ -117,16 +149,24 @@ const InviteSettingsPage: Component = () => {
     return emails().length > 1 ? `Send ${emails().length} invitations` : "Send invitation";
   };
   const inviteMutation = createMutation(() => ({
-    mutationFn: async (input: { emails: Array<string | undefined>; roleID: string }) => {
+    mutationFn: async (input: InviteInput) => {
       const created: CreatedInvite[] = [];
       const failed: FailedInvite[] = [];
+      const failedGroups: string[] = [];
       const invite = async (email?: string) => {
         try {
+          const target = email ? { email } : { link: true as const };
           const result = await client.memberships.invite(
-            email ? { email, roleID: input.roleID } : { link: true, roleID: input.roleID }
+            guest()
+              ? { ...target, kind: "guest", collections: input.grants }
+              : { ...target, roleID: input.roleID, collections: input.grants }
           );
 
-          created.push({ link: result.inviteLink, delivery: result.emailDelivery });
+          created.push({
+            id: result.inviteID,
+            link: result.inviteLink,
+            delivery: result.emailDelivery
+          });
         } catch (error) {
           console.error(error);
           failed.push({ email: email ?? "", reason: getFailureReason(error) });
@@ -137,14 +177,34 @@ const InviteSettingsPage: Component = () => {
         await Promise.all(input.emails.slice(index, index + BATCH_SIZE).map(invite));
       }
 
-      return { created, failed };
+      // Fresh groups, as each update replaces the group's invitations.
+      const addsToGroups = created.length > 0 && input.groupIDs.length > 0;
+      const invitedGroups = addsToGroups
+        ? await revalidate(groupsQuery.key).then(() => groupsQuery())
+        : [];
+
+      for (const group of invitedGroups.filter(({ id }) => input.groupIDs.includes(id))) {
+        await client.groups
+          .update({
+            id: group.id,
+            name: group.name,
+            memberIDs: group.memberIDs,
+            invitationIDs: [...group.invitationIDs, ...created.map(({ id }) => id)]
+          })
+          .catch((error: unknown) => {
+            console.error(error);
+            failedGroups.push(group.name);
+          });
+      }
+
+      return { created, failed, failedGroups };
     },
-    onSuccess: async ({ created, failed }) => {
+    onSuccess: async ({ created, failed, failedGroups }) => {
       const sent = created.filter((invite) => invite.delivery === "sent").length;
 
       if (mode() === "bulk") setEmailText(failed.map((invite) => invite.email).join("\n"));
 
-      await revalidate("invites");
+      await revalidate(["invites", groupsQuery.key]);
 
       if (created.length === 1 && !failed.length) {
         setDelivery(mode() === "link" ? "link" : created[0].delivery);
@@ -155,10 +215,17 @@ const InviteSettingsPage: Component = () => {
           text:
             sent === created.length
               ? `Invitations sent: ${sent}`
-              : `Invitations created, but ${created.length - sent} of ${created.length} emails weren't sent. Copy their links from People.`
+              : `Invitations created, but ${created.length - sent} of ${created.length} emails weren't sent. Copy their links from ${guest() ? "Guests" : "Members"}.`
         });
 
-        if (!failed.length) navigateToPeople();
+        if (!failed.length) navigateBack();
+      }
+
+      if (failedGroups.length) {
+        notify({
+          type: "error",
+          text: `Invitations created, but not added to: ${failedGroups.join(", ")}`
+        });
       }
 
       // Last, so it's on top of the notifications.
@@ -176,21 +243,29 @@ const InviteSettingsPage: Component = () => {
     }
   }));
   const submit = () => {
+    const memberGrants = showMemberGrants() ? restrictedGrants() : undefined;
+
     if (fillError()) return;
 
     inviteMutation.mutate({
       emails: mode() === "link" ? [undefined] : emails(),
-      roleID: selectedRoleID()
+      roleID: selectedRoleID(),
+      grants: guest() ? grants() : memberGrants,
+      groupIDs: groupIDs()
     });
   };
 
-  createEffect(() => {
-    const options = availableRoles();
-
-    if (!options.some((role) => role.id === selectedRoleID())) {
-      setSelectedRoleID(options[0]?.id || "");
-    }
-  });
+  // Collections and groups don't carry over between kinds.
+  createEffect(
+    on(
+      guest,
+      () => {
+        setGrants([]);
+        setGroupIDs([]);
+      },
+      { defer: true }
+    )
+  );
 
   return (
     <>
@@ -199,7 +274,7 @@ const InviteSettingsPage: Component = () => {
         delivery={delivery()}
         onClose={() => {
           setInviteLink("");
-          navigateToPeople();
+          navigateBack();
         }}
       />
       <div class="flex min-w-0 flex-col">
@@ -231,7 +306,11 @@ const InviteSettingsPage: Component = () => {
           <Show when={mode() === "email"}>
             <Setting
               label="Email address"
-              description="The teammate who should receive this invite"
+              description={
+                guest()
+                  ? "The person outside your team who should receive this invite"
+                  : "The teammate who should receive this invite"
+              }
               fade={false}
             >
               <Input
@@ -262,53 +341,68 @@ const InviteSettingsPage: Component = () => {
               />
             </Setting>
           </Show>
-          <Setting
-            label="Role"
-            description={
-              isPro()
-                ? "Role assigned when the invitation is accepted"
-                : "On the Free plan, every member is an admin"
-            }
-            fade={false}
-          >
-            <Select
-              class="w-full max-w-md"
-              disabled={inviteMutation.isPending || roleOptions().length === 0}
-              options={roleOptions()}
-              placeholder="Select a role"
-              value={selectedRoleID()}
-              setValue={setSelectedRoleID}
-            />
-          </Setting>
-        </SettingsSection>
-        <div class="flex h-4 w-full items-center justify-center">
-          <div class="h-px flex-1 bg-gray-200" />
-        </div>
-        <Suspense fallback={<Skeleton class="h-7 w-full rounded-lg" />}>
-          <div class="flex items-center justify-end gap-2">
-            <Tooltip content="Go back">
-              <IconButton
-                icon="i-lucide:chevron-left"
-                onClick={navigateToPeople}
-                disabled={inviteMutation.isPending}
-              />
-            </Tooltip>
-            <Dynamic
-              component={fillError() ? Tooltip : Fragment}
-              content={fillError()}
-              wrapperClass="flex-1"
+          <Show when={!guest()}>
+            <Setting
+              label="Role"
+              description={
+                isPro()
+                  ? "Role assigned when the invitation is accepted"
+                  : "On the Free plan, every member is an admin"
+              }
+              fade={false}
             >
-              <Button
-                class="flex w-full items-center justify-center gap-1"
-                disabled={Boolean(fillError())}
-                loading={inviteMutation.isPending}
-                onClick={submit}
-              >
-                {submitLabel()}
-              </Button>
-            </Dynamic>
-          </div>
-        </Suspense>
+              <Select
+                class="w-full max-w-md"
+                disabled={inviteMutation.isPending || roleOptions().length === 0}
+                options={roleOptions()}
+                placeholder="Select a role"
+                value={selectedRoleID()}
+                setValue={setSelectedRoleID}
+              />
+            </Setting>
+          </Show>
+        </SettingsSection>
+        <GroupMemberships
+          groups={groups() || []}
+          groupIDs={groupIDs()}
+          disabled={inviteMutation.isPending}
+          description={
+            guest()
+              ? "Group access applies to the guest"
+              : "Group access to restricted collections applies to the member"
+          }
+          setGroupIDs={setGroupIDs}
+        />
+        <Show when={guest()}>
+          <GuestGrants
+            grants={grants()}
+            loading={inviteMutation.isPending}
+            ready={Boolean(roles())}
+            roles={roles() || []}
+            setGrants={setGrants}
+          />
+        </Show>
+        <Show when={!guest() && showMemberGrants()}>
+          <CollectionGrants
+            label="Restricted collections"
+            description="Restricted collections the member can open, each with its own role"
+            restrictedOnly
+            grants={restrictedGrants()}
+            loading={inviteMutation.isPending}
+            ready={Boolean(roles())}
+            roles={roles() || []}
+            setGrants={setGrants}
+          />
+        </Show>
+        <FormFooter
+          loading={inviteMutation.isPending}
+          error={fillError()}
+          fallback={<Skeleton class="h-7 w-full rounded-lg" />}
+          onBack={navigateBack}
+          onClick={submit}
+        >
+          {submitLabel()}
+        </FormFooter>
       </div>
     </>
   );
