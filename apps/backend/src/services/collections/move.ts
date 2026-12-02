@@ -54,6 +54,7 @@ interface MoveCollectionResult {
   newParentID: string | null;
   publishingEntries: PublishingEntryStatus[];
   restrictedBoundaryChanged: boolean;
+  parentChanged: boolean;
   schemaMigration: EffectiveSchemaChangePlan;
 }
 
@@ -349,6 +350,7 @@ const planCollectionMove = withAuthorization<
         versionID: null
       })),
       restrictedBoundaryChanged,
+      parentChanged: parentID !== collection.parentID,
       schemaMigration
     };
   }

@@ -1,5 +1,17 @@
-import { hasAuthorizationRequirements } from "./permissions";
+import { hasAuthorizationRequirements, isGuestAuthorization } from "./permissions";
 import type { SessionData } from "./session";
+
+const GUEST_EVENT_PREFIXES = [
+  "entry:",
+  "comment-thread:",
+  "collection:",
+  "version:",
+  "schema-version:",
+  "schema-migration:",
+  "schema:",
+  "extension:",
+  "workspace:"
+];
 
 const isWorkspaceEventVisible = (
   auth: SessionData,
@@ -7,6 +19,14 @@ const isWorkspaceEventVisible = (
     action: string;
   }
 ) => {
+  // Storage keys are extension data, which guests don't read.
+  const hiddenFromGuest =
+    isGuestAuthorization(auth) &&
+    (event.action === "extension:storage" ||
+      !GUEST_EVENT_PREFIXES.some((prefix) => event.action.startsWith(prefix)));
+
+  if (hiddenFromGuest) return false;
+
   if (event.action.startsWith("entry:")) {
     return hasAuthorizationRequirements(auth, { session: true, key: ["read:entries"] });
   }
@@ -80,9 +100,10 @@ const isWorkspaceEventVisible = (
   }
 
   if (event.action === "restricted-assignments:update") {
-    return hasAuthorizationRequirements(auth, {
-      session: ["restricted_collections"]
-    });
+    return (
+      hasAuthorizationRequirements(auth, { session: ["restricted_collections"] }) ||
+      hasAuthorizationRequirements(auth, { session: ["memberships"] })
+    );
   }
 
   if (event.action.startsWith("key:")) {

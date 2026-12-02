@@ -1,5 +1,6 @@
 import {
   collectionGroupRoles,
+  collectionInvitationRoles,
   collectionMemberRoles,
   groupMembers,
   invitations,
@@ -104,6 +105,15 @@ const deleteRoleOperation = async (
         and(
           eq(collectionMemberRoles.roleID, roleID),
           eq(collectionMemberRoles.workspaceID, workspaceID)
+        )
+      );
+    await tx
+      .update(collectionInvitationRoles)
+      .set({ roleID: viewerRole.id, updatedAt: new Date() })
+      .where(
+        and(
+          eq(collectionInvitationRoles.roleID, roleID),
+          eq(collectionInvitationRoles.workspaceID, workspaceID)
         )
       );
     await tx.delete(roles).where(and(eq(roles.id, roleID), eq(roles.workspaceID, workspaceID)));

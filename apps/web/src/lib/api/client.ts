@@ -24,12 +24,23 @@ const fetchWithConnectivity: typeof fetch = async (input, init) => {
   return response;
 };
 
+// Requests after this long without input don't count as a guest's activity.
+const IDLE_AFTER_MS = 5 * 60 * 1000;
+
 // Page-close requests use keepalive, so they finish after the page closes.
 let isPageClosing = false;
+let lastInputAt = Date.now();
 
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => (isPageClosing = true));
   window.addEventListener("pageshow", () => (isPageClosing = false));
+
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(type, () => (lastInputAt = Date.now()), {
+      capture: true,
+      passive: true
+    });
+  }
 }
 
 const getRouteWorkspaceID = () => {
@@ -82,6 +93,10 @@ const link = new RPCLink({
     if (options.context.headers) {
       Object.assign(headers, options.context.headers);
     }
+
+    const idle = typeof window !== "undefined" && Date.now() - lastInputAt > IDLE_AFTER_MS;
+
+    if (idle) headers["x-background-request"] = "1";
 
     const send = (input: Request, keepalive: boolean) => {
       return fetchWithConnectivity(input, { ...init, credentials: "include", headers, keepalive });

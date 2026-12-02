@@ -229,6 +229,9 @@ const extensionSessionType = z.object({
   member: z.object({
     id: z.string().describe("ID of the membership"),
     userID: z.string().describe("ID of the user"),
+    guest: z
+      .boolean()
+      .describe("Whether the member is a guest, with access to granted collections only"),
     profile: z.object({
       id: z.string(),
       name: z.string().optional(),

@@ -1,7 +1,10 @@
-import type { Hocuspocus, WebSocketLike } from "@hocuspocus/server";
+import type { Connection, Hocuspocus, WebSocketLike } from "@hocuspocus/server";
 import { ORPCError } from "@orpc/server";
 import { SESSION_CHECK_INTERVAL } from "#backend/lib/auth/session-check";
+import { getErrorCode } from "#backend/lib/api/error-code";
+import { isGuestAuthorization } from "#backend/lib/policy";
 import { Auth } from "#backend/services/auth";
+import { authenticateCollaboration } from "./authentication";
 import type { CollaborationContext } from "./types";
 
 /** An error other than a refusal counts as active, so an outage keeps connections open. */
@@ -11,16 +14,47 @@ const isVisitorActive = (token: string): Promise<boolean> => {
     (error: unknown) => !(error instanceof ORPCError)
   );
 };
-/**
- * Closes connections whose cookie session was revoked or expired, or whose share was removed or
- * expired; each credential is checked once.
- */
+/** Whether a guest's access is unchanged; only refusals count, so outages keep connections open. */
+const isGuestAccessCurrent = (documentName: string, connection: Connection): Promise<boolean> => {
+  const connectionConfig = { readOnly: false };
+
+  return authenticateCollaboration({
+    documentName,
+    requestHeaders: new Headers({ cookie: connection.context.sessionCookie ?? "" }),
+    connectionConfig
+  }).then(
+    (context) => {
+      const stillGuest = Boolean(context.auth && isGuestAuthorization(context.auth));
+
+      const keepsAccess = stillGuest && (connection.readOnly || !connectionConfig.readOnly);
+
+      return keepsAccess;
+    },
+    (error: unknown) => {
+      const code = getErrorCode(error);
+
+      return code !== 4401 && code !== 4403;
+    }
+  );
+};
+/** Closes connections whose session, share or guest access ended or changed; checks each once. */
 const closeEndedSessions = async (collab: Hocuspocus<CollaborationContext>): Promise<void> => {
   const credentials = new Map<string, Set<WebSocketLike>>();
 
   for (const document of collab.documents.values()) {
     for (const connection of document.getConnections()) {
-      const { visitorToken, sessionCookie } = connection.context;
+      const { auth, visitorToken, sessionCookie } = connection.context;
+      const guestSession = Boolean(sessionCookie && auth && isGuestAuthorization(auth));
+
+      // Reconnecting applies the guest's new access, e.g. read-only.
+      if (guestSession) {
+        if (!(await isGuestAccessCurrent(document.name, connection))) {
+          connection.webSocket.close(4403, "Forbidden");
+        }
+
+        continue;
+      }
+
       const credential = visitorToken ?? (sessionCookie && `cookie:${sessionCookie}`);
 
       if (!credential) continue;

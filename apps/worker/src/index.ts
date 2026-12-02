@@ -27,6 +27,7 @@ import { startWebhookConsumer } from "./webhooks/consumer";
 import { startWebhookMaintenance } from "./webhooks/maintenance";
 import { removeUnusedOAuthClients } from "./oauth/maintenance";
 import { removeUnusedVisitors } from "./shares/maintenance";
+import { deactivateInactiveGuests } from "./guests/maintenance";
 import { createCurrentSearchJobHandlers } from "./search/current";
 import { createPublishedSearchJobHandlers } from "./search/published";
 import {
@@ -86,11 +87,21 @@ const jobHandlers = new Map([
 const maintenanceHandlers = new Map([
   ["schema-migration-recovery", () => recoverAbandonedSchemaMigrations(searchIndexingQueue)],
   ["oauth-client-cleanup", removeUnusedOAuthClients],
-  ["share-visitor-cleanup", removeUnusedVisitors]
+  ["share-visitor-cleanup", removeUnusedVisitors],
+  [
+    "guest-deactivation",
+    () => {
+      return deactivateInactiveGuests({
+        publish: publishEvent,
+        removeKey: (key) => eventsRedisClient.del(key)
+      });
+    }
+  ]
 ]);
 const maintenanceIntervals = new Map<string, number>([
   ["oauth-client-cleanup", 60 * 60 * 1000],
-  ["share-visitor-cleanup", 60 * 60 * 1000]
+  ["share-visitor-cleanup", 60 * 60 * 1000],
+  ["guest-deactivation", 60 * 60 * 1000]
 ]);
 const reconciliations = new Set<Promise<void>>();
 

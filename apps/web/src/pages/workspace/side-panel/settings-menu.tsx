@@ -9,7 +9,7 @@ import { MenuSection } from "#web/components/menu-section";
 import { useWorkspace } from "#web/context/workspace";
 import { config } from "#web/lib/api";
 import { extensionsQuery } from "#web/lib/data";
-import { useRouteExtension } from "#web/lib/navigation";
+import { useRouteEntityName, useRouteExtension } from "#web/lib/navigation";
 import { isSystemDisabled } from "../settings/extensions/state";
 
 interface SettingsMenuItem {
@@ -96,6 +96,7 @@ const SettingsMenu: Component = () => {
   const params = useParams<{
     groupID?: string;
     keyID?: string;
+    membershipID?: string;
     roleID?: string;
     webhookID?: string;
     workspaceID?: string;
@@ -105,6 +106,7 @@ const SettingsMenu: Component = () => {
   }>();
   const { sessions, currentWorkspace, hasPermission } = useWorkspace();
   const routeExtension = useRouteExtension();
+  const entityName = useRouteEntityName();
   const settingsPath = () => `/${params.workspaceID || ""}/settings`;
   // Managers see when an update or a revocation keeps an extension disabled.
   const extensions = createAsync(async () => {
@@ -129,6 +131,8 @@ const SettingsMenu: Component = () => {
     const keyActive = isRoute("/key") || editingKey;
     const publishableKey = keyActive && location.query.kind === "publishable";
     const bulkInvite = isRoute("/invite") && location.query.type === "bulk";
+    const guestInvite = isRoute("/invite") && location.query.kind === "guest";
+    const memberPage = location.pathname.startsWith(`${settingsPath()}/member/`);
     const editingWebhook = Boolean(params.webhookID) && !params.extensionID;
     const viewingEvents = editingWebhook && location.pathname.endsWith("/events");
     const webhookActive = isRoute("/webhook") || editingWebhook;
@@ -155,7 +159,7 @@ const SettingsMenu: Component = () => {
           }
         ]
       },
-      ...(currentWorkspace()
+      ...(currentWorkspace() && !currentWorkspace()!.guest
         ? [
             {
               label: "Workspace",
@@ -165,61 +169,6 @@ const SettingsMenu: Component = () => {
                   label: "General",
                   href: `${settingsPath()}/workspace`,
                   active: isRoute("/workspace")
-                },
-                {
-                  icon: "i-lucide:users",
-                  label: "People",
-                  href: `${settingsPath()}/people`,
-                  active: isRoute("/people"),
-                  visible: true,
-                  subItems: [
-                    {
-                      icon: "i-lucide:user-plus",
-                      label: bulkInvite ? "Invite members" : "Invite member",
-                      href: `${settingsPath()}/invite`,
-                      active: isRoute("/invite"),
-                      visible: hasPermission("memberships")
-                    },
-                    {
-                      icon: editingRole ? "i-lucide:pencil" : "i-lucide:circle-plus",
-                      label: editingRole ? "Edit role" : "Create role",
-                      href: editingRole
-                        ? `${settingsPath()}/role/${encodeURIComponent(params.roleID!)}`
-                        : `${settingsPath()}/role`,
-                      active: roleActive,
-                      visible: hasPermission("roles") && isPro
-                    },
-                    {
-                      icon: editingGroup ? "i-lucide:pencil" : "i-lucide:circle-plus",
-                      label: editingGroup ? "Edit group" : "Create group",
-                      href: editingGroup
-                        ? `${settingsPath()}/group/${encodeURIComponent(params.groupID!)}`
-                        : `${settingsPath()}/group`,
-                      active: groupActive,
-                      visible: hasPermission("memberships") && isPro
-                    }
-                  ]
-                },
-                {
-                  icon: "i-tabler:world-share",
-                  label: "Sharing",
-                  href: `${settingsPath()}/sharing`,
-                  active: isRoute("/sharing"),
-                  visible: hasPermission("sharing") || hasPermission("workspace")
-                },
-                {
-                  icon: "i-lucide:radio",
-                  label: "Publishing",
-                  href: `${settingsPath()}/publishing`,
-                  active: isRoute("/publishing"),
-                  visible: true
-                },
-                {
-                  icon: "i-lucide:credit-card",
-                  label: "Billing",
-                  href: `${settingsPath()}/billing`,
-                  active: isRoute("/billing"),
-                  visible: hasPermission("read:billing") && currentWorkspace()?.billingEnabled
                 },
                 {
                   icon: "i-tabler:puzzle",
@@ -256,7 +205,7 @@ const SettingsMenu: Component = () => {
                   ]
                 },
                 {
-                  icon: "i-lucide:code-xml",
+                  icon: "i-tabler:terminal-2",
                   label: "API",
                   href: `${settingsPath()}/api`,
                   active: isRoute("/api"),
@@ -285,6 +234,116 @@ const SettingsMenu: Component = () => {
                         : hasPermission("webhooks")
                     }
                   ]
+                },
+                {
+                  icon: "i-lucide:credit-card",
+                  label: "Billing",
+                  href: `${settingsPath()}/billing`,
+                  active: isRoute("/billing"),
+                  visible: hasPermission("read:billing") && currentWorkspace()?.billingEnabled
+                }
+              ]
+            },
+            {
+              label: "Content",
+              items: [
+                {
+                  icon: "i-lucide:radio",
+                  label: "Publishing",
+                  href: `${settingsPath()}/publishing`,
+                  active: isRoute("/publishing"),
+                  visible: true
+                },
+                {
+                  icon: "i-tabler:world-share",
+                  label: "Sharing",
+                  href: `${settingsPath()}/sharing`,
+                  active: isRoute("/sharing"),
+                  visible: hasPermission("sharing") || hasPermission("workspace")
+                }
+              ]
+            },
+            {
+              label: "People",
+              items: [
+                {
+                  icon: "i-lucide:users",
+                  label: "Members",
+                  href: `${settingsPath()}/members`,
+                  active: isRoute("/members"),
+                  subItems: [
+                    {
+                      icon: "i-lucide:user-plus",
+                      label: `Invite member${bulkInvite ? "s" : ""}`,
+                      href: `${settingsPath()}/invite`,
+                      active: isRoute("/invite") && !guestInvite,
+                      visible: hasPermission("memberships")
+                    },
+                    {
+                      icon: "i-lucide:user",
+                      label: entityName() ?? "Member",
+                      href: `${settingsPath()}/member/${encodeURIComponent(params.membershipID || "")}`,
+                      active: true,
+                      visible: memberPage
+                    }
+                  ]
+                },
+                {
+                  icon: "i-tabler:users-share",
+                  label: "Guests",
+                  href: `${settingsPath()}/guests`,
+                  active: isRoute("/guests"),
+                  visible: isPro,
+                  subItems: [
+                    {
+                      icon: "i-lucide:user-plus",
+                      label: `Invite guest${bulkInvite ? "s" : ""}`,
+                      href: `${settingsPath()}/invite?kind=guest`,
+                      active: isRoute("/invite") && guestInvite,
+                      visible: hasPermission("memberships")
+                    },
+                    {
+                      icon: "i-tabler:user-share",
+                      label: entityName() ?? "Guest",
+                      href: `${settingsPath()}/guest/${encodeURIComponent(params.membershipID || "")}`,
+                      active: true,
+                      visible: Boolean(params.membershipID) && !memberPage
+                    }
+                  ]
+                },
+                {
+                  icon: "i-tabler:users-group",
+                  label: "Groups",
+                  href: `${settingsPath()}/groups`,
+                  active: isRoute("/groups"),
+                  subItems: [
+                    {
+                      icon: editingGroup ? "i-tabler:users" : "i-lucide:circle-plus",
+                      label: editingGroup ? (entityName() ?? "Edit group") : "Create group",
+                      href: editingGroup
+                        ? `${settingsPath()}/group/${encodeURIComponent(params.groupID!)}`
+                        : `${settingsPath()}/group`,
+                      active: groupActive,
+                      visible: hasPermission("memberships") && isPro
+                    }
+                  ]
+                },
+                {
+                  icon: "i-lucide:shield",
+                  label: "Roles",
+                  href: `${settingsPath()}/roles`,
+                  active: isRoute("/roles"),
+                  subItems: [
+                    {
+                      icon: editingRole ? "i-lucide:shield-cog-corner" : "i-lucide:circle-plus",
+                      label: editingRole ? (entityName() ?? "Edit role") : "Create role",
+                      href: editingRole
+                        ? `${settingsPath()}/role/${encodeURIComponent(params.roleID!)}`
+                        : `${settingsPath()}/role`,
+                      active: roleActive,
+                      visible: hasPermission("roles") && isPro
+                    }
+                  ]
                 }
               ]
             }
@@ -296,7 +355,7 @@ const SettingsMenu: Component = () => {
   return (
     <PanelLayout title="Settings" class="md:flex-1" contentClass="pb-1">
       <div class="flex flex-col gap-3">
-        <For each={menu()}>
+        <For each={menu().filter(({ items }) => items.some((item) => item.visible ?? true))}>
           {(subMenu) => (
             <MenuSection label={subMenu.label}>
               <For each={subMenu.items.filter((item) => item.visible ?? true)}>

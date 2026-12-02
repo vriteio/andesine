@@ -6,6 +6,7 @@ import { VerificationOTP, type VerificationOTPProps } from "../emails/verificati
 import { WorkspaceInvite, type WorkspaceInviteProps } from "../emails/workspace-invite";
 import { SessionVerification, type SessionVerificationProps } from "../emails/session-verification";
 import { SpendingAlert, type SpendingAlertProps } from "../emails/spending-alert";
+import { GuestAccessRequest, type GuestAccessRequestProps } from "../emails/guest-access-request";
 import React from "react";
 
 type EmailTemplateProps = {
@@ -14,6 +15,7 @@ type EmailTemplateProps = {
   "workspace-invite": WorkspaceInviteProps;
   "entry-share": EntryShareProps;
   "spending-alert": SpendingAlertProps;
+  "guest-access-request": GuestAccessRequestProps;
 };
 type EmailTemplates = {
   [E in keyof EmailTemplateProps]: {
@@ -39,12 +41,20 @@ const emails: EmailTemplates = {
   },
   "workspace-invite": {
     component: WorkspaceInvite,
-    subject: () => "You've been invited to a workspace | Andesine"
+    subject: (props) => {
+      return props.collectionNames?.length
+        ? `You've been invited to ${props.workspaceName} as a guest | Andesine`
+        : "You've been invited to a workspace | Andesine";
+    }
   },
   "entry-share": {
     component: EntryShare,
     subject: (props) =>
       `${props.sharerName ?? "Someone"} shared ${props.entryName} with you | Andesine`
+  },
+  "guest-access-request": {
+    component: GuestAccessRequest,
+    subject: (props) => `${props.guestName ?? "A guest"} asks for access again | Andesine`
   },
   "spending-alert": {
     component: SpendingAlert,

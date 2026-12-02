@@ -1,9 +1,11 @@
+import { guestReactivationType } from "@andesine/contracts/entities";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
   integer,
   jsonb,
+  pgEnum,
   pgTable,
   text,
   timestamp,
@@ -18,6 +20,7 @@ import { timestamps } from "./shared";
 interface SubscriptionData {
   subscriptionID: string;
   seatItemID?: string;
+  guestSeatItemID?: string;
   apiUsageItemID?: string;
   aiCreditItemID?: string;
   billingCycleAnchor: number;
@@ -39,6 +42,8 @@ interface SubscriptionData {
   trialStart: number | null;
 }
 
+const guestReactivationEnum = pgEnum("guest_reactivation", guestReactivationType.enum);
+
 const workspaces = pgTable(
   "workspaces",
   {
@@ -58,6 +63,8 @@ const workspaces = pgTable(
     linkSharing: boolean("link_sharing").notNull().default(true),
     emailSharing: boolean("email_sharing").notNull().default(true),
     maxShareExpiryDays: integer("max_share_expiry_days"),
+    deactivateInactiveGuests: boolean("deactivate_inactive_guests").notNull().default(true),
+    guestReactivation: guestReactivationEnum("guest_reactivation").notNull().default("automatic"),
     exampleCollectionID: uuid("example_collection_id").references(
       (): AnyPgColumn => collections.id,
       { onDelete: "set null" }
@@ -71,5 +78,5 @@ const workspaces = pgTable(
   ]
 );
 
-export { workspaces };
+export { guestReactivationEnum, workspaces };
 export type { SubscriptionData };

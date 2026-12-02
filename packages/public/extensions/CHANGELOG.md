@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+- Guests see an extension's element views, and only the surfaces with `guests: true`: block
+  actions, right panels and pages with a `collection` or `entry` context.
+- Pages for guests can't use `when.storage`, and a sub-page for guests needs a parent for guests.
+  Guests can't read or write the extension's storage; their API calls and the backend's session
+  checks have the guest's own access.
+- The backend's verified session has `member.guest`. Backend API calls use the extension's grant,
+  so guest surfaces must pass `checks` for the collections they act on.
+
 ## 0.12.0
 
 - `Tree` takes `size`: `small` for panels (30px rows, 15px text) or `medium` (default) for pages.

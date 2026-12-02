@@ -10,7 +10,22 @@ const subscriptionInfoType = z.object({
   billingEnabled: z.boolean().describe("Whether cloud billing is configured"),
   plan: z.string().describe("Current billing plan identifier"),
   status: z.string().describe("Current billing subscription status"),
-  seats: z.number().int().min(0).describe("Number of billable seats in the workspace"),
+  seats: z.number().int().min(0).describe("Number of billable member seats in the workspace"),
+  guestSeats: z
+    .number()
+    .int()
+    .min(0)
+    .describe("Number of guest seats: guests that aren't deactivated"),
+  paidSeats: z
+    .number()
+    .int()
+    .min(0)
+    .describe("Member seats billed this month: its highest count, as removed seats get no credit"),
+  paidGuestSeats: z
+    .number()
+    .int()
+    .min(0)
+    .describe("Guest seats billed this month: its highest count"),
   expiresAt: z.iso.datetime().nullable().describe("End of the current billing period"),
   customerID: z.string().nullable().describe("Stripe customer ID for the workspace"),
   cancelAt: z.iso.datetime().nullable().describe("Time at which the subscription will be canceled"),
@@ -66,12 +81,13 @@ const billingHistoryType = z.object({
           .min(0)
           .nullable()
           .describe("Highest seat count in the month; null when unknown"),
+        guestSeats: z.number().int().min(0).describe("Highest guest seat count in the month"),
         charged: z
           .number()
           .int()
           .min(0)
           .nullable()
-          .describe("Amount invoiced for the month, in cents; null without billing data"),
+          .describe("Amount invoiced in the month, in cents; null without billing data"),
         invoices: z
           .array(
             z.object({
@@ -79,7 +95,7 @@ const billingHistoryType = z.object({
               url: z.string().url().describe("Hosted invoice page")
             })
           )
-          .describe("Invoices that bill the month")
+          .describe("Invoices issued in the month")
       })
     )
     .describe(

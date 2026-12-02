@@ -105,6 +105,8 @@ const bindings: Record<
     client.memberships.invite(input as OperationInput<"memberships.invite">, options),
   "memberships.list": (client, input, options) =>
     client.memberships.list(input as OperationInput<"memberships.list">, options),
+  "memberships.listAccess": (client, input, options) =>
+    client.memberships.listAccess(input as OperationInput<"memberships.listAccess">, options),
   "memberships.listInvites": (client, input, options) =>
     client.memberships.listInvites(input as OperationInput<"memberships.listInvites">, options),
   "memberships.remove": (client, input, options) =>
@@ -113,6 +115,8 @@ const bindings: Record<
     client.memberships.resendInvite(input as OperationInput<"memberships.resendInvite">, options),
   "memberships.revokeInvite": (client, input, options) =>
     client.memberships.revokeInvite(input as OperationInput<"memberships.revokeInvite">, options),
+  "memberships.setAccess": (client, input, options) =>
+    client.memberships.setAccess(input as OperationInput<"memberships.setAccess">, options),
   "memberships.update": (client, input, options) =>
     client.memberships.update(input as OperationInput<"memberships.update">, options),
   "publishing.bulkPublishCollections": (client, input, options) =>

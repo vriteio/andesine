@@ -98,6 +98,7 @@ const useRightSidePanelOptions = () => {
 
     return Boolean(
       currentWorkspace() &&
+      !currentWorkspace()!.guest &&
       (currentDeletedEntry ||
         publishedRoot ||
         (currentEntry &&

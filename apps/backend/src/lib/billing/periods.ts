@@ -2,8 +2,14 @@
 import { billingPeriods, type DatabaseTransaction, memberships } from "@andesine/server/database";
 import { db } from "#backend/lib/adapters/postgres";
 import { config } from "#backend/lib/config";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { countMembers, memberSeatCondition } from "./members";
 import { getUTCMonthPeriod, toUsageDate, type UsageCounts } from "./usage";
+
+interface PaidSeats {
+  seats: number;
+  guestSeats: number;
+}
 
 /** The plan's monthly usage: Free's hard limits, or Pro's pool of the period's seats. */
 const getIncludedUsage = (plan: string, seats: number): UsageCounts => {
@@ -20,18 +26,34 @@ const getIncludedUsage = (plan: string, seats: number): UsageCounts => {
 };
 const getPeriodStart = (date: Date): string => toUsageDate(getUTCMonthPeriod(date).startDate);
 const seatCountSQL = (workspaceUUID: string) => {
-  return sql`(select count(*)::int from ${memberships} where ${memberships.workspaceID} = ${workspaceUUID}::uuid)`;
+  return sql`(select count(*)::int from ${memberships} where ${memberSeatCondition(workspaceUUID)})`;
 };
-/** Raises the period's highest seat count to the current one. */
+/** Raises the period's seat counts to billed ones, so unprorated new seats aren't marked paid. */
 const recordPeriodSeats = async (
   executor: DatabaseTransaction | typeof db,
-  workspaceUUID: string
+  workspaceUUID: string,
+  paid: PaidSeats,
+  /** Replaces the counts instead, e.g. for a new subscription. */
+  replace = false
 ): Promise<void> => {
+  const seats = replace
+    ? sql`excluded.seats`
+    : sql`greatest(${billingPeriods.seats}, excluded.seats)`;
+  const guestSeats = replace
+    ? sql`excluded.guest_seats`
+    : sql`greatest(${billingPeriods.guestSeats}, excluded.guest_seats)`;
+
   await executor.execute(sql`
-    insert into ${billingPeriods} (workspace_id, period_start, seats)
-    values (${workspaceUUID}::uuid, ${getPeriodStart(new Date())}::date, ${seatCountSQL(workspaceUUID)})
+    insert into ${billingPeriods} (workspace_id, period_start, seats, guest_seats)
+    values (
+      ${workspaceUUID}::uuid,
+      ${getPeriodStart(new Date())}::date,
+      ${paid.seats},
+      ${paid.guestSeats}
+    )
     on conflict (workspace_id, period_start) do update set
-      seats = greatest(${billingPeriods.seats}, excluded.seats)
+      seats = ${seats},
+      guest_seats = ${guestSeats}
   `);
 };
 /** The period's highest seat count; for the current period, at least the current count. */
@@ -48,15 +70,10 @@ const getPeriodSeats = async (workspaceUUID: string, date: Date): Promise<number
           eq(billingPeriods.periodStart, periodStart)
         )
       ),
-    isCurrent
-      ? db
-          .select({ value: count() })
-          .from(memberships)
-          .where(eq(memberships.workspaceID, workspaceUUID))
-      : []
+    isCurrent ? countMembers(db, workspaceUUID) : 0
   ]);
 
-  return Math.max(period?.seats ?? 0, current[0]?.value ?? 0);
+  return Math.max(period?.seats ?? 0, current);
 };
 
 export { getIncludedUsage, getPeriodSeats, getPeriodStart, recordPeriodSeats, seatCountSQL };

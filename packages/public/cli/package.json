@@ -1,6 +1,6 @@
 {
   "name": "andesine",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Command-line tools for Andesine",
   "mcpName": "app.andesine/andesine",
   "type": "module",
@@ -37,9 +37,9 @@
     "@babel/core": "^7.29.7",
     "@clack/prompts": "1.7.0",
     "@commander-js/extra-typings": "15.0.0",
-    "@iconify-json/lucide": "^1.2.140",
-    "@iconify-json/tabler": "^1.2.41",
-    "@iconify/utils": "^3.1.4",
+    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/tabler": "^1.2.47",
+    "@iconify/utils": "^3.1.7",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@orpc/zod": "^1.14.14",
     "babel-preset-solid": "^1.9.12",
@@ -49,7 +49,7 @@
     "open": "11.0.0",
     "proper-lockfile": "4.1.2",
     "rolldown": "^1.2.2",
-    "unocss": "^66.7.5",
+    "unocss": "^66.13.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

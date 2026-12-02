@@ -168,7 +168,7 @@ const EditorToolbar: Component = () => {
                     <span class="h-4 text-gray-200 flex justify-center items-center w-2">/</span>
                     <Button
                       variant="ghost"
-                      hover={Boolean(item.path || currentEntry())}
+                      hover={false}
                       link={
                         item.path && !currentEntry()
                           ? `/${params.workspaceID || ""}${item.path}`
@@ -178,6 +178,7 @@ const EditorToolbar: Component = () => {
                       badge={!item.path}
                       class={clsx(
                         "text-sm p-0.5 m-0.5 max-w-64 truncate",
+                        (item.path || currentEntry()) && "underline-offset-2 @hover:underline",
                         currentEntry() && "cursor-pointer"
                       )}
                       title={item.label}

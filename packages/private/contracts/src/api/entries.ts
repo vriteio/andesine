@@ -230,7 +230,7 @@ const entriesContract = baseContract.prefix("/entries").router({
       path: "/{id}"
     })
     .meta({ example: { id: "ent_example", name: "Installation" } })
-    .meta({ required: { session: true, key: ["entries"] }, idempotent: true })
+    .meta({ required: { guest: true, session: true, key: ["entries"] }, idempotent: true })
     .input(entryUpdateType)
     .output(entryUpdateResultType),
   bulkUpdate: authenticatedContract
@@ -255,7 +255,7 @@ const entriesContract = baseContract.prefix("/entries").router({
         ]
       }
     })
-    .meta({ required: { session: true, key: ["entries"] }, idempotent: true })
+    .meta({ required: { guest: true, session: true, key: ["entries"] }, idempotent: true })
     .input(
       z.object({
         items: z.array(entryUpdateType).min(1).max(MAX_BULK_ITEMS).describe("Entry updates")
@@ -345,7 +345,7 @@ const entriesContract = baseContract.prefix("/entries").router({
       path: "/get"
     })
     .meta({ example: { id: "ent_example" } })
-    .meta({ required: { session: true, key: ["read:entries"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:entries"] } })
     .input(
       z
         .object({
@@ -372,7 +372,7 @@ const entriesContract = baseContract.prefix("/entries").router({
       path: "/list"
     })
     .meta({ example: { collectionID: "coll_example", limit: 20 } })
-    .meta({ required: { session: true, key: ["read:entries"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:entries"] } })
     .input(
       z
         .object({

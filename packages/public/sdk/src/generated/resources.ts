@@ -1219,9 +1219,9 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     invite: Operation<"memberships.invite", Workspace>;
     /**
-     * Change a member role
+     * Update a membership
      *
-     * Assigns a new role to a member. Requires the Pro plan and permission to delegate that role. Administrator assignments have additional restrictions.
+     * Assigns a new role to a member, switches a membership between member and guest, or deactivates or reactivates a guest. Switching to member needs roleID and removes the guest's collection grants; switching to guest keeps only collection grants. A guest deactivated here stays deactivated until reactivated here. Requires the Pro plan and permission to delegate the roles. Administrator assignments have additional restrictions.
      *
      * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
      *
@@ -1245,6 +1245,38 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      * });
      */
     remove: Operation<"memberships.remove", Workspace>;
+    /**
+     * List a membership's collections
+     *
+     * Lists the collections granted directly to a guest or member, with their roles; for members, restricted collections only. Group grants and collections you can't access are not included.
+     *
+     * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.memberships.listAccess({
+     *   "id": "ms_example"
+     * });
+     */
+    listAccess: Operation<"memberships.listAccess", Workspace>;
+    /**
+     * Set a membership's collections
+     *
+     * Replaces the collections granted directly to a guest or member. Guests get access to these collections only, and only the content and comments permissions of each role apply. Guests can't be granted collections inside a restricted collection, only the restricted collection itself. Members can be granted restricted collections only. Grants on collections you can't access stay. Requires permission to delegate the roles.
+     *
+     * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.memberships.setAccess({
+     *   "id": "ms_example",
+     *   "collections": [
+     *     {
+     *       "collectionID": "col_example",
+     *       "roleID": "rl_example"
+     *     }
+     *   ]
+     * });
+     */
+    setAccess: Operation<"memberships.setAccess", Workspace>;
     /**
      * List invitations
      *
@@ -2757,6 +2789,26 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       pathParams: ["id"],
       queryParams: [],
       body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    listAccess: operation<"memberships.listAccess", Workspace>(request, {
+      method: "get",
+      path: "/memberships/{id}/access",
+      pathParams: ["id"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    setAccess: operation<"memberships.setAccess", Workspace>(request, {
+      method: "put",
+      path: "/memberships/{id}/access",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
       multipart: false,
       binary: false,
       anonymous: false

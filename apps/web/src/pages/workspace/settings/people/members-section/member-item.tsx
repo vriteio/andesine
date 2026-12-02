@@ -1,5 +1,6 @@
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
-import { type Membership, type Role, type UserProfile } from "@andesine/contracts/entities";
+import { type Role } from "@andesine/contracts/entities";
+import type { WorkspaceMember } from "./types";
 import { useTree, TreeItem } from "#web/components/tree";
 import { type Card, DropdownArea, DropdownMenu, IconButton } from "@andesine/components";
 import clsx from "clsx";
@@ -18,8 +19,10 @@ const MemberItem: Component<{
   currentUser?: boolean;
   disabled?: boolean;
   loading?: boolean;
-  member: Membership & { profile: UserProfile; admin?: boolean };
-  members: Array<Membership & { profile: UserProfile; admin?: boolean }>;
+  member: WorkspaceMember;
+  members: WorkspaceMember[];
+  onMakeGuest(ids: string[]): void;
+  onOpen(): void;
   onRemove(ids: string[]): void;
   onUpdateRole(roleID: string, ids: string[]): void;
   roles: Role[];
@@ -32,7 +35,7 @@ const MemberItem: Component<{
   };
   const [{ selection }, { setSelection }] = useTree();
   const [menuOpened, setMenuOpened] = createSignal(false);
-  const memberName = () => props.member.profile.name || props.member.profile.email;
+  const memberName = () => props.member.profile.name || props.member.profile.email || "";
   const memberEmail = () => {
     if (props.member.profile.email && props.member.profile.email !== memberName()) {
       return props.member.profile.email;
@@ -54,6 +57,9 @@ const MemberItem: Component<{
     const targetIDs = isMulti ? selectedIDs : [props.member.id];
 
     return [
+      ...(!isMulti && props.canManageRoles
+        ? [[{ label: "Manage access", icon: "i-lucide:folder-key", onClick: props.onOpen }]]
+        : []),
       ...(props.canManageRoles
         ? [
             [
@@ -71,6 +77,19 @@ const MemberItem: Component<{
                   selected: !isMulti && props.member.roleID === role.id,
                   onClick: () => props.onUpdateRole(role.id, targetIDs)
                 }))
+              },
+              {
+                label: isMulti ? `Make ${selectedIDs.length} members guests` : "Make guest",
+                icon: "i-lucide:user-round-key",
+                disabled: !targetIDs.every(canManageMember)
+                  ? "You cannot manage members beyond your own permissions"
+                  : affectsEveryAdmin(targetIDs)
+                    ? "At least one workspace admin is required"
+                    : undefined,
+                onClick: () => {
+                  props.onMakeGuest(targetIDs);
+                  setSelection([]);
+                }
               }
             ]
           ]
@@ -117,6 +136,7 @@ const MemberItem: Component<{
         }}
         id={props.member.id}
         label={memberName()}
+        onClick={() => props.canManageRoles && !props.loading && props.onOpen()}
         topLevel
         checkbox={props.canManage && canManageMember(props.member.id) && !props.loading}
         selectable={props.canManage && canManageMember(props.member.id) && !props.loading}

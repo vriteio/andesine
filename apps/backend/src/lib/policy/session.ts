@@ -19,6 +19,9 @@ interface UserAuthorization {
   roleID: string;
   permissions: Permission[];
   admin?: boolean;
+  /** Guests have no workspace permissions; their collection grants give access. */
+  guest?: boolean;
+  deactivated?: boolean;
 }
 
 /** The scope of a publishable key: short collection IDs (all when unset), and the browser origins. */
@@ -82,7 +85,9 @@ const userAuthorizationType = z.object({
   userID: z.string(),
   roleID: z.string(),
   permissions: z.array(permissionType),
-  admin: z.boolean().optional()
+  admin: z.boolean().optional(),
+  guest: z.boolean().optional(),
+  deactivated: z.boolean().optional()
 });
 const getUserAuthorization = (auth: SessionData): UserAuthorization | undefined => {
   return auth.type === "oauth" ? auth.oauth : auth.session;

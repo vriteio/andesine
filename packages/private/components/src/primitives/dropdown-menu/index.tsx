@@ -33,6 +33,8 @@ interface DropdownMenuProps<O extends MenuItem> extends Omit<
   "children"
 > {
   items: Array<O | (() => JSX.Element)> | Array<Array<O | (() => JSX.Element)>>;
+  /** The sub-menus' card props; `cardProps` by default. */
+  subMenuCardProps?: Partial<ComponentProps<typeof Card>>;
 }
 
 interface MenuItemsProps<O extends MenuItem> {
@@ -278,6 +280,7 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
     "setOpened",
     "placement",
     "cardProps",
+    "subMenuCardProps",
     "portal",
     "portalMount",
     "title"
@@ -321,7 +324,7 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
             <MenuItems
               items={flattenOptionsAndSeparators()}
               onClose={() => setOpened(false)}
-              cardProps={localProps.cardProps}
+              cardProps={localProps.subMenuCardProps ?? localProps.cardProps}
               portal={localProps.portal}
               portalMount={localProps.portalMount}
             />

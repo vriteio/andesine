@@ -31,14 +31,14 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
-    "@iconify-json/lucide": "^1.2.140",
-    "@iconify-json/simple-icons": "^1.2.100",
-    "@iconify-json/tabler": "^1.2.41",
+    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/simple-icons": "^1.2.104",
+    "@iconify-json/tabler": "^1.2.47",
     "@types/node": "26.1.2",
-    "@unocss/astro": "66.7.5",
-    "@unocss/reset": "66.7.5",
+    "@unocss/astro": "66.13.0",
+    "@unocss/reset": "66.13.0",
     "typescript": "6.0.3",
-    "unocss": "66.7.5"
+    "unocss": "66.13.0"
   },
   "overrides": {
     "solid-devtools": {

@@ -1,4 +1,4 @@
-import { loadCurrentContentPaths } from "@andesine/server/content";
+import { loadAccessibleContentPaths, type ContentPaths } from "#backend/lib/content";
 import { type CollectionSelector } from "@andesine/contracts/content";
 import { toCollectionID, toUUID } from "@andesine/contracts/primitives";
 import { type Collection } from "@andesine/contracts/entities";
@@ -9,7 +9,7 @@ import { withAuthorization } from "#backend/lib/policy";
 const getCollection = withAuthorization<
   CollectionSelector,
   {
-    paths: Awaited<ReturnType<typeof loadCurrentContentPaths>>;
+    paths: ContentPaths;
     collectionID: string | null | undefined;
   },
   Collection & { path: string; slugPath: string }
@@ -18,8 +18,8 @@ const getCollection = withAuthorization<
     actions: ({ resolved }) => ({
       collections: [{ action: "collection:read", collectionID: resolved.collectionID }]
     }),
-    resolve: async ({ database, input, workspaceID }) => {
-      const paths = await loadCurrentContentPaths(database, workspaceID);
+    resolve: async ({ auth, database, input }) => {
+      const paths = await loadAccessibleContentPaths(database, auth);
 
       return { paths, collectionID: paths.resolveCollection(input, true) };
     },

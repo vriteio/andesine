@@ -1,10 +1,10 @@
+import { loadAccessibleContentPaths, type ContentPaths } from "#backend/lib/content";
 import { entries } from "@andesine/server/database";
-import { loadCurrentContentPaths } from "@andesine/server/content";
 import { type CollectionSelector } from "@andesine/contracts/content";
 import { DEFAULT_PAGE_SIZE } from "@andesine/contracts/limits";
 import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { type Entry } from "@andesine/contracts/entities";
-import { and, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { withAuthorization } from "#backend/lib/policy";
 
@@ -14,7 +14,7 @@ interface ListEntriesInput extends CollectionSelector {
 }
 interface ResolvedListEntries {
   scopeID: string | null | undefined;
-  paths: Awaited<ReturnType<typeof loadCurrentContentPaths>>;
+  paths: ContentPaths;
   cursor?: { collectionID: string | null; rank: string };
 }
 
@@ -26,7 +26,10 @@ const listEntries = withAuthorization<
   {
     actions: ({ resolved }) => ({
       entries: [
-        { action: "entry:read", collectionID: resolved.scopeID },
+        // Without a scope, the list has the readable entries; guests can't read the root's.
+        ...(resolved.scopeID !== undefined
+          ? [{ action: "entry:read" as const, collectionID: resolved.scopeID }]
+          : []),
         ...(resolved.cursor
           ? [
               {
@@ -40,8 +43,8 @@ const listEntries = withAuthorization<
           : [])
       ]
     }),
-    resolve: async ({ database, input, workspaceID }) => {
-      const paths = await loadCurrentContentPaths(database, workspaceID);
+    resolve: async ({ auth, database, input, workspaceID }) => {
+      const paths = await loadAccessibleContentPaths(database, auth);
       const scopeID = paths.resolveCollection(input, false);
 
       if (!input.cursor) return { paths, scopeID };
@@ -110,15 +113,18 @@ const listEntries = withAuthorization<
             )!
       );
     } else {
-      const accessibleCollectionIDs = authorization.collections.map(({ id }) => toUUID(id));
+      // A guest's root holds only their collections, not its entries.
+      const readableCollectionIDs = authorization.collections
+        .filter(({ id }) => authorization.canEntry(id, "entry:read"))
+        .map(({ id }) => toUUID(id));
+      const rootEntries = authorization.canEntry(null, "entry:read")
+        ? isNull(entries.collectionID)
+        : undefined;
 
       filters.push(
-        accessibleCollectionIDs.length > 0
-          ? or(
-              isNull(entries.collectionID),
-              inArray(entries.collectionID, accessibleCollectionIDs)
-            )!
-          : isNull(entries.collectionID)
+        readableCollectionIDs.length > 0
+          ? or(rootEntries, inArray(entries.collectionID, readableCollectionIDs))!
+          : (rootEntries ?? sql`false`)
       );
     }
 

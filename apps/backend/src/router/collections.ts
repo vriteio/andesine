@@ -21,31 +21,24 @@ import { trackEvent } from "#backend/lib/analytics";
 const handlers = api.collections;
 const authorizedHandlers = handlers.use(authorized);
 const collectionsRouter = handlers.router({
-  listRestrictedAssignments: authorizedHandlers.listRestrictedAssignments.handler(
-    ({ context, input }) => {
-      return Collections.listRestrictedAssignments({
-        auth: context.auth,
-        collectionID: input.id
-      });
-    }
-  ),
-  setRestrictedAssignments: authorizedHandlers.setRestrictedAssignments.handler(
-    async ({ context, input }) => {
-      const { affectedUserIDs } = await Collections.setRestrictedAssignments({
-        auth: context.auth,
-        collectionID: input.id,
-        groups: input.groups,
-        members: input.members
-      });
+  listAccess: authorizedHandlers.listAccess.handler(({ context, input }) => {
+    return Collections.listAccess({ auth: context.auth, collectionID: input.id });
+  }),
+  setAccess: authorizedHandlers.setAccess.handler(async ({ context, input }) => {
+    const { affectedUserIDs } = await Collections.setAccess({
+      auth: context.auth,
+      collectionID: input.id,
+      groups: input.groups,
+      members: input.members
+    });
 
-      emitGroupEvent(context.auth.workspaceID, {
-        action: "restricted-assignments:update",
-        affectedUserIDs,
-        memberID: getUserAuthorization(context.auth)?.memberID,
-        data: { collectionID: input.id }
-      });
-    }
-  ),
+    emitGroupEvent(context.auth.workspaceID, {
+      action: "restricted-assignments:update",
+      affectedUserIDs,
+      memberID: getUserAuthorization(context.auth)?.memberID,
+      data: { collectionID: input.id }
+    });
+  }),
   create: authorizedHandlers.create.handler(async ({ context, input }) => {
     const newCollection = await Collections.create({
       ...input,
@@ -165,11 +158,21 @@ const collectionsRouter = handlers.router({
     }
   }),
   setRestricted: authorizedHandlers.setRestricted.handler(async ({ context, input }) => {
-    await Collections.setRestricted({
+    const { affectedUserIDs } = await Collections.setRestricted({
       auth: context.auth,
       id: input.id,
       restricted: input.restricted
     });
+
+    // Its member and group grants were removed.
+    if (affectedUserIDs.length > 0) {
+      emitGroupEvent(context.auth.workspaceID, {
+        action: "restricted-assignments:update",
+        affectedUserIDs,
+        memberID: getUserAuthorization(context.auth)?.memberID,
+        data: { collectionID: input.id }
+      });
+    }
 
     emitCollectionEvent(context.auth.workspaceID, {
       action: "collection:update",
@@ -199,7 +202,8 @@ const collectionsRouter = handlers.router({
         id: input.id,
         newParentID: result.newParentID,
         index: result.index,
-        restrictedBoundaryChanged: result.restrictedBoundaryChanged
+        restrictedBoundaryChanged: result.restrictedBoundaryChanged,
+        parentChanged: result.parentChanged
       },
       memberID: getUserAuthorization(context.auth)?.memberID
     });

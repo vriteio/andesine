@@ -10,6 +10,7 @@ import {
 import { type Accessor, createMemo, lazy } from "solid-js";
 import { type ExtensionIconSource } from "#web/components/extensions/extension-icon";
 import { findExtensionPage, getExtensionPagePath } from "#web/lib/extensions";
+import { useRouteEntityName } from "./route-entity";
 import { useRouteExtension } from "./route-extension";
 
 import CollectionPage from "../../pages/workspace/collection/page";
@@ -17,11 +18,16 @@ import SettingsLayout from "../../pages/workspace/settings/layout";
 import PersonalSettingsPage from "../../pages/workspace/settings/personal/page";
 import WorkspaceSettingsPage from "../../pages/workspace/settings/workspace/page";
 import PublishingSettingsPage from "../../pages/workspace/settings/publishing/page";
-import PeopleSettingsPage from "../../pages/workspace/settings/people/page";
+import { GroupsSection } from "../../pages/workspace/settings/people/groups-section";
+import { GuestsSection } from "../../pages/workspace/settings/people/guests-section";
+import { MembersSection } from "../../pages/workspace/settings/people/members-section";
+import { RolesSection } from "../../pages/workspace/settings/people/roles-section";
 import SharingSettingsPage from "../../pages/workspace/settings/sharing/page";
 import InviteSettingsPage from "../../pages/workspace/settings/invite/page";
 import RoleSettingsPage from "../../pages/workspace/settings/role/page";
 import GroupSettingsPage from "../../pages/workspace/settings/group/page";
+import GuestSettingsPage from "../../pages/workspace/settings/guest/page";
+import MemberSettingsPage from "../../pages/workspace/settings/member/page";
 import BillingSettingsPage from "../../pages/workspace/settings/billing/page";
 import APISettingsPage from "../../pages/workspace/settings/api/page";
 import KeySettingsPage from "../../pages/workspace/settings/key/page";
@@ -61,70 +67,71 @@ interface RouteData {
 /** Loaded data that route titles and breadcrumbs name. */
 interface RouteContext {
   extension: (ExtensionIconSource & { displayName: string }) | null;
+  entityName: string | null;
 }
 
+const settingsPage = (title: string, path: string) => (): RouteData => ({
+  title,
+  breadcrumbs: [{ label: "Settings" }, { label: title, path }]
+});
+const personPage =
+  (kind: "member" | "guest") =>
+  (params: Params, _query: SearchParams, { entityName }: RouteContext): RouteData => {
+    const kindLabel = kind === "member" ? "Member" : "Guest";
+    const label = entityName ?? kindLabel;
+
+    return {
+      title: label,
+      breadcrumbs: [
+        { label: "Settings" },
+        { label: `${kindLabel}s`, path: `/settings/${kind}s` },
+        { label, path: `/settings/${kind}/${params.membershipID}` }
+      ]
+    };
+  };
+const entityPage =
+  (kind: "group" | "role") =>
+  (params: Params, _query: SearchParams, { entityName }: RouteContext): RouteData => {
+    const id = params[`${kind}ID`];
+    const label = id ? (entityName ?? `Edit ${kind}`) : `Create ${kind}`;
+
+    return {
+      title: label,
+      breadcrumbs: [
+        { label: "Settings" },
+        { label: kind === "group" ? "Groups" : "Roles", path: `/settings/${kind}s` },
+        { label, path: `/settings/${kind}/${id || ""}` }
+      ]
+    };
+  };
 const routesData: Record<
   string,
   (params: Params, query: SearchParams, context: RouteContext) => RouteData
 > = {
-  "/:workspaceID/settings/personal": () => ({
-    title: "Personal",
-    breadcrumbs: [{ label: "Settings" }, { label: "Personal", path: "/settings/personal" }]
-  }),
-  "/:workspaceID/settings/workspace": () => ({
-    title: "General",
-    breadcrumbs: [{ label: "Settings" }, { label: "General", path: "/settings/workspace" }]
-  }),
-  "/:workspaceID/settings/publishing": () => ({
-    title: "Publishing",
-    breadcrumbs: [{ label: "Settings" }, { label: "Publishing", path: "/settings/publishing" }]
-  }),
-  "/:workspaceID/settings/people": () => ({
-    title: "People",
-    breadcrumbs: [{ label: "Settings" }, { label: "People", path: "/settings/people" }]
-  }),
-  "/:workspaceID/settings/sharing": () => ({
-    title: "Sharing",
-    breadcrumbs: [{ label: "Settings" }, { label: "Sharing", path: "/settings/sharing" }]
-  }),
+  "/:workspaceID/settings/personal": settingsPage("Personal", "/settings/personal"),
+  "/:workspaceID/settings/workspace": settingsPage("General", "/settings/workspace"),
+  "/:workspaceID/settings/publishing": settingsPage("Publishing", "/settings/publishing"),
+  "/:workspaceID/settings/members": settingsPage("Members", "/settings/members"),
+  "/:workspaceID/settings/guests": settingsPage("Guests", "/settings/guests"),
+  "/:workspaceID/settings/groups": settingsPage("Groups", "/settings/groups"),
+  "/:workspaceID/settings/roles": settingsPage("Roles", "/settings/roles"),
+  "/:workspaceID/settings/sharing": settingsPage("Sharing", "/settings/sharing"),
   "/:workspaceID/settings/invite": (_params, query) => ({
-    title: query.type === "bulk" ? "Invite members" : "Invite member",
+    title: `Invite ${query.kind === "guest" ? "guest" : "member"}${query.type === "bulk" ? "s" : ""}`,
     breadcrumbs: [
       { label: "Settings" },
-      { label: "People", path: "/settings/people" },
+      query.kind === "guest"
+        ? { label: "Guests", path: "/settings/guests" }
+        : { label: "Members", path: "/settings/members" },
       { label: "Invite", path: "/settings/invite" }
     ]
   }),
-  "/:workspaceID/settings/role/:roleID?": (params) => ({
-    title: params.roleID ? "Edit role" : "Create role",
-    breadcrumbs: [
-      { label: "Settings" },
-      { label: "People", path: "/settings/people" },
-      {
-        label: params.roleID ? "Edit role" : "Create role",
-        path: `/settings/role/${params.roleID || ""}`
-      }
-    ]
-  }),
-  "/:workspaceID/settings/group/:groupID?": (params) => ({
-    title: params.groupID ? "Edit group" : "Create group",
-    breadcrumbs: [
-      { label: "Settings" },
-      { label: "People", path: "/settings/people" },
-      {
-        label: params.groupID ? "Edit group" : "Create group",
-        path: `/settings/group/${params.groupID || ""}`
-      }
-    ]
-  }),
-  "/:workspaceID/settings/billing": () => ({
-    title: "Billing",
-    breadcrumbs: [{ label: "Settings" }, { label: "Billing", path: "/settings/billing" }]
-  }),
-  "/:workspaceID/settings/api": () => ({
-    title: "API",
-    breadcrumbs: [{ label: "Settings" }, { label: "API", path: "/settings/api" }]
-  }),
+  "/:workspaceID/settings/role/:roleID?": entityPage("role"),
+  "/:workspaceID/settings/member/:membershipID": personPage("member"),
+  "/:workspaceID/settings/guest/:membershipID": personPage("guest"),
+  "/:workspaceID/settings/group/:groupID?": entityPage("group"),
+  "/:workspaceID/settings/billing": settingsPage("Billing", "/settings/billing"),
+  "/:workspaceID/settings/api": settingsPage("API", "/settings/api"),
   "/:workspaceID/settings/key/:keyID?": (params, query) => {
     const kind = query.kind === "publishable" ? "publishable" : "secret";
     const label = `${params.keyID ? "Edit" : "Create"} ${kind} key`;
@@ -149,10 +156,7 @@ const routesData: Record<
       }
     ]
   }),
-  "/:workspaceID/settings/extensions": () => ({
-    title: "Extensions",
-    breadcrumbs: [{ label: "Settings" }, { label: "Extensions", path: "/settings/extensions" }]
-  }),
+  "/:workspaceID/settings/extensions": settingsPage("Extensions", "/settings/extensions"),
   "/:workspaceID/extensions/:extensionID/:pageID": (params, query, { extension }) => {
     const found = findExtensionPage(params.extensionID ?? "", params.pageID ?? "");
     const page = found?.page;
@@ -282,10 +286,10 @@ const routes: RouteDefinition[] = [
             path: "/publishing",
             component: PublishingSettingsPage
           },
-          {
-            path: "/people",
-            component: PeopleSettingsPage
-          },
+          { path: "/members", component: MembersSection },
+          { path: "/guests", component: GuestsSection },
+          { path: "/groups", component: GroupsSection },
+          { path: "/roles", component: RolesSection },
           {
             path: "/sharing",
             component: SharingSettingsPage
@@ -301,6 +305,14 @@ const routes: RouteDefinition[] = [
           {
             path: "/group/:groupID?",
             component: GroupSettingsPage
+          },
+          {
+            path: "/guest/:membershipID",
+            component: GuestSettingsPage
+          },
+          {
+            path: "/member/:membershipID",
+            component: MemberSettingsPage
           },
           {
             path: "/billing",
@@ -365,15 +377,16 @@ const routes: RouteDefinition[] = [
   }
 ];
 
-/** Data such as an extension's name fills in after hydration. */
+/** Data such as an extension's or entity's name fills in after hydration. */
 const useRouteData = (): Accessor<RouteData | null> => {
   const params = useParams();
   const location = useLocation();
   const currentMatches = useCurrentMatches();
   const extension = useRouteExtension();
+  const entityName = useRouteEntityName();
   const routeData = createMemo(() => {
     const matches = currentMatches();
-    const context: RouteContext = { extension: extension() };
+    const context: RouteContext = { extension: extension(), entityName: entityName() };
 
     for (const match of matches) {
       const routeData = routesData[match.route.pattern];

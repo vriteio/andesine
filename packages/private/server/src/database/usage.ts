@@ -100,7 +100,9 @@ const billingPeriods = pgTable(
     apiCalls: bigint("api_calls", { mode: "number" }).notNull().default(0),
     aiCredits: bigint("ai_credits", { mode: "number" }).notNull().default(0),
     /** 0 when unknown, e.g. for months before seats were recorded. */
-    seats: integer("seats").notNull().default(0)
+    seats: integer("seats").notNull().default(0),
+    /** Highest count of active guests. */
+    guestSeats: integer("guest_seats").notNull().default(0)
   },
   (table) => [primaryKey({ columns: [table.workspaceID, table.periodStart] })]
 );

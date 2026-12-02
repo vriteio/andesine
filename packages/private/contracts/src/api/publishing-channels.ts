@@ -21,7 +21,7 @@ const publishingChannelsContract = {
       path: "/channels"
     })
     .meta({ example: { includeAssignmentCount: true } })
-    .meta({ required: { session: true, key: ["read:publishing"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:publishing"] } })
     .input(
       z.object({
         includeAssignmentCount: z
@@ -41,13 +41,15 @@ const publishingChannelsContract = {
       path: "/channels/{channel}/content"
     })
     .meta({ example: { channel: "published", collectionID: "coll_example" } })
-    .meta({ required: { session: true, key: ["read:publishing"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:publishing"] } })
     .input(
       z
         .object({
           channel: publishingChannelCodeType,
           ...collectionSelectorShape,
-          collectionID: id().optional().describe("Publishing root collection whose content to list")
+          collectionID: id()
+            .optional()
+            .describe("Publishing root collection, or a collection in its tree, whose root to list")
         })
         .refine(hasCollectionSelector, {
           message: "Use exactly one collectionID, collectionPath, or collectionSlugPath"

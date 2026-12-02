@@ -2,7 +2,7 @@ import { permissionType } from "../entities/roles";
 import { workspaceType } from "../entities/workspaces";
 import { id } from "../primitives/id";
 import * as z from "zod";
-import { baseContract, sessionContract } from "./base";
+import { baseContract, sessionContract, guestContract } from "./base";
 
 const workspaceSummaryType = workspaceType.pick({
   id: true,
@@ -15,6 +15,13 @@ const workspaceListItemType = workspaceSummaryType.extend({
   exampleCollectionID: id().optional().describe("ID of the collection with the example content"),
   permissions: z.array(permissionType).describe("Permissions granted to the current member"),
   admin: z.boolean().describe("Whether the current member has the system admin role"),
+  guest: z
+    .boolean()
+    .describe("Whether the current user is a guest, with access to granted collections only"),
+  accessPaused: z
+    .boolean()
+    .describe("Whether the user is a deactivated guest who needs approval to come back"),
+  accessRequested: z.boolean().describe("Whether a paused guest has asked for access again"),
   subscriptionPlan: z.string().describe("Effective feature plan identifier"),
   billingEnabled: z.boolean().describe("Whether cloud billing is configured")
 });
@@ -29,7 +36,7 @@ const workspacesContract = baseContract.router({
       tags: ["workspaces"]
     })
     .meta({
-      required: { session: true, oauth: true },
+      required: { guest: true, session: true, oauth: true },
       requireWorkspace: false,
       trackUsage: false
     })
@@ -56,7 +63,7 @@ const workspacesContract = baseContract.router({
       workspaceID: id().nullable().describe("The user's fallback workspace after deletion")
     })
   ),
-  switch: sessionContract
+  switch: guestContract
     .meta({
       requireWorkspace: false
     })

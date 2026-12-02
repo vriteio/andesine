@@ -19,6 +19,7 @@ import { stripeWebhookEvents } from "./stripe-webhook-events";
 import { entries } from "./entries";
 import {
   collectionGroupRoles,
+  collectionInvitationRoles,
   collectionMemberRoles,
   groupInvitations,
   groupMembers,
@@ -92,6 +93,7 @@ const schema = {
   groupInvitations,
   collectionGroupRoles,
   collectionMemberRoles,
+  collectionInvitationRoles,
   entries,
   entryAssets,
   contents,

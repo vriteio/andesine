@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.18.0
+
+- Guests: `api memberships invite` takes `--kind guest` with `--collections` instead of
+  `--role-id`. Members can also get restricted `--collections`. `api memberships update` takes
+  `--kind` to switch between member and guest and `--active` to deactivate or reactivate a guest.
+- New `api memberships list-access` and `api memberships set-access` commands read and replace a
+  guest's collections.
+- `api memberships list` output has `kind`, and `lastActiveAt`, `deactivatedAt` and
+  `accessRequestedAt` for guests. Guests' own requests get no `kind` or `roleID`.
+- `andesine mcp` `list_members` works with OAuth sessions, and marks guests with the role Guest.
+- `andesine mcp` `add_comment` and `suggest_edit` take membership IDs (`ms_...`) in `mentions` too,
+  for guests, who see no emails.
+- `api publishing get-channel-content` also takes a collection inside a publishing root's tree.
+- `extensions build` and `dev` validate manifests with the `@andesine/extensions` 0.13.0 rules:
+  `guests` on block actions, right panels and pages.
+- Requires `@andesine/sdk` 0.16.0.
+
 ## 0.17.0
 
 - `api shares` commands share one entry outside the workspace: `create-link`, `invite`, `list`

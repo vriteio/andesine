@@ -1,5 +1,6 @@
+import { loadTreeContentPaths } from "#backend/lib/content";
 import { contents, entries, entryVersions } from "@andesine/server/database";
-import { assertContentNameAvailable, loadCurrentContentPaths } from "@andesine/server/content";
+import { assertContentNameAvailable } from "@andesine/server/content";
 import { createWebhookOperation } from "@andesine/server/webhooks/recording";
 import { loadRecordedSchema } from "@andesine/server/schema";
 import { type SchemaDefinition } from "@andesine/contracts/schema";
@@ -324,7 +325,7 @@ const commitBulkUpdate = withAuthorization<
     const { database, input, workspaceID } = context;
     const { liveChanges } = input;
     // The workspace is locked, so collection paths don't change during the call.
-    const paths = await loadCurrentContentPaths(database, workspaceID);
+    const paths = await loadTreeContentPaths(database, workspaceID, context.authorization);
 
     for (let attempt = 1; ; attempt += 1) {
       const names = new Map<string, string>();

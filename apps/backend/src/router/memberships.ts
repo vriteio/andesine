@@ -42,10 +42,12 @@ const membershipsRouter = handlers.router({
     return Memberships.list({ ...input, auth: context.auth });
   }),
   update: authorizedHandlers.update.handler(async ({ context, input }) => {
-    const { userID } = await Memberships.update({
+    const { userID, seatsChanged } = await Memberships.update({
       id: input.id,
       auth: context.auth,
-      roleID: input.roleID
+      roleID: input.roleID,
+      kind: input.kind,
+      active: input.active
     });
 
     await Auth.invalidateSessionData({
@@ -58,9 +60,52 @@ const membershipsRouter = handlers.router({
       memberID: getUserAuthorization(context.auth)?.memberID,
       data: {
         id: input.id,
-        roleID: input.roleID
+        roleID: input.roleID,
+        kind: input.kind
       }
     });
+
+    if (seatsChanged) await Billing.updateSeats({ workspaceID: context.auth.workspaceID });
+  }),
+  listAccess: authorizedHandlers.listAccess.handler(({ context, input }) => {
+    return Memberships.listAccess({ id: input.id, auth: context.auth });
+  }),
+  setAccess: authorizedHandlers.setAccess.handler(async ({ context, input }) => {
+    const { userID, collectionIDs } = await Memberships.setAccess({
+      id: input.id,
+      collections: input.collections,
+      auth: context.auth
+    });
+
+    // Grants aren't in session data; each request loads them with the tree.
+    for (const collectionID of collectionIDs) {
+      emitGroupEvent(context.auth.workspaceID, {
+        action: "restricted-assignments:update",
+        affectedUserIDs: [userID],
+        memberID: getUserAuthorization(context.auth)?.memberID,
+        data: { collectionID }
+      });
+    }
+  }),
+  requestAccess: authorizedHandlers.requestAccess.handler(async ({ context, input }) => {
+    const userID = getUserAuthorization(context.auth)?.userID;
+
+    if (!userID) throw new ORPCError("UNAUTHORIZED");
+
+    await enforceRateLimit({
+      scope: "invitations",
+      key: `guest-access:${userID}`,
+      limit: RATE_LIMITS.invitations,
+      message: "Too many requests. Try again later.",
+      headers: context.resHeaders
+    });
+    await Memberships.requestAccess({ userID, workspaceID: input.workspaceID });
+  }),
+  getGuestPolicy: authorizedHandlers.getGuestPolicy.handler(({ context }) => {
+    return Memberships.getGuestPolicy({ auth: context.auth });
+  }),
+  updateGuestPolicy: authorizedHandlers.updateGuestPolicy.handler(({ context, input }) => {
+    return Memberships.updateGuestPolicy({ ...input, auth: context.auth });
   }),
   remove: authorizedHandlers.remove.handler(async ({ context, input }) => {
     const { userID } = await Memberships.remove({
@@ -89,7 +134,9 @@ const membershipsRouter = handlers.router({
     const newInviteDetails = await Memberships.invite({
       auth: context.auth,
       email: input.email,
-      roleID: input.roleID
+      roleID: input.roleID,
+      kind: input.kind,
+      collections: input.collections
     });
 
     emitMembershipEvent(context.auth.workspaceID, {
@@ -154,10 +201,15 @@ const membershipsRouter = handlers.router({
 
     if (result.joined) {
       await Billing.updateSeats({ workspaceID: result.workspaceID });
-      emitMembershipEvent(result.workspaceID, {
-        action: "membership:add",
-        data: result.membership
-      });
+
+      // An existing guest's further invite only adds grants and groups.
+      if (result.added) {
+        emitMembershipEvent(result.workspaceID, {
+          action: "membership:add",
+          data: result.membership
+        });
+      }
+
       emitUpdatedGroups({
         groups: result.updatedGroups,
         workspaceID: result.workspaceID

@@ -56,8 +56,10 @@ const canMemberRead = async (userID: string, workspaceID: string, collectionID: 
       type: "session",
       headers: new Headers({ "x-workspace-id": toWorkspaceID(workspaceID) })
     });
-    // Free plan workspaces are open to admins only.
-    const canOpen = auth.session?.admin || getEffectivePlan(auth.subscriptionPlan) === "pro";
+    // Free plan workspaces are open to admins only; a deactivated guest opens the share instead.
+    const canOpen =
+      !auth.session?.deactivated &&
+      (auth.session?.admin || getEffectivePlan(auth.subscriptionPlan) === "pro");
     const authorization = await loadAuthorizedCollectionTree({ auth });
 
     return Boolean(canOpen) && authorization.canEntry(collectionID, "entry:read");

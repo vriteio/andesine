@@ -1,4 +1,6 @@
 import {
+  collectionInvitationRoles,
+  collectionMemberRoles,
   groupInvitations,
   groupMembers,
   invitations,
@@ -141,13 +143,37 @@ const acceptInvite = async (input: {
       .from(memberships)
       .where(and(eq(memberships.userID, userID), eq(memberships.workspaceID, invite.workspaceID)));
 
+    // Kind changes go through managers; the invite stays for them to resolve.
+    if (existingMembership && existingMembership.kind !== invite.kind) {
+      throw new ORPCError("CONFLICT", {
+        message: `You're already a ${existingMembership.kind} of this workspace`,
+        data: { hints: ["Ask a workspace manager to change your access."] }
+      });
+    }
+
     // A member opening a link keeps it unused.
     if (existingMembership && !invite.email) {
-      return { workspace, membership: existingMembership, updatedGroups: [], joined: false };
+      return {
+        workspace,
+        membership: existingMembership,
+        updatedGroups: [],
+        joined: false,
+        added: false
+      };
+    }
+
+    const isPro = getEffectivePlan(workspace.subscriptionPlan) === "pro";
+
+    // The workspace may have left Pro since the invite was sent.
+    if (invite.kind === "guest" && !isPro) {
+      throw new ORPCError("FORBIDDEN", {
+        message: "Guests are available on the Pro plan",
+        data: { requiredPlan: "pro", hints: ["Ask a workspace administrator to upgrade to Pro."] }
+      });
     }
 
     // Checked again; the workspace lock keeps invites accepted at the same time in order.
-    if (getEffectivePlan(workspace.subscriptionPlan) !== "pro") {
+    if (invite.kind === "member" && !isPro) {
       const members = await countMembers(tx, workspace.id);
 
       if (members >= FREE_MEMBER_LIMIT) throwFreeMemberLimit();
@@ -158,8 +184,34 @@ const acceptInvite = async (input: {
       ? [existingMembership]
       : await tx
           .insert(memberships)
-          .values({ userID, workspaceID: invite.workspaceID, roleID: invite.roleID })
+          .values({
+            userID,
+            workspaceID: invite.workspaceID,
+            roleID: invite.roleID,
+            kind: invite.kind,
+            ...(invite.kind === "guest" && { lastActiveAt: new Date() })
+          })
           .returning();
+    const invitationGrants = await tx
+      .select()
+      .from(collectionInvitationRoles)
+      .where(eq(collectionInvitationRoles.invitationID, invite.id));
+
+    // An invite's grants add to an existing guest's.
+    if (invitationGrants.length > 0) {
+      await tx
+        .insert(collectionMemberRoles)
+        .values(
+          invitationGrants.map((grant) => ({
+            collectionID: grant.collectionID,
+            membershipID: membership.id,
+            roleID: grant.roleID,
+            workspaceID: invite.workspaceID
+          }))
+        )
+        .onConflictDoNothing();
+    }
+
     const invitationGroups = await tx
       .select({ groupID: groupInvitations.groupID })
       .from(groupInvitations)
@@ -203,7 +255,7 @@ const acceptInvite = async (input: {
       invitationGroups.map(({ groupID }) => groupID)
     );
 
-    return { workspace, membership, updatedGroups, joined: true };
+    return { workspace, membership, updatedGroups, joined: true, added: !existingMembership };
   });
 
   return {
@@ -211,10 +263,12 @@ const acceptInvite = async (input: {
     workspaceName: result.workspace.name,
     updatedGroups: result.updatedGroups,
     joined: result.joined,
+    added: result.added,
     membership: {
       id: toMembershipID(result.membership.id),
       userID: toUserID(result.membership.userID),
-      roleID: toRoleID(result.membership.roleID)
+      roleID: toRoleID(result.membership.roleID),
+      kind: result.membership.kind
     }
   };
 };

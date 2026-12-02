@@ -11,7 +11,7 @@ import {
   uuid,
   varchar
 } from "drizzle-orm/pg-core";
-import { memberships } from "./memberships";
+import { membershipKindEnum, memberships } from "./memberships";
 import { roles } from "./roles";
 import { workspaces } from "./workspaces";
 
@@ -26,6 +26,7 @@ const invitations = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     email: varchar("email", { length: 320 }),
     roleID: uuid("role_id").notNull(),
+    kind: membershipKindEnum("kind").notNull().default("member"),
     invitedBy: uuid("invited_by").references(() => memberships.id, {
       onDelete: "set null"
     }),

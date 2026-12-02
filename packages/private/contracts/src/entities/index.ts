@@ -16,8 +16,14 @@ export { baseRoleType, permissionType, roleType } from "./roles";
 export type { BaseRole, Permission, Role } from "./roles";
 export { userProfileType, userType } from "./users";
 export type { User, UserProfile } from "./users";
-export { membershipType } from "./memberships";
-export type { Membership } from "./memberships";
+export {
+  GUEST_PERMISSIONS,
+  guestPolicyType,
+  guestReactivationType,
+  membershipKindType,
+  membershipType
+} from "./memberships";
+export type { GuestPolicy, Membership, MembershipKind } from "./memberships";
 export { inviteStatusType, inviteType } from "./invitations";
 export type { Invite } from "./invitations";
 export { workspaceType } from "./workspaces";

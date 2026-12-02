@@ -1,8 +1,8 @@
+import { loadAccessibleContentPaths } from "#backend/lib/content";
 import { contents, entries } from "@andesine/server/database";
 import {
   hashContentDocument,
   resolveEntrySlugID,
-  loadCurrentContentPaths,
   serializeContentDocument
 } from "@andesine/server/content";
 import { assertRecordedContent } from "@andesine/server/schema";
@@ -51,13 +51,14 @@ interface GetEntryInput extends EntrySelector {
 type ResolvedGetEntry = Awaited<ReturnType<typeof resolveGetEntry>>;
 
 async function resolveGetEntry({
+  auth,
   database,
   input,
   workspaceID
 }: ServiceResolveContext<GetEntryInput>) {
   assertSelector([input.id, input.path, input.slugPath]);
 
-  const paths = await loadCurrentContentPaths(database, workspaceID);
+  const paths = await loadAccessibleContentPaths(database, auth);
   const target = input.path !== undefined ? paths.resolveEntryPath(input.path) : null;
   const slugEntryID =
     input.slugPath !== undefined

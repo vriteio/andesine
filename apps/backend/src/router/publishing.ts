@@ -438,7 +438,8 @@ const publishingRouter = handlers.router({
           id: collectionID,
           index: state.index,
           newParentID: state.parentID,
-          restrictedBoundaryChanged: true
+          restrictedBoundaryChanged: true,
+          parentChanged: true
         },
         memberID
       });

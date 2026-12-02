@@ -9,6 +9,8 @@ interface TypedAuthorizationRequirements {
   extension?: true;
   /** Share visitors; services still check the shared entry. */
   visitor?: true;
+  /** Guests, for content operations; their collection tree limits the rest. */
+  guest?: true;
 }
 interface ParsedPermission {
   access: string;

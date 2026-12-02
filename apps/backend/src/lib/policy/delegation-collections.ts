@@ -8,12 +8,39 @@ import {
 import { type KeyPermission, type Permission } from "@andesine/contracts/entities";
 import { keyPermissionRequirements } from "@andesine/contracts/permissions";
 import { and, eq, isNull } from "drizzle-orm";
-import { loadAuthorizedCollectionTree } from "./authorized-collection-tree";
+import {
+  type AuthorizedCollectionTree,
+  loadAuthorizedCollectionTree
+} from "./authorized-collection-tree";
 import type { SessionData } from "./session";
 import { hasAuthPermission, isAdminAuthorization } from "./permissions";
 import { toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 
+interface GuestGrantCheck {
+  collectionID: string;
+  permissions: Permission[];
+}
+
+/** A role's or key's permissions on a collection, each within the manager's own actions there. */
+const assertPermissionsWithin = (
+  authorization: AuthorizedCollectionTree,
+  collectionID: string,
+  permissions: Permission[]
+): void => {
+  if (permissions.includes("content")) {
+    authorization.assertEntryAction(collectionID, "entry:update");
+  }
+
+  if (permissions.includes("comments")) {
+    authorization.assertEntryAction(collectionID, "comment:create");
+  }
+
+  if (permissions.includes("sharing")) authorization.assertEntryAction(collectionID, "entry:share");
+  if (permissions.includes("publishing")) {
+    authorization.assertCollectionAction(collectionID, "collection:set-publishing");
+  }
+};
 const assertCollectionRoleDelegation = async (
   auth: SessionData,
   permissions: Permission[],
@@ -25,11 +52,25 @@ const assertCollectionRoleDelegation = async (
   const authorization = await loadAuthorizedCollectionTree({ auth, database });
 
   authorization.assertCollectionAction(collectionID, "collection:manage-restricted-access");
-  if (permissions.includes("content")) {
-    authorization.assertEntryAction(collectionID, "entry:update");
-  }
-  if (permissions.includes("publishing")) {
-    authorization.assertCollectionAction(collectionID, "collection:set-publishing");
+  assertPermissionsWithin(authorization, collectionID, permissions);
+};
+const assertGuestAccessDelegation = async (
+  auth: SessionData,
+  grants: GuestGrantCheck[],
+  database: DatabaseClient
+): Promise<void> => {
+  if (isAdminAuthorization(auth) || grants.length === 0) return;
+
+  const authorization = await loadAuthorizedCollectionTree({ auth, database });
+
+  for (const grant of grants) {
+    authorization.assertEntryAction(grant.collectionID, "entry:read");
+
+    if (grant.permissions.includes("content")) {
+      authorization.assertEntryAction(grant.collectionID, "entry:update");
+    } else if (grant.permissions.includes("comments")) {
+      authorization.assertEntryAction(grant.collectionID, "comment:create");
+    }
   }
 };
 // Without workspace-wide access, only accessible collections can be delegated, within the
@@ -52,13 +93,7 @@ const assertRestrictedScopeDelegation = async (
   for (const collectionID of collectionIDs) {
     if (!authorization.canAccessCollection(collectionID)) throw new ORPCError("NOT_FOUND");
 
-    if (permissions.includes("content")) {
-      authorization.assertEntryAction(collectionID, "entry:update");
-    }
-
-    if (permissions.includes("publishing")) {
-      authorization.assertCollectionAction(collectionID, "collection:set-publishing");
-    }
+    assertPermissionsWithin(authorization, collectionID, permissions);
   }
 };
 const assertRestrictedKeyDelegation = (
@@ -121,7 +156,11 @@ const assertGroupDelegation = async (
   if (isAdminAuthorization(auth)) return;
 
   const assignments = await database
-    .select({ collectionID: collectionGroupRoles.collectionID, permissions: roles.permissions })
+    .select({
+      collectionID: collectionGroupRoles.collectionID,
+      permissions: roles.permissions,
+      restricted: collections.restricted
+    })
     .from(collectionGroupRoles)
     .innerJoin(roles, eq(roles.id, collectionGroupRoles.roleID))
     .innerJoin(collections, eq(collections.id, collectionGroupRoles.collectionID))
@@ -129,12 +168,11 @@ const assertGroupDelegation = async (
       and(
         eq(collectionGroupRoles.workspaceID, toUUID(auth.workspaceID)),
         eq(collectionGroupRoles.groupID, toUUID(groupID)),
-        eq(collections.restricted, true),
         isNull(collections.deletedAt)
       )
     );
 
-  for (const assignment of assignments) {
+  for (const assignment of assignments.filter(({ restricted }) => restricted)) {
     await assertCollectionRoleDelegation(
       auth,
       assignment.permissions,
@@ -142,10 +180,18 @@ const assertGroupDelegation = async (
       database
     );
   }
+
+  // Grants on standard collections reach only the group's guests.
+  await assertGuestAccessDelegation(
+    auth,
+    assignments.filter(({ restricted }) => !restricted),
+    database
+  );
 };
 
 export {
   assertCollectionRoleDelegation,
+  assertGuestAccessDelegation,
   assertRestrictedKeyDelegation,
   assertRestrictedScopeDelegation,
   assertRoleAssignmentsDelegation,
