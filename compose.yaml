@@ -87,6 +87,8 @@ services:
       - garage-data:/var/lib/garage
 
   migrate:
+    # One-time job: backend and worker wait for it to exit successfully.
+    restart: "no"
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
