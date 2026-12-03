@@ -13,10 +13,8 @@ const extensionsConfigSchema = z.object({
     .default(20)
     .describe("Installed extensions per workspace, including development extensions"),
   EXTENSIONS_REGISTRY_URL: z
-    .preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.url({ protocol: /^https$/ }).optional()
-    )
+    .url({ protocol: /^https$/ })
+    .optional()
     .describe(
       "HTTPS URL of the extension registry index; without it, the registry never refreshes"
     ),

@@ -25,6 +25,9 @@ const configSchema = billingModeConfigSchema
       "STRIPE_PRO_AI_CREDIT_METER_EVENT_NAME"
     ])
   );
-const config = configSchema.parse({ ...process.env });
+const config = configSchema.parse(
+  // Empty values count as unset, so defaults apply.
+  Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ""))
+);
 
 export { config };

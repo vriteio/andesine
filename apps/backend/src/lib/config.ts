@@ -1,6 +1,9 @@
 import { configSchema } from "#backend/lib/config-schema";
 
-const baseConfig = configSchema.parse({ ...process.env });
+const baseConfig = configSchema.parse(
+  // Empty values count as unset, so defaults apply.
+  Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ""))
+);
 const HTTP_PROTOCOL = baseConfig.PUBLIC_SECURE ? "https" : "http";
 const config = {
   ...baseConfig,

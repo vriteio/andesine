@@ -34,7 +34,10 @@ const configSchema = z
     PUBLIC_API_HOST: z.string().describe("Public host of the API, for extension notifications"),
     PUBLIC_SECURE: z.stringbool().optional().describe("Whether public URLs use HTTPS")
   });
-const baseConfig = configSchema.parse({ ...process.env });
+const baseConfig = configSchema.parse(
+  // Empty values count as unset, so defaults apply.
+  Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ""))
+);
 const config = {
   ...baseConfig,
   // Same composition as the backend; extension backends check it against their allowlist.
