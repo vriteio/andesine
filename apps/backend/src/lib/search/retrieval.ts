@@ -13,6 +13,7 @@ import {
   type TypesenseSearchResult,
   TypesenseAPIError
 } from "@andesine/server/search";
+import { config } from "#backend/lib/config";
 import { searchOpenAIClient, searchTypesenseClient } from "#backend/lib/search/clients";
 import { ORPCError } from "@orpc/server";
 
@@ -130,6 +131,14 @@ const searchIndex = async (input: SearchIndexInput): Promise<SearchIndexMatch[]>
     input.scope === "current" ? CURRENT_SEARCH_COLLECTION_ALIAS : PUBLISHED_SEARCH_COLLECTION_ALIAS;
   const maxChunksPerEntry = input.maxChunksPerEntry || 1;
   const groupByEntry = maxChunksPerEntry === 1;
+
+  if (input.semantic && !config.OPENAI_API_KEY) {
+    throw new ORPCError("SERVICE_UNAVAILABLE", {
+      message: "AI features are not configured on this instance",
+      data: { hints: ["Use text search instead, with semantic set to false where available."] }
+    });
+  }
+
   const [embedding] = input.semantic
     ? await searchOpenAIClient
         .createEmbeddings([input.query], input.signal)

@@ -76,7 +76,7 @@ const createPublishedSearchJobHandlers = (
     const documents: PublishedSearchDocumentWithEmbedding[] = builtDocuments.map(
       ({ document }, index) => ({
         ...document,
-        embedding: embeddings[index]!
+        embedding: embeddings[index]
       })
     );
 

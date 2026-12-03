@@ -118,12 +118,6 @@ if (assetStorage) {
   maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.searchIndexing, () =>
     indexAssetSearch(typesenseClient)
   );
-  jobHandlers.set(ASSET_ANALYSIS_JOB_NAME, (job) =>
-    analyzeAsset(job.data.assetID as string, assetStorage)
-  );
-  maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.analysisRecovery, () =>
-    scheduleAssetAnalyses(searchIndexingQueue)
-  );
   jobHandlers.set(PROFILE_IMAGE_JOB_NAME, (job) =>
     processProfileImage(job.data as unknown as ProfileImageJobData, assetStorage)
   );
@@ -133,6 +127,15 @@ if (assetStorage) {
   maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.maintenance, () =>
     maintainAssets(searchIndexingQueue, assetStorage, typesenseClient)
   );
+
+  if (config.OPENAI_API_KEY) {
+    jobHandlers.set(ASSET_ANALYSIS_JOB_NAME, (job) =>
+      analyzeAsset(job.data.assetID as string, assetStorage)
+    );
+    maintenanceHandlers.set(ASSET_MAINTENANCE_JOB_NAMES.analysisRecovery, () =>
+      scheduleAssetAnalyses(searchIndexingQueue)
+    );
+  }
 }
 const worker = new Worker(
   SEARCH_INDEXING_QUEUE_NAME,
