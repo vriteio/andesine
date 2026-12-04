@@ -27,6 +27,7 @@ interface InlineToken {
 }
 
 const MAX_DIFF_MATRIX_SIZE = 100_000;
+const SHORT_RUN_RATIO = 4;
 const REMOVED_ID_PREFIX = "version-diff-previous:";
 
 const createContentMerge = (): VersionDiffContentMerge => ({
@@ -190,13 +191,63 @@ const appendToken = (
 const getTokenLength = (token: InlineToken) => {
   return token.node.text === undefined ? 1 : token.node.text.replace(/\s/g, "").length;
 };
+/** Text runs much shorter than the changes around them, e.g. a space or "a", split changes apart. */
+const dropShortRuns = (pairs: IndexPair[], previous: InlineToken[], current: InlineToken[]) => {
+  const start = { current: -1, previous: -1 };
+  const end = { current: current.length, previous: previous.length };
+  const getLength = (tokens: InlineToken[], from: number, to: number) => {
+    return tokens.slice(from, to).reduce((length, token) => length + getTokenLength(token), 0);
+  };
+  const getChangeLength = (from: IndexPair, to: IndexPair) => {
+    return Math.max(
+      getLength(previous, from.previous + 1, to.previous),
+      getLength(current, from.current + 1, to.current)
+    );
+  };
+
+  let runs: IndexPair[][] = [];
+  let kept: IndexPair[][] = [];
+
+  for (const pair of pairs) {
+    const run = runs.at(-1);
+    const last = run?.at(-1);
+    const isConsecutive =
+      last && pair.previous === last.previous + 1 && pair.current === last.current + 1;
+
+    if (run && isConsecutive) run.push(pair);
+    else runs.push([pair]);
+  }
+
+  // Dropping a run makes the changes around it longer, so repeat until nothing changes.
+  while (true) {
+    kept = [];
+
+    for (const [index, run] of runs.entries()) {
+      const first = run[0];
+      const last = run.at(-1)!;
+      const before = getChangeLength(kept.at(-1)?.at(-1) ?? start, first);
+      const after = getChangeLength(last, runs[index + 1]?.[0] ?? end);
+      const length = getLength(current, first.current, last.current + 1);
+      const isText = run.every((pair) => current[pair.current].node.type === "text");
+      const isBetweenChanges = before > 0 && after > 0;
+      const isShort =
+        isText && isBetweenChanges && length * SHORT_RUN_RATIO <= Math.min(before, after);
+
+      if (!isShort) kept.push(run);
+    }
+
+    if (kept.length === runs.length) return kept.flat();
+
+    runs = kept;
+  }
+};
 const mergeInlineContent = (
   previousContent: JSONContent[] = [],
   currentContent: JSONContent[] = []
 ) => {
   const previous = getInlineTokens(previousContent);
   const current = getInlineTokens(currentContent);
-  const pairs = getStablePairs(previous, current);
+  const pairs = dropShortRuns(getStablePairs(previous, current), previous, current);
   const textPairs = getStablePairs(previous, current, "textIdentity");
   const result = createContentMerge();
   const previousLength = previous.reduce((length, token) => length + getTokenLength(token), 0);

@@ -445,6 +445,11 @@ header[data-type="title"] {
   @apply border-red-500 bg-red-500/15 line-through decoration-red-500;
 }
 
+.suggestion-removed + .suggestion-added,
+.suggestion-added + .suggestion-removed {
+  @apply ml-1;
+}
+
 // Not an ::after overlay, which comment highlights use on the same blocks.
 .suggestion-added-block,
 .suggestion-removed-block {
