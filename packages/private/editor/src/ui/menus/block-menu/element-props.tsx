@@ -139,7 +139,7 @@ const connectFormToMenu = (form: HTMLElement) => {
     menu?.removeEventListener("keydown", onMenuKeyDown, true);
   });
 };
-/** Text, icon, and number props: typed values apply on Enter or blur. */
+/** Text, icon, and number props: typed values apply on Enter, blur, or menu close. */
 const TextField = (props: TextFieldProps) => {
   const [draft, setDraft] = createSignal(props.value ?? "");
 
@@ -151,6 +151,8 @@ const TextField = (props: TextFieldProps) => {
       { defer: true }
     )
   );
+  // A closing menu removes the field without a blur; an unchanged value writes nothing.
+  onCleanup(() => props.commit(draft().trim()));
 
   return (
     <div class="flex w-full min-w-0 flex-col gap-0.5 p-1">

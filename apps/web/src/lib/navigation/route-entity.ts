@@ -54,8 +54,10 @@ const usePageEntityName = () => {
   const params = useParams<RouteEntityParams>();
   // Other routes return no promise, so they don't suspend; the router's types require one.
   const name = createAsync(() => loadRouteEntityName(params) as Promise<string | null>);
+  const entityRoute = () => Boolean(params.membershipID || params.groupID || params.roleID);
 
-  return () => name() ?? null;
+  // No promise keeps the resource's last value, so other routes drop it here.
+  return () => (entityRoute() ? (name() ?? null) : null);
 };
 
 export { usePageEntityName, useRouteEntityName };

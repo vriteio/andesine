@@ -85,7 +85,15 @@ const SearchDialog: Component<SearchDialogProps> = (props) => {
   const focusInput = () => {
     if (!md()) return;
 
-    queueMicrotask(() => inputRef()?.focus());
+    queueMicrotask(() => {
+      const input = inputRef();
+
+      // On open, a kept query is selected to replace or edit; text being typed isn't.
+      if (!input || document.activeElement === input) return;
+
+      input.focus();
+      input.select();
+    });
   };
   const searchResponse = createAsync(
     async (): Promise<SearchResponse> => {
