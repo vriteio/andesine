@@ -23,7 +23,7 @@ const getUserFacingAttributes = (node: JSONContent) => {
   return attributes;
 };
 const getUserFacingAttributeIdentity = (node: JSONContent) => {
-  return JSON.stringify(getUserFacingAttributes(node));
+  return canonicalElementValue(getUserFacingAttributes(node));
 };
 const getComparableNode = (node: JSONContent): JSONContent => {
   return {
@@ -35,13 +35,13 @@ const getComparableNode = (node: JSONContent): JSONContent => {
   };
 };
 const getComparableIdentity = (node: JSONContent): string => {
-  return JSON.stringify(getComparableNode(node));
+  return canonicalElementValue(getComparableNode(node));
 };
 const getContentIdentity = (node: JSONContent) => {
-  return JSON.stringify(node.content?.map(getComparableNode) ?? []);
+  return canonicalElementValue(node.content?.map(getComparableNode) ?? []);
 };
 const getAttributeIdentity = (node: JSONContent, names: string[]) => {
-  return JSON.stringify(Object.fromEntries(names.map((name) => [name, node.attrs?.[name]])));
+  return canonicalElementValue(Object.fromEntries(names.map((name) => [name, node.attrs?.[name]])));
 };
 const getBlockFallbackIdentity = (node: JSONContent) => {
   const name = node.type ?? "";

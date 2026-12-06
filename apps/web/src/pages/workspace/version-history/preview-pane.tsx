@@ -76,7 +76,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
   const [currentScrollContainer, setCurrentScrollContainer] = createSignal<HTMLElement | null>(
     null
   );
-  const comparing = () => searchParams.compare === "current";
+  const comparing = () => Boolean(searchParams.compare);
   const inlineComparison = () => !props.wide || searchParams.compareView === "inline";
   const inlineImages = createMemo(() => {
     const versionImages = props.images;

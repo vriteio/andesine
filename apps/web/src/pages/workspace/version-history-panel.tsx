@@ -105,11 +105,11 @@ const VersionHistoryPanel: Component<VersionHistoryPanelProps> = (props) => {
       compareView: undefined
     });
   };
-  const openVersion = (version: string, compare = false) => {
+  const openVersion = (version: string, compare?: string) => {
     setSearchParams({
       version,
       snapshotID: undefined,
-      compare: compare ? "current" : undefined,
+      compare,
       compareView: undefined
     });
   };
@@ -176,6 +176,7 @@ const VersionHistoryPanel: Component<VersionHistoryPanelProps> = (props) => {
     return storedVersions();
   });
   const publishing = useVersionPublishing({ entryID, opened });
+  const publishedVersionID = () => publishing.publishedVersionID(publishingContext.channel());
   const loadMore = async () => {
     const cursor = nextCursor();
 
@@ -261,6 +262,7 @@ const VersionHistoryPanel: Component<VersionHistoryPanelProps> = (props) => {
         nextCursor={nextCursor()}
         options={options()}
         ownerID={entryID()}
+        publishedVersionID={publishedVersionID()}
         versions={versions()}
         onAssign={(version, channel) => {
           const entryVersion = versions().find(({ id }) => id === version.id);
@@ -272,7 +274,14 @@ const VersionHistoryPanel: Component<VersionHistoryPanelProps> = (props) => {
             ? undefined
             : (version) => {
                 void revalidate(entryDraftQuery.keyFor({ id: entryID() }));
-                openVersion(version.id, true);
+                openVersion(version.id, "current");
+              }
+        }
+        onComparePublished={
+          publishingContext.getDeletedEntry(entryID())
+            ? undefined
+            : (version) => {
+                openVersion(version.id, publishedVersionID());
               }
         }
         onLoadMore={loadMore}

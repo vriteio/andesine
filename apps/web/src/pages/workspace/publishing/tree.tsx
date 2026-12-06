@@ -13,7 +13,7 @@ import {
   type PublishingChannelContentCollection
 } from "#web/lib/data";
 import { useNavigate, useSearchParams } from "@solidjs/router";
-import { createRef, type MenuItem, ScrollShadow, Spinner } from "@andesine/components";
+import { createRef, type MenuItem, ScrollShadow, Spinner, useDropdown } from "@andesine/components";
 import clsx from "clsx";
 import { type Component, createMemo, Show } from "solid-js";
 import {
@@ -35,6 +35,7 @@ interface PublishingPanelTreeProps {
   mutationPending: boolean;
   revertCompleted: number;
   onAction(input: PublishingPanelActionInput): void;
+  onEntryMenuItemsChange(items: MenuItem[]): void;
   onMenuItemsChange(items: MenuItem[]): void;
   onRevert(target: PublishingRevertTarget): void;
 }
@@ -125,14 +126,16 @@ const PublishingPanelEntry: Component<PublishingPanelEntryProps> = (props) => {
   const navigate = useNavigate();
   const [panelSearchParams] = useSearchParams();
   const [{ isSelected }] = useTree();
+  const { closeMobileDropdowns } = useDropdown();
   const reverting = () => publishing.isEntryReverting(props.entry.entryID);
-  const open = () => {
+  const comparable = () => Boolean(props.entry.versionID) && !props.entry.deleted;
+  const open = (view: "entry" | "published" | "compare") => {
     const searchParams = new URLSearchParams();
 
-    if (props.entry.versionID) {
+    if (props.entry.versionID && view !== "entry") {
       searchParams.set("snapshotID", props.content.snapshotID);
       searchParams.set("version", props.entry.versionID);
-      if (props.entry.kind === "working") searchParams.set("compare", "current");
+      if (view === "compare") searchParams.set("compare", "current");
     }
 
     if (props.channel !== "published") searchParams.set("channel", props.channel);
@@ -145,6 +148,28 @@ const PublishingPanelEntry: Component<PublishingPanelEntryProps> = (props) => {
         panelSearchParams
       )
     );
+    closeMobileDropdowns();
+  };
+  const openDefault = () => {
+    if (props.entry.deleted) open("published");
+    else open(comparable() ? "compare" : "entry");
+  };
+  const options = (): MenuItem[] => {
+    const items: MenuItem[] = [];
+
+    if (!props.entry.deleted) {
+      items.push({ label: "Open entry", icon: "i-lucide:file-text", onClick: () => open("entry") });
+    }
+
+    if (comparable()) {
+      items.push({
+        label: "Compare with published",
+        icon: "i-lucide:git-compare-arrows",
+        onClick: () => open("compare")
+      });
+    }
+
+    return items;
   };
   const selectable = () => {
     return (
@@ -158,41 +183,47 @@ const PublishingPanelEntry: Component<PublishingPanelEntryProps> = (props) => {
   };
 
   return (
-    <TreeItem
-      id={props.entry.id}
-      label={props.entry.name}
-      class={clsx("text-row", !props.topLevel && "!rounded-none")}
-      icon={
-        <div
-          class={clsx(
-            "h-5 w-5 i-lucide:file-text",
-            isSelected(props.entry.id) ? "bg-gradient-to-tr" : "text-gray-400"
-          )}
-        />
-      }
-      topLevel={props.topLevel}
-      checkbox={selectable()}
-      selectable={selectable()}
-      onClick={open}
-      actions={
-        <div class="flex h-7 w-7 shrink-0 items-center justify-center">
-          <Show when={!reverting()} fallback={<Spinner class="h-4 w-4" color="primary" />}>
-            <PublishingStatusIcon
-              deleted={props.entry.deleted}
-              label={statusLabel()}
-              status={props.entry.status}
-            />
-          </Show>
-        </div>
-      }
-      renderLabel={(label) => (
-        <span
-          class={clsx("min-w-0 flex-1 truncate", props.entry.kind === "accepted" && "line-through")}
-        >
-          {label}
-        </span>
-      )}
-    />
+    // Right-click and long-press menus are the panel's; this sets their entry options.
+    <div class="contents" onPointerDown={() => props.onEntryMenuItemsChange(options())}>
+      <TreeItem
+        id={props.entry.id}
+        label={props.entry.name}
+        class={clsx("text-row", !props.topLevel && "!rounded-none")}
+        icon={
+          <div
+            class={clsx(
+              "h-5 w-5 i-lucide:file-text",
+              isSelected(props.entry.id) ? "bg-gradient-to-tr" : "text-gray-400"
+            )}
+          />
+        }
+        topLevel={props.topLevel}
+        checkbox={selectable()}
+        selectable={selectable()}
+        onClick={openDefault}
+        actions={
+          <div class="flex h-7 w-7 shrink-0 items-center justify-center">
+            <Show when={!reverting()} fallback={<Spinner class="h-4 w-4" color="primary" />}>
+              <PublishingStatusIcon
+                deleted={props.entry.deleted}
+                label={statusLabel()}
+                status={props.entry.status}
+              />
+            </Show>
+          </div>
+        }
+        renderLabel={(label) => (
+          <span
+            class={clsx(
+              "min-w-0 flex-1 truncate",
+              props.entry.kind === "accepted" && "line-through"
+            )}
+          >
+            {label}
+          </span>
+        )}
+      />
+    </div>
   );
 };
 const PublishingPanelCollection: Component<PublishingPanelCollectionProps> = (props) => {

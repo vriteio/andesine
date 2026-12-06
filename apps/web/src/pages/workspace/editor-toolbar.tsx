@@ -31,7 +31,7 @@ const EditorToolbar: Component = () => {
   const snapshotID = () => {
     return typeof searchParams.snapshotID === "string" ? searchParams.snapshotID : "";
   };
-  const comparing = () => searchParams.compare === "current";
+  const comparing = () => Boolean(searchParams.compare);
   const inlineComparison = () => searchParams.compareView === "inline";
   const comparisonLayoutLabel = () => (inlineComparison() ? "Show side by side" : "Show inline");
   const versionResponse = createVersionDetailsResponse(() => {

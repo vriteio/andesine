@@ -44,6 +44,7 @@ interface PublishingMutationInput extends PublishingPanelActionInput {
   collectionID: string;
 }
 const PUBLISHED_CHANNEL = "published";
+const PUBLISHING_MENU_SELECTOR = "[data-publishing-menu], [data-dropdown-mobile-sheet]";
 
 const PublishingPanel: Component<PublishingPanelProps> = (props) => {
   const params = useParams<{ slug?: string }>();
@@ -55,6 +56,7 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
   const notify = useNotify();
   const [menuOpened, setMenuOpened] = createSignal(false);
   const [actionMenuItems, setActionMenuItems] = createSignal<MenuItem[]>([]);
+  const [entryMenuItems, setEntryMenuItems] = createSignal<MenuItem[]>([]);
   const [revertCompleted, setRevertCompleted] = createSignal(0);
   const revert = usePublishingRevert({
     currentEntryID: () => params.slug || "",
@@ -169,7 +171,9 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
           ]
         : [];
 
-    return [actionMenuItems(), channelOptions].filter((group) => group.length > 0);
+    return [entryMenuItems(), actionMenuItems(), channelOptions].filter(
+      (group) => group.length > 0
+    );
   };
   const hasHeaderOptions = () => headerOptions().length > 0;
   const mutation = createMutation(() => ({
@@ -281,7 +285,18 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
 
   return (
     <DropdownArea>
-      <div class="flex min-h-0 w-full flex-1 flex-col">
+      <div
+        class="flex min-h-0 w-full flex-1 flex-col"
+        on:pointerdown={{
+          // Before an entry sets its options; the menu keeps them for its own clicks.
+          handleEvent: (event: PointerEvent) => {
+            const target = event.target instanceof Element ? event.target : null;
+
+            if (!target?.closest(PUBLISHING_MENU_SELECTOR)) setEntryMenuItems([]);
+          },
+          capture: true
+        }}
+      >
         <div data-tree-interaction class="flex shrink-0 flex-col px-1 md:pr-2">
           <div class={clsx(PANEL_TITLE_ROW_CLASS, "group/publishing-header gap-2")}>
             <h2 class="min-w-0 flex-1 truncate text-2xl font-semibold">Publishing</h2>
@@ -292,6 +307,7 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
                   cardProps={
                     {
                       "class": "w-52",
+                      "data-publishing-menu": "",
                       "data-tree-interaction": ""
                     } as Partial<ComponentProps<typeof Card>>
                   }
@@ -375,6 +391,7 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
                   mutationPending={mutation.isPending || revert.isPending()}
                   revertCompleted={revertCompleted()}
                   onAction={runMutation}
+                  onEntryMenuItemsChange={setEntryMenuItems}
                   onMenuItemsChange={setActionMenuItems}
                   onRevert={revertChanges}
                 />

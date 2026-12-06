@@ -29,6 +29,7 @@ interface VersionHistoryListProps {
   nextCursor: string | null;
   onAssign?(version: VersionHistoryVersion, channel: string): void;
   onCompare?(version: VersionHistoryVersion): void;
+  onComparePublished?(version: VersionHistoryVersion): void;
   onLoadMore(): void;
   onOpen(version: VersionHistoryVersion): void;
   onRefresh(): void;
@@ -37,6 +38,7 @@ interface VersionHistoryListProps {
   onUnpublish?(version: VersionHistoryVersion, channel: string): void;
   options?: MenuItem[];
   ownerID: string;
+  publishedVersionID?: string;
   versions: VersionHistoryVersion[];
 }
 
@@ -256,6 +258,13 @@ const VersionHistoryList: Component<VersionHistoryListProps> = (props) => {
                             : undefined
                         }
                         onCompare={props.onCompare ? () => props.onCompare?.(version) : undefined}
+                        onComparePublished={
+                          props.onComparePublished &&
+                          props.publishedVersionID &&
+                          props.publishedVersionID !== version.id
+                            ? () => props.onComparePublished?.(version)
+                            : undefined
+                        }
                         onOpen={() => props.onOpen(version)}
                         onRename={(name) => props.onRename(version, name)}
                         onRevert={

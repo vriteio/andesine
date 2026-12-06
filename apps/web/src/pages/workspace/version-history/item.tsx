@@ -34,6 +34,7 @@ interface VersionHistoryItemProps {
   expanded?: boolean;
   onAssign?(channel: string): void;
   onCompare?(): void;
+  onComparePublished?(): void;
   onOpen(): void;
   onRename(name: string): void;
   onRevert?(): void;
@@ -91,15 +92,28 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
   };
   const options = (): Array<MenuItem[]> => {
     const onCompare = props.onCompare;
-    const itemOptions: MenuItem[] = onCompare
-      ? [
-          {
-            label: "Compare with current",
-            icon: "i-lucide:git-compare-arrows",
-            onClick: () => navigate(onCompare)
-          }
+    const onComparePublished = props.onComparePublished;
+    const itemOptions: MenuItem[] = [
+      { label: "View version", icon: "i-lucide:eye", onClick: () => navigate(props.onOpen) }
+    ];
+
+    if (onCompare && onComparePublished) {
+      itemOptions.push({
+        label: "Compare with",
+        icon: "i-lucide:git-compare-arrows",
+        items: [
+          { label: "Compare with", type: "header" },
+          { label: "Current", onClick: () => navigate(onCompare) },
+          { label: "Published", onClick: () => navigate(onComparePublished) }
         ]
-      : [];
+      });
+    } else if (onCompare) {
+      itemOptions.push({
+        label: "Compare with current",
+        icon: "i-lucide:git-compare-arrows",
+        onClick: () => navigate(onCompare)
+      });
+    }
 
     if (props.canManage) {
       itemOptions.push({
@@ -198,7 +212,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
           </Show>
         }
         iconClass="self-start mt-0.5"
-        onClick={() => navigate(props.onOpen)}
+        onClick={() => navigate(props.onCompare ?? props.onOpen)}
         onRename={props.onRename}
         renderLabel={(currentLabel) => (
           <div class="flex min-w-0 flex-1 flex-col leading-tight">

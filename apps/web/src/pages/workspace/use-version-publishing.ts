@@ -198,6 +198,10 @@ const useVersionPublishing = (input: UseVersionPublishingInput) => {
     assignedChannels: (versionID: string) => channelsByVersionID().get(versionID) || [],
     assign,
     canManage: canManagePublications,
+    publishedVersionID: (channel: string) => {
+      return visiblePublications().find((publication) => publication.channel === channel)?.version
+        .id;
+    },
     queryError,
     queryLoading,
     retry: () => {
