@@ -19,6 +19,13 @@ Write with your whole team. In real time. Blocks, shortcuts, and live editing. E
 - Work offline: keep writing without a connection. Changes sync when you are back.
 - Every version saved: compare, restore, or publish any earlier version.
 
+## Review with anyone
+
+Comments, suggestions, and sharing.
+
+- Comment and suggest: mention people, propose edits, and apply them in one click.
+- Share a page: send one entry by link or email, to read or comment.
+- Bring in guests: give clients and freelancers access to only the collections they need.
 
 ## Links
 

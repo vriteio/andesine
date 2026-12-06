@@ -46,7 +46,7 @@ Built in the open. Yours to run and shape.
 ## Pricing
 
 - Free: up to 3 members, with 50,000 API calls and 5,000 AI credits per month.
-- Pro: $12 USD per seat per month. Unlimited members, roles and groups, restricted collections, custom domains, private repositories, and a larger shared allowance. Agents never need a seat.
+- Pro: $12 USD per seat per month. Unlimited members, roles and groups, restricted collections, guests at $6 USD per guest a month, custom domains, private repositories, and a larger shared allowance. Agents never need a seat.
 - Self-hosted: the default setup includes Pro features.
 
 ## Links

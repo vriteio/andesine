@@ -36,8 +36,8 @@ const apps = [
 ];
 const agentPoints: AgentPoint[] = [
   {
-    title: "Read and write.",
-    text: "Agents search, read, and update entries for you.",
+    title: "Read, write, and review.",
+    text: "Agents search, update entries, or suggest edits for you to approve.",
     icon: "i-lucide:file-pen-line"
   },
   {

@@ -25,7 +25,7 @@ const publishOptions: FeatureCardProps[] = [
 const siteFeatures: FeatureCardProps[] = [
   {
     title: "Answers, not just results.",
-    text: "Readers ask a question and get an answer with sources.",
+    text: "Readers and their browser agents ask questions and get answers with sources.",
     graphic: SiteSearchGraphic
   },
   {

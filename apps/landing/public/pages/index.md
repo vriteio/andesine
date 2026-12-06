@@ -14,14 +14,13 @@ Your docs, ready to share. Published in a click. Host it with us, or yourself. S
 
 ## Everything readers need
 
-- Answers, not just results: readers ask a question and get an answer with sources.
+- Answers, not just results: readers and their browser agents ask questions and get answers with sources.
 - Looks like you: your logo, colors, and links on every page.
 - On your domain: serve your docs from your own address.
 
 ## API docs, side by side
 
 Your API reference lives right next to your guides.
-
 
 ## Links
 

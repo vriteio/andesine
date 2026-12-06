@@ -18,12 +18,17 @@ const pricingFaqItems: FAQItem[] = [
   {
     question: "How do Free and Pro differ?",
     answer:
-      "Free is for up to 3 members, all admins, with 50,000 API calls and 5,000 AI credits per month. Pro costs $12 USD per seat per month and adds unlimited members, roles and groups, restricted collections, custom domains, and a larger shared allowance. Pricing applies to the cloud app."
+      "Free is for up to 3 members, all admins, with 50,000 API calls and 5,000 AI credits per month. Pro costs $12 USD per seat per month and adds unlimited members, roles and groups, restricted collections, guests, custom domains, and a larger shared allowance. Pricing applies to the cloud app."
   },
   {
     question: "What counts as a paid seat?",
     answer:
-      "Every Pro workspace member counts, including the owner and read-only members. Invitations count after the person joins. Each workspace has a one-seat minimum. Agents never need a seat: their work counts as API calls and AI credits."
+      "Every Pro workspace member counts, including the owner and read-only members. Invitations count after the person joins. Each workspace has a one-seat minimum. Agents never need a seat: their work counts as API calls and AI credits. Guests are guest seats, at $6 USD a month."
+  },
+  {
+    question: "What are guests?",
+    answer:
+      "People outside your team, such as clients or freelancers. They see only the collections you give them, and they can read, comment or edit as their role allows. Each active guest is a guest seat at $6 USD a month. Guests without activity for 30 days are deactivated and stop counting, unless you turn this off."
   },
   {
     question: "Is the allowance per workspace?",

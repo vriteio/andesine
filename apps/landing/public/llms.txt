@@ -6,12 +6,12 @@
 
 - [Home](https://andesine.app/index.md): Use cases, workspace, publishing, open source, and pricing.
 - [Pricing](https://andesine.app/pricing/index.md): Plans, limits, and a plan comparison.
-- [Editor](https://andesine.app/product/editor/index.md): Real-time editing, blocks, Markdown shortcuts, offline work, and versions.
+- [Editor](https://andesine.app/product/editor/index.md): Real-time editing, blocks, Markdown shortcuts, offline work, versions, comments, suggestions, and sharing.
 - [Content model](https://andesine.app/product/content-model/index.md): Collections, properties, content areas, schemas, and generated types.
 - [Andesine Pages](https://andesine.app/pages/index.md): Docs sites, hosted or built from the open-source template.
 - [AI and agents](https://andesine.app/product/ai-agents/index.md): AI answers with sources, and AI apps connected through MCP.
 - [API & CLI](https://andesine.app/product/developers/index.md): The API, TypeScript SDK, CLI, webhooks, and API keys.
-- [Extensions](https://andesine.app/product/extensions/index.md): Andesine Pages, GitHub Sync, and building your own extensions.
+- [Extensions](https://andesine.app/product/extensions/index.md): Andesine Pages, GitHub Sync, PDF Export, and building your own extensions.
 
 ## Use cases
 

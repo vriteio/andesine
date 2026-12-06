@@ -17,10 +17,9 @@ One source for every agent. And every answer. Connect Claude, ChatGPT, Cursor, a
 
 Connect any AI app through MCP: Claude, ChatGPT, Cursor, VS Code, and Claude Code.
 
-- Read and write: agents search, read, and update entries for you.
+- Read, write, and review: agents search, update entries, or suggest edits for you to approve.
 - Same rules as people: an agent sees only what its person can see.
 - For coding agents too: run the server locally, or install the Claude Code and Cursor plugin.
-
 
 ## Links
 

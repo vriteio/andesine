@@ -336,7 +336,6 @@ const AccessGraphic: Component = () => (
   </Stage>
 );
 
-
 // Editor for everyone: the app's format toolbar over a selection, and its publish menu.
 const DocsEditorGraphic: Component = () => (
   <Stage>
@@ -535,6 +534,7 @@ const HubGraphic: Component = () => (
 export {
   Stage,
   Panel,
+  Swap,
   CollaborationGraphic,
   HistoryGraphic,
   ContentAPIGraphic,

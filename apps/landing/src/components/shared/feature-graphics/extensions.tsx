@@ -135,4 +135,41 @@ const ExtensionCodeGraphic: Component = () => (
   </Stage>
 );
 
-export { ExtensionPanelGraphic, ElementViewGraphic, ExtensionActionsGraphic, ExtensionCodeGraphic };
+// The PDF Export panel next to the open entry, with an export ready to download.
+const PDFExportGraphic: Component = () => (
+  <Stage>
+    <Panel class="absolute bottom-0 left-4 top-4 w-[48%] rounded-b-none px-3 py-2 text-xs">
+      <span class="text-sm font-semibold text-gray-700">Quickstart</span>
+      <p class="mt-1 leading-relaxed text-gray-500">
+        Create a workspace and write your first entry.
+      </p>
+    </Panel>
+    <Panel
+      late
+      class="absolute bottom-0 right-4 top-4 flex w-[44%] flex-col gap-2 rounded-b-none p-2 text-xs"
+    >
+      <span class="flex items-center gap-1.5 font-semibold text-gray-700">
+        <span class="i-tabler:file-type-pdf h-3.5 w-3.5 text-tertiary" />
+        Export PDF
+      </span>
+      <span class="rounded-lg bg-gray-100 px-2 py-1 text-center text-gray-700">Export</span>
+      <span
+        class={clsx(
+          styles.fadeIn,
+          "flex items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1 text-gray-700"
+        )}
+      >
+        <span class="i-lucide:file-down h-3.5 w-3.5 shrink-0 text-gray-500" />
+        <span class="truncate">quickstart.pdf</span>
+      </span>
+    </Panel>
+  </Stage>
+);
+
+export {
+  ExtensionPanelGraphic,
+  ElementViewGraphic,
+  ExtensionActionsGraphic,
+  ExtensionCodeGraphic,
+  PDFExportGraphic
+};

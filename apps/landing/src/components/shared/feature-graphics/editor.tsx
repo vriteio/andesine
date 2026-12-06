@@ -1,5 +1,5 @@
 import styles from "./styles.module.scss";
-import { Panel, Stage } from ".";
+import { Panel, Stage, Swap } from ".";
 import { type Component } from "solid-js";
 import clsx from "clsx";
 
@@ -103,4 +103,95 @@ const OfflineGraphic: Component = () => (
   </Stage>
 );
 
-export { SlashMenuGraphic, RichBlocksGraphic, LinkMenuGraphic, OfflineGraphic };
+// A suggested edit in the text, with its comment thread and the Apply action.
+const SuggestionGraphic: Component = () => (
+  <Stage>
+    <Panel class="absolute inset-x-4 bottom-0 top-4 rounded-b-none px-3 py-2 text-sm leading-relaxed text-gray-700">
+      Readers can <span class="text-gray-400 line-through">search</span>{" "}
+      <span class="rounded-sm bg-tertiary/10 text-tertiary">ask questions</span> from any page.
+    </Panel>
+    <Panel late class="absolute left-10 right-6 top-[4.5rem] flex flex-col gap-1.5 p-2 text-xs">
+      <span class="flex items-center gap-1.5 text-gray-700">
+        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gray-100 text-[0.625rem] text-gray-500">
+          SL
+        </span>
+        <span class="font-medium">Sam Lee</span>
+        <span class="text-gray-400">suggested an edit</span>
+      </span>
+      <span class="text-gray-500">@Alex this matches the new search.</span>
+      <span
+        class={clsx(
+          styles.fadeIn,
+          "flex items-center gap-1 self-end rounded-lg bg-gray-100 px-2 py-0.5 text-gray-700"
+        )}
+      >
+        <span class="i-lucide:check h-3.5 w-3.5 text-tertiary" />
+        Apply
+      </span>
+    </Panel>
+  </Stage>
+);
+// The share dialog of an entry: a link that anyone with it can open to comment.
+const ShareGraphic: Component = () => (
+  <Stage>
+    <Panel class="absolute inset-x-6 bottom-0 top-4 flex flex-col gap-2 rounded-b-none p-3 text-xs">
+      <span class="text-sm font-semibold text-gray-700">Share “Quickstart”</span>
+      <span class="flex items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1 text-gray-500">
+        <span class="i-lucide:link h-3.5 w-3.5 shrink-0 text-tertiary" />
+        <span class="truncate">andesine.app/share/…</span>
+        <span class="i-lucide:copy ml-auto h-3.5 w-3.5 shrink-0" />
+      </span>
+      <span class="flex items-center justify-between text-gray-700">
+        Anyone with the link
+        <span class="flex items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-0.5 text-gray-500">
+          <Swap from="Can view" to="Can comment" />
+          <span class="i-lucide:chevron-down h-3 w-3" />
+        </span>
+      </span>
+      <span class="flex items-center gap-1.5 text-gray-500">
+        <span class="i-lucide:mail h-3.5 w-3.5 text-gray-400" />
+        client@example.com
+      </span>
+    </Panel>
+  </Stage>
+);
+// A guest with access to two collections, each with its own role.
+const GuestsGraphic: Component = () => (
+  <Stage>
+    <Panel class="absolute inset-x-6 bottom-0 top-4 rounded-b-none text-xs">
+      <div class="flex items-center gap-1.5 border-b border-gray-200 px-3 py-2 font-semibold text-gray-700">
+        <span class="i-lucide:user-round h-3.5 w-3.5 text-tertiary" />
+        Jordan Diaz
+        <span class="ml-auto rounded-md bg-gray-100 px-1.5 text-[0.625rem] font-medium text-gray-500">
+          Guest
+        </span>
+      </div>
+      <div class="flex flex-col gap-1.5 p-3 text-gray-700">
+        {[
+          ["Client handbook", "Editor"],
+          ["Release notes", "Commenter"]
+        ].map(([collection, role], index) => (
+          <span class={clsx("flex items-center gap-1.5", index === 1 && styles.fadeIn)}>
+            <span class="i-lucide:folder h-3.5 w-3.5 text-gray-400" />
+            {collection}
+            <span class="ml-auto text-gray-500">{role}</span>
+          </span>
+        ))}
+        <span class="flex items-center gap-1.5 text-gray-400">
+          <span class="i-lucide:lock h-3.5 w-3.5" />
+          Other collections hidden
+        </span>
+      </div>
+    </Panel>
+  </Stage>
+);
+
+export {
+  SlashMenuGraphic,
+  RichBlocksGraphic,
+  LinkMenuGraphic,
+  OfflineGraphic,
+  SuggestionGraphic,
+  ShareGraphic,
+  GuestsGraphic
+};

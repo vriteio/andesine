@@ -2,9 +2,12 @@ import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
 import { CollaborationGraphic, HistoryGraphic } from "../shared/feature-graphics";
 import {
   LinkMenuGraphic,
+  GuestsGraphic,
   OfflineGraphic,
   RichBlocksGraphic,
-  SlashMenuGraphic
+  ShareGraphic,
+  SlashMenuGraphic,
+  SuggestionGraphic
 } from "../shared/feature-graphics/editor";
 import { Section } from "../shared/section";
 import { type Component, For } from "solid-js";
@@ -50,6 +53,23 @@ const teamCards: FeatureCardProps[] = [
     graphic: HistoryGraphic
   }
 ];
+const reviewCards: FeatureCardProps[] = [
+  {
+    title: "Comment and suggest.",
+    text: "Mention people, propose edits, and apply them in one click.",
+    graphic: SuggestionGraphic
+  },
+  {
+    title: "Share a page.",
+    text: "Send one entry by link or email, to read or comment.",
+    graphic: ShareGraphic
+  },
+  {
+    title: "Bring in guests.",
+    text: "Give clients and freelancers access to only the collections they need.",
+    graphic: GuestsGraphic
+  }
+];
 
 const EditorCards: Component<EditorCardsProps> = (props) => (
   <Section id={props.id} title={props.title} subtitle={props.subtitle}>
@@ -76,5 +96,13 @@ const EditorTeam: Component = () => (
     cards={teamCards}
   />
 );
+const EditorReview: Component = () => (
+  <EditorCards
+    id="editor-review-title"
+    title="Review with anyone."
+    subtitle="Comments, suggestions, and sharing."
+    cards={reviewCards}
+  />
+);
 
-export { EditorWriting, EditorTeam };
+export { EditorWriting, EditorTeam, EditorReview };

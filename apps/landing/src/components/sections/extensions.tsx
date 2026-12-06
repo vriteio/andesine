@@ -5,7 +5,8 @@ import {
   ElementViewGraphic,
   ExtensionActionsGraphic,
   ExtensionCodeGraphic,
-  ExtensionPanelGraphic
+  ExtensionPanelGraphic,
+  PDFExportGraphic
 } from "../shared/feature-graphics/extensions";
 import { Section, SectionHeadline } from "../shared/section";
 import { links } from "../../links";
@@ -26,6 +27,13 @@ const installable: StripCard[] = [
     graphic: GitHubSyncGraphic,
     icon: "i-mdi:github",
     link: links.githubSyncDocs
+  },
+  {
+    title: "PDF Export.",
+    text: "Export any entry as a styled PDF, with a history of exports.",
+    graphic: PDFExportGraphic,
+    icon: "i-tabler:file-type-pdf",
+    link: links.extensionsDocs
   }
 ];
 const surfaces: StripCard[] = [
@@ -57,7 +65,7 @@ const ExtensionCatalog: Component = () => (
     title="Ready to install."
     subtitle="Start with the essentials."
   >
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-3">
       <For each={installable}>
         {(extension, index) => (
           <a href={extension.link} class="group block h-full">

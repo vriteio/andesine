@@ -1,6 +1,6 @@
 ---
 title: Extensions — Andesine
-description: Install extensions like Andesine Pages and GitHub Sync, or build your own with panels, element views, actions, and a backend.
+description: Install extensions like Andesine Pages, GitHub Sync, and PDF Export, or build your own with panels, element views, actions, and a backend.
 ---
 
 # Extensions
@@ -11,6 +11,7 @@ A workspace that fits you. Just add extensions. Install what you need, or build 
 
 - Andesine Pages: publish any collection as a docs site.
 - GitHub Sync: keep your content in sync with Markdown in your repo.
+- PDF Export: export any entry as a styled PDF, with a history of exports.
 
 ## Build your own
 
@@ -18,7 +19,6 @@ A workspace that fits you. Just add extensions. Install what you need, or build 
 - Element views: show your own blocks right in the editor, just as your site renders them.
 - Actions and menus: add commands to blocks, menus, and the toolbar.
 - A backend: run server code and store data for your extension.
-
 
 ## Links
 

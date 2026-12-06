@@ -15,6 +15,10 @@ interface ComparisonGroup {
   rows: Array<[feature: string, free: string, pro: string]>;
 }
 
+interface ComparisonValueProps {
+  value: string;
+}
+
 // Prices and Pro allowances match the web app's billing/subscription-section UI
 // and apps/web/src/lib/api/config.ts. There is no advertised annual plan or trial.
 const freeFeatures = [
@@ -27,15 +31,24 @@ const proFeatures = [
   "Unlimited members, roles, and groups",
   "150K API calls and 15K AI credits per seat",
   "Custom domains and private repositories",
-  "30-day history and 50 GiB of storage"
+  "30-day history and 50 GiB of storage",
+  "Guests with access to selected collections, $6 each"
 ];
 const comparison: ComparisonGroup[] = [
   {
     label: "Team",
     rows: [
-      ["Members", "Up to 3", "Unlimited"],
+      ["Members", "Up to 3", "$12 per member a month"],
       ["Roles", "All members are admins", "Default and custom roles"],
       ["Groups and restricted collections", "—", "Included"]
+    ]
+  },
+  {
+    label: "Collaboration",
+    rows: [
+      ["Comments and suggestions", "Included", "Included"],
+      ["Sharing by link or email", "Included", "Included"],
+      ["Guests", "—", "$6 per guest a month"]
     ]
   },
   {
@@ -64,6 +77,8 @@ const comparison: ComparisonGroup[] = [
     ]
   }
 ];
+// Prices and quantities with their units, such as "$12", "50,000", "50K", or "30 days".
+const quantityPattern = /(\$?\d[\d,]*(?:K| GiB| days)?)/;
 
 const PlanFeatures: Component<PlanFeaturesProps> = (props) => (
   <>
@@ -87,6 +102,12 @@ const PlanFeatures: Component<PlanFeaturesProps> = (props) => (
       </For>
     </ul>
   </>
+);
+// Split with a capture group, so odd parts are the matched quantities.
+const ComparisonValue: Component<ComparisonValueProps> = (props) => (
+  <For each={props.value.split(quantityPattern)}>
+    {(part, index) => (index() % 2 ? <span class="font-semibold">{part}</span> : part)}
+  </For>
 );
 const PlanComparison: Component = () => (
   <details class="group">
@@ -121,8 +142,12 @@ const PlanComparison: Component = () => (
                 {([feature, free, pro]) => (
                   <tr class="border-t border-gray-100">
                     <th class="px-4 py-2 font-normal text-gray-700">{feature}</th>
-                    <td class="px-4 py-2 text-gray-500">{free}</td>
-                    <td class="px-4 py-2 text-gray-700">{pro}</td>
+                    <td class="px-4 py-2 text-gray-500">
+                      <ComparisonValue value={free} />
+                    </td>
+                    <td class="px-4 py-2 text-gray-700">
+                      <ComparisonValue value={pro} />
+                    </td>
                   </tr>
                 )}
               </For>
