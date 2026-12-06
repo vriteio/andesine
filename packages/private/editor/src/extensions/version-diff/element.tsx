@@ -19,11 +19,12 @@ const createElementDiffView = (
   const refresh = () => {
     if (destroyed || !badge || !dom.isConnected || !untrack(types).length) return;
 
-    const nodeRect = dom.getBoundingClientRect();
-    const tagRect = opening.getBoundingClientRect();
+    // By the tag, or the node's top when a custom view hides it; the badges align their column.
+    const top = opening.hidden
+      ? 0
+      : opening.getBoundingClientRect().top - dom.getBoundingClientRect().top;
 
-    badge.style.left = `${tagRect.left - nodeRect.left}px`;
-    badge.style.top = `${tagRect.top - nodeRect.top}px`;
+    badge.style.top = `${top}px`;
   };
 
   return {

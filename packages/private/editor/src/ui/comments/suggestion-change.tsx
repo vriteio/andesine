@@ -6,7 +6,11 @@ import type {
   EditorCommentSuggestion,
   EditorCommentThread
 } from "#editor/client-types";
-import { type AttributeChange, getAttributeChanges } from "#editor/lib/suggestion-diff";
+import {
+  type AttributeChange,
+  getBlockAttributeChanges,
+  isSameBlock
+} from "#editor/lib/suggestion-diff";
 import { alignBlocks, isSame } from "#editor/lib/suggestion-ranges";
 import { describeBlock } from "./panel";
 
@@ -28,12 +32,10 @@ const describeBlocks = (verb: string, nodes: JSONContent[]) => {
 };
 const collectAttributeChanges = (base: JSONContent[], blocks: JSONContent[]): AttributeChange[] => {
   return alignBlocks(base, blocks).flatMap(({ main, fork }) => {
-    const isSameBlock = main?.type === fork?.type && main?.attrs?.name === fork?.attrs?.name;
-
-    if (!main || !fork || !isSameBlock) return [];
+    if (!main || !fork || !isSameBlock(main, fork)) return [];
 
     return [
-      ...getAttributeChanges(fork.type ?? "", main.attrs, fork.attrs),
+      ...getBlockAttributeChanges(main, fork),
       ...collectAttributeChanges(main.content ?? [], fork.content ?? [])
     ];
   });
@@ -52,7 +54,7 @@ const describeSuggestion = ({ base, blocks, title }: EditorCommentSuggestion) =>
   const image = edited[0]?.type === "image" ? steps.find(({ fork }) => fork === edited[0]) : null;
   // A new image is a replacement; other changes, e.g. its alt text, are edits.
   const isImageReplaced =
-    edited.length === 1 && image?.main?.attrs?.assetID !== image?.fork?.attrs?.assetID;
+    edited.length === 1 && Boolean(image?.main && !isSameBlock(image.main, image.fork!));
   const parts = isSwap
     ? [describeBlocks("replaces", added)]
     : [

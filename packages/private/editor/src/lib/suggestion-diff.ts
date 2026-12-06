@@ -3,7 +3,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { mergeInlineContent } from "#editor/extensions/version-diff/inline";
 import { capitalize } from "./labels";
-import { alignBlocks } from "./suggestion-ranges";
+import { alignBlocks, getColumnWidths } from "./suggestion-ranges";
 
 /** Text or a block of the document. */
 interface ShownMark {
@@ -57,9 +57,6 @@ type SuggestionChange = "added" | "removed" | "changed";
 type CodeChange = ShownCodeChange | MissingCodeChange;
 type SuggestionMark = ShownMark | MissingMark | CodeMark | AttributesMark;
 
-const MIN_INLINE_SIMILARITY = 0.5;
-// Short texts always diff inline, as their struck words stay readable, e.g. a table cell.
-const SHORT_TEXT_LENGTH = 60;
 const TEXT_BLOCK_TYPES = new Set(["paragraph", "heading", "title"]);
 // Compared whole: their content isn't shown by ProseMirror, e.g. code in a code editor.
 const LEAF_BLOCK_TYPES = new Set(["codeBlock", "image", "horizontalRule", "property"]);
@@ -110,28 +107,34 @@ const getAttributeChanges = (
   });
 };
 /** Two versions of one block, e.g. not another element or a new image. */
-const isSameBlock = (node: ProseMirrorNode, other: ProseMirrorNode) => {
-  const isSameElement = node.type.name !== "element" || node.attrs.name === other.attrs.name;
-  const isSameImage = node.type.name !== "image" || node.attrs.assetID === other.attrs.assetID;
+const isSameBlock = (node: JSONContent, other: JSONContent) => {
+  const isSameElement = node.type !== "element" || node.attrs?.name === other.attrs?.name;
+  const isSameImage = node.type !== "image" || node.attrs?.assetID === other.attrs?.assetID;
 
   return node.type === other.type && isSameElement && isSameImage;
 };
-const getColumnWidths = (table: ProseMirrorNode): unknown[] => {
-  return table.firstChild?.content.content.map(({ attrs }) => attrs.colwidth) ?? [];
-};
 /** Whether columns in both versions have other widths; new columns aren't a resize. */
-const isResized = (main: ProseMirrorNode, suggested: ProseMirrorNode) => {
+const isResized = (main: JSONContent, suggested: JSONContent) => {
   const [before, after] = [getColumnWidths(main), getColumnWidths(suggested)];
 
   return before.some((width, index) => {
     return index < after.length && JSON.stringify(width) !== JSON.stringify(after[index]);
   });
 };
-const getBlockAttributeChanges = (main: ProseMirrorNode, suggested: ProseMirrorNode) => {
-  const changes = getAttributeChanges(main.type.name, main.attrs, suggested.attrs);
-  const isTableResized = main.type.name === "table" && isResized(main, suggested);
+const getBlockAttributeChanges = (main: JSONContent, suggested: JSONContent) => {
+  const changes = getAttributeChanges(main.type ?? "", main.attrs, suggested.attrs);
+  const isTableResized = main.type === "table" && isResized(main, suggested);
 
   return isTableResized ? [...changes, { name: "colwidth", label: "Column widths" }] : changes;
+};
+/** Visual changes show as the block's new look, the rest as a chip; element props are all chips. */
+const splitAttributeChanges = (type: string, changes: AttributeChange[]) => {
+  const isElement = type === "element";
+
+  return {
+    chip: changes.filter(({ name }) => isElement || !VISUAL_ATTRIBUTES.has(name)),
+    isRestyled: !isElement && changes.some(({ name }) => VISUAL_ATTRIBUTES.has(name))
+  };
 };
 /** Null when it doesn't fit the schema. */
 const toNode = (doc: ProseMirrorNode, json: JSONContent) => {
@@ -195,12 +198,13 @@ const diffPair = (
   const node = doc.nodeAt(at)!;
   const otherNode = toNode(doc, other);
   const to = at + node.nodeSize;
-  const isSame = Boolean(otherNode && isSameBlock(node, otherNode));
-  const [main, fork] = suggested ? [otherNode!, node] : [node, otherNode!];
-  const attributes = isSame ? getBlockAttributeChanges(main, fork) : [];
-  const isElement = node.type.name === "element";
-  const isRestyled = !isElement && attributes.some(({ name }) => VISUAL_ATTRIBUTES.has(name));
-  const chipChanges = attributes.filter(({ name }) => isElement || !VISUAL_ATTRIBUTES.has(name));
+  // From the nodes, as their attributes have defaults filled in.
+  const [main, fork] = suggested
+    ? [otherNode?.toJSON(), node.toJSON()]
+    : [node.toJSON(), otherNode?.toJSON()];
+  const isSame = Boolean(main && fork && isSameBlock(main, fork));
+  const attributes = isSame ? getBlockAttributeChanges(main!, fork!) : [];
+  const { chip: chipChanges, isRestyled } = splitAttributeChanges(node.type.name, attributes);
   const chip: SuggestionMark[] = chipChanges.length
     ? [{ type: "attributes", from: at, to, changes: chipChanges }]
     : [];
@@ -219,14 +223,8 @@ const diffPair = (
   if (isDiffed && TEXT_BLOCK_TYPES.has(shown.type ?? "")) {
     const [previous, current] = suggested ? [other, shown] : [shown, other];
     const merge = mergeInlineContent(previous.content, current.content);
-    const lengths = [node.textContent.length, otherNode!.textContent.length];
-    // Share of the shorter text kept, so a short text with an addition still diffs inline.
-    const kept = (merge.similarity * Math.max(...lengths, 1)) / Math.max(Math.min(...lengths), 1);
-    const isShort = Math.max(...lengths) <= SHORT_TEXT_LENGTH;
 
-    if (isShort || kept >= MIN_INLINE_SIMILARITY) {
-      return [...tint, ...chip, ...diffText(at + 1, merge.inline, suggested)];
-    }
+    if (merge.isInline) return [...tint, ...chip, ...diffText(at + 1, merge.inline, suggested)];
   }
 
   if (isDiffed && isContainer) {
@@ -283,5 +281,14 @@ const diffBlocks = (
   return marks;
 };
 
-export { diffBlocks, diffPair, getAttributeChanges };
+export {
+  diffBlocks,
+  diffPair,
+  getAttributeChanges,
+  getBlockAttributeChanges,
+  HIDDEN_ATTRIBUTES,
+  isSameBlock,
+  splitAttributeChanges,
+  TEXT_BLOCK_TYPES
+};
 export type { AttributeChange, CodeChange, SuggestionMark };

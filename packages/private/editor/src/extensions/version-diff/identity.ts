@@ -1,5 +1,6 @@
 import { canonicalElementValue } from "@andesine/document";
 import type { JSONContent } from "@tiptap/core";
+import { HIDDEN_ATTRIBUTES } from "../../lib/suggestion-diff";
 
 const CONTENT_IDENTITY_BLOCKS = new Set([
   "blockquote",
@@ -12,6 +13,7 @@ const CONTENT_IDENTITY_BLOCKS = new Set([
   "taskList"
 ]);
 
+// As suggestions show them: without identity, layout and derived values.
 const getUserFacingAttributes = (node: JSONContent) => {
   const { id: _, ...attributes } = node.attrs ?? {};
 
@@ -20,10 +22,9 @@ const getUserFacingAttributes = (node: JSONContent) => {
 
     return JSON.parse(canonicalElementValue(data));
   }
-  return attributes;
-};
-const getUserFacingAttributeIdentity = (node: JSONContent) => {
-  return canonicalElementValue(getUserFacingAttributes(node));
+  return Object.fromEntries(
+    Object.entries(attributes).filter(([name]) => !HIDDEN_ATTRIBUTES.has(name))
+  );
 };
 const getComparableNode = (node: JSONContent): JSONContent => {
   return {
@@ -61,4 +62,4 @@ const getBlockFallbackIdentity = (node: JSONContent) => {
 
   return `${name}:${identity}`;
 };
-export { getBlockFallbackIdentity, getComparableIdentity, getUserFacingAttributeIdentity };
+export { getBlockFallbackIdentity, getComparableIdentity };

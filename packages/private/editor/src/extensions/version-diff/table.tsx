@@ -17,6 +17,8 @@ const createTableDiffView = (
   const shade = createBlockSelectionShade(scrollContainer, "version-diff-table-shade");
   const badge = document.createElement("span");
   const [types, setTypes] = createSignal<Array<EditorDiffChange["type"]>>([]);
+  // Changed cells shade themselves, so the table shows only its badge.
+  const [nested, setNested] = createSignal(false);
 
   badge.className =
     "version-diff-badges-anchor version-diff-badges-anchor-block version-diff-badges-anchor-nested";
@@ -37,7 +39,8 @@ const createTableDiffView = (
       return;
     }
 
-    shade.show(editor, [dom]);
+    if (untrack(nested)) shade.hide();
+    else shade.show(editor, [dom]);
     badge.hidden = scrollContainer.scrollWidth > scrollContainer.clientWidth;
     if (badge.hidden) return;
 
@@ -51,11 +54,12 @@ const createTableDiffView = (
     badge,
     refresh,
     update(decorations: readonly Decoration[]) {
-      const type: unknown = decorations.find((decoration) => decoration.spec.tableDiff)?.spec
-        .tableDiff;
+      const spec = decorations.find((decoration) => decoration.spec.tableDiff)?.spec;
+      const type: unknown = spec?.tableDiff;
       const validType = type === "added" || type === "removed" || type === "modified";
 
       setTypes(validType ? [type] : []);
+      setNested(Boolean(spec?.tableDiffNested));
       shade.element.className = validType
         ? `version-diff-table-shade version-diff-${type}`
         : "version-diff-table-shade";

@@ -154,6 +154,12 @@ const hasBlockChildren = (node: JSONContent) => {
 const getColumnCount = ({ content = [] }: JSONContent) => {
   return Math.max(0, ...content.map((row) => row.content?.length ?? 0));
 };
+const getColumnWidths = (table: JSONContent): unknown[] => {
+  return table.content?.[0]?.content?.map(({ attrs }) => attrs?.colwidth) ?? [];
+};
+const getTableLayout = (table: JSONContent) => {
+  return JSON.stringify([getColumnCount(table), getColumnWidths(table)]);
+};
 /** Adds or removes a non-empty block, e.g. on Enter. */
 const isAddedOrRemoved = (step: BlockStep | undefined) => {
   return Boolean(
@@ -237,11 +243,11 @@ const collectRanges = (
     } else if (isMatched(step)) {
       // Containers without changes of their own, e.g. tables, suggest their changed children.
       const nested: SuggestionRange[] = [];
-      // A new or removed column changes each row, so the table is one change.
+      // A new, removed or resized column changes each row, so the table is one change.
       const isContainer =
         unit === undefined &&
         isSameKind(step.main, step.fork) &&
-        (step.main.type !== "table" || getColumnCount(step.main) === getColumnCount(step.fork)) &&
+        (step.main.type !== "table" || getTableLayout(step.main) === getTableLayout(step.fork)) &&
         hasBlockChildren(step.main) &&
         hasBlockChildren(step.fork);
       const isNested =
@@ -288,4 +294,12 @@ const getSuggestionRanges = (
   return ranges;
 };
 
-export { alignBlocks, getBlockID, getSuggestionRanges, isSame, walkBlockIDs };
+export {
+  alignBlocks,
+  getBlockID,
+  getColumnCount,
+  getColumnWidths,
+  getSuggestionRanges,
+  isSame,
+  walkBlockIDs
+};

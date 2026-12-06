@@ -3,6 +3,7 @@ import type { EditorDiffChange } from "../../client-types";
 import { getComparableIdentity } from "./identity";
 
 interface VersionDiffContent {
+  attributes?: EditorDiffChange["attributes"];
   attrs?: Record<string, unknown>;
   content?: VersionDiffContent[];
   diff?: EditorDiffChange["type"];
@@ -28,6 +29,9 @@ interface InlineToken {
 
 const MAX_DIFF_MATRIX_SIZE = 100_000;
 const SHORT_RUN_RATIO = 4;
+const MIN_INLINE_SIMILARITY = 0.5;
+// Short texts always diff inline, as their struck words stay readable, e.g. a table cell.
+const SHORT_TEXT_LENGTH = 60;
 const REMOVED_ID_PREFIX = "version-diff-previous:";
 
 const createContentMerge = (): VersionDiffContentMerge => ({
@@ -255,7 +259,10 @@ const mergeInlineContent = (
   const matchedLength = textPairs.reduce((length, pair) => {
     return length + getTokenLength(current[pair.current]);
   }, 0);
-  const similarity = matchedLength / Math.max(previousLength, currentLength, 1);
+  // Share of the shorter text kept, so a short text with an addition still diffs inline.
+  const kept = matchedLength / Math.max(Math.min(previousLength, currentLength), 1);
+  const isInline =
+    Math.max(previousLength, currentLength) <= SHORT_TEXT_LENGTH || kept >= MIN_INLINE_SIMILARITY;
   let previousIndex = 0;
   let currentIndex = 0;
 
@@ -281,7 +288,7 @@ const mergeInlineContent = (
     }
   }
 
-  return { ...result, similarity };
+  return { ...result, isInline };
 };
 
 export { cloneNode, createContentMerge, mergeInlineContent };

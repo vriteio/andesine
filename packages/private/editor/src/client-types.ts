@@ -3,12 +3,15 @@ import type { Accessor, JSX } from "solid-js";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { Editor as EditorInstance, JSONContent } from "@tiptap/core";
 import type { IconPickerIcons, IconPickerSet, LinkInputEntry } from "@andesine/components";
+import type { AttributeChange } from "./lib/suggestion-diff";
 
 interface EditorProviderSetupResult {
   cleanup?(): void;
   renderImmediately: boolean;
 }
 interface EditorDiffChange {
+  /** A modified element's changed props, shown as a chip. */
+  attributes?: AttributeChange[];
   from: number;
   inline: boolean;
   to: number;

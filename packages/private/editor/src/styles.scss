@@ -351,10 +351,16 @@ header[data-type="title"] {
 .version-diff-block {
   @apply relative z-0;
 
+  // Over the content, so opaque blocks like images don't hide it.
   &::after {
-    @apply pointer-events-none absolute inset-y-0 -inset-x-2 -z-1 rounded-lg;
+    @apply pointer-events-none absolute inset-y-0 -inset-x-2 z-1 rounded-lg;
     content: "";
   }
+}
+
+// Rows and cells shade their own box, as table suggestions do.
+:is(tr, td, th).version-diff-block::after {
+  @apply inset-0 rounded-none;
 }
 
 .version-diff-inline {
@@ -422,6 +428,11 @@ header[data-type="title"] {
 
 .version-diff-badge-modified {
   @apply bg-blue-500/10 text-blue-500;
+}
+
+// Changed attributes, as the suggestion chip shows them.
+.version-diff-attributes.suggestion-attributes::before {
+  @apply cursor-default border-blue-500 bg-blue-50 text-blue-700;
 }
 
 .prose-editor :where(h1, h2, h3, h4, h5, h6):has(.version-diff-badges-anchor)::before {
@@ -1112,9 +1123,9 @@ header:only-of-type.is-empty:first-child::before,
   width: var(--code-visible-width, 100%);
   right: auto;
 }
-.prose-editor .code-block-node.version-diff-added::after,
-.prose-editor .code-block-node.version-diff-removed::after {
-  @apply z-1;
+// A modified code block's shade stays under its line diffs.
+.prose-editor .code-block-node.version-diff-modified::after {
+  @apply -z-1;
 }
 
 /* A plain code block, e.g. in a code group, has no margins or background; its view frames it. */

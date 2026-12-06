@@ -15,45 +15,54 @@ const CHANGE_ICONS: Record<EditorDiffChange["type"], string> = {
   modified: "i-lucide:circle",
   removed: "i-lucide:minus"
 };
+// Badges end this far left of the content, as for top-level blocks.
+const BADGES_GAP = 16;
+
 const VersionDiffBadges = (props: VersionDiffBadgesProps) => {
   let badges: HTMLSpanElement | undefined;
 
   onMount(() => {
-    if (!props.alignToBlock || !props.editor) return;
-
     const editor = props.editor;
     let disposed = false;
 
     const refresh = () => {
       const anchor = badges?.parentElement;
+      const root = anchor?.closest<HTMLElement>(".ProseMirror");
 
-      if (disposed || editor.isDestroyed || !badges || !anchor?.isConnected) return;
+      if (disposed || !badges || !anchor?.isConnected || !root) return;
 
-      const pos = props.getPos?.();
-      const block = typeof pos === "number" ? editor.view.nodeDOM(pos) : null;
+      const anchorRect = anchor.getBoundingClientRect();
+      const contentLeft =
+        root.getBoundingClientRect().left + parseFloat(getComputedStyle(root).paddingLeft);
+      // One column for all, e.g. not over a nested list's markers.
+      badges.style.right = `${anchorRect.left - contentLeft + BADGES_GAP}px`;
 
-      if (!(block instanceof HTMLElement)) return;
+      const pos = props.alignToBlock && !editor?.isDestroyed ? props.getPos?.() : undefined;
+      const block = typeof pos === "number" ? editor?.view.nodeDOM(pos) : null;
 
-      badges.style.top = `${block.getBoundingClientRect().top - anchor.getBoundingClientRect().top}px`;
+      if (block instanceof HTMLElement) {
+        badges.style.top = `${block.getBoundingClientRect().top - anchorRect.top}px`;
+      }
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(refresh);
 
     queueMicrotask(() => {
-      if (disposed || editor.isDestroyed) return;
+      const root = badges?.closest<HTMLElement>(".ProseMirror");
+      const pos = props.alignToBlock && !editor?.isDestroyed ? props.getPos?.() : undefined;
+      const block = typeof pos === "number" ? editor?.view.nodeDOM(pos) : null;
 
-      const pos = props.getPos?.();
-      const block = typeof pos === "number" ? editor.view.nodeDOM(pos) : null;
+      if (disposed) return;
 
-      observer?.observe(editor.view.dom);
+      if (root) observer?.observe(root);
       if (block instanceof HTMLElement) observer?.observe(block);
       refresh();
     });
-    editor.on("transaction", refresh);
+    editor?.on("transaction", refresh);
     window.addEventListener("resize", refresh);
     onCleanup(() => {
       disposed = true;
       observer?.disconnect();
-      editor.off("transaction", refresh);
+      editor?.off("transaction", refresh);
       window.removeEventListener("resize", refresh);
     });
   });

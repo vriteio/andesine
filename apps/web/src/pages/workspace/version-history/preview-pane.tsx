@@ -15,6 +15,8 @@ import {
   Show,
   Suspense
 } from "solid-js";
+import { config } from "#web/lib/api";
+import { createElementViews } from "#web/components/extensions/element-views";
 import {
   EDITOR_CONTENT_PADDING,
   EditorContentSkeleton,
@@ -76,6 +78,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
   const [currentScrollContainer, setCurrentScrollContainer] = createSignal<HTMLElement | null>(
     null
   );
+  const elementViews = config.PUBLIC_EXTENSIONS_ENABLED ? createElementViews() : undefined;
   const comparing = () => Boolean(searchParams.compare);
   const inlineComparison = () => !props.wide || searchParams.compareView === "inline";
   const inlineImages = createMemo(() => {
@@ -168,6 +171,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
                 images={props.images}
                 editable={false}
                 links={props.links}
+                elementViews={elementViews}
                 mode={props.mode}
                 staticTitle={props.staticTitle}
               />
@@ -205,6 +209,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
                           images={props.images}
                           editable={false}
                           links={props.links}
+                          elementViews={elementViews}
                           mode={props.mode}
                           staticTitle={props.staticTitle}
                           onScrollContainer={setPreviousScrollContainer}
@@ -219,6 +224,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
                           images={props.currentImages || props.images}
                           editable={false}
                           links={props.links}
+                          elementViews={elementViews}
                           mode={props.mode}
                           staticTitle={props.staticTitle}
                           onScrollContainer={setCurrentScrollContainer}
@@ -235,6 +241,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
                       images={inlineImages()}
                       editable={false}
                       links={props.links}
+                      elementViews={elementViews}
                       mode={props.mode}
                       staticTitle={props.staticTitle}
                     />
