@@ -25,18 +25,18 @@ Each frontend module shows one kind of contribution; remove the ones you do not 
 Extensions are developed against a fully local Andesine stack; the hosted app has no development mode.
 
 1. On the local stack, set `PUBLIC_EXTENSIONS_ENABLED=true` and `EXTENSIONS_DEVELOPMENT_ENABLED=true` for the backend and the web app. For webhooks to reach a backend on your machine, also allow local HTTP destinations: `WEBHOOK_ALLOW_HTTP=true` and a `WEBHOOK_DESTINATION_EXCEPTIONS` entry for the backend's origin.
-2. Sign in the CLI to the local instance (API keys cannot develop extensions): `npx andesine --base-url http://localhost:43211 auth login`.
-3. Start the backend with `npm run backend`, then `npm run dev`. Only you see and run the development extension; `npm run dev -- --remove` uninstalls it.
+2. Sign in the CLI to the local instance (API keys cannot develop extensions): `pnpm exec andesine --base-url http://localhost:43211 auth login`.
+3. Start the backend with `pnpm run backend`, then `pnpm run dev`. Only you see and run the development extension; `pnpm run dev --remove` uninstalls it.
 
 ## Commands
 
-- `npm run build` — validate the manifest and build the frontend, its CSS, and the artifact metadata into `dist/`.
-- `npm run backend` — start the backend with the variables from `.env` (see `.env.example`).
-- `npm run dev` — run the extension on a local Andesine instance for you, reloading it on each change; Ctrl+C stops it and keeps its state. It needs `andesine auth login` against the local instance, points the extension at the local backend (`--backend`, port 8787 as in `.env.example`), and writes a development key to `.env`.
-- `npx andesine extensions test-event <webhook> <type>` — send a sample event to a webhook of the running development extension.
-- `npx andesine extensions keys generate` — create a key pair; the private key never leaves your machine.
-- `npx andesine extensions keys check` — compare the backend's private key with the manifest keys.
-- `npx andesine extensions keys revoke <kid>` — stop listing a key; publish a new version afterwards.
+- `pnpm run build` — validate the manifest and build the frontend, its CSS, and the artifact metadata into `dist/`.
+- `pnpm run backend` — start the backend with the variables from `.env` (see `.env.example`).
+- `pnpm run dev` — run the extension on a local Andesine instance for you, reloading it on each change; Ctrl+C stops it and keeps its state. It needs `andesine auth login` against the local instance, points the extension at the local backend (`--backend`, port 8787 as in `.env.example`), and writes a development key to `.env`.
+- `pnpm exec andesine extensions test-event <webhook> <type>` — send a sample event to a webhook of the running development extension.
+- `pnpm exec andesine extensions keys generate` — create a key pair; the private key never leaves your machine.
+- `pnpm exec andesine extensions keys check` — compare the backend's private key with the manifest keys.
+- `pnpm exec andesine extensions keys revoke <kid>` — stop listing a key; publish a new version afterwards.
 
 Private keys stay in `.andesine/keys` and `.env`, which Git ignores.
 

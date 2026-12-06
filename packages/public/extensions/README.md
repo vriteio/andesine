@@ -8,13 +8,13 @@ run in a sandbox, element views, pages, block actions, and API access.
 Create a new extension with the CLI:
 
 ```sh
-npx andesine extensions init hello --name acme/hello
+pnpm dlx andesine extensions init hello --name acme/hello
 ```
 
 Or add the package to an existing project:
 
 ```sh
-npm install @andesine/extensions
+pnpm add @andesine/extensions
 ```
 
 ## Example

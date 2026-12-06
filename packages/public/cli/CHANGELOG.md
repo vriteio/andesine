@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.1
+
+- `extensions init` shows pnpm commands in its next steps, and the extension template uses pnpm.
+  The extensions registry installs only with pnpm and needs a `pnpm-lock.yaml`.
+
 ## 0.18.0
 
 - Guests: `api memberships invite` takes `--kind guest` with `--collections` instead of

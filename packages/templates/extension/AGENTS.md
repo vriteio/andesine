@@ -13,7 +13,7 @@ Rules for coding agents that build or change this Andesine extension.
 - `src/frontend` holds the views. They run in a sandbox and render with the components of
   `@andesine/extensions/solid`; plain DOM elements and other UI libraries don't render.
 - `src/backend` holds the backend: webhooks and frontend session checks.
-- Run `npm run build` to check the manifest and the frontend after changes. `npm run dev` runs the
+- Run `pnpm run build` to check the manifest and the frontend after changes. `pnpm run dev` runs the
   extension on a local instance and reloads it on each change; restart it after changing
   `@andesine/extensions` or the CLI.
 - Never write private keys or `.env` values into files that Git tracks.
