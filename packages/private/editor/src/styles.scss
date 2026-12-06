@@ -358,9 +358,25 @@ header[data-type="title"] {
   }
 }
 
-// Rows and cells shade their own box, as table suggestions do.
+// Rows and cells tint their cells, as table suggestions do; a row's ::after box adds a column.
 :is(tr, td, th).version-diff-block::after {
-  @apply inset-0 rounded-none;
+  content: none;
+}
+
+:is(tr.version-diff-block > *, :is(td, th).version-diff-block) {
+  background-image: linear-gradient(var(--version-diff-tint), var(--version-diff-tint));
+}
+
+.version-diff-added {
+  --version-diff-tint: rgb(34 197 94 / 0.1);
+}
+
+.version-diff-removed {
+  --version-diff-tint: rgb(239 68 68 / 0.1);
+}
+
+.version-diff-modified {
+  --version-diff-tint: rgb(59 130 246 / 0.1);
 }
 
 .version-diff-inline {
