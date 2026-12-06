@@ -118,7 +118,7 @@ const SuggestionGraphic: Component = () => (
         <span class="font-medium">Sam Lee</span>
         <span class="text-gray-400">suggested an edit</span>
       </span>
-      <span class="text-gray-500">@Alex this matches the new search.</span>
+      <span class="text-gray-500">This matches the new search.</span>
       <span
         class={clsx(
           styles.fadeIn,

@@ -56,7 +56,7 @@ const teamCards: FeatureCardProps[] = [
 const reviewCards: FeatureCardProps[] = [
   {
     title: "Comment and suggest.",
-    text: "Mention people, propose edits, and apply them in one click.",
+    text: "Comment on any text or block, propose edits, and apply them in one click.",
     graphic: SuggestionGraphic
   },
   {

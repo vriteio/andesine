@@ -23,7 +23,7 @@ Write with your whole team. In real time. Blocks, shortcuts, and live editing. E
 
 Comments, suggestions, and sharing.
 
-- Comment and suggest: mention people, propose edits, and apply them in one click.
+- Comment and suggest: comment on any text or block, propose edits, and apply them in one click.
 - Share a page: send one entry by link or email, to read or comment.
 - Bring in guests: give clients and freelancers access to only the collections they need.
 
