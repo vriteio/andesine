@@ -1,4 +1,4 @@
-import type { PropertyType } from "@andesine/document";
+import { isMembershipID, type PropertyType } from "@andesine/document";
 import {
   getEmptyPropertyValue,
   type SchemaProperty,
@@ -25,6 +25,7 @@ const getFallbackValue = (
 };
 const isPropertyValueEmpty = (type: PropertyType, value: unknown): boolean => {
   if (type === "multi-select") return !Array.isArray(value) || value.length === 0;
+  if (Array.isArray(value)) return value.length === 0;
 
   return value === "" || value === null || value === undefined;
 };
@@ -110,6 +111,21 @@ const migrateMultiSelectValue = (
     value: validValues
   };
 };
+const migratePeopleValue = (
+  property: SchemaProperty,
+  value: unknown,
+  options: PropertyMigrationOptions
+): PropertyMigrationResult => {
+  const values = [value].flat().flatMap((item) => {
+    return typeof item === "string" ? item.split(/[\s,]+/).filter(Boolean) : [item];
+  });
+  const ids = values.filter(isMembershipID);
+
+  if (ids.length === 0) return getFallbackValue(property, true, options);
+  if (property.multiple) return { contentLost: ids.length !== values.length, value: ids };
+
+  return { contentLost: values.length > 1, value: ids[0] };
+};
 const migratePropertyValue = (
   property: SchemaProperty,
   sourceType: PropertyType,
@@ -127,6 +143,8 @@ const migratePropertyValue = (
   if (property.type === "multi-select") {
     return migrateMultiSelectValue(property, value, options);
   }
+
+  if (property.type === "people") return migratePeopleValue(property, value, options);
 
   if (typeof value === "string") return { contentLost: false, value };
 

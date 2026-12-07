@@ -15,7 +15,8 @@ const entryPropertyKindType = z.enum([
   "date",
   "url",
   "select",
-  "multi-select"
+  "multi-select",
+  "people"
 ]);
 const entryPropertyValueType = z.union([
   z.string(),

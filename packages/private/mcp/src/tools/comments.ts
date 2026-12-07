@@ -38,33 +38,38 @@ const toRoleLabel = (member: Member): string | undefined => {
 
   return member.admin ? "Administrator" : member.roleName;
 };
-/** Finds each email or membership ID (guests' lists have no emails); fails on unknown ones. */
-const resolveMemberIDs = async (context: ToolContext, mentions: string[]): Promise<string[]> => {
-  // IDs are case-sensitive; emails aren't.
+const EMAIL_MENTION_PATTERN = /@\[([^\]\s@]+@[^\]\s]+)\]/g;
+
+/** Turns @[email] mentions into @[ms_...]; fails on unknown emails. */
+const resolveMentions = async (context: ToolContext, content: string): Promise<string> => {
   const pending = new Set(
-    mentions.map((mention) => (mention.startsWith("ms_") ? mention : mention.toLowerCase()))
+    [...content.matchAll(EMAIL_MENTION_PATTERN)].map(([, email]) => email.toLowerCase())
   );
-  const ids: string[] = [];
+  const idsByEmail = new Map<string, string>();
+
   let cursor: string | undefined;
 
-  do {
+  while (pending.size) {
     const { data, pagination } = await context.client.memberships.list({ cursor, limit: 100 });
 
     for (const member of data) {
       const email = member.profile.email?.toLowerCase();
-      const found = pending.delete(member.id) || Boolean(email && pending.delete(email));
 
-      if (found) ids.push(member.id);
+      if (email && pending.delete(email)) idsByEmail.set(email, member.id);
     }
 
     cursor = pagination.nextCursor ?? undefined;
-  } while (cursor && pending.size);
 
-  if (pending.size) {
-    throw new Error(`No workspace members with these emails or IDs: ${[...pending].join(", ")}`);
+    if (!cursor) break;
   }
 
-  return ids;
+  if (pending.size) {
+    throw new Error(`No workspace members with these emails: ${[...pending].join(", ")}`);
+  }
+
+  return content.replace(EMAIL_MENTION_PATTERN, (_, email: string) => {
+    return `@[${idsByEmail.get(email.toLowerCase())}]`;
+  });
 };
 const registerListComments = (server: McpServer, context: ToolContext) => {
   server.registerTool(
@@ -106,7 +111,7 @@ const registerAddComment = (server: McpServer, context: ToolContext) => {
     {
       title: "Add a comment",
       description:
-        "Starts a comment thread, or replies to one with thread. quote comments on text: plain text as readers see it (no MDX markup; \\n between blocks) that occurs once in the entry; add blockID (from fetch with format blocks) when it occurs more than once. blockID alone comments on a block, and neither comments on the entry. suggestion proposes a replacement for a quote within one paragraph that people can apply; for other changes, use suggest_edit. mentions records which members the comment is for.",
+        "Starts a comment thread, or replies to one with thread. quote comments on text: plain text as readers see it (no MDX markup; \\n between blocks) that occurs once in the entry; add blockID (from fetch with format blocks) when it occurs more than once. blockID alone comments on a block, and neither comments on the entry. suggestion proposes a replacement for a quote within one paragraph that people can apply; for other changes, use suggest_edit. @[email] or @[ms_...] in content mentions a member or guest who can read the entry and notifies them; list_members has the emails and IDs.",
       inputSchema: {
         entry: entrySchema.optional().describe("Entry for a new thread"),
         thread: z.string().optional().describe("Thread ID (cth_...) to reply to"),
@@ -114,25 +119,19 @@ const registerAddComment = (server: McpServer, context: ToolContext) => {
           .string()
           .min(1)
           .describe(
-            "Text of the comment, in Markdown: **bold**, _italic_, ~~strike~~, `code`, [links](url)"
+            "Text of the comment, in Markdown: **bold**, _italic_, ~~strike~~, `code`, [links](url), @[email] mentions"
           ),
         quote: z.string().min(1).optional().describe("Text to comment on, for a new thread"),
         blockID: z.string().optional().describe("Block to comment on, for a new thread"),
         suggestion: z
           .string()
           .optional()
-          .describe("Replacement for the quoted text, for a new thread"),
-        mentions: z
-          .array(z.union([z.email(), z.string().regex(/^ms_/)]))
-          .max(50)
-          .optional()
-          .describe("Emails or membership IDs (ms_...) of members to mention")
+          .describe("Replacement for the quoted text, for a new thread")
       },
       annotations: { ...writeAnnotations, title: "Add a comment" }
     },
-    runTool(async ({ entry, thread, content, quote, blockID, suggestion, mentions }) => {
-      const mentionIDs = mentions?.length ? await resolveMemberIDs(context, mentions) : undefined;
-      const body = { content, mentionIDs };
+    runTool(async ({ entry, thread, content, quote, blockID, suggestion }) => {
+      const body = { content: await resolveMentions(context, content) };
 
       if (thread) {
         if (entry || quote || blockID || suggestion !== undefined) {
@@ -168,19 +167,16 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
           .describe("For an insertion: block after which the MDX goes (default: the start)"),
         mdx: z.string().optional().describe("Suggested blocks in MDX; set it or title"),
         title: z.string().optional().describe("Suggested entry title, instead of mdx"),
-        content: z.string().optional().describe("Comment explaining the suggestion, in Markdown"),
-        mentions: z
-          .array(z.union([z.email(), z.string().regex(/^ms_/)]))
-          .max(50)
+        content: z
+          .string()
           .optional()
-          .describe("Emails or membership IDs (ms_...) of members to mention")
+          .describe("Comment explaining the suggestion, in Markdown; @[email] mentions a member")
       },
       annotations: { ...writeAnnotations, title: "Suggest an edit" }
     },
-    runTool(async ({ entry, blockIDs, after, mdx, title, content, mentions }) => {
+    runTool(async ({ entry, blockIDs, after, mdx, title, content }) => {
       if ((mdx === undefined) === (title === undefined)) throw new Error("Set mdx or title");
 
-      const mentionIDs = mentions?.length ? await resolveMemberIDs(context, mentions) : undefined;
       const entryID = await resolveEntryID(context, entry);
 
       return mapThread(
@@ -190,8 +186,7 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
           after: after ?? null,
           mdx,
           title,
-          content,
-          mentionIDs
+          content: content && (await resolveMentions(context, content))
         })
       );
     })
@@ -231,13 +226,54 @@ const registerApplySuggestion = (server: McpServer, context: ToolContext) => {
   );
 };
 
+const registerListNotifications = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "list_notifications",
+    {
+      title: "List notifications",
+      description:
+        "Lists your notifications, newest first: mentions, replies in your comment threads, your resolved threads and suggestions, and people properties you were added to. Use it to find what needs your attention; it marks nothing as read. Pass cursor from the previous page to continue.",
+      inputSchema: {
+        unread: z.boolean().default(true).describe("Only unread notifications"),
+        cursor: z.string().optional().describe("nextCursor from the previous page"),
+        limit: z.number().int().min(1).max(100).default(20)
+      },
+      annotations: { ...readAnnotations, title: "List notifications" }
+    },
+    runTool(async ({ unread, cursor, limit }) => {
+      const { data, pagination, unreadCount } = await context.client.notifications.list({
+        unread,
+        cursor,
+        limit
+      });
+
+      return {
+        unreadCount,
+        notifications: data.map((notification) => ({
+          kind: notification.kind,
+          entry: notification.entryID,
+          entryName: notification.entryName,
+          entryURL: entryURL(context, notification.entryID),
+          thread: notification.threadID ?? undefined,
+          property: notification.property ?? undefined,
+          actorID: notification.actorID ?? undefined,
+          visitor: notification.visitor ? (notification.visitor.name ?? "Anonymous") : undefined,
+          excerpt: notification.excerpt ?? undefined,
+          read: notification.readAt !== null,
+          createdAt: notification.createdAt
+        })),
+        nextCursor: pagination.nextCursor ?? undefined
+      };
+    })
+  );
+};
 const registerListMembers = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "list_members",
     {
       title: "List workspace members",
       description:
-        "Lists workspace members and guests with their membership IDs (ms_...), names, emails and roles: emails or IDs for mentions, IDs for comment authors. Guests have the role Guest; for guests, the list has no emails or roles. Pass cursor from the previous page to continue.",
+        "Lists workspace members and guests with their membership IDs (ms_...), names, emails and roles: emails or IDs for mentions, IDs for comment authors and notification actors. Guests have the role Guest; for guests, the list has no emails or roles. Pass cursor from the previous page to continue.",
       inputSchema: {
         cursor: z.string().optional().describe("nextCursor from the previous page"),
         limit: z.number().int().min(1).max(100).default(100)
@@ -260,7 +296,11 @@ const registerListMembers = (server: McpServer, context: ToolContext) => {
   );
 };
 
-const commentReadTools = { list_comments: registerListComments, list_members: registerListMembers };
+const commentReadTools = {
+  list_comments: registerListComments,
+  list_members: registerListMembers,
+  list_notifications: registerListNotifications
+};
 const commentWriteTools = {
   add_comment: registerAddComment,
   suggest_edit: registerSuggestEdit,

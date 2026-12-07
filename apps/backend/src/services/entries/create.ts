@@ -66,6 +66,8 @@ interface CreateEntryResult {
   entry: Entry & { path: string; slugPath: string };
   createdCollections: CreatedCollection[];
   publishingEntries: PublishingEntryStatus[];
+  /** Supplied content of a new entry, for notifications once the creation commits. */
+  content: ContentNode | null;
 }
 interface EnsureEntryPathInput {
   auth: SessionData;
@@ -272,6 +274,8 @@ const createEntry = withAuthorization<CreateEntryInput, ResolvedCreateEntry, Cre
       });
     }
 
+    let content: ContentNode | null = null;
+
     const entry = await (async () => {
       if (collectionID) {
         const [parent] = await database
@@ -365,6 +369,8 @@ const createEntry = withAuthorization<CreateEntryInput, ResolvedCreateEntry, Cre
             createContentState(createInitialDocument(created.name)));
 
         if (initialDocument) {
+          content = initialContent.document;
+
           await Asset.grantContent({
             auth,
             entryID: toEntryID(created.id),
@@ -431,6 +437,7 @@ const createEntry = withAuthorization<CreateEntryInput, ResolvedCreateEntry, Cre
     return {
       entry: mappedEntry,
       createdCollections: pathTarget?.createdCollections ?? [],
+      content,
       publishingEntries: [
         {
           entryID: mappedEntry.id,

@@ -6,12 +6,13 @@ import {
   createAnchor,
   createTextSuggestion,
   fetchCommentThread,
-  filterWorkspaceMembershipIDs,
   getCommentAuthor,
+  prepareCommentMentions,
   readEntryDocument,
   resolveCommentEntry,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notifyComment } from "#backend/lib/notifications";
 import { withAuthorization } from "#backend/lib/policy";
 
 interface CreateCommentThreadInput {
@@ -20,7 +21,6 @@ interface CreateCommentThreadInput {
   quote?: string;
   offset?: number;
   content: string;
-  mentionIDs: string[];
   suggestion?: string;
 }
 
@@ -41,11 +41,15 @@ const createCommentThread = withAuthorization<
   },
   async ({ auth, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
-    const mentionIDs = auth.visitor
-      ? []
-      : await filterWorkspaceMembershipIDs(workspaceID, input.mentionIDs);
     const entryID = toUUID(input.entryID);
+    const { content, mentionIDs } = await prepareCommentMentions(
+      auth,
+      workspaceID,
+      entryID,
+      input.content
+    );
     const threadID = generateUUID();
+    const commentID = generateUUID();
     const { anchor, blockID, suggestion } = await readEntryDocument(
       database,
       workspaceID,
@@ -85,30 +89,30 @@ const createCommentThread = withAuthorization<
           ...author
         });
 
-        const [comment] = await transaction
-          .insert(comments)
-          .values({
-            workspaceID,
-            threadID,
-            ...author,
-            content: input.content,
-            mentionIDs
-          })
-          .returning({ id: comments.id });
+        await transaction.insert(comments).values({
+          id: commentID,
+          workspaceID,
+          threadID,
+          ...author,
+          content,
+          mentionIDs
+        });
 
         return {
-          key: comment.id,
+          key: commentID,
           event: {
             type: "comment.created",
             data: {
               threadID: toCommentThreadID(threadID),
-              commentID: toCommentID(comment.id),
+              commentID: toCommentID(commentID),
               reply: false
             }
           }
         };
       }
     );
+
+    void notifyComment({ workspaceID, entryID, threadID, commentID, ...author, mentionIDs });
 
     return fetchCommentThread(database, workspaceID, threadID);
   }

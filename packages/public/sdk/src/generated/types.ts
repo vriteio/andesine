@@ -335,6 +335,12 @@ export type MembershipsSetAccessOutput = OperationOutput<"memberships.setAccess"
 export type MembershipsUpdateError = OperationError<"memberships.update">;
 export type MembershipsUpdateInput = OperationInput<"memberships.update">;
 export type MembershipsUpdateOutput = OperationOutput<"memberships.update">;
+export type NotificationsListError = OperationError<"notifications.list">;
+export type NotificationsListInput = OperationInput<"notifications.list">;
+export type NotificationsListOutput = OperationOutput<"notifications.list">;
+export type NotificationsMarkReadError = OperationError<"notifications.markRead">;
+export type NotificationsMarkReadInput = OperationInput<"notifications.markRead">;
+export type NotificationsMarkReadOutput = OperationOutput<"notifications.markRead">;
 export type PublishingBulkPublishCollectionsError =
   OperationError<"publishing.bulkPublishCollections">;
 export type PublishingBulkPublishCollectionsInput =

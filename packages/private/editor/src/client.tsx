@@ -17,7 +17,8 @@ import {
   Fragment,
   TableCell,
   TableHeader,
-  TableRow
+  TableRow,
+  Mention
 } from "@andesine/document/tiptap";
 import { TitleValidation, titleValidationKey } from "./extensions/title-validation";
 import { createCodeBlockNavigation } from "./ui/views/code-block-view/navigation";
@@ -222,6 +223,7 @@ const ClientEditor: Component<EditorProps> = (props) => {
       Paragraph,
       Text,
       HardBreak,
+      Mention,
       ...titleExtensions,
       Property.extend({
         addNodeView() {

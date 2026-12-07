@@ -9,7 +9,7 @@ const paragraphContent = (children: ContentNode[]): ContentNode[] => {
   let inline: ContentNode[] = [];
 
   for (const child of children) {
-    if (["text", "hardBreak"].includes(child.type)) {
+    if (["text", "hardBreak", "mention"].includes(child.type)) {
       inline.push(child);
     } else {
       if (inline.length) blocks.push({ type: "paragraph", content: inline });

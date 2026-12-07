@@ -2,6 +2,7 @@ import { Title } from "./title";
 import { EntryDocument, CollectionSchemaDocument } from "./document";
 import { Property } from "./property";
 import { Fragment } from "./fragment";
+import { Mention } from "./mention";
 import { Image } from "./blocks/image";
 import { Element } from "./blocks/element";
 import { Heading } from "./blocks/heading";
@@ -39,6 +40,7 @@ export {
   CollectionSchemaDocument,
   Property,
   Fragment,
+  Mention,
   Image,
   Element,
   Heading,

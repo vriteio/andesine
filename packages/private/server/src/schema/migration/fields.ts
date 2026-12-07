@@ -115,6 +115,8 @@ const matchSchemaFields = (
 };
 const cloneContentNodes = (nodes: ContentNode[]): ContentNode[] => {
   return nodes.map((node) => {
+    if (node.type === "mention") return structuredClone(node);
+
     const attrs = Object.fromEntries(
       Object.entries(structuredClone(node.attrs || {})).filter(([name]) => name !== "id")
     );
@@ -131,7 +133,9 @@ const cloneContentNodes = (nodes: ContentNode[]): ContentNode[] => {
 };
 const createEmptyContentNodes = (nodes: ContentNode[]): ContentNode[] => {
   return cloneContentNodes(nodes).flatMap((node) => {
-    if (node.type === "text" || node.type === "hardBreak" || node.type === "image") return [];
+    const isLeafContent = ["text", "hardBreak", "mention", "image"].includes(node.type);
+
+    if (isLeafContent) return [];
 
     const content = node.content ? createEmptyContentNodes(node.content) : undefined;
     const attrs = node.type === "taskItem" ? { ...node.attrs, checked: false } : node.attrs;
@@ -152,7 +156,7 @@ const hasMeaningfulContent = (nodes: ContentNode[]): boolean => {
     if (node.type === "element") return true;
     if (node.type === "text") return Boolean(node.text);
     if (node.type === "image" || node.type === "horizontalRule") return true;
-    if (node.type === "hardBreak") return true;
+    if (node.type === "hardBreak" || node.type === "mention") return true;
     if (node.type === "taskItem" && node.attrs?.checked === true) return true;
 
     return hasMeaningfulContent(node.content || []);

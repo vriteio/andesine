@@ -39,6 +39,8 @@ interface LoadAuthorizedCollectionTreeInput {
   auth: SessionData;
   database?: Database;
   includeDeleted?: boolean;
+  /** Loaded once for several members of the workspace. */
+  collectionTree?: Awaited<ReturnType<typeof loadCollectionTree>>;
 }
 
 interface SubtreeAccessSummary {
@@ -553,7 +555,8 @@ const loadAuthorizedCollectionTree = async (
 
   const database = input.database || db;
   const [tree, permissionsByBoundaryID] = await Promise.all([
-    loadCollectionTree(input.auth.workspaceID, input.includeDeleted, database),
+    input.collectionTree ??
+      loadCollectionTree(input.auth.workspaceID, input.includeDeleted, database),
     loadAssignedBoundaryPermissions(input.auth, database)
   ]);
 

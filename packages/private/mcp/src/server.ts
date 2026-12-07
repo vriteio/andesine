@@ -61,6 +61,7 @@ const TOOL_PERMISSIONS: Record<ToolName, string[]> = {
   unpublish: ["publishing"],
   list_comments: ["read:entries"],
   list_members: ["read:memberships"],
+  list_notifications: ["read:entries"],
   add_comment: ["comments"],
   suggest_edit: ["comments"],
   resolve_comment: ["entries"],
@@ -86,9 +87,9 @@ const PROMPT_PERMISSIONS: Record<PromptName, { permissions: string[]; writes: bo
 };
 const INSTRUCTIONS = `Andesine is a knowledge base, CMS, and docs platform. A workspace has a tree of collections that hold entries; an entry is a document with a title, optional schema fields (properties and fragments), and content. People edit entries live; publishing copies versions to channels (published by default) that sites read.
 
-Content is MDX: the title is the H1; properties are <Property name="..." value={...} /> elements; fragments are <Fragment name="...">...</Fragment>; images are ![alt](asset:ast_...); links to entries are [text](entry:/collection/entry). In text, escape < and { with a backslash; MDX comments aren't supported.
+Content is MDX: the title is the H1; properties are <Property name="..." value={...} /> elements; fragments are <Fragment name="...">...</Fragment>; images are ![alt](asset:ast_...); links to entries are [text](entry:/collection/entry); mentions are <Mention id="ms_..." /> with IDs from list_members. In text, escape < and { with a backslash; MDX comments aren't supported.
 
-Address entries by ID (ent_...) or path (/Collection/Entry). Find content with search or get_tree, and read it with fetch; for a long entry, read its outline, then one section. Change existing content with edit_entry operations (block IDs from fetch with format blocks); use write_entry only for full rewrites. To review content, use add_comment; to propose changes for people to approve, use suggest_edit, or add_comment with a quote and a suggestion; list_comments shows the existing threads, and mentions take member emails (list_members lists them). Images by URL in edit_entry and write_entry are imported. When a call fails, read the error and its hints, read the entry again, and retry. The andesine://guide/mdx resource has the full MDX syntax.`;
+Address entries by ID (ent_...) or path (/Collection/Entry). Find content with search or get_tree, and read it with fetch; for a long entry, read its outline, then one section. Change existing content with edit_entry operations (block IDs from fetch with format blocks); use write_entry only for full rewrites. To review content, use add_comment; to propose changes for people to approve, use suggest_edit, or add_comment with a quote and a suggestion; list_comments shows the existing threads; @[email] in comment text mentions a member (list_members lists them), and list_notifications shows what needs your attention. Images by URL in edit_entry and write_entry are imported. When a call fails, read the error and its hints, read the entry again, and retry. The andesine://guide/mdx resource has the full MDX syntax.`;
 
 const TOOL_GROUPS = [
   { tools: readTools, writes: false },
@@ -142,8 +143,11 @@ const createMCPServer = async (options: CreateMCPServerOptions): Promise<McpServ
 
   for (const { tools, writes } of TOOL_GROUPS) {
     for (const [name, register] of Object.entries(tools)) {
+      // Notifications are a person's; API keys have none.
       const hidden =
-        (readOnly && writes) || !isAllowed(TOOL_PERMISSIONS[name as ToolName], permissions);
+        (readOnly && writes) ||
+        !isAllowed(TOOL_PERMISSIONS[name as ToolName], permissions) ||
+        (identity.type === "key" && name === "list_notifications");
 
       if (!hidden) register(server, context);
     }

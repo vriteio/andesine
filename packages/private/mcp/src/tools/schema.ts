@@ -24,6 +24,12 @@ const propertyInputSchema = z.object({
   kind: z.literal("property"),
   type: entryPropertyKindType,
   options: z.array(z.string()).optional().describe("Choices of select and multi-select"),
+  multiple: z
+    .boolean()
+    .optional()
+    .describe(
+      "People only: holds many people (default: one). People values are membership IDs (ms_...) from list_members"
+    ),
   initialValue: schemaPropertyValueType.optional()
 });
 const fragmentInputSchema = z.object({
@@ -73,8 +79,10 @@ const toSchemaField = async (
   const optional = field.optional ?? current?.optional;
 
   if (field.kind === "property") {
+    const typed = current?.kind === "property" && current.type === field.type ? current : undefined;
+    const multiple = field.type === "people" && (field.multiple ?? typed?.multiple ?? false);
     // An initial value and options only fit the type they were set for.
-    const kept = current?.kind === "property" && current.type === field.type ? current : undefined;
+    const kept = typed && (typed.multiple ?? false) === multiple ? typed : undefined;
 
     return {
       id,
@@ -82,7 +90,11 @@ const toSchemaField = async (
       label,
       type: field.type,
       options: field.options ?? kept?.options ?? [],
-      initialValue: field.initialValue ?? kept?.initialValue ?? getEmptyPropertyValue(field),
+      initialValue:
+        field.initialValue ??
+        kept?.initialValue ??
+        getEmptyPropertyValue({ type: field.type, multiple }),
+      ...(multiple && { multiple }),
       ...(optional && { optional })
     };
   }

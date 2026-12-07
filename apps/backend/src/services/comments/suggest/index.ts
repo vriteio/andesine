@@ -7,8 +7,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { getContentSnapshot } from "#backend/collaboration";
 import {
   fetchCommentThread,
-  filterWorkspaceMembershipIDs,
   getCommentAuthor,
+  prepareCommentMentions,
   prepareSuggestion,
   readEntryDocument,
   resolveCommentEntry,
@@ -16,13 +16,13 @@ import {
   type CommentEntryTarget,
   type SuggestionPatch
 } from "#backend/lib/comments";
+import { notifyComment } from "#backend/lib/notifications";
 import { createEmptyCollectionTree, withAuthorization } from "#backend/lib/policy";
 import { findJoinedSuggestion } from "./join";
 
 interface SuggestInput extends SuggestionPatch {
   entryID: string;
   content: string;
-  mentionIDs: string[];
 }
 
 const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, CommentThread>(
@@ -39,12 +39,16 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
   },
   async ({ auth, authorization, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
-    const mentionIDs = auth.visitor
-      ? []
-      : await filterWorkspaceMembershipIDs(workspaceID, input.mentionIDs);
     const entryID = toUUID(input.entryID);
+    const { content, mentionIDs } = await prepareCommentMentions(
+      auth,
+      workspaceID,
+      entryID,
+      input.content
+    );
     const target = { entryID, collectionID: resolved.collectionID };
     const threadID = generateUUID();
+    const commentID = generateUUID();
     const { document } = await readEntryDocument(
       database,
       workspaceID,
@@ -74,7 +78,7 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
     const isJoined =
       joined &&
       (await writeCommentChange(database, workspaceID, target, async (transaction) => {
-        const note = input.content.trim() ? { content: input.content, mentionIDs } : null;
+        const note = content.trim() ? { content, mentionIDs } : null;
         const [updated] = await transaction
           .update(commentThreads)
           .set({
@@ -121,7 +125,19 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
         };
       }));
 
-    if (isJoined) return fetchCommentThread(database, workspaceID, joined.threadID);
+    // Joined suggestions had no note, so their mentions are all new.
+    if (isJoined) {
+      void notifyComment({
+        workspaceID,
+        entryID,
+        threadID: joined.threadID,
+        commentID: joined.commentID,
+        ...author,
+        mentionIDs
+      });
+
+      return fetchCommentThread(database, workspaceID, joined.threadID);
+    }
 
     await writeCommentChange(database, workspaceID, target, async (transaction) => {
       await retainSuggestionAssets({
@@ -139,23 +155,24 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
         ...author
       });
 
-      const [comment] = await transaction
+      await transaction
         .insert(comments)
-        .values({ workspaceID, threadID, ...author, content: input.content, mentionIDs })
-        .returning({ id: comments.id });
+        .values({ id: commentID, workspaceID, threadID, ...author, content, mentionIDs });
 
       return {
-        key: comment.id,
+        key: commentID,
         event: {
           type: "comment.created",
           data: {
             threadID: toCommentThreadID(threadID),
-            commentID: toCommentID(comment.id),
+            commentID: toCommentID(commentID),
             reply: false
           }
         }
       };
     });
+
+    void notifyComment({ workspaceID, entryID, threadID, commentID, ...author, mentionIDs });
 
     return fetchCommentThread(database, workspaceID, threadID);
   }

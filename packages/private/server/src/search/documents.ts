@@ -149,6 +149,8 @@ const getSearchContentBlocks = (
   return text ? [{ text }] : [];
 };
 const formatPropertyText = (property: ContentProperty): string => {
+  if (property.type === "people") return property.name;
+
   const value = Array.isArray(property.value) ? property.value.join(", ") : property.value;
 
   return value === null || value === "" ? property.name : `${property.name}: ${String(value)}`;

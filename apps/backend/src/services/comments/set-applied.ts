@@ -13,6 +13,7 @@ import {
   resolveCommentThreadTarget,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notify } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 
 interface SetSuggestionAppliedInput {
@@ -97,6 +98,17 @@ const setSuggestionApplied = withAuthorization<
           : { type: "comment.thread_reopened", data: { threadID } }
       };
     });
+
+    if (input.applied) {
+      void notify({
+        workspaceID,
+        entryID: resolved.entryID,
+        threadID: resolved.threadID,
+        kind: "suggestion_applied",
+        recipientIDs: [resolved.threadAuthorID],
+        actorID: memberID ? toUUID(memberID) : null
+      });
+    }
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);
   }

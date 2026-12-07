@@ -7,6 +7,11 @@ import { WorkspaceInvite, type WorkspaceInviteProps } from "../emails/workspace-
 import { SessionVerification, type SessionVerificationProps } from "../emails/session-verification";
 import { SpendingAlert, type SpendingAlertProps } from "../emails/spending-alert";
 import { GuestAccessRequest, type GuestAccessRequestProps } from "../emails/guest-access-request";
+import {
+  getNotificationsTitle,
+  Notifications,
+  type NotificationsProps
+} from "../emails/notifications";
 import React from "react";
 
 type EmailTemplateProps = {
@@ -16,6 +21,7 @@ type EmailTemplateProps = {
   "entry-share": EntryShareProps;
   "spending-alert": SpendingAlertProps;
   "guest-access-request": GuestAccessRequestProps;
+  "notifications": NotificationsProps;
 };
 type EmailTemplates = {
   [E in keyof EmailTemplateProps]: {
@@ -55,6 +61,10 @@ const emails: EmailTemplates = {
   "guest-access-request": {
     component: GuestAccessRequest,
     subject: (props) => `${props.guestName ?? "A guest"} asks for access again | Andesine`
+  },
+  "notifications": {
+    component: Notifications,
+    subject: (props) => `${getNotificationsTitle(props)} | Andesine`
   },
   "spending-alert": {
     component: SpendingAlert,

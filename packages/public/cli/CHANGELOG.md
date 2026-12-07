@@ -11,6 +11,12 @@
 ## 0.19.0
 
 - `api assets get` takes `--url-expires-in`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
+- New `api notifications list` and `api notifications mark-read` commands, for signed-in people.
+- Comment mentions are inline: `@[ms_...]` in `--content`. `--mention-ids` is gone.
+- New `people` schema property type, with `multiple` for a list of people.
+- `andesine mcp`: `add_comment` and `suggest_edit` take mentions inline in `content` as
+  `@[email]` or `@[ms_...]`, instead of `mentions`. New read-only `list_notifications` tool, for
+  OAuth sessions. MDX supports `<Mention id="ms_..." />`.
 
 ## 0.18.1
 

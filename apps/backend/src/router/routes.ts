@@ -10,6 +10,7 @@ import { groupsRouter } from "./groups";
 import { api } from "./implement";
 import { keysRouter } from "./keys";
 import { membershipsRouter } from "./memberships";
+import { notificationsRouter } from "./notifications";
 import { publishingRouter } from "./publishing";
 import { rolesRouter } from "./roles";
 import { schemaMigrationsRouter } from "./schema-migrations";
@@ -42,6 +43,7 @@ const router = api.router({
   schemaMigrations: schemaMigrationsRouter,
   schemaVersions: schemaVersionsRouter,
   memberships: membershipsRouter,
+  notifications: notificationsRouter,
   publishing: publishingRouter,
   workspaces: workspacesRouter,
   versions: versionsRouter,

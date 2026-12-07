@@ -33,3 +33,4 @@ export * from "./extensions";
 export * from "./schema-versions";
 export * from "./schema-migrations";
 export * from "./schemas";
+export * from "./notifications";

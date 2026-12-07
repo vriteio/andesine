@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Mentions: the `mention` node converts to and from `<Mention id="..." />` inside MDX
+  paragraphs. Mentions alone on a line stay in their paragraph.
+- New `people` property type; an array value on import sets `multiple`.
+
 ## 0.11.0
 
 - No changes; versioned with the other public Andesine packages.

@@ -15,3 +15,4 @@ export * from "./publishing";
 export * from "./workspaces";
 export * from "./versions";
 export * from "./shares";
+export * from "./notifications";

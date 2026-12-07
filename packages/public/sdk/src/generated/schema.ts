@@ -756,7 +756,7 @@ export interface paths {
     head?: never;
     /**
      * Update a comment
-     * @description Changes your own comment. Omitted mentions stay unchanged.
+     * @description Changes your own comment.
      *
      *     Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
      */
@@ -2016,6 +2016,50 @@ export interface paths {
      *     Required API key permissions: memberships. Write permissions also grant read access for the same resource.
      */
     delete: operations["memberships.revokeInvite"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List notifications
+     * @description Lists your notifications in the workspace, newest first: mentions, replies in your threads, your resolved threads and suggestions, and people properties you were added to. Signed-in users only; API keys can't call it.
+     *
+     *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    get: operations["notifications.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark notifications as read
+     * @description Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.
+     *
+     *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    post: operations["notifications.markRead"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -4349,7 +4393,7 @@ export interface components {
       } | null;
       /** @description Text of the comment */
       content: string;
-      /** @description Memberships mentioned in the comment */
+      /** @description Memberships mentioned in the comment, from its @[ms_...] mentions */
       mentionIDs: string[];
       /** @description Time when the comment was created */
       createdAt: string;
@@ -4546,9 +4590,10 @@ export interface components {
       kind: "property";
       label: string;
       /** @enum {string} */
-      type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select";
+      type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
       initialValue: components["schemas"]["SchemaPropertyValue"];
       options: string[];
+      multiple?: boolean;
       optional?: boolean;
     };
     SchemaPropertyValue: boolean | string | string[];
@@ -4625,11 +4670,12 @@ export interface components {
        * @description Property type
        * @enum {string}
        */
-      type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select";
+      type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
       value: components["schemas"]["EntryPropertyValue"];
     };
     /** @enum {string} */
-    EntryPropertyKind: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select";
+    EntryPropertyKind:
+      "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
     EntryPropertyValue: string | number | boolean | string[] | null;
     Pagination: {
       nextCursor: string | null;
@@ -17954,13 +18000,8 @@ export interface operations {
          *     }
          */
         "application/json": {
-          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url) */
+          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry */
           content: string;
-          /**
-           * @description Memberships to mention
-           * @default []
-           */
-          mentionIDs?: string[];
           /** @description ID of the block */
           blockID?: string;
           /** @description Commented text */
@@ -18229,13 +18270,8 @@ export interface operations {
          *     }
          */
         "application/json": {
-          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url) */
+          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry */
           content: string;
-          /**
-           * @description Memberships to mention
-           * @default []
-           */
-          mentionIDs?: string[];
         };
       };
     };
@@ -18746,10 +18782,8 @@ export interface operations {
          *     }
          */
         "application/json": {
-          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url) */
+          /** @description Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry */
           content: string;
-          /** @description Memberships to mention; unchanged when omitted */
-          mentionIDs?: string[];
         };
       };
     };
@@ -19289,15 +19323,10 @@ export interface operations {
           /** @description Suggested entry title, instead of blocks; leave blockIDs empty */
           title?: string;
           /**
-           * @description Text of the comment
+           * @description Text of the comment; @[ms_...] mentions a member or guest
            * @default
            */
           content?: string;
-          /**
-           * @description Memberships to mention
-           * @default []
-           */
-          mentionIDs?: string[];
         };
       };
     };
@@ -36245,6 +36274,558 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": never;
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "notifications.list": {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+        unread?: boolean;
+      };
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** @description ID of the notification */
+              id: string;
+              /**
+               * @description mention: mentioned in a comment or the entry content; reply: a new comment in a thread you're in; thread_resolved, thread_reopened: your thread; suggestion_applied, suggestion_rejected: your suggestion; assigned: added to a people property
+               * @enum {string}
+               */
+              kind:
+                | "mention"
+                | "reply"
+                | "thread_resolved"
+                | "thread_reopened"
+                | "suggestion_applied"
+                | "suggestion_rejected"
+                | "assigned";
+              /** @description ID of the entry */
+              entryID: string;
+              /** @description Name of the entry */
+              entryName: string;
+              /** @description ID of the comment thread, or null for the entry */
+              threadID: string | null;
+              /** @description ID of the comment, or null */
+              commentID: string | null;
+              /** @description Label of the people property, for assigned */
+              property: string | null;
+              /** @description Membership that caused the notification, or null */
+              actorID: string | null;
+              /** @description Visitor that caused the notification, or null */
+              visitor: {
+                /** @description ID of the visitor */
+                id: string;
+                /** @description Name of the visitor, or null for an anonymous visitor */
+                name: string | null;
+              } | null;
+              /** @description Start of the comment, or null */
+              excerpt: string | null;
+              /** @description Time when the notification was read */
+              readAt: string | null;
+              /** @description Time when the notification was created */
+              createdAt: string;
+            }[];
+            pagination: components["schemas"]["Pagination"];
+            /** @description Number of unread notifications */
+            unreadCount: number;
+          };
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "notifications.markRead": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description IDs of the notifications */
+          ids?: string[];
+          /** @description ID of a comment thread */
+          threadID?: string;
+        };
+      };
+    };
     responses: {
       /** @description OK */
       200: {

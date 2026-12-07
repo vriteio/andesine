@@ -14,6 +14,7 @@ export {
   toInviteID,
   toKeyID,
   toMembershipID,
+  toNotificationID,
   toRoleID,
   toSchemaID,
   toSchemaMigrationID,

@@ -30,6 +30,8 @@ const propertyValue = (field: SchemaProperty): string => {
       return union([literal(""), ...field.options.map(literal)]);
     case "multi-select":
       return `Array<${union(field.options.map(literal))}>`;
+    case "people":
+      return field.multiple ? "string[]" : "string";
     case "text":
     case "date":
     case "url":
@@ -73,7 +75,7 @@ const schemaFields = (revision: SchemaRevision): string => {
 // Only block kinds are constrained by schemas. Element names, props, marks, and
 // attributes remain general; default content must never become a schema for them.
 const fragmentTypes = `type FragmentNode<Block extends string> = Omit<SDK.ContentNode, "type" | "content"> & {
-  type: Block | "paragraph" | "listItem" | "taskItem" | "tableRow" | "tableCell" | "tableHeader" | "text" | "hardBreak";
+  type: Block | "paragraph" | "listItem" | "taskItem" | "tableRow" | "tableCell" | "tableHeader" | "text" | "hardBreak" | "mention";
   content?: Array<FragmentNode<Block>>;
 };
 

@@ -10,7 +10,7 @@ interface TextPosition {
   segment: TextSegment;
   index: number;
 }
-/** Plain text; blocks and hard breaks become line breaks. */
+/** Plain text; blocks and hard breaks become line breaks, and mentions an "@". */
 interface LinearText {
   source: string;
   segments: TextSegment[];
@@ -47,6 +47,11 @@ const appendLinearText = (
 
     if (node.nodeName === "hardBreak") {
       linear.source += "\n";
+      continue;
+    }
+
+    if (node.nodeName === "mention") {
+      linear.source += "@";
       continue;
     }
 

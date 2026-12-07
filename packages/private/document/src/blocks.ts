@@ -15,9 +15,16 @@ interface ContentBlocks {
   fragments: Record<string, ContentFragment>;
   properties: Record<string, ContentProperty>;
 }
-type PropertyType = "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select";
+interface PeopleValue {
+  id: string;
+  label: string;
+  ids: string[];
+}
+type PropertyType =
+  "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
 type PropertyValue = string | number | boolean | string[] | null;
 
+const MEMBERSHIP_ID_REGEX = /^ms_[A-Za-z\d]{1,22}$/;
 const PROPERTY_TYPES: PropertyType[] = [
   "text",
   "number",
@@ -25,8 +32,12 @@ const PROPERTY_TYPES: PropertyType[] = [
   "date",
   "url",
   "select",
-  "multi-select"
+  "multi-select",
+  "people"
 ];
+const isMembershipID = (value: unknown): value is string => {
+  return typeof value === "string" && MEMBERSHIP_ID_REGEX.test(value);
+};
 const getContentFieldFallback = (kind: "fragment" | "property"): string => {
   return kind === "fragment" ? "Content" : "Property";
 };
@@ -53,6 +64,8 @@ const getUniqueBlockName = (record: Record<string, unknown>, name: string): stri
 const normalizePropertyValue = (node: ContentNode): PropertyValue => {
   const type = node.attrs?.type;
   const value = node.attrs?.value;
+  const isArrayValue =
+    type === "multi-select" || (type === "people" && node.attrs?.multiple === true);
 
   if (type === "checkbox") return value === true;
 
@@ -64,7 +77,7 @@ const normalizePropertyValue = (node: ContentNode): PropertyValue => {
     return value === "" || !Number.isFinite(numberValue) ? null : numberValue;
   }
 
-  if (type === "multi-select") {
+  if (isArrayValue) {
     return Array.isArray(value)
       ? value.filter((item): item is string => typeof item === "string")
       : [];
@@ -111,6 +124,17 @@ const getContentBlocks = (content: ContentNode): ContentBlocks => {
 
   return { fragments, properties };
 };
+const getPeopleValues = (content: ContentNode): PeopleValue[] => {
+  return (content.content || [])
+    .filter((node) => node.type === "property" && node.attrs?.type === "people")
+    .map((node) => {
+      const label = normalizeSourceName(node.attrs?.label, "Property");
+      const id = [node.attrs?.id, node.attrs?.schemaFieldID].find(Boolean) || label;
+      const ids = [node.attrs?.value].flat().filter(isMembershipID);
+
+      return { id: String(id), label, ids: [...new Set(ids)] };
+    });
+};
 const getContentTitle = (content: ContentNode): string => {
   const getText = (node: ContentNode): string => {
     return `${node.text || ""}${(node.content || []).map(getText).join("")}`;
@@ -125,6 +149,15 @@ export {
   getContentFieldKey,
   getContentFieldName,
   getContentTitle,
+  getPeopleValues,
+  isMembershipID,
   normalizePropertyType
 };
-export type { ContentBlocks, ContentFragment, ContentProperty, PropertyType, PropertyValue };
+export type {
+  ContentBlocks,
+  ContentFragment,
+  ContentProperty,
+  PeopleValue,
+  PropertyType,
+  PropertyValue
+};

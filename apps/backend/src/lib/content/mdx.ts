@@ -5,6 +5,7 @@ import { addOptionalField } from "@andesine/server/schema";
 import {
   FRAGMENT_ELEMENT_NAME,
   getContentFieldKey,
+  isMembershipID,
   PROPERTY_ELEMENT_NAME
 } from "@andesine/document";
 import { DOCUMENT_ID_NODE_TYPES } from "@andesine/document/tiptap";
@@ -216,6 +217,24 @@ const restoreContent = async (
     ]
   };
 };
+/** Mentions need member IDs, and paragraphs: other blocks, like headings, hold only text. */
+const assertMentions = (node: ContentNode): void => {
+  for (const child of node.content || []) {
+    const id = String(child.attrs?.id);
+
+    if (child.type === "mention" && node.type !== "paragraph") {
+      throw new ConversionError(
+        `Mention ${id} can't be in a ${node.type}; use mentions only in paragraphs, lists, and tables, or write the name as text`
+      );
+    }
+
+    if (child.type === "mention" && !isMembershipID(id)) {
+      throw new ConversionError(`Mention ${id} needs a member ID (ms_...)`);
+    }
+
+    assertMentions(child);
+  }
+};
 /** Resolves `asset:<assetID>` references, and image URLs imported before the write. */
 const createAssetIDResolver = (imageAssetIDs: ImageAssetIDs = new Map()) => {
   return ({ url }: { url: string }): string => {
@@ -274,6 +293,7 @@ const decodeEntryMDX = async (
       ...mdxOptions,
       imageAssetID: createAssetIDResolver(imageAssetIDs)
     });
+    assertMentions(document);
   } catch (error) {
     throw contentFormatInvalidError(error);
   }
@@ -298,6 +318,7 @@ const decodeBlocksMDX = async (
       document: "fragment",
       imageAssetID: createAssetIDResolver(imageAssetIDs)
     });
+    assertMentions(document);
   } catch (error) {
     throw contentFormatInvalidError(error);
   }
