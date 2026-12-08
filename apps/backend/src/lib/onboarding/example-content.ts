@@ -8,7 +8,6 @@ interface ExampleComment {
 interface ExampleEntry {
   mdx: string;
   comments?: ExampleComment[];
-  published?: boolean;
 }
 interface ExampleCollection {
   name: string;
@@ -84,7 +83,6 @@ const createPublishingCollection = (apiURL: string): ExampleCollection => ({
   publishing: true,
   entries: [
     {
-      published: true,
       mdx: `# Publish your content
 
 You edit a draft. Your sites, apps, and agents read published content only, so they don't see changes that aren't ready.
@@ -94,8 +92,6 @@ You edit a draft. Your sites, apps, and agents read published content only, so t
 | Who sees it | Your team, in the editor | Sites, apps, and agents |
 | When it changes | As you type | When you publish |
 | History | Versions are saved automatically | Each publish is a snapshot of the channel |
-
-This entry is already published, so the API, MCP, and Pages can read it now.
 
 ## Publish an entry
 

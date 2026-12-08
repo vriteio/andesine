@@ -1,9 +1,8 @@
 import { memberships, workspaces } from "@andesine/server/database";
-import { PUBLISHED_CHANNEL_CODE } from "@andesine/contracts/publishing";
 import { toUUID } from "@andesine/contracts/primitives";
 import { type SchemaDefinition } from "@andesine/contracts/schema";
 import { db } from "#backend/lib/adapters";
-import { enqueueCurrentEntrySync, enqueuePublishedEntrySync } from "#backend/lib/queue";
+import { enqueueCurrentEntrySync } from "#backend/lib/queue";
 import { config } from "#backend/lib/config";
 import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
 import {
@@ -33,7 +32,6 @@ interface SeedContext {
   contributorIDs: string[];
   collections: SeededCollection[];
   entryIDs: string[];
-  publishingEntryIDs: string[];
 }
 
 const MIGRATION_TIMEOUT_MS = 20_000;
@@ -115,8 +113,6 @@ const seedEntries = async (context: SeedContext): Promise<void> => {
       }
 
       context.entryIDs.push(entry.id);
-
-      if (exampleEntry.published) context.publishingEntryIDs.push(entry.id);
     }
   }
 };
@@ -142,9 +138,9 @@ const seedExampleContent = async (input: SeedExampleContentInput): Promise<boole
     auth,
     contributorIDs: [getUserAuthorization(auth)!.memberID],
     collections: [],
-    entryIDs: [],
-    publishingEntryIDs: []
+    entryIDs: []
   };
+
   for (const example of createExampleGuide(config.PUBLIC_API_URL)) {
     await seedCollection(context, example);
   }
@@ -156,23 +152,12 @@ const seedExampleContent = async (input: SeedExampleContentInput): Promise<boole
     entryID: context.entryIDs[context.entryIDs.length - 1]
   });
 
-  const { snapshot } = await Publishing.Entries.publish({
-    auth,
-    entries: context.publishingEntryIDs.map((entryID) => ({ entryID })),
-    channel: PUBLISHED_CHANNEL_CODE,
-    contributorIDs: context.contributorIDs
-  });
-
   await db
     .update(workspaces)
     .set({ exampleCollectionID: toUUID(context.collections[0].id) })
     .where(eq(workspaces.id, toUUID(input.workspaceID)));
 
   await enqueueCurrentEntrySync({ workspaceID: input.workspaceID, entryIDs: context.entryIDs });
-  await enqueuePublishedEntrySync({
-    workspaceID: input.workspaceID,
-    entryIDs: snapshot?.searchSyncEntryIDs ?? []
-  });
 
   return true;
 };
