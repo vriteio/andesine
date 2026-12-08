@@ -1,18 +1,18 @@
 import {
   comments,
   commentThreads,
+  contents,
   entries,
-  memberships,
-  users,
   visitors,
   workspaces
 } from "@andesine/server/database";
 import { type ShareAccess } from "@andesine/contracts/entities";
-import { toEntryID, toMembershipID, toUUID } from "@andesine/contracts/primitives";
+import { toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { and, eq, lt } from "drizzle-orm";
 import { getProfileImageURL } from "@andesine/server/assets";
 import { config } from "#backend/lib/config";
+import { getMemberIDs, loadMemberNames } from "#backend/lib/content";
 import { withAuthorization } from "#backend/lib/policy";
 import { DAY } from "#backend/lib/shares";
 
@@ -58,7 +58,7 @@ const getCurrentShare = withAuthorization<object, SharedEntryRow, SharedEntry>(
       return row;
     }
   },
-  async ({ auth, database, resolved }) => {
+  async ({ auth, database, resolved, workspaceID }) => {
     const visitor = auth.visitor!;
 
     // The page loads this on each visit, so it marks the visitor as seen.
@@ -71,13 +71,22 @@ const getCurrentShare = withAuthorization<object, SharedEntryRow, SharedEntry>(
           lt(visitors.lastSeenAt, new Date(Date.now() - DAY))
         )
       );
-    const members = await database
-      .selectDistinct({ id: memberships.id, name: users.name })
+    const people = await database
+      .select({ authorID: comments.authorID, mentionIDs: comments.mentionIDs })
       .from(comments)
       .innerJoin(commentThreads, eq(commentThreads.id, comments.threadID))
-      .innerJoin(memberships, eq(memberships.id, comments.authorID))
-      .innerJoin(users, eq(users.id, memberships.userID))
       .where(eq(commentThreads.entryID, resolved.entryID));
+    const [content] = await database
+      .select({ document: contents.document })
+      .from(contents)
+      .where(eq(contents.entryID, resolved.entryID));
+    const names = await loadMemberNames(database, workspaceID, [
+      ...people.flatMap(({ authorID, mentionIDs }) => [
+        ...(authorID ? [authorID] : []),
+        ...mentionIDs
+      ]),
+      ...(content?.document ? getMemberIDs(content.document) : [])
+    ]);
 
     return {
       share: { access: visitor.access },
@@ -89,7 +98,7 @@ const getCurrentShare = withAuthorization<object, SharedEntryRow, SharedEntry>(
           : null
       },
       visitor: { id: visitor.visitorID, name: visitor.name },
-      members: members.map(({ id, name }) => ({ id: toMembershipID(id), name }))
+      members: [...names].map(([id, name]) => ({ id, name }))
     };
   }
 );

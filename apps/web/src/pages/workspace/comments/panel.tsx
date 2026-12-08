@@ -22,6 +22,8 @@ const CommentsPanel: Component = () => {
   // Title hovered, or chosen with the arrow keys.
   const [selectedThread, setSelectedThread] = createSignal<string | null>(null);
   const [scrollContainer, setScrollContainer] = createRef<HTMLElement | null>(null);
+  // Activated from outside; kept in view as the cards move, until the user scrolls.
+  const [followedThread, setFollowedThread] = createSignal<string | null>(null);
 
   let panel: HTMLDivElement | undefined;
 
@@ -143,13 +145,17 @@ const CommentsPanel: Component = () => {
       }
     })
   );
+  createEffect(on(active, (threadID) => setFollowedThread(activatedInPanel() ? null : threadID)));
+  // Again on new orders, as the editor can still be placing the threads, e.g. from a notification.
   createEffect(
-    on(active, (threadID) => {
-      if (!threadID || activatedInPanel()) return;
+    on([followedThread, order], ([threadID]) => {
+      if (!threadID) return;
 
-      const card = scrollContainer()?.querySelector(`[data-comment-thread-card="${threadID}"]`);
+      requestAnimationFrame(() => {
+        const card = scrollContainer()?.querySelector(`[data-comment-thread-card="${threadID}"]`);
 
-      card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
     })
   );
 
@@ -159,8 +165,12 @@ const CommentsPanel: Component = () => {
       class="relative flex min-h-0 w-full flex-1 outline-none"
       tabindex="-1"
       onKeyDown={handleKeyDown}
+      onWheel={() => setFollowedThread(null)}
+      onTouchMove={() => setFollowedThread(null)}
       // By path, as opening a thread can remove the target.
       onPointerDown={(event) => {
+        setFollowedThread(null);
+
         const isOnThread = event.composedPath().some((element) => {
           return (
             element instanceof Element &&

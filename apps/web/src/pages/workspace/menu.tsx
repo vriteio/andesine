@@ -1,5 +1,5 @@
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
-import { type Component, For, type JSX, Show } from "solid-js";
+import { type Component, For, type JSX, onCleanup, Show } from "solid-js";
 import clsx from "clsx";
 import { useWorkspace } from "#web/context/workspace";
 import { useLayout } from "#web/context/layout";
@@ -7,7 +7,8 @@ import { createMediaQuery } from "@solid-primitives/media";
 import { type PrimaryPanel } from "./side-panel";
 import { ExtensionIconScope } from "#web/components/extensions/panel-view";
 import { getAvailablePagePath, getExtensionPages, getExtensionPanels } from "#web/lib/extensions";
-import { useLocation, useNavigate, useParams } from "@solidjs/router";
+import { createAsync, revalidate, useLocation, useNavigate, useParams } from "@solidjs/router";
+import { notificationsQuery } from "#web/lib/data";
 
 type MenuItem =
   | {
@@ -16,6 +17,8 @@ type MenuItem =
       /** The extension whose icon CSS styles `icon`. */
       extension?: string;
       active?: boolean;
+      /** Shows a dot, e.g. for unread notifications. */
+      badge?: boolean;
       onlineOnly?: boolean;
       link?: string;
       shortcut?: string;
@@ -46,7 +49,19 @@ const IconScope: Component<IconScopeProps> = (props) => (
 );
 const Menu: Component<MenuProps> = (props) => {
   const { layout } = useLayout();
-  const { currentEntryID, content } = useWorkspace();
+  const { currentEntryID, content, subscribeToUpdates } = useWorkspace();
+  // With an initial value, so the menu doesn't suspend while the count loads.
+  const notifications = createAsync(
+    async () => {
+      if (content.offline()) return null;
+
+      return notificationsQuery().catch((error: unknown) => {
+        console.error(error);
+        return null;
+      });
+    },
+    { initialValue: null }
+  );
   const md = createMediaQuery("(min-width: 768px)");
   const navigate = useNavigate();
   const location = useLocation();
@@ -74,6 +89,20 @@ const Menu: Component<MenuProps> = (props) => {
       },
       onClick() {
         props.openPanel("explorer", currentEntryID());
+      }
+    },
+    {
+      label: "Notifications",
+      icon: "i-lucide:bell",
+      onlineOnly: true,
+      get badge() {
+        return Boolean(notifications.latest?.unreadCount);
+      },
+      get active() {
+        return props.activePanel === "notifications" && (!md() || layout.leftSidePanelWidth > 0);
+      },
+      onClick() {
+        props.openPanel("notifications");
       }
     },
     {
@@ -137,6 +166,12 @@ const Menu: Component<MenuProps> = (props) => {
     ...baseMenu.slice(2)
   ];
 
+  onCleanup(
+    subscribeToUpdates((event) => {
+      if (event.action === "notification:create") void revalidate("notifications");
+    })
+  );
+
   return (
     <div
       class={clsx(
@@ -185,6 +220,12 @@ const Menu: Component<MenuProps> = (props) => {
                 >
                   <Show when={item().active && !props.bottomNavigation}>
                     <div class="bg-gradient-to-tr opacity-10 dark:opacity-20 h-full w-full absolute top-0 left-0 rounded-lg" />
+                  </Show>
+                  <Show when={item().badge}>
+                    <div
+                      class="pointer-events-none absolute top-1 right-1 z-2 h-2 w-2 rounded-full bg-gradient-to-tr"
+                      aria-label="Unread"
+                    />
                   </Show>
                   <Show
                     when={props.bottomNavigation}

@@ -24,6 +24,28 @@ const formatNumber = (value: number, options?: { compact?: boolean }): string =>
 const formatRelativeTime = (date: Date | string) => {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 };
+// "now", "9m", "9h", "2d", "3w", then "Mar 4", for narrow lists.
+const formatShortTime = (date: Date | string) => {
+  const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60_000);
+  const units: Array<[string, number]> = [
+    ["m", 60],
+    ["h", 24],
+    ["d", 7],
+    ["w", 5]
+  ];
+
+  let value = minutes;
+
+  if (minutes < 1) return "now";
+
+  for (const [unit, size] of units) {
+    if (value < size) return `${value}${unit}`;
+
+    value = Math.floor(value / size);
+  }
+
+  return format(new Date(date), "MMM d");
+};
 const formatDate = (date: Date | string) => format(new Date(date), "MMM d, yyyy");
 const formatDateTime = (date: Date | string) => format(new Date(date), "MMM d, yyyy HH:mm:ss");
 const formatDuration = (durationMs: number | null): string | null => {
@@ -37,6 +59,7 @@ export {
   formatUSD,
   formatNumber,
   formatRelativeTime,
+  formatShortTime,
   formatDate,
   formatDateTime,
   formatDuration

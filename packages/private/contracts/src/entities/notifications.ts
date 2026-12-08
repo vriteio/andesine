@@ -37,5 +37,25 @@ type Notification = z.infer<typeof notificationType>;
 type NotificationEmail = z.infer<typeof notificationEmailType>;
 type NotificationKind = z.infer<typeof notificationKindType>;
 
-export { notificationEmailType, notificationKindType, notificationType };
+const NOTIFICATION_ACTIONS: Record<NotificationKind, string> = {
+  mention: "mentioned you in",
+  reply: "replied in",
+  thread_resolved: "resolved your thread in",
+  thread_reopened: "reopened your thread in",
+  suggestion_applied: "applied your suggestion in",
+  suggestion_rejected: "rejected your suggestion in",
+  assigned: "added you to"
+};
+
+/** E.g. "Ann added you to Owner in Guide", for inboxes and emails. */
+const getNotificationText = (notification: Notification, actorName: string): string => {
+  const target =
+    notification.kind === "assigned"
+      ? `${notification.property} in ${notification.entryName}`
+      : notification.entryName;
+
+  return `${actorName} ${NOTIFICATION_ACTIONS[notification.kind]} ${target}`;
+};
+
+export { getNotificationText, notificationEmailType, notificationKindType, notificationType };
 export type { Notification, NotificationEmail, NotificationKind };

@@ -1,5 +1,8 @@
 import type { ContentNode } from "./types";
 
+/** A mention in comment text, `@[ms_...]`. */
+const MENTION_PATTERN = /@\[(ms_[A-Za-z\d]{1,22})\]/g;
+
 const getMentionIDs = (document: ContentNode): string[] => {
   const ids = new Set<string>();
   const visit = (node: ContentNode): void => {
@@ -15,4 +18,4 @@ const getMentionIDs = (document: ContentNode): string[] => {
   return [...ids];
 };
 
-export { getMentionIDs };
+export { getMentionIDs, MENTION_PATTERN };

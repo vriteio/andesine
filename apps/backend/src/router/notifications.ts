@@ -17,6 +17,9 @@ const notificationsRouter = handlers.router({
   updateSettings: authorizedHandlers.updateSettings.handler(({ context, input }) => {
     return Notifications.updateSettings({ ...input, auth: context.auth });
   }),
+  listPeople: authorizedHandlers.listPeople.handler(({ context, input }) => {
+    return Notifications.listPeople({ ...input, auth: context.auth });
+  }),
   listMutedThreads: authorizedHandlers.listMutedThreads.handler(({ context, input }) => {
     return Notifications.listMutedThreads({ ...input, auth: context.auth });
   }),

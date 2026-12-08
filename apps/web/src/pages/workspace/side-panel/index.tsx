@@ -5,6 +5,7 @@ import { getExtensionPanels } from "#web/lib/extensions";
 
 import { ExplorerPanel } from "./explorer";
 import { HelpPanel } from "./help";
+import { NotificationsPanel } from "./notifications";
 import { SettingsMenu } from "./settings-menu";
 import { LEFT_SIDE_PANEL_PARAM } from "../panel-navigation";
 
@@ -13,7 +14,7 @@ interface SidePanelProps {
 }
 
 /** Extension panels are `ext:<extensionID>:<panelID>`. */
-type PrimaryPanel = "explorer" | "help" | "settings" | `ext:${string}`;
+type PrimaryPanel = "explorer" | "notifications" | "help" | "settings" | `ext:${string}`;
 
 const EXTENSION_PANEL_PREFIX = "ext:";
 
@@ -30,9 +31,7 @@ const usePrimaryPanel = (): Accessor<PrimaryPanel> => {
   return () => {
     const requested = searchParams[LEFT_SIDE_PANEL_PARAM];
 
-    if (requested === "help") {
-      return "help";
-    }
+    if (requested === "help" || requested === "notifications") return requested;
 
     if (typeof requested === "string" && findLeftExtensionPanel(requested)) {
       return requested as PrimaryPanel;
@@ -57,6 +56,9 @@ const SidePanel: Component<SidePanelProps> = (props) => {
     <Switch>
       <Match when={panel() === "settings"}>
         <SettingsMenu />
+      </Match>
+      <Match when={panel() === "notifications"}>
+        <NotificationsPanel />
       </Match>
       <Match when={panel() === "help"}>
         <HelpPanel />

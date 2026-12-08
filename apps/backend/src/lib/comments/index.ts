@@ -474,7 +474,7 @@ export {
   withEntryDocument
 };
 export { getCommentAuthor, isCommentAuthor } from "./authors";
-export { MENTION_PATTERN, prepareCommentMentions } from "./mentions";
+export { prepareCommentMentions } from "./mentions";
 export { createAnchor } from "./anchors";
 export {
   createTextSuggestion,

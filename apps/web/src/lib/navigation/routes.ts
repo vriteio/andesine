@@ -47,6 +47,7 @@ const SignInPage = lazy(() => import("../../pages/auth/sign-in/page"));
 const SignUpPage = lazy(() => import("../../pages/auth/sign-up/page"));
 const InvitePage = lazy(() => import("../../pages/invite/page"));
 const SharePage = lazy(() => import("../../pages/share/page"));
+const UnsubscribePage = lazy(() => import("../../pages/unsubscribe/page"));
 const NewWorkspacePage = lazy(() => import("../../pages/new-workspace/page"));
 const WorkspaceLayout = lazy(() => import("../../pages/workspace/layout"));
 const EntryPage = lazy(() => import("../../pages/workspace/entry/page"));
@@ -260,6 +261,7 @@ const routes: RouteDefinition[] = [
   },
   { path: "/invite", component: InvitePage },
   { path: "/share/:code", component: SharePage },
+  { path: "/notifications/unsubscribe", component: UnsubscribePage },
   { path: "/new-workspace", component: NewWorkspacePage },
   {
     path: "/:workspaceID",

@@ -57,4 +57,4 @@ const resolvePublishedMentions = (node: ContentNode, names: Map<string, string>)
   return { ...node, ...(content && { content }) };
 };
 
-export { loadMemberNames, loadMentionNames, resolvePublishedMentions };
+export { getMemberIDs, loadMemberNames, loadMentionNames, resolvePublishedMentions };

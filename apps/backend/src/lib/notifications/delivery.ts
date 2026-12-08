@@ -1,9 +1,9 @@
 import { memberships, notifications, users, workspaces } from "@andesine/server/database";
-import { type Notification } from "@andesine/contracts/entities";
+import { getNotificationText, type Notification } from "@andesine/contracts/entities";
+import { MENTION_PATTERN } from "@andesine/document";
 import { toWorkspaceID } from "@andesine/contracts/primitives";
 import { and, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { db, sendEmail } from "#backend/lib/adapters";
-import { MENTION_PATTERN } from "#backend/lib/comments";
 import { config } from "#backend/lib/config";
 import { loadMemberNames } from "#backend/lib/content";
 import { loadNotifications } from "./load";
@@ -22,28 +22,10 @@ const BATCH_DELAY_MS = 5 * 60_000;
 const DIGEST_DELAY_MS = 24 * 3600_000;
 const RETENTION_MS = 30 * 24 * 3600_000;
 const RECIPIENTS_PER_RUN = 100;
-const ACTIONS: Record<Notification["kind"], string> = {
-  mention: "mentioned you in",
-  reply: "replied in",
-  thread_resolved: "resolved your thread in",
-  thread_reopened: "reopened your thread in",
-  suggestion_applied: "applied your suggestion in",
-  suggestion_rejected: "rejected your suggestion in",
-  assigned: "added you to"
-};
 
 let deliveryInterval: NodeJS.Timeout | undefined;
 let deliveryRun: Promise<void> | undefined;
 
-const getItemText = (notification: Notification, names: Map<string, string>): string => {
-  const actor = names.get(notification.actorID ?? "") ?? notification.visitor?.name ?? "Someone";
-  const target =
-    notification.kind === "assigned"
-      ? `${notification.property} in ${notification.entryName}`
-      : notification.entryName;
-
-  return `${actor} ${ACTIONS[notification.kind]} ${target}`;
-};
 const getItemLink = (notification: Notification, workspaceID: string): string => {
   const url = new URL(
     `/${toWorkspaceID(workspaceID)}/${notification.entryID}`,
@@ -107,7 +89,10 @@ const deliverToRecipient = async (recipient: Recipient): Promise<void> => {
         // Links open with GET, so the app's page confirms with a POST.
         unsubscribeLink: createUnsubscribeURL(recipient.id, config.PUBLIC_APP_URL),
         items: readable.map(({ notification }) => ({
-          text: getItemText(notification, names),
+          text: getNotificationText(
+            notification,
+            names.get(notification.actorID ?? "") ?? notification.visitor?.name ?? "Someone"
+          ),
           excerpt: notification.excerpt?.replace(MENTION_PATTERN, (_, id: string) => {
             return `@${names.get(id) ?? "someone"}`;
           }),

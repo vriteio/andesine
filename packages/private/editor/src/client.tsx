@@ -99,9 +99,11 @@ import {
   createTableViewRenderer
 } from "./ui/views";
 import { getOwner, Portal } from "solid-js/web";
+import { createMentionView, Mentions } from "./extensions/mentions";
+import { PeopleContextProvider } from "./ui/people";
 import { CommentCards } from "./ui/comments";
 
-const ClientEditor: Component<EditorProps> = (props) => {
+const EditorContent: Component<EditorProps> = (props) => {
   const [scrollableContainerRef, setScrollableContainerRef] = createRef<HTMLElement | null>(null);
   const [menuContainerRef, setMenuContainerRef] = createRef<HTMLElement | null>(null);
   const [editorContentElement, setEditorContentElement] = createSignal<HTMLElement | null>(null);
@@ -135,6 +137,7 @@ const ClientEditor: Component<EditorProps> = (props) => {
           images={props.images}
           links={props.links}
           elementViews={props.elementViews}
+          people={props.people}
           onEditor={(editor) => drawSuggestedBlock(editor, block)}
         />
       </div>
@@ -223,7 +226,12 @@ const ClientEditor: Component<EditorProps> = (props) => {
       Paragraph,
       Text,
       HardBreak,
-      Mention,
+      Mention.extend({
+        addNodeView() {
+          return createMentionView(() => props.people);
+        }
+      }),
+      Mentions.configure({ people: () => props.people }),
       ...titleExtensions,
       Property.extend({
         addNodeView() {
@@ -652,6 +660,12 @@ const ClientEditor: Component<EditorProps> = (props) => {
     </BlockSelectionMenu>
   );
 };
+// Around the editor's owner, so node views rendered with it get the people too.
+const ClientEditor: Component<EditorProps> = (props) => (
+  <PeopleContextProvider value={() => props.people}>
+    <EditorContent {...props} />
+  </PeopleContextProvider>
+);
 
 export { ClientEditor };
 export type { EditorMode, EditorProps } from "./client-types";

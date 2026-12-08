@@ -230,6 +230,18 @@ interface EditorLinks {
   /** The `entry:` link for a URL of the app that opens an entry, e.g. a pasted entry URL. */
   toEntryLink(url: string): string | null;
 }
+interface EditorPerson {
+  id: string;
+  name: string;
+  image?: string;
+}
+/** Workspace people, for mentions and people properties. */
+interface EditorPeople {
+  /** Reactive. People who can be mentioned or picked; without it, there's no picker. */
+  list?(): EditorPerson[];
+  /** Reactive. A person by membership ID, e.g. to show a mention's name. */
+  get(id: string): EditorPerson | undefined;
+}
 /** Icons of element props with the `icon` control, e.g. a card's. */
 interface EditorIcons {
   /** The sets to choose from, in their order. */
@@ -366,8 +378,14 @@ interface EditorComments {
   apply(threadID: string): Promise<unknown>;
   /** Marks the thread only; the editor makes the change. */
   setApplied(threadID: string, applied: boolean): Promise<unknown>;
+  /** Reactive. Whether the user muted the thread's replies and status changes. */
+  isMuted?(threadID: string): boolean;
+  /** Without it, e.g. for visitors, threads can't be muted. */
+  mute?(threadID: string, muted: boolean): Promise<unknown>;
   /** While set, the editor shows no cards. */
   panel?: EditorCommentsPanel;
+  /** Reactive. A new object focuses its thread's card, e.g. from a notification link. */
+  linkedThread?: { threadID: string } | null;
   formatTime(date: string): string;
 }
 interface EditorOwnSuggestion extends EditorSuggestionPatch {
@@ -390,6 +408,7 @@ interface EditorSuggesting {
 interface EditorProps {
   images?: EditorImages;
   links?: EditorLinks;
+  people?: EditorPeople;
   icons?: EditorIcons;
   class?: string;
   content?: JSONContent;
@@ -453,6 +472,8 @@ export type {
   EditorImageAsset,
   EditorImages,
   EditorLinks,
+  EditorPeople,
+  EditorPerson,
   EditorCleanup,
   EditorDiff,
   EditorDiffChange,

@@ -1,7 +1,7 @@
+import { MENTION_PATTERN } from "@andesine/document";
 import { filterEntryReaders } from "#backend/lib/notifications/readers";
 import { type SessionData } from "#backend/lib/policy";
 
-const MENTION_PATTERN = /@\[(ms_[A-Za-z\d]{1,22})\]/g;
 const MAX_MENTIONS = 50;
 
 /** Visitors can't mention, so their tokens stay text; members mention readers of the entry (UUIDs). */
@@ -21,4 +21,4 @@ const prepareCommentMentions = async (
   };
 };
 
-export { MENTION_PATTERN, prepareCommentMentions };
+export { prepareCommentMentions };

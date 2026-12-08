@@ -27,7 +27,7 @@ const PropertyView: Component<PropertyViewProps> = (props) => {
   };
   const type = () => attrs().type;
   const isInput = () => ["text", "number", "checkbox"].includes(type());
-  const isMultiSelect = () => type() === "multi-select";
+  const isMultiSelect = () => type() === "multi-select" || attrs().multiple === true;
   const selectOnFocus = (event: FocusEvent) => {
     const target = event.target;
 

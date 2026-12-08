@@ -143,7 +143,9 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
     } else {
       setSearchParams({
         [LEFT_SIDE_PANEL_PARAM]:
-          nextPanel === "help" || nextPanel.startsWith("ext:") ? nextPanel : undefined
+          nextPanel === "help" || nextPanel === "notifications" || nextPanel.startsWith("ext:")
+            ? nextPanel
+            : undefined
       });
     }
 

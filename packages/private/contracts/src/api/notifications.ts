@@ -55,6 +55,14 @@ const notificationsContract = baseContract.router({
     .route({ method: "PUT", path: "/notifications/settings" })
     .input(z.object({ email: notificationEmailType }))
     .output(z.object({ email: notificationEmailType })),
+  listPeople: guestContract
+    .route({ method: "GET", path: "/entries/{entryID}/people" })
+    .input(z.object({ entryID: id() }))
+    .output(
+      z.object({
+        data: z.array(z.object({ id: id(), name: z.string(), image: z.string().nullable() }))
+      })
+    ),
   listMutedThreads: guestContract
     .route({ method: "GET", path: "/entries/{entryID}/muted-threads" })
     .input(z.object({ entryID: id() }))

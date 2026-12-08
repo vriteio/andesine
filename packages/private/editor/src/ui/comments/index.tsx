@@ -290,6 +290,20 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
       link(hovered, false);
     });
   });
+  let handledLink: { threadID: string } | null = null;
+
+  // Once its card is placed, as a link can come before the content loads.
+  createEffect(() => {
+    const link = props.comments.linkedThread;
+    const hasAnchor = shownLayout()?.anchors.some(({ thread }) => thread.id === link?.threadID);
+
+    if (!link || link === handledLink || !hasAnchor) return;
+
+    handledLink = link;
+    setFocusedFromText(false);
+    setFocusedThread(link.threadID);
+  });
+
   const activeThread = createMemo(() => {
     const opened = openedGroup();
     // The panel decides it while open.

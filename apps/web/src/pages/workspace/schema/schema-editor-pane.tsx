@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "@solidjs/router";
 import { type Component, createMemo } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
 import { CollaborativeEditorPane } from "../editor/collaborative-editor-pane";
+import { createEditorPeople } from "../editor/people";
 
 const SchemaEditorPane: Component = () => {
   const params = useParams<{ slug?: string; workspaceID?: string }>();
@@ -30,6 +31,8 @@ const SchemaEditorPane: Component = () => {
     return collectionID ? content.collections.get({ collectionID }) : null;
   };
   const title = () => `${collection()?.name || "Collection"} (schema)`;
+  // Initial values of people properties can be anyone.
+  const people = createEditorPeople();
   const workspaceID = () => params.workspaceID || currentWorkspace()?.id || "unknown";
 
   return (
@@ -38,6 +41,7 @@ const SchemaEditorPane: Component = () => {
       availableDocumentID={schema()?.id}
       editable={editable()}
       mode="schema"
+      people={people}
       staticTitle={title()}
       loading={content.loading()}
       workspaceID={workspaceID()}
