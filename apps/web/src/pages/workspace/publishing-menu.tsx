@@ -9,7 +9,7 @@ import {
 import { createAsync, revalidate, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import clsx from "clsx";
-import { type Component, createMemo, createSignal, type JSX, Show } from "solid-js";
+import { type Component, createEffect, createMemo, createSignal, type JSX, Show } from "solid-js";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
@@ -26,6 +26,7 @@ import { formatDateTime, formatRelativeTime } from "#web/lib/primitives";
 interface PublishingMenuProps {
   entryID: string;
   triggerVariant?: "menu" | "toolbar";
+  onShownChange?(shown: boolean): void;
 }
 interface PublishingStatusIconProps {
   status: PublishingDisplayStatus;
@@ -135,7 +136,7 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
         return { entryID, error: true };
       }
     },
-    { deferStream: true, initialValue: null }
+    { initialValue: null }
   );
   const publicationResponse = () => {
     const latest = publications.latest;
@@ -164,6 +165,7 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
 
     return "not-published";
   };
+  const shown = () => !content.offline() && displayStatus();
 
   const revalidateChannel = (channel = selectedChannel()) => {
     void revalidate(publishingPublicationsQuery.keyFor({ entryID: props.entryID }));
@@ -343,9 +345,11 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
     return groups;
   });
 
+  createEffect(() => props.onShownChange?.(Boolean(shown())));
+
   return (
     <>
-      <Show when={!content.offline() && displayStatus()}>
+      <Show when={shown()}>
         {(currentStatus) => (
           <DropdownMenu
             title="Publish"
@@ -379,7 +383,7 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
               >
                 <button
                   type="button"
-                  class="group relative flex min-h-7 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.5 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
+                  class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
                   aria-label="Open publish menu"
                 >
                   <PublishingStatusIcon status={currentStatus()} size="large" />

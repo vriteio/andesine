@@ -8,7 +8,7 @@ import {
   createSignal,
   Show
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import type { Role } from "#web/lib/api";
 
 interface AccessItemProps {
@@ -20,6 +20,7 @@ interface AccessItemProps {
   loading: boolean;
   roleID: string;
   roles: Role[];
+  getRoles(id: string): Role[];
   onRemove(ids: string[]): void;
   onSetRole(ids: string[], roleID: string): void;
 }
@@ -29,17 +30,21 @@ const AccessItem: Component<AccessItemProps> = (props) => {
   const [menuOpened, setMenuOpened] = createSignal(false);
   const roleName = () =>
     props.roles.find((role) => role.id === props.roleID)?.name || "Unknown role";
+  const allows = (id: string, role: Role) => {
+    return props.getRoles(id).some(({ id: roleID }) => roleID === role.id);
+  };
   const dropdownOptions = createMemo(() => {
     const selectedIDs = selection();
     const isMulti = selectedIDs.length > 1;
     const targetIDs = isMulti ? selectedIDs : [props.id];
+    const roles = props.roles.filter((role) => targetIDs.every((id) => allows(id, role)));
 
     return [
       [
         {
           label: "Set role",
           icon: "i-lucide:shield",
-          items: props.roles.map((role) => ({
+          items: roles.map((role) => ({
             label: role.name,
             selected: !isMulti && props.roleID === role.id,
             onClick: () => props.onSetRole(targetIDs, role.id)
@@ -77,7 +82,7 @@ const AccessItem: Component<AccessItemProps> = (props) => {
         checkbox={!props.disabled}
         selectable={!props.disabled}
         class={clsx("px-1 py-0.5", props.loading && "animate-pulse")}
-        icon={<div class={clsx(props.icon, "h-5 w-5 text-gray-400")} />}
+        icon={<div class={clsx(props.icon, "h-5.5 w-5.5 text-gray-400")} />}
         onClick={() => {
           if (!props.disabled) setSelection([props.id]);
         }}
@@ -122,6 +127,7 @@ const AccessItem: Component<AccessItemProps> = (props) => {
                     variant="ghost"
                     disabled={props.disabled}
                     loading={props.loading}
+                    aria-label={`Actions for ${props.label}`}
                   />
                 </div>
               )}

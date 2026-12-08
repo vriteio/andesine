@@ -16,8 +16,10 @@ import { schemaMigrationsRouter } from "./schema-migrations";
 import { schemaVersionsRouter } from "./schema-versions";
 import { schemasRouter } from "./schemas";
 import { searchRouter } from "./search";
+import { sharesRouter } from "./shares";
 import { syncRouter } from "./sync";
 import { versionsRouter } from "./versions";
+import { commentsRouter } from "./comments";
 import { typeMetadataRouter } from "./type-metadata";
 import { workspacesRouter } from "./workspaces";
 import { webhooksRouter } from "./webhooks";
@@ -43,6 +45,8 @@ const router = api.router({
   publishing: publishingRouter,
   workspaces: workspacesRouter,
   versions: versionsRouter,
+  comments: commentsRouter,
+  shares: sharesRouter,
   typeMetadata: typeMetadataRouter,
   sync: syncRouter
 });

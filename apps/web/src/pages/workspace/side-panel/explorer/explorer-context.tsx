@@ -1,6 +1,6 @@
 import { createMemo, type ParentComponent } from "solid-js";
 import { useParams } from "@solidjs/router";
-import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "#web/components/tree";
+import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "@andesine/components/tree";
 import { getRequestEvent } from "solid-js/web";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
@@ -97,9 +97,10 @@ const ExplorerProvider: ParentComponent = (props) => {
     // An empty state is kept, so collapsed collections don't expand again.
     nextExpandedState[workspaceID] = expanded;
 
+    // A year, so it outlasts browser restarts, unlike a session cookie.
     document.cookie = `${EXPLORER_STATE_COOKIE}=${encodeURIComponent(
       JSON.stringify(nextExpandedState)
-    )}; path=/; SameSite=Lax`;
+    )}; path=/; max-age=31536000; SameSite=Lax`;
   };
   const levelIDs = createMemo(() => {
     return {

@@ -2,7 +2,7 @@ import { type ExtensionConfigurationState } from "@andesine/contracts/extensions
 import { toUUID } from "@andesine/contracts/primitives";
 import { extensionConfigurations, extensionSecrets, extensions } from "@andesine/server/database";
 import { db } from "#backend/lib/adapters";
-import { isVisibleExtension } from "#backend/lib/extensions/installed";
+import { assertGuestExtension, isVisibleExtension } from "#backend/lib/extensions/installed";
 import { withAuthorization } from "#backend/lib/policy";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
@@ -16,7 +16,7 @@ interface GetConfigurationInput {
   extensionID: string;
 }
 
-/** Non-secret values for every member; secret fields only as set, with their update time. */
+/** Non-secret values for members and allowed guests; secrets only as set, with update time. */
 const getConfiguration = withAuthorization<
   GetConfigurationInput,
   undefined,
@@ -36,7 +36,11 @@ const getConfiguration = withAuthorization<
 
   if (!extension) throw new ORPCError("NOT_FOUND", { message: "Extension not found" });
 
-  const schema = (await getExtensionManifest(db, extension))?.configuration;
+  const manifest = await getExtensionManifest(db, extension);
+  const schema = manifest?.configuration;
+
+  assertGuestExtension(auth, manifest);
+
   const secretKeys = getSecretKeys(schema);
   const [stored] = await db
     .select()

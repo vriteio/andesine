@@ -2,7 +2,13 @@ import { Card, IconButton } from "@andesine/components";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createSignal, Show, Suspense, useTransition } from "solid-js";
-import { Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "#web/components/tree";
+import {
+  PAGE_TREE_SIZE,
+  Tree,
+  TREE_ROOT_ID,
+  type TreeMap,
+  TreeSkeleton
+} from "@andesine/components/tree";
 import {
   ActionConfirmationDialog,
   type AffectedItem
@@ -112,7 +118,7 @@ const GroupsSection: Component = () => {
       .filter((member) => memberIDs.has(member.id))
       .map((member) => ({
         id: member.id,
-        label: member.profile.name || member.profile.email,
+        label: member.profile.name || member.profile.email || "",
         detail: "Member — group access will be removed"
       }));
     const affectedInvitations = invitationList()
@@ -120,7 +126,7 @@ const GroupsSection: Component = () => {
       .map((invitation) => ({
         id: invitation.id,
         icon: "i-lucide:mail",
-        label: invitation.email,
+        label: invitation.email ?? "Invite link",
         detail: "Pending invitation — group assignment will be removed"
       }));
 
@@ -128,7 +134,7 @@ const GroupsSection: Component = () => {
   };
 
   return (
-    <SettingsSection label="Groups">
+    <SettingsSection>
       <Suspense>
         <ActionConfirmationDialog
           opened={pendingDeleteIDs().length > 0}
@@ -188,7 +194,7 @@ const GroupsSection: Component = () => {
                   class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
                   shade
                 >
-                  <div class="i-lucide:users h-5.5 w-5.5 text-gray-300" />
+                  <div class="i-tabler:users-group h-5.5 w-5.5 text-gray-300" />
                   No workspace groups
                 </Card>
               }
@@ -196,7 +202,7 @@ const GroupsSection: Component = () => {
               <Tree
                 keyboard
                 tree={groupsTree}
-                itemHeight="2rem"
+                {...PAGE_TREE_SIZE}
                 renderItem={(itemID) => {
                   const group = () => visibleGroups().find((current) => current.id === itemID)!;
 

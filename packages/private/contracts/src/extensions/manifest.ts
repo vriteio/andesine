@@ -23,9 +23,9 @@ const MAX_EXTENSION_BACKEND_KEYS = 3;
 const RESTRICTED_CONTENT_PERMISSION = "read:restricted_collections";
 /** Approving it requires managing API keys. */
 const PUBLISHABLE_KEYS_PERMISSION = "publishable-keys";
+// Key permissions include RESTRICTED_CONTENT_PERMISSION; sharing stays with members and keys.
 const extensionPermissionType = z.enum([
-  ...keyPermissionType.options,
-  RESTRICTED_CONTENT_PERMISSION,
+  ...keyPermissionType.exclude(["sharing"]).options,
   PUBLISHABLE_KEYS_PERMISSION
 ]);
 const extensionNameType = z

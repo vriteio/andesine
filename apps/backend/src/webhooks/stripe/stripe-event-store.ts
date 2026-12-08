@@ -34,7 +34,7 @@ const persistStripeWebhookResult = async (input: {
   eventID: string;
   workspaceID: string | null;
   update?: Partial<typeof workspaces.$inferInsert>;
-}): Promise<{ applied: boolean; revokedInviteIDs: string[] }> => {
+}): Promise<{ applied: boolean; startsSubscription: boolean; revokedInviteIDs: string[] }> => {
   return db.transaction(async (tx) => {
     const [record] = await tx
       .select({ status: stripeWebhookEvents.status })
@@ -42,7 +42,9 @@ const persistStripeWebhookResult = async (input: {
       .where(eq(stripeWebhookEvents.id, input.eventID))
       .for("update");
 
-    if (!record || record.status === "processed") return { applied: false, revokedInviteIDs: [] };
+    if (!record || record.status === "processed") {
+      return { applied: false, startsSubscription: false, revokedInviteIDs: [] };
+    }
 
     const [workspace] = input.workspaceID
       ? await tx
@@ -83,6 +85,11 @@ const persistStripeWebhookResult = async (input: {
 
     const update = workspace?.deletingAt || isStaleSubscription ? undefined : input.update;
     const applied = Boolean(persistedWorkspaceID && update);
+    // Whichever event first stores a Pro subscription that's new or newly Pro.
+    const startsSubscription =
+      applied &&
+      update?.subscriptionPlan === "pro" &&
+      (eventSubscriptionID !== storedSubscriptionID || workspace?.subscriptionPlan !== "pro");
 
     if (persistedWorkspaceID && update) {
       await tx.update(workspaces).set(update).where(eq(workspaces.id, persistedWorkspaceID));
@@ -107,7 +114,7 @@ const persistStripeWebhookResult = async (input: {
       .set({ status: "processed", processedAt: new Date() })
       .where(eq(stripeWebhookEvents.id, input.eventID));
 
-    return { applied, revokedInviteIDs };
+    return { applied, startsSubscription, revokedInviteIDs };
   });
 };
 const failStripeWebhookEvent = async (eventID: string, error: unknown): Promise<void> => {

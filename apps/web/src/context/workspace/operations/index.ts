@@ -1,4 +1,4 @@
-import { TREE_ROOT_ID } from "#web/components/tree";
+import { TREE_ROOT_ID } from "@andesine/components/tree";
 import { createCollectionOperations } from "./collections";
 import { createEntryOperations } from "./entries";
 import { type ContentTree, type WorkspaceContentOperationsInput } from "./types";

@@ -5,7 +5,7 @@ import {
   type PublishedCollectionRoot
 } from "#backend/lib/publishing";
 import { withAuthorization } from "#backend/lib/policy";
-import { toEntryID, toUUID } from "@andesine/contracts/primitives";
+import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { and, eq, inArray } from "drizzle-orm";
 
 interface GetPublishingStatusInput {
@@ -51,6 +51,11 @@ const getPublishingStatus = withAuthorization<
           and(eq(entries.workspaceID, workspaceID), inArray(entries.id, statusEntryIDs.map(toUUID)))
         )
     : [];
+  const entryCollectionIDs = new Map(
+    rows.map(({ collectionID, id }) => {
+      return [toEntryID(id), collectionID ? toCollectionID(collectionID) : null];
+    })
+  );
   const readableEntryIDs = new Set(
     rows
       .filter(({ collectionID }) => authorization.canEntry(collectionID, "publishing:read"))
@@ -74,12 +79,26 @@ const getPublishingStatus = withAuthorization<
         );
       })
       .map(({ id }) => toEntryID(id)),
-    publishedEntryRoots: snapshot.publishedEntryRoots.filter(({ entryID }) => {
-      return readableEntryIDs.has(entryID);
-    }),
-    publishedCollectionRoots: snapshot.publishedCollectionRoots.filter(({ collectionID }) => {
-      return authorization.canAccessCollection(collectionID);
-    }),
+    // A hidden root becomes the visible collection; channel content finds the root from it.
+    publishedEntryRoots: snapshot.publishedEntryRoots
+      .filter(({ entryID }) => readableEntryIDs.has(entryID))
+      .flatMap((root) => {
+        const collectionID = entryCollectionIDs.get(root.entryID);
+
+        if (authorization.canAccessCollection(root.collectionID)) return [root];
+
+        const name = authorization.collections.find(({ id }) => id === collectionID)?.name;
+
+        // The visible collection's name too, so the hidden root's isn't sent either.
+        return collectionID && name !== undefined ? [{ ...root, collectionID, name }] : [];
+      }),
+    publishedCollectionRoots: snapshot.publishedCollectionRoots
+      .filter(({ collectionID }) => authorization.canAccessCollection(collectionID))
+      .map((root) => {
+        return authorization.canAccessCollection(root.publishingCollectionID)
+          ? root
+          : { ...root, publishingCollectionID: root.collectionID };
+      }),
     unpublishedCollectionIDs: snapshot.collections
       .filter(({ collectionID, hasUnpublishedChanges }) => {
         return hasUnpublishedChanges && authorization.canAccessCollection(collectionID);

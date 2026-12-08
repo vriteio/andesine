@@ -9,8 +9,11 @@ import {
 import { db } from "#backend/lib/adapters";
 import { loadAuthorizedCollectionTree, type SessionData } from "#backend/lib/policy";
 import { toCollectionID, toEntryID, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
+import { isVisitorToken } from "#backend/lib/shares";
 import { Auth } from "#backend/services/auth";
+import type { beforeHandleAwarenessPayload } from "@hocuspocus/server";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { ORPCError } from "@orpc/server";
 import type { CollaborationContext } from "./types";
 
 const permissionError = (reason: "Unauthorized" | "Forbidden") => {
@@ -19,23 +22,65 @@ const permissionError = (reason: "Unauthorized" | "Forbidden") => {
     reason
   });
 };
+const toPermissionError = (error: unknown, reason: "Unauthorized" | "Forbidden") => {
+  return error instanceof ORPCError ? permissionError(reason) : error;
+};
+/** Read-only; visitors suggest through the comments API. */
+const authenticateVisitorCollaboration = async (input: {
+  documentName: string;
+  token: string;
+  connectionConfig: { readOnly: boolean };
+}): Promise<CollaborationContext> => {
+  let auth: SessionData;
+
+  try {
+    auth = await Auth.getSessionData({
+      headers: new Headers({ authorization: `Bearer ${input.token}` })
+    });
+  } catch {
+    throw permissionError("Unauthorized");
+  }
+
+  const visitor = auth.visitor;
+
+  if (!visitor || input.documentName !== visitor.entryID) throw permissionError("Forbidden");
+
+  input.connectionConfig.readOnly = true;
+
+  return {
+    auth,
+    visitorToken: input.token,
+    collectionID: visitor.collectionID ?? undefined,
+    schemaMigrationReadOnly: false,
+    resource: "entry",
+    entryID: visitor.entryID,
+    workspaceID: auth.workspaceID
+  };
+};
 const authenticateCollaboration = async (input: {
   documentName: string;
   requestHeaders: Headers;
+  token?: string;
   connectionConfig: {
     readOnly: boolean;
   };
 }): Promise<CollaborationContext> => {
+  if (input.token && isVisitorToken(input.token)) {
+    return authenticateVisitorCollaboration({ ...input, token: input.token });
+  }
+
   const requestHeaders = new Headers(input.requestHeaders);
   let unaffiliatedSession: SessionData;
 
   try {
     unaffiliatedSession = await Auth.getSessionData({
       headers: requestHeaders,
-      requireWorkspace: false
+      requireWorkspace: false,
+      // An open editor must not reactivate a deactivated guest; page requests do.
+      passive: true
     });
-  } catch {
-    throw permissionError("Unauthorized");
+  } catch (error) {
+    throw toPermissionError(error, "Unauthorized");
   }
 
   if (unaffiliatedSession.type !== "session" || !unaffiliatedSession.session) {
@@ -93,9 +138,9 @@ const authenticateCollaboration = async (input: {
   let auth: SessionData;
 
   try {
-    auth = await Auth.getSessionData({ headers: requestHeaders });
-  } catch {
-    throw permissionError("Forbidden");
+    auth = await Auth.getSessionData({ headers: requestHeaders, passive: true });
+  } catch (error) {
+    throw toPermissionError(error, "Forbidden");
   }
 
   if (auth.type !== "session" || !auth.session || auth.workspaceID !== workspaceID) {
@@ -153,4 +198,24 @@ const authenticateCollaboration = async (input: {
   };
 };
 
-export { authenticateCollaboration };
+/** Visitors always show with "(visitor)", so they can't pose as members. */
+const labelVisitorAwareness = async ({
+  context,
+  states
+}: beforeHandleAwarenessPayload<CollaborationContext>) => {
+  if (!context?.auth?.visitor) return;
+
+  for (const state of states.values()) {
+    // The decoding awareness's own empty state is sent along; it shows no one.
+    if (!Object.keys(state).length) continue;
+
+    // The client's name, so a rename shows without reconnecting.
+    const name = `${String(state.user?.name || "Anonymous").slice(0, 50)} (visitor)`;
+
+    state.user = { ...state.user, name };
+
+    if (state.elementEditing) state.elementEditing = { ...state.elementEditing, name };
+  }
+};
+
+export { authenticateCollaboration, labelVisitorAwareness };

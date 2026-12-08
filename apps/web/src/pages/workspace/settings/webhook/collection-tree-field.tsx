@@ -1,177 +1,45 @@
-import { Button, Checkbox, Dropdown, Skeleton, TagList } from "@andesine/components";
+import { Button, Dropdown, Skeleton, TagList } from "@andesine/components";
 import clsx from "clsx";
-import {
-  type Accessor,
-  type Component,
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  on,
-  Show,
-  untrack,
-  useContext
-} from "solid-js";
-import {
-  Tree,
-  TREE_ROOT_ID,
-  TreeItem,
-  TreeLevel,
-  type TreeMap,
-  useTree
-} from "#web/components/tree";
+import { type Component, createMemo, createSignal, Show } from "solid-js";
+import { TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
+import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import type { Webhook } from "#web/lib/data";
+import { coversRestrictedLineage } from "@andesine/contracts/permissions";
+import {
+  ALL_COLLECTIONS_ID,
+  CollectionTree,
+  CollectionTreeContext,
+  type CollectionNode,
+  type CollectionState,
+  type CollectionTreeContextValue
+} from "./collection-tree";
 import { getScopeItems, MAX_SELECTED_SCOPE_ITEMS } from "./configuration";
 
 interface CollectionTreeFieldProps {
   disabled: boolean;
+  /** Whether "All" and selected collections cover restricted content without own selections. */
   restrictedContent: boolean;
   /** Lists only collections with publishing enabled; their topmost ones become top-level. */
   publishingOnly?: boolean;
+  /** Lists only restricted collections; nested ones stay under their restricted ancestors. */
+  restrictedOnly?: boolean;
+  /** Lists only collections outside restricted subtrees. */
+  standardOnly?: boolean;
+  /** No "All"; each check is its own grant; covered collections are shaded. */
+  independent?: boolean;
+  /** Most selections; the scope limit by default. */
+  maxSelected?: number;
   scope: Webhook["collections"];
   setScope(scope: Webhook["collections"]): void;
 }
-interface CollectionNode {
-  id: string;
-  name: string;
-  ancestors: string[];
-  children: string[];
-  restricted: boolean;
-}
-interface CollectionTreeContextValue {
-  collectionCount: Accessor<number>;
-  selectedCount: Accessor<number>;
-  disabled: Accessor<boolean>;
-  nodes: Accessor<Map<string, CollectionNode>>;
-  selectedIDs: Accessor<string[]>;
-  treeMap: Accessor<TreeMap>;
-  getState(id: string): CollectionState;
-  setSelected(id: string, selected: boolean): void;
-}
-interface CollectionNodeItemProps {
-  id: string;
-}
-interface CollectionTreeProps {
-  initialExpanded: string[];
-}
 
-type CollectionState = boolean | "indeterminate";
-
-const ALL_COLLECTIONS_ID = "webhook-all-collections";
-const CollectionTreeContext = createContext<CollectionTreeContextValue>();
-
-const useCollectionTree = () => useContext(CollectionTreeContext)!;
-const CollectionNodeItem: Component<CollectionNodeItemProps> = (props) => {
-  const tree = useCollectionTree();
-  const { currentWorkspace } = useWorkspace();
-  const [{ isExpanded }, { toggleExpanded }] = useTree();
-  const all = () => props.id === ALL_COLLECTIONS_ID;
-  const workspaceLogo = () => currentWorkspace()?.logo;
-  const node = () => tree.nodes().get(props.id);
-  const expandable = () => all() || Boolean(node()?.children.length);
-  const state = () => tree.getState(props.id);
-  const icon = () => {
-    if (all()) return "i-lucide:hexagon";
-    if (!expandable()) return "i-material-symbols:folder-open-rounded";
-
-    return isExpanded(props.id)
-      ? "i-material-symbols:folder-open-rounded"
-      : "i-material-symbols:folder-rounded";
-  };
-
-  return (
-    <div class="relative w-full">
-      <TreeItem
-        id={props.id}
-        label={all() ? currentWorkspace()?.name || "Workspace" : node()?.name || ""}
-        topLevel={all()}
-        icon={
-          <Show
-            when={all() && workspaceLogo()}
-            fallback={
-              <div
-                class={clsx(
-                  "h-6 w-6 text-gray-400",
-                  icon(),
-                  state() !== false && "bg-gradient-to-tr"
-                )}
-              />
-            }
-          >
-            {(logo) => (
-              <img
-                src={logo()}
-                alt={`${currentWorkspace()?.name} logo`}
-                class="h-6 w-6 rounded-md object-contain"
-              />
-            )}
-          </Show>
-        }
-        onClick={() => {
-          if (expandable()) toggleExpanded(props.id);
-        }}
-        actions={
-          <Show when={!tree.disabled()}>
-            <div
-              class="flex h-7 w-7 shrink-0 items-center justify-center media-mouse:hidden media-mouse:group-hover:flex"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <Checkbox
-                checked={state()}
-                setChecked={(selected) => tree.setSelected(props.id, selected)}
-              />
-            </div>
-          </Show>
-        }
-      />
-      <TreeLevel
-        levelID={props.id}
-        tree={tree.treeMap}
-        emptyMessage="No collections"
-        renderLevel={(id) => <CollectionNodeItem id={id} />}
-      />
-    </div>
-  );
-};
-const SelectionBackdrop: Component = () => {
-  const tree = useCollectionTree();
-  const [{ selection }, { setExactSelection }] = useTree();
-
-  createEffect(() => {
-    const selectedIDs = tree.selectedIDs();
-    const current = selection();
-    const same =
-      current.length === selectedIDs.length && selectedIDs.every((id) => current.includes(id));
-
-    if (!same) setExactSelection(selectedIDs);
-  });
-
-  return null;
-};
-const CollectionTree: Component<CollectionTreeProps> = (props) => {
-  const tree = useCollectionTree();
-  // Captured once when opened: a reactive value would reset expansion on every change.
-  const initialExpanded = untrack(() => props.initialExpanded);
-  return (
-    <div class="flex flex-col w-full">
-      <span class="px-1.5 pb-1 pt-0.5 text-xs text-gray-400">
-        {tree.selectedCount()} of {tree.collectionCount()} selected
-      </span>
-      <Tree
-        tree={tree.treeMap}
-        initialExpanded={() => initialExpanded}
-        renderLevel={(id) => <CollectionNodeItem id={id} />}
-      >
-        <SelectionBackdrop />
-      </Tree>
-    </div>
-  );
-};
-// Checking a collection selects its whole subtree. Unchecking a collection covered by a
-// checked ancestor (or by "All") replaces that ancestor with its remaining children.
+// Checking a collection selects its subtree; restricted collections need their own selection unless
+// `restrictedContent` is on. Unchecking a covered collection replaces its covering root (or "All")
+// with the remaining children.
 const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
-  const { content, hasPermission } = useWorkspace();
+  const { content } = useWorkspace();
+  const notify = useNotify();
   const [opened, setOpened] = createSignal(false);
   const allNodes = createMemo(() => {
     const collections = content.collectionsCollection().find().fetch();
@@ -191,19 +59,20 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
       })
     );
   });
-  // Restricted collections are listed only when they are included and the member may approve
-  // that. The local tree already omits collections the member cannot access.
-  const showRestricted = () => {
-    return props.restrictedContent && hasPermission("read:restricted_collections");
-  };
+  // The local tree already omits collections the member cannot access.
   const isVisible = (node: CollectionNode) => {
-    const allowedByRestriction = showRestricted() || !node.restricted;
     const allowedByPublishing =
       !props.publishingOnly ||
       node.id === TREE_ROOT_ID ||
       content.isCollectionPublishingEnabled(node.id);
+    const allowedByRestrictedOnly =
+      !props.restrictedOnly ||
+      node.id === TREE_ROOT_ID ||
+      content.collections.isRestrictionRoot({ collectionID: node.id });
 
-    return allowedByRestriction && allowedByPublishing;
+    const allowedByStandardOnly = !props.standardOnly || !node.restricted;
+
+    return allowedByPublishing && allowedByRestrictedOnly && allowedByStandardOnly;
   };
   const nodes = createMemo(() => {
     const visible = [...allNodes().values()].filter(isVisible);
@@ -233,7 +102,10 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
   const roots = createMemo(() => new Set(getScopeItems(props.scope)));
   const treeMap = createMemo<TreeMap>(() => {
     const map: TreeMap = {
-      [TREE_ROOT_ID]: { items: [], levels: [ALL_COLLECTIONS_ID] },
+      [TREE_ROOT_ID]: {
+        items: [],
+        levels: props.independent ? topLevelIDs() : [ALL_COLLECTIONS_ID]
+      },
       [ALL_COLLECTIONS_ID]: { items: [], levels: topLevelIDs() }
     };
 
@@ -249,16 +121,41 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
   const getChildren = (id: string) => {
     return id === ALL_COLLECTIONS_ID ? topLevelIDs() : nodes().get(id)?.children || [];
   };
-  const getCoveringRoot = (id: string): string | null => {
-    if (props.scope.mode === "all") return ALL_COLLECTIONS_ID;
+  // Matches the server: each restricted boundary on the path needs its own selected collection.
+  const isCovered = (id: string, rootIDs: Set<string>): boolean => {
+    const node = nodes().get(id);
+    const lineage = [...(node?.ancestors ?? []), id];
+    const boundaryIDs = lineage.filter((lineageID) => {
+      return content.collections.isRestrictionRoot({ collectionID: lineageID });
+    });
+    const selected = lineage.some((lineageID) => rootIDs.has(lineageID));
+
+    if (props.restrictedContent || !node?.restricted) return selected;
 
     return (
-      nodes()
-        .get(id)
-        ?.ancestors.find((ancestor) => roots().has(ancestor)) ?? null
+      selected &&
+      coversRestrictedLineage(lineage, boundaryIDs, (lineageID) => {
+        return rootIDs.has(lineageID);
+      })
     );
   };
+  const getCoveringRoot = (id: string): string | null => {
+    const node = nodes().get(id);
+
+    if (props.scope.mode === "all") {
+      return props.restrictedContent || !node?.restricted ? ALL_COLLECTIONS_ID : null;
+    }
+
+    if (!isCovered(id, roots())) return null;
+
+    return [...(node?.ancestors ?? [])].reverse().find((ancestor) => roots().has(ancestor)) ?? null;
+  };
+  const isIncluded = (id: string) => {
+    return Boolean(props.independent) && !roots().has(id) && isCovered(id, roots());
+  };
   const getState = (id: string): CollectionState => {
+    if (props.independent) return roots().has(id);
+
     const hasSelectedDescendant = [...roots()].some((root) => {
       return id === ALL_COLLECTIONS_ID || nodes().get(root)?.ancestors.includes(id);
     });
@@ -270,14 +167,21 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
   };
   const selectedIDs = createMemo(() => {
     return [ALL_COLLECTIONS_ID, ...nodes().keys()].filter((id) => {
-      return id !== TREE_ROOT_ID && getState(id) === true;
+      return id !== TREE_ROOT_ID && (getState(id) === true || isIncluded(id));
     });
   });
+  const maxRoots = () => props.maxSelected ?? MAX_SELECTED_SCOPE_ITEMS;
   const setRoots = (next: string[]) => {
-    if (next.length <= MAX_SELECTED_SCOPE_ITEMS) props.setScope({ mode: "selected", roots: next });
+    if (next.length > maxRoots()) {
+      notify({ type: "error", text: `Select up to ${maxRoots()} collections` });
+
+      return;
+    }
+
+    props.setScope({ mode: "selected", roots: next });
   };
   const select = (id: string) => {
-    const uncovered = [...roots()].filter((root) => !nodes().get(root)?.ancestors.includes(id));
+    if (props.independent) return setRoots([...new Set([...roots(), id])]);
 
     if (id === ALL_COLLECTIONS_ID) {
       props.setScope({ mode: "all" });
@@ -285,11 +189,26 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
       return;
     }
 
-    // A newly selected root replaces any selected descendants it now covers.
-    setRoots([...uncovered, id]);
+    // "All" becomes the top-level collections it covers, so adding one keeps the rest.
+    const current =
+      props.scope.mode === "all"
+        ? topLevelIDs().filter((topLevelID) => getState(topLevelID) === true)
+        : [...roots()];
+    const next = [...new Set([...current, id])];
+
+    // A newly selected root replaces the selected descendants that stay covered without them.
+    setRoots(
+      next.filter((root) => {
+        const isDescendant = Boolean(nodes().get(root)?.ancestors.includes(id));
+
+        return !isDescendant || !isCovered(root, new Set(next.filter((other) => other !== root)));
+      })
+    );
   };
   const deselect = (id: string) => {
     const coveringRoot = id === ALL_COLLECTIONS_ID ? null : getCoveringRoot(id);
+
+    if (props.independent) return setRoots([...roots()].filter((root) => root !== id));
 
     if (id === ALL_COLLECTIONS_ID) {
       props.setScope({ mode: "selected", roots: [] });
@@ -297,7 +216,7 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
       return;
     }
 
-    if (!coveringRoot) {
+    if (roots().has(id) || !coveringRoot) {
       setRoots([...roots()].filter((root) => root !== id));
 
       return;
@@ -313,7 +232,10 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
     const siblings = path.flatMap((parentID, index) => {
       const next = path[index + 1] ?? id;
 
-      return getChildren(parentID).filter((childID) => childID !== next);
+      // Only covered siblings stay, so restricted ones are not granted by the split.
+      return getChildren(parentID).filter((childID) => {
+        return childID !== next && getState(childID) === true;
+      });
     });
 
     setRoots([...kept, ...siblings]);
@@ -336,22 +258,10 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
     selectedIDs,
     treeMap,
     getState,
+    isIncluded,
+    independent: () => Boolean(props.independent),
     setSelected: (id, selected) => (selected ? select(id) : deselect(id))
   };
-
-  // Excluding restricted content also removes restricted collections from the selection.
-  createEffect(
-    on(
-      () => props.restrictedContent,
-      (restrictedContent) => {
-        const selected = [...roots()];
-        const kept = selected.filter((id) => !allNodes().get(id)?.restricted);
-
-        if (!restrictedContent && kept.length !== selected.length) setRoots(kept);
-      },
-      { defer: true }
-    )
-  );
 
   return (
     <CollectionTreeContext.Provider value={context}>
@@ -365,7 +275,9 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
             setOpened={setOpened}
             disabled={props.disabled}
             sameWidth
-            cardProps={{ class: "max-h-96 overflow-y-auto bg-white p-1 scrollbar-sm scrollbar-white" }}
+            cardProps={{
+              class: "max-h-96 overflow-y-auto bg-white p-1 scrollbar-sm scrollbar-white"
+            }}
             trigger={() => (
               <Button
                 class="flex w-full items-center px-2"
@@ -389,7 +301,7 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
             </Show>
           </Dropdown>
         </Show>
-        <Show when={unavailableRoots().length}>
+        <Show when={!content.loading() && unavailableRoots().length}>
           <div class="flex flex-col gap-1">
             <span class="text-xs text-gray-400">
               Selected collections not shown here (removed or restricted)

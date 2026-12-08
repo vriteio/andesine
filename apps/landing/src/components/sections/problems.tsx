@@ -1,11 +1,14 @@
-import { type FeatureCardProps } from "../shared/feature-card";
+import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
 import {
   DocsEditorGraphic,
   StructuredContentGraphic,
   AccessControlGraphic,
   HubGraphic
 } from "../shared/feature-graphics";
+import { Section } from "../shared/section";
 import { links } from "../../links";
+import { type Component, For } from "solid-js";
+import clsx from "clsx";
 
 interface Problem extends FeatureCardProps {
   icon: string;
@@ -16,14 +19,14 @@ const problems: Problem[] = [
   {
     title: "Product docs.",
     graphic: DocsEditorGraphic,
-    text: "Editor for everyone. With results published, synced with Git or delivered to your site in a click.",
+    text: "Editor for everyone. Publish a site, sync with Git, or deliver to your app in a click.",
     icon: "i-lucide:book-open",
     link: links.useCases.documentation
   },
   {
     title: "Structured content.",
     graphic: StructuredContentGraphic,
-    text: "Content and data, side by side, shaped to your schema. Strictly enforced, flexible to work with.",
+    text: "Content and data, side by side, built on your schema. Strictly enforced, flexible to work with.",
     icon: "i-lucide:database",
     link: links.useCases.headlessCms
   },
@@ -43,4 +46,29 @@ const problems: Problem[] = [
   }
 ];
 
-export { problems };
+const Problems: Component = () => (
+  <Section id="problems-title" title="No more workarounds." subtitle="One place for all of it.">
+    <div class="grid gap-4 md:grid-cols-2">
+      <For each={problems}>
+        {(problem, index) => (
+          <a href={problem.link} class="group block h-full">
+            <FeatureCard
+              title={problem.title}
+              text={problem.text}
+              graphic={problem.graphic}
+              entryDelay={(index() % 2) * 125}
+              marker={
+                <>
+                  <span class={clsx(problem.icon, "h-4 w-4 shrink-0 text-tertiary")} />
+                  <span class="order-last i-lucide:arrow-up-right h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-tertiary" />
+                </>
+              }
+            />
+          </a>
+        )}
+      </For>
+    </div>
+  </Section>
+);
+
+export { Problems };

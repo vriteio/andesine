@@ -8,7 +8,11 @@ const url = z.preprocess((value) => {
 const searchConfigSchema = z.object({
   TYPESENSE_URL: url.describe("Typesense API URL"),
   TYPESENSE_API_KEY: z.string().min(1).describe("Typesense API key"),
-  OPENAI_API_KEY: z.string().min(1).describe("OpenAI-compatible API key"),
+  OPENAI_API_KEY: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("OpenAI-compatible API key; semantic search and AI features are off without it"),
   OPENAI_BASE_URL: url
     .default("https://api.openai.com/v1")
     .describe("OpenAI-compatible API base URL"),

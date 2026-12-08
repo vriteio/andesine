@@ -1,7 +1,10 @@
+import { loadAccessibleContentPaths } from "#backend/lib/content";
 import { type AskInput, type AskSource } from "@andesine/server/search";
-import { loadCurrentContentPaths } from "@andesine/server/content";
 import { withAuthorization } from "#backend/lib/policy";
-import { createDocumentAuthorizer } from "#backend/lib/search/current-scope";
+import {
+  createDocumentAuthorizer,
+  createGuestDocumentMapper
+} from "#backend/lib/search/current-scope";
 import { prepareAnswer, type PreparedAnswer } from "#backend/lib/search/answers";
 import { toCollectionID } from "@andesine/contracts/primitives";
 
@@ -11,7 +14,7 @@ const prepareCurrentAnswer = withAuthorization<AskInput, undefined, PreparedAnsw
     tree: true
   },
   async ({ authorization, database, input, workspaceID, auth }) => {
-    const paths = await loadCurrentContentPaths(database, workspaceID);
+    const paths = await loadAccessibleContentPaths(database, auth);
     const scopeID = paths.resolveCollection(input, false);
     const collectionID = scopeID ? toCollectionID(scopeID) : undefined;
 
@@ -21,6 +24,7 @@ const prepareCurrentAnswer = withAuthorization<AskInput, undefined, PreparedAnsw
       ...input,
       collectionID,
       authorizeDocuments: createDocumentAuthorizer(authorization, database, workspaceID),
+      mapDocument: authorization.guest ? createGuestDocumentMapper(paths) : undefined,
       query: input.question,
       scope: "current",
       workspaceID: auth.workspaceID,

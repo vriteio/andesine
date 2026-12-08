@@ -9,22 +9,37 @@
   }
 }
 
-// Editor content, copied from `.prose-editor` in `packages/private/editor/src/styles.scss`
+// Editor content, copied from `.prose-editor` and `.prose` in `packages/private/editor/src/styles.scss`
 .entry {
   --un-prose-lists: #6b7280;
   font-kerning: none;
 
-  > :where(h2, p, ul) {
+  > :where(h2, h3, h4, p, ul, ol) {
     @apply relative;
   }
 
-  > h2 {
+  > :where(h2, h3, h4) {
     @apply m-0;
 
     &::before {
       @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
-      content: "H2";
       font-family: "JetBrainsMonoVariable", monospace;
+    }
+  }
+
+  > h2::before {
+    content: "H2";
+  }
+
+  > h3::before {
+    content: "H3";
+  }
+
+  > h4 {
+    line-height: 2.1rem;
+
+    &::before {
+      content: "H4";
     }
   }
 
@@ -32,23 +47,90 @@
     @apply my-2;
   }
 
-  > ul p {
+  > :is(ul, ol) p {
     @apply m-0;
   }
 
-  // Blocks after blocks, as `.prose` in the editor styles.
-  > :is(div, ul, p) + :is(ul, p, h2) {
+  // Blocks after blocks, as `.prose` in the editor styles; any element, as islands wrap some blocks.
+  > * + :is(ul, ol, p, h2, h3, h4) {
     @apply my-2;
+  }
+
+  // Blocks without element views' margin: in islands (`astro-island` has no box) or bare sections.
+  > section,
+  > astro-island > * {
+    @apply my-2;
+  }
+
+  // Inline code
+  > :is(p, ul, ol) code {
+    @apply relative z-0 bg-gradient-to-tr bg-clip-text px-1 py-0.5 font-medium text-transparent whitespace-pre-wrap;
+    font-family: "JetBrainsMonoVariable", monospace !important;
+
+    &::after {
+      content: unset !important;
+    }
+
+    &::before {
+      @apply pointer-events-none absolute left-0 top-0 -z-10 h-full w-full rounded-md bg-gray-950/2.5;
+      content: "";
+    }
+  }
+
+  // Links, with the editor's globe icon
+  > :is(p, ul, ol) a {
+    @apply underline decoration-gray-300;
+
+    &::before {
+      --link-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='12' cy='12' r='10'/%3e%3cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/%3e%3cpath d='M2 12h20'/%3e%3c/svg%3e");
+      @apply text-gray-400;
+      display: inline-block;
+      width: 0.875em;
+      height: 0.875em;
+      margin-right: 0.125em;
+      vertical-align: -0.0625em;
+      background-color: currentColor;
+      mask: var(--link-icon) no-repeat center / contain;
+      content: "";
+    }
+
+    &:hover {
+      @apply decoration-gray-400;
+
+      &::before {
+        @apply text-gray-500;
+      }
+    }
   }
 }
 
 @screen lt-md {
+  .entry > :where(h2, h3, h4)::before {
+    @apply hidden;
+  }
+
   .entry > h2 {
     font-size: 1.25em;
+  }
 
-    &::before {
-      @apply hidden;
-    }
+  .entry > :where(h3, h4) {
+    font-size: 1em;
+  }
+}
+
+// Spans the entry pane, with content starting at the column's edge, as wide tables in the editor
+.wide {
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  padding-inline: calc(50cqw - 50%);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: none;
   }
 }
 
@@ -76,17 +158,6 @@
     rgba(0, 0, 0, 0.95) calc(50% + 33rem),
     rgba(0, 0, 0, 1) calc(50% + 34.5rem)
   );
-}
-
-// Checked checkbox property, as the editor's checkbox mixin
-.checkbox {
-  @apply h-5 w-5 shrink-0 rounded-md bg-gradient-to-tr bg-center bg-no-repeat shadow-md shadow-tertiary/25;
-  background-image:
-    url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M20 6 9 17l-5-5'/%3e%3c/svg%3e"),
-    linear-gradient(to top right, var(--un-gradient-stops));
-  background-size:
-    1rem 1rem,
-    100% 100%;
 }
 
 // Mobile explorer sheet

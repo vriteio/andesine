@@ -1,15 +1,39 @@
 ---
-import Shell from "../components/shell/shell.astro";
-import { PricingEntry } from "../components/shell/pricing-entry";
-import { Pricing } from "../components/sections/pricing";
+import SitePage from "../components/shared/site-page/index.astro";
+import { PlanComparison, Pricing } from "../components/sections/pricing";
+import { Section } from "../components/shared/section";
+import { FAQ, pricingFaqItems } from "../components/sections/faq";
 
 const title = "Pricing — Andesine";
 const description =
   "Start free with up to 3 members. Pro is $12 per seat per month. Self-host the open-source version for free.";
 ---
 
-<Shell title={title} description={description} path="/pricing/" page="Pricing">
-  <PricingEntry>
-    <Pricing slot="pricing" detailed client:visible />
-  </PricingEntry>
-</Shell>
+<SitePage
+  title={title}
+  description={description}
+  path="/pricing/"
+  jsonLd={{
+    "@type": "FAQPage",
+    "mainEntity": pricingFaqItems.map((item) => ({
+      "@type": "Question",
+      "name": item.question,
+      "acceptedAnswer": { "@type": "Answer", "text": item.answer }
+    }))
+  }}
+  heading="Pricing that grows with you."
+  highlight="Starting at free."
+  actions={false}
+  subheading="Free for small teams, Pro as you grow, or host it yourself."
+  properties={[
+    { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] },
+    { type: "text", label: "Pro", value: "$12 USD / seat / month" },
+    { type: "text", label: "Agents", value: "No seat needed" }
+  ]}
+>
+  <Pricing client:visible />
+  <Section id="compare-plans-title" title="Compare plans." subtitle="What each plan includes.">
+    <PlanComparison />
+  </Section>
+  <FAQ items={pricingFaqItems} />
+</SitePage>

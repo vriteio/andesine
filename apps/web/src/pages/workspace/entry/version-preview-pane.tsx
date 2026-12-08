@@ -20,7 +20,8 @@ const VersionPreviewPane: Component = () => {
   const snapshotID = () => {
     return typeof searchParams.snapshotID === "string" ? searchParams.snapshotID : "";
   };
-  const comparing = () => searchParams.compare === "current";
+  const compare = () => (typeof searchParams.compare === "string" ? searchParams.compare : "");
+  const comparingCurrent = () => compare() === "current";
   const links = useEditorLinks(() => currentWorkspace()?.id ?? "");
   const images = createMemo(() => {
     const workspaceID = currentWorkspace()?.id;
@@ -49,7 +50,15 @@ const VersionPreviewPane: Component = () => {
     () => (snapshotID() ? params.slug || "" : ""),
     snapshotID
   );
-  const draftResponse = createEntryDraftResponse(() => (comparing() ? params.slug || "" : ""));
+  const draftResponse = createEntryDraftResponse(() => {
+    return comparingCurrent() ? params.slug || "" : "";
+  });
+  const comparedVersionResponse = createVersionDetailsResponse(() => {
+    return comparingCurrent() ? "" : compare();
+  });
+  const comparedResponse = () => {
+    return comparingCurrent() ? draftResponse() : comparedVersionResponse();
+  };
   const selectedVersionResponse = () => {
     return snapshotID() ? publishedVersionResponse() : versionResponse();
   };
@@ -62,23 +71,46 @@ const VersionPreviewPane: Component = () => {
       ? selectedVersion
       : undefined;
   };
+  const comparedVersion = () => {
+    const result = comparedVersionResponse()?.result;
+
+    return result && result.entryID === params.slug ? result : undefined;
+  };
+  // The older version is the diff's previous side, so changes don't read in reverse.
+  const comparedVersionOlder = () => {
+    const selected = version();
+    const compared = comparedVersion();
+
+    return Boolean(
+      selected && compared && Date.parse(compared.createdAt) < Date.parse(selected.createdAt)
+    );
+  };
+  const previousVersion = () => (comparedVersionOlder() ? comparedVersion() : version());
   const currentDocument = () => {
     const draft = draftResponse()?.result;
+
+    if (!comparingCurrent()) {
+      return comparedVersionOlder() ? version()?.document : comparedVersion()?.document;
+    }
 
     return draft && draft.id === params.slug ? draft.content : undefined;
   };
 
   return (
     <SharedVersionPreviewPane
-      version={version}
+      version={previousVersion}
       images={images()?.version}
       links={links}
       currentImages={images()?.current}
       versionError={() => Boolean(selectedVersionResponse()?.error)}
       versionUnavailableDescription="This version could not be loaded or is no longer available."
       currentDocument={currentDocument}
-      currentError={() => Boolean(draftResponse()?.error)}
-      currentUnavailableDescription="The current document could not be loaded."
+      currentError={() => Boolean(comparedResponse()?.error)}
+      currentUnavailableDescription={
+        comparingCurrent()
+          ? "The current document could not be loaded."
+          : "The published version could not be loaded."
+      }
     />
   );
 };

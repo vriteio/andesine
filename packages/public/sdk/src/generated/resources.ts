@@ -426,6 +426,151 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     list: Operation<"collections.list", Workspace>;
   };
+  comments: {
+    /**
+     * List comment threads
+     *
+     * Lists the comment threads of an entry with their comments, oldest first. Use pagination.nextCursor to continue with the same filters.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.list({
+     *   "entryID": "ent_example"
+     * });
+     */
+    list: Operation<"comments.list", Workspace>;
+    /**
+     * Create a comment thread
+     *
+     * Starts a comment thread on an entry, a block (blockID) or a text range (quote). A quote is plain text as readers see it, with blocks and hard breaks as line breaks (\n). It must occur once in the entry, or in the block when blockID is set, unless offset gives its position. A suggestion replaces a quote within one paragraph, without line breaks; suggest changes whole blocks.
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.createThread({
+     *   "entryID": "ent_example",
+     *   "quote": "teh",
+     *   "content": "Typo",
+     *   "suggestion": "the"
+     * });
+     */
+    createThread: Operation<"comments.createThread", Workspace>;
+    /**
+     * Reply to a comment thread
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.reply({
+     *   "threadID": "cth_example",
+     *   "content": "Done."
+     * });
+     */
+    reply: Operation<"comments.reply", Workspace>;
+    /**
+     * Update a comment
+     *
+     * Changes your own comment. Omitted mentions stay unchanged.
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.update({
+     *   "id": "cmt_example",
+     *   "content": "Please check this again."
+     * });
+     */
+    update: Operation<"comments.update", Workspace>;
+    /**
+     * Delete a comment
+     *
+     * Deletes your own comment, or any comment with permission to resolve. Deleting the first comment deletes the thread.
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.delete({
+     *   "id": "cmt_example"
+     * });
+     */
+    delete: Operation<"comments.delete", Workspace>;
+    /**
+     * Resolve or reopen a comment thread
+     *
+     * Resolves a thread, or reopens it with resolved false. A suggestion that no longer applies to the current content can't be reopened; update it instead, which reopens it.
+     *
+     * Required API key permissions: entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.resolve({
+     *   "id": "cth_example",
+     *   "resolved": true
+     * });
+     */
+    resolve: Operation<"comments.resolve", Workspace>;
+    /**
+     * Suggest a change
+     *
+     * Starts a comment thread that suggests replacing consecutive blocks (blockIDs) with other blocks, inserting blocks (after), or a new entry title (title). Block IDs come from entries.get with contentFormat blocks. People with permission to update the entry can apply it. When your own open suggestion without replies or a note overlaps it, that thread gets the new change, which wins where both change the same words, and returns.
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.suggest({
+     *   "entryID": "ent_example",
+     *   "blockIDs": [
+     *     "blk_example"
+     *   ],
+     *   "mdx": "New paragraph text."
+     * });
+     */
+    suggest: Operation<"comments.suggest", Workspace>;
+    /**
+     * Update a suggestion
+     *
+     * Replaces the change of your own suggestion, against the current content. A suggestion resolved because it no longer applied reopens.
+     *
+     * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.updateSuggestion({
+     *   "id": "cth_example",
+     *   "blockIDs": [
+     *     "blk_example"
+     *   ],
+     *   "mdx": "Other text."
+     * });
+     */
+    updateSuggestion: Operation<"comments.updateSuggestion", Workspace>;
+    /**
+     * Apply a suggestion
+     *
+     * Replaces the blocks or the title with the suggested ones and resolves the thread. Edits made since the suggestion was saved are kept; fails when they change the same words, attributes or blocks.
+     *
+     * Required API key permissions: entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.apply({
+     *   "id": "cth_example"
+     * });
+     */
+    apply: Operation<"comments.apply", Workspace>;
+    /**
+     * Mark a suggestion applied
+     *
+     * For editors that change the content themselves: marks an open suggestion applied and resolves it, or reopens an applied one, e.g. on undo. The content isn't changed.
+     *
+     * Required API key permissions: entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.comments.setApplied({
+     *   "id": "cth_example",
+     *   "applied": true
+     * });
+     */
+    setApplied: Operation<"comments.setApplied", Workspace>;
+  };
   content: {
     /**
      * List published collections
@@ -757,6 +902,101 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     askPublishedStream: Operation<"search.askPublishedStream", Workspace>;
   };
+  shares: {
+    /**
+     * List shares
+     *
+     * Lists the link and the email shares of an entry.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.list({
+     *   "entryID": "ent_example"
+     * });
+     */
+    list: Operation<"shares.list", Workspace>;
+    /**
+     * Share an entry by email
+     *
+     * Shares an entry with one person and sends them an email. They sign in with the email address to open it.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.invite({
+     *   "entryID": "ent_example",
+     *   "email": "jane@example.com",
+     *   "access": "comment"
+     * });
+     */
+    invite: Operation<"shares.invite", Workspace>;
+    /**
+     * List shared entries
+     *
+     * Lists the entries that you can share and that have shares, by name, with their shares. Use pagination.nextCursor to continue with the same filters.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.listEntries({
+     *   "kind": "link"
+     * });
+     */
+    listEntries: Operation<"shares.listEntries", Workspace>;
+    /**
+     * List identified visitors
+     *
+     * Lists the email addresses that the entries you can share are shared with, by address. Remove an address's shares with deleteMany to revoke its access.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.listVisitors({});
+     */
+    listVisitors: Operation<"shares.listVisitors", Workspace>;
+    /**
+     * Remove shares
+     *
+     * Removes shares, e.g. all of an entry's. Their visitors lose access at once.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.deleteMany({
+     *   "ids": [
+     *     "shr_example"
+     *   ]
+     * });
+     */
+    deleteMany: Operation<"shares.deleteMany", Workspace>;
+    /**
+     * Create or reset the share link
+     *
+     * Creates the link share of an entry. When it exists, it is replaced by a new share with a new ID and token: the old link and its visitors stop working.
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.createLink({
+     *   "entryID": "ent_example",
+     *   "access": "comment"
+     * });
+     */
+    createLink: Operation<"shares.createLink", Workspace>;
+    /**
+     * Update a share
+     *
+     * Required API key permissions: read:entries, sharing. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.shares.update({
+     *   "id": "shr_example",
+     *   "access": "view"
+     * });
+     */
+    update: Operation<"shares.update", Workspace>;
+  };
   schemas: {
     /**
      * Create a local collection schema
@@ -967,7 +1207,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Invite a workspace member
      *
-     * Creates an invitation and attempts email delivery. Check emailDelivery in the result. Requires the Pro plan and permission to delegate the selected role. Existing membership or pending invitation returns a conflict.
+     * Creates an invitation and attempts email delivery. Check emailDelivery in the result. With link instead of email, creates a single-use link that anyone can accept, with emailDelivery manual. Requires the Pro plan and permission to delegate the selected role. Existing membership or pending invitation returns a conflict.
      *
      * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
      *
@@ -979,9 +1219,9 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     invite: Operation<"memberships.invite", Workspace>;
     /**
-     * Change a member role
+     * Update a membership
      *
-     * Assigns a new role to a member. Requires the Pro plan and permission to delegate that role. Administrator assignments have additional restrictions.
+     * Assigns a new role to a member, switches a membership between member and guest, or deactivates or reactivates a guest. Switching to member needs roleID and removes the guest's collection grants; switching to guest keeps only collection grants. A guest deactivated here stays deactivated until reactivated here. Requires the Pro plan and permission to delegate the roles. Administrator assignments have additional restrictions.
      *
      * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
      *
@@ -1005,6 +1245,38 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      * });
      */
     remove: Operation<"memberships.remove", Workspace>;
+    /**
+     * List a membership's collections
+     *
+     * Lists the collections granted directly to a guest or member, with their roles; for members, restricted collections only. Group grants and collections you can't access are not included.
+     *
+     * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.memberships.listAccess({
+     *   "id": "ms_example"
+     * });
+     */
+    listAccess: Operation<"memberships.listAccess", Workspace>;
+    /**
+     * Set a membership's collections
+     *
+     * Replaces the collections granted directly to a guest or member. Guests get access to these collections only, and only the content and comments permissions of each role apply. Guests can't be granted collections inside a restricted collection, only the restricted collection itself. Members can be granted restricted collections only. Grants on collections you can't access stay. Requires permission to delegate the roles.
+     *
+     * Required API key permissions: memberships. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.memberships.setAccess({
+     *   "id": "ms_example",
+     *   "collections": [
+     *     {
+     *       "collectionID": "col_example",
+     *       "roleID": "rl_example"
+     *     }
+     *   ]
+     * });
+     */
+    setAccess: Operation<"memberships.setAccess", Workspace>;
     /**
      * List invitations
      *
@@ -1814,6 +2086,108 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       anonymous: false
     })
   },
+  comments: {
+    list: operation<"comments.list", Workspace>(request, {
+      method: "get",
+      path: "/entries/{entryID}/comment-threads",
+      pathParams: ["entryID"],
+      queryParams: ["cursor", "limit", "resolved"],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    createThread: operation<"comments.createThread", Workspace>(request, {
+      method: "post",
+      path: "/entries/{entryID}/comment-threads",
+      pathParams: ["entryID"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    reply: operation<"comments.reply", Workspace>(request, {
+      method: "post",
+      path: "/comment-threads/{threadID}/comments",
+      pathParams: ["threadID"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    update: operation<"comments.update", Workspace>(request, {
+      method: "patch",
+      path: "/comments/{id}",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    delete: operation<"comments.delete", Workspace>(request, {
+      method: "delete",
+      path: "/comments/{id}",
+      pathParams: ["id"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    resolve: operation<"comments.resolve", Workspace>(request, {
+      method: "post",
+      path: "/comment-threads/{id}/resolve",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    suggest: operation<"comments.suggest", Workspace>(request, {
+      method: "post",
+      path: "/entries/{entryID}/suggestions",
+      pathParams: ["entryID"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    updateSuggestion: operation<"comments.updateSuggestion", Workspace>(request, {
+      method: "put",
+      path: "/comment-threads/{id}/suggestion",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    apply: operation<"comments.apply", Workspace>(request, {
+      method: "post",
+      path: "/comment-threads/{id}/apply",
+      pathParams: ["id"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    setApplied: operation<"comments.setApplied", Workspace>(request, {
+      method: "put",
+      path: "/comment-threads/{id}/applied",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    })
+  },
   content: {
     listCollections: operation<"content.listCollections", Workspace>(request, {
       method: "get",
@@ -2167,6 +2541,78 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       anonymous: false
     })
   },
+  shares: {
+    list: operation<"shares.list", Workspace>(request, {
+      method: "get",
+      path: "/entries/{entryID}/shares",
+      pathParams: ["entryID"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    invite: operation<"shares.invite", Workspace>(request, {
+      method: "post",
+      path: "/entries/{entryID}/shares",
+      pathParams: ["entryID"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    listEntries: operation<"shares.listEntries", Workspace>(request, {
+      method: "get",
+      path: "/shares",
+      pathParams: [],
+      queryParams: ["cursor", "limit", "kind", "search"],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    listVisitors: operation<"shares.listVisitors", Workspace>(request, {
+      method: "get",
+      path: "/shares/visitors",
+      pathParams: [],
+      queryParams: ["cursor", "limit"],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    deleteMany: operation<"shares.deleteMany", Workspace>(request, {
+      method: "post",
+      path: "/shares/delete",
+      pathParams: [],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    createLink: operation<"shares.createLink", Workspace>(request, {
+      method: "post",
+      path: "/entries/{entryID}/shares/link",
+      pathParams: ["entryID"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    update: operation<"shares.update", Workspace>(request, {
+      method: "patch",
+      path: "/shares/{id}",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    })
+  },
   schemas: {
     create: operation<"schemas.create", Workspace>(request, {
       method: "post",
@@ -2343,6 +2789,26 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       pathParams: ["id"],
       queryParams: [],
       body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    listAccess: operation<"memberships.listAccess", Workspace>(request, {
+      method: "get",
+      path: "/memberships/{id}/access",
+      pathParams: ["id"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    setAccess: operation<"memberships.setAccess", Workspace>(request, {
+      method: "put",
+      path: "/memberships/{id}/access",
+      pathParams: ["id"],
+      queryParams: [],
+      body: true,
       multipart: false,
       binary: false,
       anonymous: false

@@ -4,6 +4,7 @@ import { createAssetsContract } from "./assets";
 import { authContract } from "./auth";
 import { billingContract } from "./billing";
 import { collectionsContract } from "./collections";
+import { commentsContract } from "./comments";
 import { contentContract } from "./content";
 import { entriesContract } from "./entries";
 import { extensionsContract } from "./extensions";
@@ -16,6 +17,7 @@ import { schemaMigrationsContract } from "./schema-migrations";
 import { schemaVersionsContract } from "./schema-versions";
 import { schemasContract } from "./schemas";
 import { searchContract } from "./search";
+import { sharesContract } from "./shares";
 import { syncContract } from "./sync";
 import { versionsContract } from "./versions";
 import { typeMetadataContract } from "./type-metadata";
@@ -34,12 +36,14 @@ const createAPIContract = (options: APIContractOptions = {}) => ({
   extensions: extensionsContract,
   groups: groupsContract,
   collections: collectionsContract,
+  comments: commentsContract,
   content: contentContract,
   billing: billingContract,
   keys: keysContract,
   webhooks: webhooksContract,
   roles: rolesContract,
   search: searchContract,
+  shares: sharesContract,
   schemas: schemasContract,
   schemaMigrations: schemaMigrationsContract,
   schemaVersions: schemaVersionsContract,

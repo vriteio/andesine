@@ -7,6 +7,7 @@ import {
 import { Auth } from "#backend/services/auth";
 import {
   assertAuthorizationRequirements,
+  assertGuestOperation,
   assertPublishableKeyAccess,
   type SessionData
 } from "#backend/lib/policy";
@@ -30,7 +31,7 @@ const aiRateLimits = {
 } as const;
 
 const countsAPICalls = (sessionData: SessionData, trackUsage?: false): boolean => {
-  const usesAPICredentials = sessionData.type !== "session";
+  const usesAPICredentials = sessionData.type !== "session" && sessionData.type !== "visitor";
 
   return config.BILLING_ENABLED && usesAPICredentials && trackUsage !== false;
 };
@@ -115,7 +116,9 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
   const meta = procedure["~orpc"].meta;
   const sessionData = await Auth.getSessionData({
     headers: context.reqHeaders!,
-    requireWorkspace: meta.requireWorkspace !== false
+    requireWorkspace: meta.requireWorkspace !== false,
+    // Background calls are passive; trusted, as they only reduce what the request does.
+    passive: context.reqHeaders?.get("x-background-request") === "1"
   });
 
   if (sessionData.extension && !sessionData.extension.active && !meta.inactiveExtensions) {
@@ -137,6 +140,7 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
     meta.publishable === true,
     context.reqHeaders?.get("origin")
   );
+  assertGuestOperation(sessionData, meta.required);
   assertAuthorizationRequirements(sessionData, meta.required);
   checkPlanAccess(sessionData, meta.requireProPlan);
   await enforceRateLimit({

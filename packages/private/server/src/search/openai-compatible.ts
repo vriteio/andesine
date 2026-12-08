@@ -2,7 +2,7 @@ import * as z from "zod";
 import { createAbortableIterator, readEventData } from "./stream";
 
 interface OpenAICompatibleClientConfig {
-  apiKey: string;
+  apiKey?: string;
   baseURL: string;
   embeddingDimensions: number;
   embeddingModel: string;
@@ -73,6 +73,8 @@ class OpenAICompatibleClient {
   }
 
   private async getResponse(path: string, body: object, signal?: AbortSignal): Promise<Response> {
+    if (!this.config.apiKey) throw new Error("Set OPENAI_API_KEY to use AI features");
+
     const timeoutSignal = AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS);
     const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 

@@ -47,20 +47,15 @@ const recordUsage = async (input: RecordUsageInput): Promise<void> => {
         ai_credit_count = daily_usage.ai_credit_count + excluded.ai_credit_count
     ),
     -- The atomic increment returns the totals with this usage, for an exact overage.
+    -- At least the current members; only seat updates store seats.
     period as (
-      insert into billing_periods (workspace_id, period_start, api_calls, ai_credits, seats)
-      select
-        id,
-        ${getPeriodStart(now)}::date,
-        ${input.apiCalls},
-        ${input.aiCredits},
-        ${seatCountSQL(workspaceUUID)}
+      insert into billing_periods (workspace_id, period_start, api_calls, ai_credits)
+      select id, ${getPeriodStart(now)}::date, ${input.apiCalls}, ${input.aiCredits}
       from workspace
       on conflict (workspace_id, period_start) do update set
         api_calls = billing_periods.api_calls + excluded.api_calls,
-        ai_credits = billing_periods.ai_credits + excluded.ai_credits,
-        seats = greatest(billing_periods.seats, excluded.seats)
-      returning api_calls, ai_credits, greatest(seats, 1) as seats
+        ai_credits = billing_periods.ai_credits + excluded.ai_credits
+      returning api_calls, ai_credits, greatest(seats, ${seatCountSQL(workspaceUUID)}, 1) as seats
     ),
     -- Only the usage over the pool is billed.
     overage as (

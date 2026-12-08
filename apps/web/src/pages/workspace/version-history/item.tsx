@@ -9,7 +9,7 @@ import {
 } from "@andesine/components";
 import { type Component, type ComponentProps, createSignal, For, Show } from "solid-js";
 import { TimeAgo } from "#web/components/time-ago";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { usePublishing } from "#web/context/publishing";
 import { type VersionReason } from "#web/lib/data";
 import { MAX_VERSION_NAME_LENGTH } from "../version-dialogs";
@@ -34,6 +34,7 @@ interface VersionHistoryItemProps {
   expanded?: boolean;
   onAssign?(channel: string): void;
   onCompare?(): void;
+  onComparePublished?(): void;
   onOpen(): void;
   onRename(name: string): void;
   onRevert?(): void;
@@ -91,15 +92,28 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
   };
   const options = (): Array<MenuItem[]> => {
     const onCompare = props.onCompare;
-    const itemOptions: MenuItem[] = onCompare
-      ? [
-          {
-            label: "Compare with current",
-            icon: "i-lucide:git-compare-arrows",
-            onClick: () => navigate(onCompare)
-          }
+    const onComparePublished = props.onComparePublished;
+    const itemOptions: MenuItem[] = [
+      { label: "View version", icon: "i-lucide:eye", onClick: () => navigate(props.onOpen) }
+    ];
+
+    if (onCompare && onComparePublished) {
+      itemOptions.push({
+        label: "Compare with",
+        icon: "i-lucide:git-compare-arrows",
+        items: [
+          { label: "Compare with", type: "header" },
+          { label: "Current", onClick: () => navigate(onCompare) },
+          { label: "Published", onClick: () => navigate(onComparePublished) }
         ]
-      : [];
+      });
+    } else if (onCompare) {
+      itemOptions.push({
+        label: "Compare with current",
+        icon: "i-lucide:git-compare-arrows",
+        onClick: () => navigate(onCompare)
+      });
+    }
 
     if (props.canManage) {
       itemOptions.push({
@@ -162,6 +176,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
         id={props.version.id}
         label={label()}
         labelMaxLength={MAX_VERSION_NAME_LENGTH}
+        class="text-row"
         topLevel
         selectable
         highlighted={props.active}
@@ -175,7 +190,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
                 type="button"
                 aria-label={timeframeToggleLabel()}
                 title={timeframeToggleLabel()}
-                class="group/version-icon absolute inset-y-0 left-0 flex w-7 items-start pl-0.5 pt-0.5"
+                class="group/version-icon absolute inset-y-0 left-0 flex w-7 items-start pl-0.75 pt-0.5"
                 onClick={(event) => {
                   event.stopPropagation();
                   onToggle()();
@@ -197,7 +212,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
           </Show>
         }
         iconClass="self-start mt-0.5"
-        onClick={() => navigate(props.onOpen)}
+        onClick={() => navigate(props.onCompare ?? props.onOpen)}
         onRename={props.onRename}
         renderLabel={(currentLabel) => (
           <div class="flex min-w-0 flex-1 flex-col leading-tight">
@@ -285,7 +300,12 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
                       : "shrink-0"
                   }
                 >
-                  <IconButton icon="i-lucide:ellipsis-vertical" variant="ghost" />
+                  <IconButton
+                    icon="i-lucide:ellipsis-vertical"
+                    class="h-7 w-7"
+                    iconProps={{ class: "h-4.5 w-4.5" }}
+                    variant="ghost"
+                  />
                 </div>
               )}
             />

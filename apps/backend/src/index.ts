@@ -29,7 +29,8 @@ const allowedHeaders = [
   "X-Requested-With",
   "X-Session-Verification",
   "X-Session-Verification-Callback",
-  "X-Hide-Restricted-Collections"
+  "X-Hide-Restricted-Collections",
+  "X-Background-Request"
 ];
 const exposedHeaders = [
   "ETag",

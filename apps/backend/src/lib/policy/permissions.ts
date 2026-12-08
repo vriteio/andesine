@@ -3,18 +3,24 @@ import {
   hasPermission,
   keyPermissionRequirements
 } from "@andesine/contracts/permissions";
-import { type KeyPermission, type Permission } from "@andesine/contracts/entities";
+import {
+  GUEST_PERMISSIONS,
+  type KeyPermission,
+  type Permission
+} from "@andesine/contracts/entities";
 import { ORPCError } from "@orpc/server";
 import { getUserAuthorization, type SessionData } from "./session";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "#backend/lib/auth/oauth";
 
-// Key permissions that MCP tokens can use; consent covers content only.
+// Key permissions that MCP tokens can use: content, and member names for mentions.
 const MCP_KEY_PERMISSIONS = new Set<KeyPermission>([
+  "read:memberships",
   "entries",
   "collections",
   "versions",
   "publishing",
   "read:entries",
+  "comments",
   "read:collections",
   "read:versions",
   "read:publishing"
@@ -22,6 +28,9 @@ const MCP_KEY_PERMISSIONS = new Set<KeyPermission>([
 
 const isAdminAuthorization = (auth: SessionData): boolean => {
   return getUserAuthorization(auth)?.admin === true;
+};
+const isGuestAuthorization = (auth: SessionData): boolean => {
+  return getUserAuthorization(auth)?.guest === true;
 };
 const getGrantedPermissions = (
   auth: SessionData
@@ -34,6 +43,8 @@ const getMissingAuthorizationPermissions = (
   auth: SessionData,
   required?: AuthorizationRequirements
 ): Array<KeyPermission | Permission> | null => {
+  // Only operations that allow visitors; services check the shared entry.
+  if (auth.type === "visitor") return required && required !== true && required.visitor ? [] : null;
   if (!required || required === true) return [];
 
   if (required.extension) {
@@ -74,7 +85,9 @@ const getMissingAuthorizationPermissions = (
   if (!requiredPermissions) return null;
   if (requiredPermissions === true || isAdminAuthorization(auth)) return [];
 
-  const grantedPermissions = getGrantedPermissions(auth);
+  const grantedPermissions = isGuestAuthorization(auth)
+    ? GUEST_PERMISSIONS
+    : getGrantedPermissions(auth);
 
   return requiredPermissions.filter((requiredPermission) => {
     return !grantedPermissions?.some((grantedPermission) => {
@@ -114,6 +127,16 @@ const assertAuthorizationRequirements = (
     data: { missingPermissions, hints: ["Use credentials with the required permissions."] }
   });
 };
+const assertGuestOperation = (auth: SessionData, required?: AuthorizationRequirements): void => {
+  const allowsGuests = !required || required === true || required.guest === true;
+
+  if (!isGuestAuthorization(auth) || allowsGuests) return;
+
+  throw new ORPCError("FORBIDDEN", {
+    message: "Guests can't use this operation",
+    data: { hints: ["Guests can only work with entries in the collections shared with them."] }
+  });
+};
 const hasAuthPermission = (auth: SessionData, required: KeyPermission | Permission): boolean => {
   if (required === "read:restricted_collections" && auth.hideRestricted) return false;
   if (isAdminAuthorization(auth)) return true;
@@ -124,7 +147,9 @@ const hasAuthPermission = (auth: SessionData, required: KeyPermission | Permissi
 };
 export {
   assertAuthorizationRequirements,
+  assertGuestOperation,
   hasAuthorizationRequirements,
   hasAuthPermission,
-  isAdminAuthorization
+  isAdminAuthorization,
+  isGuestAuthorization
 };

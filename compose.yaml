@@ -1,31 +1,34 @@
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: andesine
-      POSTGRES_PASSWORD: andesine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_USER: andesine
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U andesine -d andesine"]
       interval: 5s
       timeout: 5s
       retries: 10
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
   redis:
+    restart: unless-stopped
     image: redis:7-alpine
+    # Snapshots keep sessions across restarts.
+    command: ["redis-server", "--save", "60", "1"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
-    ports:
-      - "6379:6379"
+    volumes:
+      - redis-data:/data
 
   queue-redis:
+    restart: unless-stopped
     image: redis:7-alpine
     command:
       - redis-server
@@ -40,15 +43,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    ports:
-      - "${QUEUE_REDIS_PORT:-6380}:6379"
     volumes:
       - queue-redis-data:/data
 
   typesense:
+    restart: unless-stopped
     image: typesense/typesense:30.2
     environment:
-      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-typesense-dev-key}
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in .env}
       TYPESENSE_DATA_DIR: /data
     healthcheck:
       # The image has no curl; bash asks the health endpoint directly.
@@ -62,12 +64,31 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    ports:
-      - "${TYPESENSE_PORT:-8108}:8108"
     volumes:
       - typesense-data:/data
 
+  # Optional image storage: `docker compose --profile garage up -d`, or COMPOSE_PROFILES=garage.
+  garage:
+    restart: unless-stopped
+    image: dxflrs/garage:v2.6.0
+    profiles: [garage]
+    # Creates the ASSET_S3_BUCKET bucket and the ASSET_S3_* key on the first start.
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    # Browsers load images from Garage, so a reverse proxy must serve this port over HTTPS.
+    ports:
+      - "127.0.0.1:${GARAGE_PORT:-3900}:3900"
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+      GARAGE_DEFAULT_BUCKET: ${ASSET_S3_BUCKET:-}
+      GARAGE_DEFAULT_ACCESS_KEY: ${ASSET_S3_ACCESS_KEY_ID:-}
+      GARAGE_DEFAULT_SECRET_KEY: ${ASSET_S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+
   migrate:
+    # One-time job: backend and worker wait for it to exit successfully.
+    restart: "no"
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
@@ -76,9 +97,10 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://andesine:andesine@postgres:5432/andesine
+      DATABASE_URL: postgresql://andesine:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/andesine
 
   backend:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
@@ -92,36 +114,41 @@ services:
       typesense:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://andesine:andesine@postgres:5432/andesine
+      DATABASE_URL: postgresql://andesine:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/andesine
       QUEUE_REDIS_URL: redis://queue-redis:6379
       REDIS_URL: redis://redis:6379
-      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-typesense-dev-key}
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in .env}
       TYPESENSE_URL: http://typesense:8108
     env_file:
       - .env
     ports:
-      - "3333:3333"
+      - "${BACKEND_PORT:-3333}:3333"
 
   worker:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
       queue-redis:
         condition: service_healthy
       typesense:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://andesine:andesine@postgres:5432/andesine
+      DATABASE_URL: postgresql://andesine:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/andesine
       QUEUE_REDIS_URL: redis://queue-redis:6379
-      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-typesense-dev-key}
+      REDIS_URL: redis://redis:6379
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in .env}
       TYPESENSE_URL: http://typesense:8108
     env_file:
       - .env
 
   web:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -138,9 +165,11 @@ services:
     env_file:
       - .env
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
 
 volumes:
   postgres-data:
+  redis-data:
   queue-redis-data:
   typesense-data:
+  garage-data:

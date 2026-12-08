@@ -1,4 +1,5 @@
 import { groupInvitations, invitations, roles } from "@andesine/server/database";
+import { assertInviteGrantsVisible } from "#backend/lib/grants";
 import { assertRoleDelegation } from "#backend/lib/policy/delegation";
 import { toUUID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
@@ -55,8 +56,8 @@ const revokeInvite = withAuthorization<
   undefined,
   { updatedGroups: GroupMembersUpdate[] }
 >(
-  { permissions: { session: ["memberships"], key: ["memberships"] } },
-  async ({ auth, input, workspaceID, database }) => {
+  { permissions: { session: ["memberships"], key: ["memberships"] }, tree: true },
+  async ({ auth, authorization, input, workspaceID, database }) => {
     const [role] = await database
       .select({ baseRole: roles.baseRole, permissions: roles.permissions })
       .from(invitations)
@@ -64,6 +65,7 @@ const revokeInvite = withAuthorization<
       .where(and(eq(invitations.id, toUUID(input.id)), eq(invitations.workspaceID, workspaceID)));
     if (!role) throw new ORPCError("NOT_FOUND", { message: "Invitation not found" });
     assertRoleDelegation(auth, role);
+    await assertInviteGrantsVisible(database, authorization, toUUID(input.id));
     return revokeInviteOperation({ ...input, workspaceID });
   }
 );

@@ -24,6 +24,25 @@ const fetchWithConnectivity: typeof fetch = async (input, init) => {
   return response;
 };
 
+// Requests after this long without input don't count as a guest's activity.
+const IDLE_AFTER_MS = 5 * 60 * 1000;
+
+// Page-close requests use keepalive, so they finish after the page closes.
+let isPageClosing = false;
+let lastInputAt = Date.now();
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => (isPageClosing = true));
+  window.addEventListener("pageshow", () => (isPageClosing = false));
+
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(type, () => (lastInputAt = Date.now()), {
+      capture: true,
+      passive: true
+    });
+  }
+}
+
 const getRouteWorkspaceID = () => {
   if (typeof window !== "undefined") {
     const routeSegment = window.location.pathname.split("/").filter(Boolean)[0] || "";
@@ -75,10 +94,21 @@ const link = new RPCLink({
       Object.assign(headers, options.context.headers);
     }
 
-    return fetchWithConnectivity(request, {
-      ...init,
-      credentials: "include",
-      headers
+    const idle = typeof window !== "undefined" && Date.now() - lastInputAt > IDLE_AFTER_MS;
+
+    if (idle) headers["x-background-request"] = "1";
+
+    const send = (input: Request, keepalive: boolean) => {
+      return fetchWithConnectivity(input, { ...init, credentials: "include", headers, keepalive });
+    };
+    // A copy, as the first try reads the body.
+    const retry = isPageClosing ? request.clone() : null;
+
+    // Keep-alive bodies over 64 KB fail at once; resend them without keep-alive.
+    return send(request, isPageClosing).catch((error: unknown) => {
+      if (!retry || !(error instanceof TypeError)) throw error;
+
+      return send(retry, false);
     });
   }
 });

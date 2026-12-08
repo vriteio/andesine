@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 import { billingPeriods, workspaces } from "@andesine/server/database";
-import { getPeriodSeats, getPeriodStart } from "#backend/lib/billing";
+import { countGuestSeats, getPeriodSeats, getPeriodStart } from "#backend/lib/billing";
 import { toUUID } from "@andesine/contracts/primitives";
 import { db, stripe } from "#backend/lib/adapters";
 import { and, eq, gte } from "drizzle-orm";
@@ -23,6 +23,7 @@ interface MonthHistory {
   apiCalls: number;
   aiCredits: number;
   seats: number | null;
+  guestSeats: number;
   charged: number | null;
   invoices: Invoice[];
 }
@@ -33,7 +34,7 @@ interface BillingHistory {
 }
 
 const toMonth = (date: Date): string => date.toISOString().slice(0, 7);
-/** Amounts by the month an invoice bills, e.g. October's overage; null without Stripe data. */
+/** Amounts by the month an invoice was issued; null without Stripe data. */
 const getInvoiced = async (customerID: string | null, since: Date): Promise<Invoiced | null> => {
   if (!stripe || !customerID) return null;
 
@@ -51,7 +52,7 @@ const getInvoiced = async (customerID: string | null, since: Date): Promise<Invo
 
       if (!isIssued) continue;
 
-      const month = toMonth(new Date(invoice.period_start * 1000));
+      const month = toMonth(new Date(invoice.created * 1000));
 
       amounts.set(month, (amounts.get(month) ?? 0) + invoice.amount_due);
 
@@ -95,7 +96,7 @@ const getHistory = async (input: { workspaceID: string }): Promise<BillingHistor
   const months = Array.from({ length: monthCount }, (_, index) => {
     return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index));
   });
-  const [periods, currentSeats, invoiced] = await Promise.all([
+  const [periods, currentSeats, currentGuestSeats, invoiced] = await Promise.all([
     db
       .select()
       .from(billingPeriods)
@@ -106,6 +107,7 @@ const getHistory = async (input: { workspaceID: string }): Promise<BillingHistor
         )
       ),
     getPeriodSeats(workspaceUUID, now),
+    countGuestSeats(db, workspaceUUID),
     getInvoiced(workspace?.customerID ?? null, months[0])
   ]);
   const periodsByMonth = new Map(periods.map((period) => [period.periodStart.slice(0, 7), period]));
@@ -114,13 +116,17 @@ const getHistory = async (input: { workspaceID: string }): Promise<BillingHistor
     months: months.map((date) => {
       const month = toMonth(date);
       const period = periodsByMonth.get(month);
-      const seats = month === toMonth(now) ? currentSeats : period?.seats;
+      const isCurrent = month === toMonth(now);
+      const seats = isCurrent ? currentSeats : period?.seats;
+      // The current month counts at least the current guests.
+      const guestSeats = Math.max(period?.guestSeats ?? 0, isCurrent ? currentGuestSeats : 0);
 
       return {
         month,
         apiCalls: period?.apiCalls ?? 0,
         aiCredits: period?.aiCredits ?? 0,
         seats: seats || null,
+        guestSeats,
         charged: invoiced ? (invoiced.amounts.get(month) ?? 0) : null,
         invoices: invoiced?.invoices.get(month) ?? []
       };

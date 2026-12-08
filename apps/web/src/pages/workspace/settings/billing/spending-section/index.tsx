@@ -73,7 +73,11 @@ const SpendingSection: Component = () => {
             </Show>
           </Setting>
           <SpendingCharts
-            seats={(subscription()?.seats ?? 0) * config.PRICE_PER_SEAT_USD * 100}
+            // Removed seats stay billed until the month ends.
+            seats={(subscription()?.paidSeats ?? 0) * config.PRICE_PER_SEAT_USD * 100}
+            guestSeats={
+              (subscription()?.paidGuestSeats ?? 0) * config.PRICE_PER_GUEST_SEAT_USD * 100
+            }
             apiCalls={data().estimated?.apiCalls ?? 0}
             aiCredits={data().estimated?.aiCredits ?? 0}
             limit={data().limit}

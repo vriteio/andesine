@@ -1,5 +1,69 @@
 # Changelog
 
+## 0.18.1
+
+- `extensions init` shows pnpm commands in its next steps, and the extension template uses pnpm.
+  The extensions registry installs only with pnpm and needs a `pnpm-lock.yaml`.
+
+## 0.18.0
+
+- Guests: `api memberships invite` takes `--kind guest` with `--collections` instead of
+  `--role-id`. Members can also get restricted `--collections`. `api memberships update` takes
+  `--kind` to switch between member and guest and `--active` to deactivate or reactivate a guest.
+- New `api memberships list-access` and `api memberships set-access` commands read and replace a
+  guest's collections.
+- `api memberships list` output has `kind`, and `lastActiveAt`, `deactivatedAt` and
+  `accessRequestedAt` for guests. Guests' own requests get no `kind` or `roleID`.
+- `andesine mcp` `list_members` works with OAuth sessions, and marks guests with the role Guest.
+- `andesine mcp` `add_comment` and `suggest_edit` take membership IDs (`ms_...`) in `mentions` too,
+  for guests, who see no emails.
+- `api publishing get-channel-content` also takes a collection inside a publishing root's tree.
+- `extensions build` and `dev` validate manifests with the `@andesine/extensions` 0.13.0 rules:
+  `guests` on block actions, right panels and pages.
+- Requires `@andesine/sdk` 0.16.0.
+
+## 0.17.0
+
+- `api shares` commands share one entry outside the workspace: `create-link`, `invite`, `list`
+  (one entry), `list-entries` (shared entries, by page), `list-visitors`
+  (email addresses entries are shared with), `update`, and `delete-many`. They need the new
+  `sharing` key permission with `read:entries`. Giving `comment` access also needs the permission
+  to comment on the entry.
+- A workspace's sharing settings can turn link or email sharing off, which pauses those shares,
+  and limit how long new or changed shares last; `create-link` and `invite` fail with `FORBIDDEN`
+  for a kind that is turned off, and expiries are shortened to the limit.
+- `api comments` output has `visitor` for comments by people an entry is shared with.
+- Requires `@andesine/sdk` 0.15.0.
+
+## 0.16.0
+
+- `api comments` commands, except `list`, `resolve`, `apply`, and `set-applied`, need the new
+  `comments` key permission with `read:entries`; `entries` includes both.
+- `andesine mcp` lists `add_comment` and `suggest_edit` for keys with the `comments` permission.
+- Requires `@andesine/sdk` 0.14.0.
+
+## 0.15.0
+
+- `api memberships invite --link` creates a single-use invite link instead of an email
+  invitation. Use exactly one of `--email` or `--link`.
+- `api webhooks` scopes can select restricted collections without `restricted-content`; nested
+  restricted collections need their own selection.
+- Requires `@andesine/sdk` 0.13.0.
+
+## 0.14.0
+
+- `api comments` commands for comment threads: list, create, reply, update, delete, resolve, and
+  suggest, update, apply and mark applied suggestions.
+- `andesine mcp` has comment tools: `list_comments`, `add_comment` (mentions by member email),
+  `suggest_edit`, `resolve_comment`, `apply_suggestion`, and `list_members`. `suggest_edit` adds
+  to your own open suggestion on the same blocks while it has no note or replies.
+- Requires `@andesine/sdk` 0.12.0.
+
+## 0.13.0
+
+- New Pages projects use `@andesine/ui` 0.12.0: a URL hash scrolls to its section on page load.
+- In the Pages template, paragraphs at the start and end of table cells have no outer margin.
+
 ## 0.12.0
 
 - New Pages projects use `@andesine/pages` 0.12.0, with WebMCP tools for browser agents.

@@ -11,6 +11,7 @@ import { type ExtensionHost } from "./host";
 interface ExtensionMember {
   workspaceID: string;
   admin: boolean;
+  guest: boolean;
   permissions: Permission[];
 }
 interface ExtensionContextInput {
@@ -18,6 +19,9 @@ interface ExtensionContextInput {
   host: ExtensionHost;
   grant: ExtensionPermission[];
   backend: string | null;
+  guestSurfaces: boolean;
+  /** For share visitors, who have no member to load them. */
+  configuration?: ExtensionConfigurationState["values"];
 }
 
 type MemberSource = () => ExtensionMember | null;
@@ -37,6 +41,12 @@ const setExtensionMember = (source: MemberSource): (() => void) => {
   };
 };
 const getExtensionMember = (): ExtensionMember | null => memberSource()();
+/** Guests get an extension's configuration and backend session only with its guest surfaces. */
+const getContextMember = (guestSurfaces: boolean): ExtensionMember | null => {
+  const member = getExtensionMember();
+
+  return member && (!member.guest || guestSurfaces) ? member : null;
+};
 /** Reloads the context of a running extension. */
 const notifyExtensionUpdate = (extensionID: string): void => {
   setUpdatedExtension(extensionID);
@@ -51,7 +61,7 @@ const getEffectivePermissions = (grant: ExtensionPermission[]): ExtensionPermiss
 const startExtensionContext = (input: ExtensionContextInput): (() => void) => {
   return createRoot((dispose) => {
     const [configuration, setConfiguration] = createSignal<ExtensionConfigurationState["values"]>(
-      {}
+      input.configuration ?? {}
     );
     const updates = createMemo((count: number) => {
       return updatedExtension() === input.extensionID ? count + 1 : count;
@@ -60,7 +70,7 @@ const startExtensionContext = (input: ExtensionContextInput): (() => void) => {
     createEffect(() => {
       updates();
 
-      if (!getExtensionMember()) return;
+      if (!getContextMember(input.guestSurfaces)) return;
 
       let stopped = false;
 
@@ -85,7 +95,7 @@ const startExtensionContext = (input: ExtensionContextInput): (() => void) => {
 
     if (input.backend) {
       createEffect(() => {
-        const member = getExtensionMember();
+        const member = getContextMember(input.guestSurfaces);
 
         let timer: ReturnType<typeof setTimeout> | undefined;
         let stopped = false;

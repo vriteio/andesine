@@ -1,19 +1,33 @@
 ---
-import Entry from "../../components/shell/entry.astro";
-import { Workflow } from "../../components/sections/workflow";
+import SitePage from "../../components/shared/site-page/index.astro";
+import { PageHero } from "../../components/shared/page-hero";
+import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
+import { DocsWriting, DocsPublishing } from "../../components/sections/use-cases";
+import { links } from "../../links";
 
-const title = "Documentation — Andesine";
+const title = "Product docs — Andesine";
 const description =
-  "Write product and developer docs with your team and publish them to a hosted site or GitHub.";
+  "Write product and developer docs with your team, then publish a hosted site, sync with GitHub, or deliver them through the API.";
 ---
 
-<Entry
-  title={title}
-  description={description}
-  path="/use-cases/documentation/"
-  page="Documentation"
-  heading="Docs your whole team can write."
-  subheading="Product and developer docs, hosted or in GitHub."
->
-  <Workflow />
-</Entry>
+<SitePage title={title} description={description} path="/use-cases/documentation/">
+  <PageHero
+    slot="hero"
+    heading="Docs your whole team can write."
+    highlight="And readers love."
+    subheading="Write in one editor, then publish a site, sync with GitHub, or ship through the API."
+    properties={[
+      { type: "multi-select", label: "Publish to", value: ["Pages", "GitHub", "API"] },
+      { type: "multi-select", label: "Writers", value: ["Team", "Agents"] },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
+    secondaryLabel="See Andesine Pages"
+    secondaryLink={links.product.pages}
+    screenshot="/_landing/screenshots/pages-docs.png"
+    screenshotLabel="A docs site built with Andesine Pages"
+  >
+    <HeroRibbon slot="ribbon" client:load />
+  </PageHero>
+  <DocsWriting />
+  <DocsPublishing />
+</SitePage>

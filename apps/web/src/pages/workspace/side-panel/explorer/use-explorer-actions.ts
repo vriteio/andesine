@@ -1,6 +1,6 @@
 import { useClipboard } from "#web/context/clipboard";
 import { useWorkspace } from "#web/context/workspace";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { usePublishing } from "#web/context/publishing";
 import { getOverlayEntryPath } from "./overlay-entry";

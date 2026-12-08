@@ -22,6 +22,8 @@ export default defineConfig({
   integrations: [unoCSS(), solid()],
   vite: {
     ssr: { noExternal: ["@andesine/components"] },
+    // Bundled for prerendering, as their exports use directory imports.
+    environments: { prerender: { resolve: { noExternal: [/^@atlaskit\//] } } },
     resolve: { tsconfigPaths: true },
     server: {
       ...(httpsKeyPath &&

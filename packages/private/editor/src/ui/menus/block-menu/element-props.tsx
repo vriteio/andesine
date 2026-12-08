@@ -82,7 +82,9 @@ const connectFormToMenu = (form: HTMLElement) => {
   const onFormKeyDown = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
     const step = getStep(event);
-    const isInOpenSelect = Boolean(target.closest('[aria-expanded="true"], [role="listbox"]'));
+    const isInOpenSelect = Boolean(
+      target.closest('[aria-expanded="true"], [role="listbox"], [role="dialog"]')
+    );
     const fields = getFields();
     const next = fields[fields.findIndex((field) => field.contains(target)) + step];
 
@@ -137,7 +139,7 @@ const connectFormToMenu = (form: HTMLElement) => {
     menu?.removeEventListener("keydown", onMenuKeyDown, true);
   });
 };
-/** Text, icon, and number props: typed values apply on Enter or blur. */
+/** Text, icon, and number props: typed values apply on Enter, blur, or menu close. */
 const TextField = (props: TextFieldProps) => {
   const [draft, setDraft] = createSignal(props.value ?? "");
 
@@ -149,6 +151,8 @@ const TextField = (props: TextFieldProps) => {
       { defer: true }
     )
   );
+  // A closing menu removes the field without a blur; an unchanged value writes nothing.
+  onCleanup(() => props.commit(draft().trim()));
 
   return (
     <div class="flex w-full min-w-0 flex-col gap-0.5 p-1">
@@ -254,6 +258,8 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                     <div class="flex w-full min-w-0 flex-col gap-1 p-1">
                       <span class="text-xs text-gray-500">{label()}</span>
                       <IconPicker
+                        portal={false}
+                        positioningStrategy="absolute"
                         value={value() === undefined ? undefined : String(value())}
                         sets={icons().sets}
                         loadSet={icons().loadSet}

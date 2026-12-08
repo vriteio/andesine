@@ -351,6 +351,62 @@
       "when": 1793924394812,
       "tag": "0049_add-billing-periods",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795109053293,
+      "tag": "0050_add-comment-threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795188687380,
+      "tag": "0051_move-suggestions-to-comment-threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795451544504,
+      "tag": "0052_add-auto-resolved-comment-threads",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795510045253,
+      "tag": "0053_allow-link-invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795518829744,
+      "tag": "0054_restricted-collections-for-keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795526551647,
+      "tag": "0055_add-comments-key-permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795803560330,
+      "tag": "0056_add-entry-sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795809858731,
+      "tag": "0057_add-guests",
+      "breakpoints": true
     }
   ]
 }

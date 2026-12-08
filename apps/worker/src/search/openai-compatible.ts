@@ -8,6 +8,8 @@ const openAIClient = new OpenAICompatibleClient({
   embeddingModel: config.SEARCH_EMBEDDING_MODEL
 });
 const createEmbeddings = async (texts: string[]): Promise<number[][]> => {
+  if (!config.OPENAI_API_KEY) return [];
+
   return openAIClient.createEmbeddings(texts);
 };
 

@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@andesine/contracts": "workspace:*",
-    "unocss": "^66.7.5"
+    "unocss": "^66.13.0"
   },
   "devDependencies": {
     "typescript": "6.0.3"

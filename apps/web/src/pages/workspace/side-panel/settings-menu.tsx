@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { createRef, ScrollShadow } from "@andesine/components";
+import { PanelLayout } from "@andesine/components/fragments";
 import { A, createAsync, useLocation, useParams } from "@solidjs/router";
 import { type Component, createMemo, For, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
@@ -9,7 +9,7 @@ import { MenuSection } from "#web/components/menu-section";
 import { useWorkspace } from "#web/context/workspace";
 import { config } from "#web/lib/api";
 import { extensionsQuery } from "#web/lib/data";
-import { useRouteExtension } from "#web/lib/navigation";
+import { useRouteEntityName, useRouteExtension } from "#web/lib/navigation";
 import { isSystemDisabled } from "../settings/extensions/state";
 
 interface SettingsMenuItem {
@@ -45,7 +45,7 @@ const SettingsMenuItemRow: Component<SettingsMenuItemRowProps> = (props) => (
     type={props.item.href ? undefined : "button"}
     onClick={props.item.onClick}
     class={clsx(
-      ":base: group relative flex min-h-7 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-r-lg pl-0.5 text-left font-medium focus:outline-none",
+      ":base: group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-r-lg pl-0.75 text-left font-medium text-row focus:outline-none",
       !props.nested && ":base: rounded-l-lg",
       !props.item.active &&
         ":base: @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
@@ -82,7 +82,7 @@ const SettingsMenuItemRow: Component<SettingsMenuItemRowProps> = (props) => (
         )}
       </Show>
     </div>
-    <span class="relative flex-1 line-clamp-1" title={props.item.label}>
+    <span class="relative min-w-0 flex-1 truncate" title={props.item.label}>
       {props.item.label}
     </span>
     <Show when={props.item.indicator}>
@@ -96,6 +96,7 @@ const SettingsMenu: Component = () => {
   const params = useParams<{
     groupID?: string;
     keyID?: string;
+    membershipID?: string;
     roleID?: string;
     webhookID?: string;
     workspaceID?: string;
@@ -104,8 +105,8 @@ const SettingsMenu: Component = () => {
     name?: string;
   }>();
   const { sessions, currentWorkspace, hasPermission } = useWorkspace();
-  const [scrollableContainerRef, setScrollableContainerRef] = createRef<HTMLElement | null>(null);
   const routeExtension = useRouteExtension();
+  const entityName = useRouteEntityName();
   const settingsPath = () => `/${params.workspaceID || ""}/settings`;
   // Managers see when an update or a revocation keeps an extension disabled.
   const extensions = createAsync(async () => {
@@ -129,6 +130,9 @@ const SettingsMenu: Component = () => {
     const groupActive = isRoute("/group") || editingGroup;
     const keyActive = isRoute("/key") || editingKey;
     const publishableKey = keyActive && location.query.kind === "publishable";
+    const bulkInvite = isRoute("/invite") && location.query.type === "bulk";
+    const guestInvite = isRoute("/invite") && location.query.kind === "guest";
+    const memberPage = location.pathname.startsWith(`${settingsPath()}/member/`);
     const editingWebhook = Boolean(params.webhookID) && !params.extensionID;
     const viewingEvents = editingWebhook && location.pathname.endsWith("/events");
     const webhookActive = isRoute("/webhook") || editingWebhook;
@@ -155,7 +159,7 @@ const SettingsMenu: Component = () => {
           }
         ]
       },
-      ...(currentWorkspace()
+      ...(currentWorkspace() && !currentWorkspace()!.guest
         ? [
             {
               label: "Workspace",
@@ -165,54 +169,6 @@ const SettingsMenu: Component = () => {
                   label: "General",
                   href: `${settingsPath()}/workspace`,
                   active: isRoute("/workspace")
-                },
-                {
-                  icon: "i-lucide:users",
-                  label: "People",
-                  href: `${settingsPath()}/people`,
-                  active: isRoute("/people"),
-                  visible: true,
-                  subItems: [
-                    {
-                      icon: "i-lucide:user-plus",
-                      label: "Invite member",
-                      href: `${settingsPath()}/invite`,
-                      active: isRoute("/invite"),
-                      visible: hasPermission("memberships") && isPro
-                    },
-                    {
-                      icon: editingRole ? "i-lucide:pencil" : "i-lucide:circle-plus",
-                      label: editingRole ? "Edit role" : "Create role",
-                      href: editingRole
-                        ? `${settingsPath()}/role/${encodeURIComponent(params.roleID!)}`
-                        : `${settingsPath()}/role`,
-                      active: roleActive,
-                      visible: hasPermission("roles") && isPro
-                    },
-                    {
-                      icon: editingGroup ? "i-lucide:pencil" : "i-lucide:circle-plus",
-                      label: editingGroup ? "Edit group" : "Create group",
-                      href: editingGroup
-                        ? `${settingsPath()}/group/${encodeURIComponent(params.groupID!)}`
-                        : `${settingsPath()}/group`,
-                      active: groupActive,
-                      visible: hasPermission("memberships") && isPro
-                    }
-                  ]
-                },
-                {
-                  icon: "i-lucide:radio",
-                  label: "Publishing",
-                  href: `${settingsPath()}/publishing`,
-                  active: isRoute("/publishing"),
-                  visible: true
-                },
-                {
-                  icon: "i-lucide:credit-card",
-                  label: "Billing",
-                  href: `${settingsPath()}/billing`,
-                  active: isRoute("/billing"),
-                  visible: hasPermission("read:billing") && currentWorkspace()?.billingEnabled
                 },
                 {
                   icon: "i-tabler:puzzle",
@@ -249,7 +205,7 @@ const SettingsMenu: Component = () => {
                   ]
                 },
                 {
-                  icon: "i-lucide:code-xml",
+                  icon: "i-tabler:terminal-2",
                   label: "API",
                   href: `${settingsPath()}/api`,
                   active: isRoute("/api"),
@@ -278,6 +234,116 @@ const SettingsMenu: Component = () => {
                         : hasPermission("webhooks")
                     }
                   ]
+                },
+                {
+                  icon: "i-lucide:credit-card",
+                  label: "Billing",
+                  href: `${settingsPath()}/billing`,
+                  active: isRoute("/billing"),
+                  visible: hasPermission("read:billing") && currentWorkspace()?.billingEnabled
+                }
+              ]
+            },
+            {
+              label: "Content",
+              items: [
+                {
+                  icon: "i-lucide:radio",
+                  label: "Publishing",
+                  href: `${settingsPath()}/publishing`,
+                  active: isRoute("/publishing"),
+                  visible: true
+                },
+                {
+                  icon: "i-tabler:world-share",
+                  label: "Sharing",
+                  href: `${settingsPath()}/sharing`,
+                  active: isRoute("/sharing"),
+                  visible: hasPermission("sharing") || hasPermission("workspace")
+                }
+              ]
+            },
+            {
+              label: "People",
+              items: [
+                {
+                  icon: "i-lucide:users",
+                  label: "Members",
+                  href: `${settingsPath()}/members`,
+                  active: isRoute("/members"),
+                  subItems: [
+                    {
+                      icon: "i-lucide:user-plus",
+                      label: `Invite member${bulkInvite ? "s" : ""}`,
+                      href: `${settingsPath()}/invite`,
+                      active: isRoute("/invite") && !guestInvite,
+                      visible: hasPermission("memberships")
+                    },
+                    {
+                      icon: "i-lucide:user",
+                      label: entityName() ?? "Member",
+                      href: `${settingsPath()}/member/${encodeURIComponent(params.membershipID || "")}`,
+                      active: true,
+                      visible: memberPage
+                    }
+                  ]
+                },
+                {
+                  icon: "i-tabler:users-share",
+                  label: "Guests",
+                  href: `${settingsPath()}/guests`,
+                  active: isRoute("/guests"),
+                  visible: isPro,
+                  subItems: [
+                    {
+                      icon: "i-lucide:user-plus",
+                      label: `Invite guest${bulkInvite ? "s" : ""}`,
+                      href: `${settingsPath()}/invite?kind=guest`,
+                      active: isRoute("/invite") && guestInvite,
+                      visible: hasPermission("memberships")
+                    },
+                    {
+                      icon: "i-tabler:user-share",
+                      label: entityName() ?? "Guest",
+                      href: `${settingsPath()}/guest/${encodeURIComponent(params.membershipID || "")}`,
+                      active: true,
+                      visible: Boolean(params.membershipID) && !memberPage
+                    }
+                  ]
+                },
+                {
+                  icon: "i-tabler:users-group",
+                  label: "Groups",
+                  href: `${settingsPath()}/groups`,
+                  active: isRoute("/groups"),
+                  subItems: [
+                    {
+                      icon: editingGroup ? "i-tabler:users" : "i-lucide:circle-plus",
+                      label: editingGroup ? (entityName() ?? "Edit group") : "Create group",
+                      href: editingGroup
+                        ? `${settingsPath()}/group/${encodeURIComponent(params.groupID!)}`
+                        : `${settingsPath()}/group`,
+                      active: groupActive,
+                      visible: hasPermission("memberships") && isPro
+                    }
+                  ]
+                },
+                {
+                  icon: "i-lucide:shield",
+                  label: "Roles",
+                  href: `${settingsPath()}/roles`,
+                  active: isRoute("/roles"),
+                  subItems: [
+                    {
+                      icon: editingRole ? "i-lucide:shield-cog-corner" : "i-lucide:circle-plus",
+                      label: editingRole ? (entityName() ?? "Edit role") : "Create role",
+                      href: editingRole
+                        ? `${settingsPath()}/role/${encodeURIComponent(params.roleID!)}`
+                        : `${settingsPath()}/role`,
+                      active: roleActive,
+                      visible: hasPermission("roles") && isPro
+                    }
+                  ]
                 }
               ]
             }
@@ -287,63 +353,44 @@ const SettingsMenu: Component = () => {
   });
 
   return (
-    <div class="relative flex min-h-0 w-full md:flex-1">
-      <div class="pointer-events-none absolute inset-y-0 left-0 right-3 overflow-hidden">
-        <ScrollShadow
-          color="panel"
-          offset={{ top: "2.25rem" }}
-          scrollableContainerRef={scrollableContainerRef}
-        />
-      </div>
-      <div
-        ref={setScrollableContainerRef}
-        class="relative flex min-h-0 w-full flex-col scrollbar-panel scrollbar-hover overflow-y-auto px-1 pb-1 md:flex-1"
-      >
-        <div class="sticky top-0 z-20 -mx-1 flex h-9 shrink-0 items-center px-1 bg-white md:bg-gray-100">
-          <h2 class="min-w-0 truncate text-2xl font-semibold">Settings</h2>
-        </div>
-        <div class="flex flex-col gap-3">
-          <For each={menu()}>
-            {(subMenu) => (
-              <MenuSection label={subMenu.label}>
-                <For each={subMenu.items.filter((item) => item.visible ?? true)}>
-                  {(item) => {
-                    const activeChild = () => {
-                      return item.subItems?.find((subItem) => {
-                        return (subItem.visible ?? true) && subItem.active;
-                      });
-                    };
+    <PanelLayout title="Settings" class="md:flex-1" contentClass="pb-1">
+      <div class="flex flex-col gap-3">
+        <For each={menu().filter(({ items }) => items.some((item) => item.visible ?? true))}>
+          {(subMenu) => (
+            <MenuSection label={subMenu.label}>
+              <For each={subMenu.items.filter((item) => item.visible ?? true)}>
+                {(item) => {
+                  const activeChild = () => {
+                    return item.subItems?.find((subItem) => {
+                      return (subItem.visible ?? true) && subItem.active;
+                    });
+                  };
 
-                    return (
-                      <>
-                        <SettingsMenuItemRow item={item} />
-                        <Show when={activeChild()}>
-                          {(child) => (
-                            <div class="relative flex">
-                              <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10" />
-                              <div class="relative flex min-w-3.5 items-center justify-end pl-0.5">
-                                <div class="h-full w-px rounded-full bg-gradient-to-b" />
-                              </div>
-                              <div class="relative flex flex-1 flex-col">
-                                <SettingsMenuItemRow
-                                  item={child()}
-                                  nested
-                                  activeBackground={false}
-                                />
-                              </div>
+                  return (
+                    <>
+                      <SettingsMenuItemRow item={item} />
+                      <Show when={activeChild()}>
+                        {(child) => (
+                          <div class="relative flex">
+                            <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10" />
+                            <div class="relative flex min-w-3.75 items-center justify-end pl-0.75">
+                              <div class="h-full w-px rounded-full bg-gradient-to-b" />
                             </div>
-                          )}
-                        </Show>
-                      </>
-                    );
-                  }}
-                </For>
-              </MenuSection>
-            )}
-          </For>
-        </div>
+                            <div class="relative flex min-w-0 flex-1 flex-col">
+                              <SettingsMenuItemRow item={child()} nested activeBackground={false} />
+                            </div>
+                          </div>
+                        )}
+                      </Show>
+                    </>
+                  );
+                }}
+              </For>
+            </MenuSection>
+          )}
+        </For>
       </div>
-    </div>
+    </PanelLayout>
   );
 };
 

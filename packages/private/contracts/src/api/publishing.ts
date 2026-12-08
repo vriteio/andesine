@@ -285,7 +285,7 @@ const publishingContract = baseContract.prefix("/publishing").router({
       path: "/entries/{entryID}/version"
     })
     .meta({ example: { entryID: "ent_example", channel: "published" } })
-    .meta({ required: { session: true, key: ["read:publishing"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:publishing"] } })
     .input(
       channelInput.extend({
         entryID: id().describe("Entry whose published version to get"),
@@ -303,7 +303,7 @@ const publishingContract = baseContract.prefix("/publishing").router({
       path: "/entries/{entryID}/publications"
     })
     .meta({ example: { entryID: "ent_example" } })
-    .meta({ required: { session: true, key: ["read:publishing"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:publishing"] } })
     .input(z.object({ entryID: id().describe("Entry whose publications to list") }))
     .output(z.array(entryPublicationType)),
   ...publishingChannelsContract

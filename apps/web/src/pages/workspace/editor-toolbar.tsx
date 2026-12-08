@@ -1,8 +1,9 @@
 import { useParams, useSearchParams } from "@solidjs/router";
-import { type Component, createMemo, For, Show, Suspense } from "solid-js";
+import { type Component, createMemo, createSignal, For, Show, Suspense } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
 import { useRouteData } from "#web/lib/navigation";
 import { Button, IconButton, Skeleton, Tooltip } from "@andesine/components";
+import { isOpenSuggestion } from "@andesine/editor";
 import { MobileRightSidePanelMenu } from "./mobile-right-side-panel-menu";
 import { RightSidePanelToggle, useRightSidePanelOptions } from "./right-side-panel";
 import {
@@ -11,21 +12,26 @@ import {
   createVersionDetailsResponse
 } from "#web/lib/data";
 import { PublishingMenu } from "./publishing-menu";
+import { EditingModeMenu } from "./editing-mode-menu";
+import { ShareButton } from "./share-dialog";
 import { SchemaApplication } from "./schema-application";
 import clsx from "clsx";
 import { usePublishing } from "#web/context/publishing";
+import { useComments } from "./comments/context";
 
 const EditorToolbar: Component = () => {
   const params = useParams<{ slug?: string; workspaceID?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { content, currentWorkspace } = useWorkspace();
   const publishing = usePublishing();
+  const comments = useComments();
   const routeData = useRouteData();
+  const [publishingShown, setPublishingShown] = createSignal(false);
   const versionID = () => (typeof searchParams.version === "string" ? searchParams.version : "");
   const snapshotID = () => {
     return typeof searchParams.snapshotID === "string" ? searchParams.snapshotID : "";
   };
-  const comparing = () => searchParams.compare === "current";
+  const comparing = () => Boolean(searchParams.compare);
   const inlineComparison = () => searchParams.compareView === "inline";
   const comparisonLayoutLabel = () => (inlineComparison() ? "Show side by side" : "Show inline");
   const versionResponse = createVersionDetailsResponse(() => {
@@ -52,6 +58,15 @@ const EditorToolbar: Component = () => {
 
     return content.entriesCollection().findOne({ id: params.slug });
   });
+  const canSuggest = () => {
+    return Boolean(entry()) && content.canEntry(entry()?.collectionID ?? null, "comment:create");
+  };
+  const canUpdate = () => content.canEntry(entry()?.collectionID ?? null, "entry:update");
+  const canShare = () => {
+    return Boolean(entry()) && content.canEntry(entry()?.collectionID ?? null, "entry:share");
+  };
+  const suggesting = () => comments.suggesting() ?? !canUpdate();
+  const hasSuggestions = () => (comments.comments()?.threads ?? []).some(isOpenSuggestion);
   const deletedEntry = createMemo(() => {
     if (!params.slug?.startsWith("ent_") || routeData()) return null;
 
@@ -153,7 +168,7 @@ const EditorToolbar: Component = () => {
                     <span class="h-4 text-gray-200 flex justify-center items-center w-2">/</span>
                     <Button
                       variant="ghost"
-                      hover={Boolean(item.path || currentEntry())}
+                      hover={false}
                       link={
                         item.path && !currentEntry()
                           ? `/${params.workspaceID || ""}${item.path}`
@@ -163,6 +178,7 @@ const EditorToolbar: Component = () => {
                       badge={!item.path}
                       class={clsx(
                         "text-sm p-0.5 m-0.5 max-w-64 truncate",
+                        (item.path || currentEntry()) && "underline-offset-2 @hover:underline",
                         currentEntry() && "cursor-pointer"
                       )}
                       title={item.label}
@@ -266,12 +282,37 @@ const EditorToolbar: Component = () => {
             />
           </Tooltip>
         </Show>
+        <Show when={!versionID() && hasSuggestions() && !canSuggest()}>
+          <Tooltip
+            content={comments.suggestionsShown() ? "Hide suggestions" : "Show suggestions"}
+            placement="bottom"
+            fixed
+          >
+            <IconButton
+              icon={comments.suggestionsShown() ? "i-lucide:eye" : "i-lucide:eye-off"}
+              variant="ghost"
+              onClick={() => comments.setSuggestionsShown((shown) => !shown)}
+              aria-label="Show suggestions"
+              aria-pressed={comments.suggestionsShown()}
+            />
+          </Tooltip>
+        </Show>
         <Show when={!versionID() && entry()}>
           {(currentEntry) => (
             <div class="hidden md:block">
-              <PublishingMenu entryID={currentEntry().id} />
+              <PublishingMenu entryID={currentEntry().id} onShownChange={setPublishingShown} />
             </div>
           )}
+        </Show>
+        <Show when={!versionID() && canSuggest()}>
+          <EditingModeMenu
+            suggesting={suggesting()}
+            canEdit={canUpdate()}
+            compact={publishingShown()}
+            suggestionsShown={hasSuggestions() ? comments.suggestionsShown() : undefined}
+            setSuggesting={comments.setSuggesting}
+            setSuggestionsShown={comments.setSuggestionsShown}
+          />
         </Show>
         <Show when={!content.offline() && !versionID() && schema() && schemaCollection()}>
           <SchemaApplication
@@ -280,6 +321,9 @@ const EditorToolbar: Component = () => {
             collectionName={schemaCollection()!.name}
             hasUnappliedChanges={schema()!.hasUnappliedChanges}
           />
+        </Show>
+        <Show when={!versionID() && !content.offline() && canShare()}>
+          <ShareButton entryID={entry()!.id} entryName={entry()!.name} />
         </Show>
         <RightSidePanelToggle />
         <MobileRightSidePanelMenu

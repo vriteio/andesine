@@ -1,6 +1,6 @@
 import { debounce } from "@solid-primitives/scheduled";
 import { createEffect, on, onCleanup, onMount } from "solid-js";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 import { preloadEntryStates } from "#web/context/workspace/entry-preload";
 import { getWorkspaceDatabaseName, isIndexedDBAvailable } from "#web/context/workspace/indexeddb";

@@ -2,12 +2,16 @@ import {
   canApplyPublishingRevertPlan,
   createPublishingRevertPlan,
   loadPublishingChangeSet,
+  resolvePublishingSnapshot,
   type PublishingChangeSet,
   type PublishingChangeStatus,
   type PublishingRevertSelection
 } from "#backend/lib/publishing";
 import { type AuthorizedCollectionTree, withAuthorization } from "#backend/lib/policy";
-import { resolveCollectionTarget } from "#backend/lib/content";
+import { loadTreeContentPaths, resolveCollectionTarget } from "#backend/lib/content";
+import { loadPublishingTree } from "#backend/lib/publishing/tree";
+import { type DatabaseTransaction, publishingSnapshotCollections } from "@andesine/server/database";
+import { eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import {
   toCollectionID,
@@ -53,6 +57,10 @@ interface GetChannelContentResult {
   entries: ChannelContentEntry[];
   snapshotID: string;
 }
+interface RootCandidate {
+  id: string;
+  parentID: string | null;
+}
 
 type ChannelContentStatus = PublishingChangeStatus;
 
@@ -70,6 +78,57 @@ const canRevertSelection = (
   }
 };
 
+const findRoot = <T extends RootCandidate>(
+  collections: T[],
+  targetID: string,
+  isRoot: (collection: T) => boolean,
+  topmost: boolean
+): string | undefined => {
+  const collectionsByID = new Map(collections.map((collection) => [collection.id, collection]));
+
+  let rootID: string | undefined;
+  let current = collectionsByID.get(targetID);
+
+  while (current) {
+    if (isRoot(current)) rootID = current.id;
+    if (rootID && !topmost) return rootID;
+
+    current = current.parentID ? collectionsByID.get(current.parentID) : undefined;
+  }
+
+  return rootID;
+};
+/** The collection if a root, else its topmost publishing ancestor, else its snapshot root. */
+const findPublishingRoot = async (
+  database: DatabaseTransaction,
+  workspaceID: string,
+  channel: string,
+  targetID: string
+): Promise<string> => {
+  const [tree, snapshot] = await Promise.all([
+    loadPublishingTree(database, workspaceID),
+    resolvePublishingSnapshot(database, workspaceID, { channelCode: channel })
+  ]);
+  const snapshotCollections = await database
+    .select({
+      id: publishingSnapshotCollections.collectionID,
+      parentID: publishingSnapshotCollections.parentID,
+      publishedRoot: publishingSnapshotCollections.publishedRoot
+    })
+    .from(publishingSnapshotCollections)
+    .where(eq(publishingSnapshotCollections.snapshotID, snapshot.id));
+  const isPublishedRoot = snapshotCollections.some(({ id, publishedRoot }) => {
+    return id === targetID && publishedRoot;
+  });
+
+  if (isPublishedRoot) return targetID;
+
+  return (
+    findRoot(tree.collections, targetID, ({ publishingEnabled }) => publishingEnabled, true) ??
+    findRoot(snapshotCollections, targetID, ({ publishedRoot }) => publishedRoot, false) ??
+    targetID
+  );
+};
 const getChannelContent = withAuthorization<
   GetChannelContentInput,
   undefined,
@@ -82,16 +141,29 @@ const getChannelContent = withAuthorization<
     tree: true
   },
   async ({ authorization, database, input, workspaceID }) => {
-    const collectionID = await resolveCollectionTarget(database, workspaceID, input);
+    const usesPath = input.collectionPath !== undefined || input.collectionSlugPath !== undefined;
+    const targetID = await resolveCollectionTarget(
+      database,
+      workspaceID,
+      input,
+      usesPath ? await loadTreeContentPaths(database, workspaceID, authorization) : undefined
+    );
 
-    if (!collectionID) {
-      throw new ORPCError("BAD_REQUEST", { message: "Use a publishing root collection" });
+    // One error for missing and hidden collections, so paths can't probe hidden names.
+    if (!targetID || !authorization.canAccessCollection(targetID)) {
+      throw new ORPCError("NOT_FOUND", { message: "Collection not found" });
     }
 
     const changeSet = await loadPublishingChangeSet(database, workspaceID, {
       channel: input.channel,
-      collectionID: toCollectionID(collectionID)
+      collectionID: toCollectionID(
+        await findPublishingRoot(database, workspaceID, input.channel, targetID)
+      )
     });
+    // Hidden collections aren't named by ID either.
+    const toVisibleCollectionID = (id: string | null | undefined) => {
+      return id && authorization.canAccessCollection(id) ? toCollectionID(id) : null;
+    };
     const channelCollections: ChannelContentCollection[] = [];
     const channelEntries: ChannelContentEntry[] = [];
 
@@ -104,6 +176,7 @@ const getChannelContent = withAuthorization<
         canPublish:
           collection.workingInScope && authorization.canCollection(id, "publishing:publish-tree"),
         canRevert:
+          !authorization.guest &&
           collection.status !== "published" &&
           canRevertSelection(authorization, changeSet, { collectionIDs: [id] }),
         canUnpublish:
@@ -112,7 +185,7 @@ const getChannelContent = withAuthorization<
         collectionID: toCollectionID(id),
         deleted: Boolean(working?.deletedAt),
         name: collection.workingInScope ? working!.name : accepted!.name,
-        parentID: collection.treeParentID ? toCollectionID(collection.treeParentID) : null,
+        parentID: toVisibleCollectionID(collection.treeParentID),
         rank: collection.workingInScope ? working!.rank : accepted!.rank,
         status: collection.status
       });
@@ -128,6 +201,7 @@ const getChannelContent = withAuthorization<
           entry.workingInScope &&
           authorization.canEntry(working.collectionID, "publishing:publish"),
         canRevert:
+          !authorization.guest &&
           entry.status !== "published" &&
           canRevertSelection(authorization, changeSet, { entryIDs: [entry.id] }),
         canUnpublish:
@@ -143,13 +217,9 @@ const getChannelContent = withAuthorization<
         publishedAt: accepted?.publishedAt.toISOString() || null,
         rank: entry.workingInScope ? working.rank : accepted!.rank,
         status: entry.status,
-        treeCollectionID: entry.workingInScope
-          ? working.collectionID
-            ? toCollectionID(working.collectionID)
-            : null
-          : accepted?.collectionID
-            ? toCollectionID(accepted.collectionID)
-            : null,
+        treeCollectionID: toVisibleCollectionID(
+          entry.workingInScope ? working.collectionID : accepted?.collectionID
+        ),
         versionID: accepted?.versionID ? toVersionID(accepted.versionID) : null
       });
     }

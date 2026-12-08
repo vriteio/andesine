@@ -5,7 +5,8 @@ import { useClipboard } from "#web/context/clipboard";
 import { useNotify } from "#web/context/notifications";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
-import { useTree } from "#web/components/tree";
+import { useCanManageGuests } from "#web/lib/policy/guests";
+import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
 import { usePublishingActions } from "./publishing-actions";
 import { useSchemaActions } from "./schema-actions";
@@ -17,6 +18,7 @@ const useCollectionMenu = (collectionID: string) => {
   const notify = useNotify();
   const { closeMobileDropdowns } = useDropdown();
   const { content, currentWorkspace } = useWorkspace();
+  const canManageGuests = useCanManageGuests();
   const publishing = usePublishing();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
@@ -255,17 +257,23 @@ const useCollectionMenu = (collectionID: string) => {
 
       if (createOptions.length > 0) opts.push(createOptions);
 
-      if (
+      const isPro = currentWorkspace()?.subscriptionPlan === "pro";
+
+      // Guests can get access to any collection.
+      const canManageAccess =
         collection &&
-        (content.canCollection(collection.id, "collection:set-restricted") ||
-          content.canCollection(collection.id, "collection:manage-restricted-access"))
-      ) {
+        (canManageGuests() ||
+          content.canCollection(collection.id, "collection:set-restricted") ||
+          content.canCollection(collection.id, "collection:manage-restricted-access"));
+
+      if (canManageAccess) {
         const restrictionRoot = content.collections.isRestrictionRoot({ collectionID });
-        const requiresPro = !restrictionRoot && currentWorkspace()?.subscriptionPlan !== "pro";
+        const requiresPro = !restrictionRoot && !isPro;
         const canManageAssignments =
-          restrictionRoot &&
-          currentWorkspace()?.subscriptionPlan === "pro" &&
-          content.canCollection(collection.id, "collection:manage-restricted-access");
+          canManageGuests() ||
+          (restrictionRoot &&
+            isPro &&
+            content.canCollection(collection.id, "collection:manage-restricted-access"));
 
         if (!requiresPro) {
           const restrictedOptions: MenuItem[] = [];

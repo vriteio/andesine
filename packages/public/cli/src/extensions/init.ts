@@ -49,9 +49,9 @@ const initExtension = async (
   await writeEnvironment(target, key.privateKey);
   await output.note("Next steps", {
     "Open the extension": `cd ${path.relative(process.cwd(), target) || "."}`,
-    "Install": "npm install",
-    "Build": "npm run build",
-    "Start the backend": "npm run backend",
+    "Install": "pnpm install",
+    "Build": "pnpm run build",
+    "Start the backend": "pnpm run backend",
     "Backend key": `${key.kid} (private key in ${path.relative(target, key.file!)} and .env)`
   });
 };

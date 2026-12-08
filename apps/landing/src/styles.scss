@@ -15,10 +15,6 @@ body {
   @apply bg-gray-50;
 }
 
-::selection {
-  @apply bg-tertiary/10;
-}
-
 // Selection
 ::selection {
   @apply bg-tertiary/10;
@@ -32,7 +28,7 @@ body {
   @apply mx-2.5 my-2.5;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-200 shadow-inner border-2 border-solid border-gray-50 rounded-lg;
+  @apply bg-gray-100 shadow-inner border-2 border-solid border-gray-50 rounded-lg;
 }
 .scrollbar-sm {
   &::-webkit-scrollbar {
@@ -42,8 +38,83 @@ body {
     @apply mx-2 my-2;
   }
 }
+.scrollbar-white {
+  &::-webkit-scrollbar {
+    @apply bg-white;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-100 shadow-inner border-2 border-solid border-white rounded-lg;
+  }
+}
+.scrollbar-base {
+  &::-webkit-scrollbar {
+    @apply bg-gray-50;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-100 shadow-inner border-2 border-solid border-gray-50 rounded-lg;
+  }
+}
+.scrollbar-contrast {
+  &::-webkit-scrollbar {
+    @apply bg-gray-100;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-200 shadow-inner border-2 border-solid border-gray-100 rounded-lg;
+  }
+}
+.scrollbar-transparent {
+  &::-webkit-scrollbar {
+    @apply bg-transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply border-transparent bg-clip-padding;
+  }
+}
+// Side panels are `gray-100` on desktop, and white sheets on mobile, as are search dialogs
+// `scrollbar-nested` follows the side panel it's in, e.g. in extension views
+.scrollbar-panel,
+.scrollbar-panel .scrollbar-nested {
+  &::-webkit-scrollbar {
+    @apply bg-gray-100;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-gray-200 shadow-inner border-2 border-solid border-gray-100 rounded-lg;
+  }
+}
+@screen lt-md {
+  .scrollbar-panel,
+  .scrollbar-panel .scrollbar-nested,
+  .scrollbar-sheet {
+    &::-webkit-scrollbar {
+      @apply bg-white;
+    }
+    &::-webkit-scrollbar-thumb {
+      @apply bg-gray-100 shadow-inner border-2 border-solid border-white rounded-lg;
+    }
+  }
+}
 ::-webkit-scrollbar-thumb:horizontal {
   box-shadow: inset 2px 0 4px 0 rgb(0 0 0 / 5%);
+}
+// Chromium doesn't repaint scrollbar pseudo-elements on hover, so toggle the scrollbar itself
+// `data-overflowing` comes from `ScrollShadow`; the gutter then replaces the right padding
+@media (hover: hover) and (pointer: fine) {
+  .scrollbar-hover[data-overflowing] {
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    padding-right: 0;
+  }
+  .scrollbar-hover:not(:hover, :has(:focus-visible)) {
+    overflow-y: hidden;
+  }
+}
+// Side panels keep the 4px moved in from their outer padding
+@screen md {
+  @media (hover: hover) and (pointer: fine) {
+    .scrollbar-panel.scrollbar-hover[data-overflowing] {
+      @apply pr-1;
+    }
+  }
 }
 
 // Native link focus

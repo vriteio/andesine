@@ -8,7 +8,7 @@ import { toInviteID } from "@andesine/contracts/primitives";
 type InviteDelivery = "sent" | "manual" | "failed";
 interface DeliverableInvite {
   id: string;
-  email: string;
+  email: string | null;
   invitedBy: string | null;
   expiresAt: Date;
 }
@@ -38,11 +38,14 @@ const verifyInviteLink = (input: { id: string; expires: number; signature: strin
 const deliverInvite = async (input: {
   invite: DeliverableInvite;
   workspaceName: string;
+  collectionNames?: string[];
 }): Promise<{ emailDelivery: InviteDelivery; inviteLink: string }> => {
   const { invite, workspaceName } = input;
   const publicInviteID = toInviteID(invite.id);
   const inviteLink = createInviteLink({ id: publicInviteID, expiresAt: invite.expiresAt });
   let inviterName = "Someone";
+
+  if (!invite.email) return { emailDelivery: "manual", inviteLink };
 
   if (invite.invitedBy) {
     const [inviter] = await db
@@ -59,7 +62,8 @@ const deliverInvite = async (input: {
     const delivery = await sendEmail(invite.email, "workspace-invite", {
       workspaceName,
       inviterName,
-      inviteLink
+      inviteLink,
+      collectionNames: input.collectionNames
     });
 
     return { emailDelivery: delivery.status, inviteLink };

@@ -1,16 +1,33 @@
 ---
-import Entry from "../../components/shell/entry.astro";
+import SitePage from "../../components/shared/site-page/index.astro";
+import { PageHero } from "../../components/shared/page-hero";
+import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
+import { DeveloperTools, DeveloperStack } from "../../components/sections/developers";
+import { links } from "../../links";
 
 const title = "API & CLI — Andesine";
 const description =
-  "Read, write, and publish Andesine content from code with the API, SDK, CLI, and MCP server.";
+  "Read, write, and publish Andesine content from code with the API, the TypeScript SDK, the CLI, and webhooks.";
 ---
 
-<Entry
-  title={title}
-  description={description}
-  path="/product/developers/"
-  page="API & CLI"
-  heading="Your content, from code."
-  subheading="The API, SDK, and CLI give full access to your workspace."
-/>
+<SitePage title={title} description={description} path="/product/developers/">
+  <PageHero
+    slot="hero"
+    heading="Your content, in your code."
+    highlight="Any way you like."
+    subheading="An API, a TypeScript SDK, and a CLI, with types from your schemas."
+    properties={[
+      { type: "multi-select", label: "Tools", value: ["API", "CLI", "Webhooks"] },
+      { type: "multi-select", label: "Formats", value: ["JSON", "Markdown", "MDX"] },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
+    secondaryLabel="Read the docs"
+    secondaryLink={links.apiDocs}
+    screenshot="/_landing/screenshots/pages-api-reference.png"
+    screenshotLabel="Andesine API reference"
+  >
+    <HeroRibbon slot="ribbon" client:load />
+  </PageHero>
+  <DeveloperTools />
+  <DeveloperStack />
+</SitePage>

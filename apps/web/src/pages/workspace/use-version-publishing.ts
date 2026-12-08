@@ -77,7 +77,7 @@ const useVersionPublishing = (input: UseVersionPublishingInput) => {
         return { entryID, error: true };
       }
     },
-    { deferStream: true, initialValue: null }
+    { initialValue: null }
   );
   const publicationResult = () => {
     const latest = publications.latest;
@@ -198,6 +198,10 @@ const useVersionPublishing = (input: UseVersionPublishingInput) => {
     assignedChannels: (versionID: string) => channelsByVersionID().get(versionID) || [],
     assign,
     canManage: canManagePublications,
+    publishedVersionID: (channel: string) => {
+      return visiblePublications().find((publication) => publication.channel === channel)?.version
+        .id;
+    },
     queryError,
     queryLoading,
     retry: () => {

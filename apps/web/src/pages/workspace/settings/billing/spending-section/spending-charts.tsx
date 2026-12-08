@@ -6,6 +6,7 @@ import { formatCents } from "#web/lib/primitives";
 interface SpendingChartsProps {
   /** Amounts in cents. */
   seats: number;
+  guestSeats: number;
   apiCalls: number;
   aiCredits: number;
   limit: number | null;
@@ -17,7 +18,10 @@ const SpendingCharts: Component<SpendingChartsProps> = (props) => {
   const usage = () => props.apiCalls + props.aiCredits;
   const billSegments = (): RadialChartSegment[] => [
     { id: "seats", label: "Seats", value: props.seats, opacity: 1 },
-    { id: "api-calls", label: "API calls", value: props.apiCalls, opacity: 0.6 },
+    ...(props.guestSeats > 0
+      ? [{ id: "guest-seats", label: "Guest seats", value: props.guestSeats, opacity: 0.8 }]
+      : []),
+    { id: "api-calls", label: "API calls", value: props.apiCalls, opacity: 0.55 },
     { id: "ai-credits", label: "AI credits", value: props.aiCredits, opacity: 0.3 }
   ];
   const limitShare = () => (props.limit ? Math.min(usage() / props.limit, 1) : 0);
@@ -38,7 +42,10 @@ const SpendingCharts: Component<SpendingChartsProps> = (props) => {
                 {segment?.label ?? "This month"}
               </span>
               <span class="mt-1 text-base font-medium leading-none">
-                {formatCents(segment?.value ?? props.seats + usage(), props.currency)}
+                {formatCents(
+                  segment?.value ?? props.seats + props.guestSeats + usage(),
+                  props.currency
+                )}
               </span>
             </>
           )}

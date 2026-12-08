@@ -37,6 +37,8 @@ const isPublicAPI = (meta: ORPCMeta): boolean => {
 const baseContract = oc.$meta<ORPCMeta>({}).errors(commonErrors);
 const authenticatedContract = baseContract.meta({ required: true });
 const sessionContract = baseContract.meta({ required: { session: true } });
+/** Session operations that guests can also call. */
+const guestContract = baseContract.meta({ required: { session: true, guest: true } });
 /** Web operations for the CLI's local extension development; members sign in with OAuth. */
 const cliContract = baseContract.meta({ required: { session: true, oauth: true }, cli: true });
 /** The extension API: extension JWTs only; the workspace comes from the token. */
@@ -49,6 +51,7 @@ export {
   authenticatedContract,
   baseContract,
   sessionContract,
+  guestContract,
   cliContract,
   extensionContract,
   isPublicAPI

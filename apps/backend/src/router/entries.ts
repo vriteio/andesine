@@ -190,7 +190,7 @@ const entriesRouter = handlers.router({
       data: {
         id: input.id,
         order: result.order,
-        collectionID: targetsCollection ? result.collectionID : undefined,
+        collectionID: result.collectionChanged ? result.collectionID : undefined,
         restrictedBoundaryChanged: result.restrictedBoundaryChanged
       },
       memberID: getUserAuthorization(context.auth)?.memberID

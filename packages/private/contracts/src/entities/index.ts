@@ -16,11 +16,34 @@ export { baseRoleType, permissionType, roleType } from "./roles";
 export type { BaseRole, Permission, Role } from "./roles";
 export { userProfileType, userType } from "./users";
 export type { User, UserProfile } from "./users";
-export { membershipType } from "./memberships";
-export type { Membership } from "./memberships";
+export {
+  GUEST_PERMISSIONS,
+  guestPolicyType,
+  guestReactivationType,
+  membershipKindType,
+  membershipType
+} from "./memberships";
+export type { GuestPolicy, Membership, MembershipKind } from "./memberships";
 export { inviteStatusType, inviteType } from "./invitations";
 export type { Invite } from "./invitations";
 export { workspaceType } from "./workspaces";
 export type { Workspace } from "./workspaces";
 export { usageRecordType } from "./usage";
 export type { UsageRecord } from "./usage";
+export {
+  commentAnchorStatusType,
+  commentAnchorType,
+  commentContentType,
+  commentSuggestionType,
+  commentThreadType,
+  commentType
+} from "./comments";
+export type {
+  Comment,
+  CommentAnchor,
+  CommentAnchorStatus,
+  CommentSuggestion,
+  CommentThread
+} from "./comments";
+export { visitorNameType, visitorType, shareAccessType, shareKindType, shareType } from "./shares";
+export type { Visitor, Share, ShareAccess, ShareKind, SharingPolicy } from "./shares";

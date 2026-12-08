@@ -32,14 +32,17 @@ const createContentPaths = (rows: CollectionPathRow[], rootID?: string) => {
       .filter((row) => row.id !== rootID)
       .map((row) => [row.id, { ...row, parentID: row.parentID === rootID ? null : row.parentID }])
   );
-  const childrenByName = new Map<string, string>();
+  // Null marks a name used twice, as guests' re-parented collections can be.
+  const childrenByName = new Map<string, string | null>();
   const paths = new Map<string, string>();
   const slugPaths = new Map<string, string>();
   const childrenBySlug = new Map<string, string | null>();
   const parentKey = (parentID: string | null, name: string) => JSON.stringify([parentID, name]);
 
   for (const row of collectionsByID.values()) {
-    childrenByName.set(parentKey(row.parentID, row.name), row.id);
+    const nameKey = parentKey(row.parentID, row.name);
+
+    childrenByName.set(nameKey, childrenByName.has(nameKey) ? null : row.id);
     const slugKey = parentKey(row.parentID, toContentSlug(row.name, toCollectionID(row.id)));
 
     childrenBySlug.set(slugKey, childrenBySlug.has(slugKey) ? null : row.id);
@@ -80,7 +83,7 @@ const createContentPaths = (rows: CollectionPathRow[], rootID?: string) => {
 
       if (child === null) {
         throw new ORPCError("CONFLICT", {
-          message: "Multiple collections use this slug. Rename the conflicting collections."
+          message: `Multiple collections use this ${slug ? "slug" : "name"}. Use collection IDs, or rename the conflicting collections.`
         });
       }
       if (!child) throw new ORPCError("NOT_FOUND");

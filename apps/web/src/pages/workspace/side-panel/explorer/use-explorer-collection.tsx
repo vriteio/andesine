@@ -1,5 +1,5 @@
 import { createRef } from "@andesine/components";
-import { type TreeMap, useTree } from "#web/components/tree";
+import { type TreeMap, useTree } from "@andesine/components/tree";
 import {
   type Component,
   createEffect,

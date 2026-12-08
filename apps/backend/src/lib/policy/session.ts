@@ -5,6 +5,7 @@ import {
   type KeyPermission,
   type Permission
 } from "@andesine/contracts/entities";
+import { type ShareAccess } from "@andesine/contracts/entities";
 import { type WorkspaceEvent } from "@andesine/contracts/events";
 import {
   type ExtensionPermission,
@@ -18,6 +19,9 @@ interface UserAuthorization {
   roleID: string;
   permissions: Permission[];
   admin?: boolean;
+  /** Guests have no workspace permissions; their collection grants give access. */
+  guest?: boolean;
+  deactivated?: boolean;
 }
 
 /** The scope of a publishable key: short collection IDs (all when unset), and the browser origins. */
@@ -39,9 +43,18 @@ interface ExtensionAuthorization {
   uninstalled: boolean;
 }
 
+interface VisitorAuthorization {
+  visitorID: string;
+  shareID: string;
+  entryID: string;
+  collectionID: string | null;
+  access: ShareAccess;
+  name: string | null;
+}
+
 interface SessionData {
   id: string;
-  type: "key" | "session" | "oauth" | "extension";
+  type: "key" | "session" | "oauth" | "extension" | "visitor";
   workspaceID: string;
   subscriptionPlan: string;
   customerID?: string;
@@ -54,8 +67,15 @@ interface SessionData {
     scopes?: string[];
     workspaceID?: string;
   };
-  key?: { keyID: string; permissions: KeyPermission[]; publishable?: PublishableKeyScope };
+  key?: {
+    keyID: string;
+    permissions: KeyPermission[];
+    publishable?: PublishableKeyScope;
+    /** Secret keys: restricted short collection IDs; nested ones need their own entry. */
+    restrictedCollectionIDs?: string[];
+  };
   extension?: ExtensionAuthorization;
+  visitor?: VisitorAuthorization;
   /** Extension frontend requests without read:restricted_collections see no restricted content. */
   hideRestricted?: boolean;
 }
@@ -65,7 +85,9 @@ const userAuthorizationType = z.object({
   userID: z.string(),
   roleID: z.string(),
   permissions: z.array(permissionType),
-  admin: z.boolean().optional()
+  admin: z.boolean().optional(),
+  guest: z.boolean().optional(),
+  deactivated: z.boolean().optional()
 });
 const getUserAuthorization = (auth: SessionData): UserAuthorization | undefined => {
   return auth.type === "oauth" ? auth.oauth : auth.session;
@@ -101,7 +123,8 @@ const sessionDataType: z.ZodType<SessionData> = z.discriminatedUnion("type", [
           collectionIDs: z.array(z.string()).optional(),
           allowedOrigins: z.array(z.string())
         })
-        .optional()
+        .optional(),
+      restrictedCollectionIDs: z.array(z.string()).optional()
     })
   })
 ]);
@@ -161,4 +184,10 @@ export {
   parseSessionData,
   sessionDataType
 };
-export type { ExtensionAuthorization, PublishableKeyScope, SessionData, UserAuthorization };
+export type {
+  ExtensionAuthorization,
+  VisitorAuthorization,
+  PublishableKeyScope,
+  SessionData,
+  UserAuthorization
+};

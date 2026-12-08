@@ -29,7 +29,7 @@ const createWorkspaceEventStream = async function* (input: {
   const isAuthorized = async (headers: Headers): Promise<boolean> => {
     if (input.auth.type === "session") return Auth.isSessionActive({ headers });
 
-    return Auth.getSessionData({ headers }).then(
+    return Auth.getSessionData({ headers, passive: true }).then(
       () => true,
       (error: unknown) => !(error instanceof ORPCError)
     );

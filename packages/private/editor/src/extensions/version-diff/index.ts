@@ -1,7 +1,10 @@
 import { Decoration, type Editor, Extension } from "@tiptap/core";
+import clsx from "clsx";
 import { type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorDiff, type EditorDiffChange } from "../../client-types";
 import { createWidgetRenderer } from "../../lib";
+import { splitAttributeChanges } from "../../lib/suggestion-diff";
+import { getChipAttributes } from "../../lib/suggestion-render";
 import { VersionDiffBadges } from "./badges";
 
 interface VersionDiffOptions extends EditorDiff {
@@ -65,6 +68,34 @@ const getChangeAnchor = (document: ProseMirrorNode, change: EditorDiffChange) =>
 
   return { block: false, nestedBlock: false, position: change.from, side: -1 };
 };
+const getChangeAttributes = (document: ProseMirrorNode, change: EditorDiffChange) => {
+  const type = change.inline ? "" : (document.nodeAt(change.from)?.type.name ?? "");
+  const { chip, isRestyled } = splitAttributeChanges(type, change.attributes ?? []);
+  // As suggestions show them, e.g. a custom view without its tag.
+  const chipAttributes = chip.length ? getChipAttributes(chip) : undefined;
+  // Blocks shade for restyling attributes only; a chip shows the others.
+  const isShaded = !change.attributes || isRestyled;
+
+  return {
+    ...chipAttributes,
+    ...(chipAttributes && {
+      "aria-description": `Changed: ${chipAttributes["data-suggestion-attributes"]}`
+    }),
+    class: clsx(
+      isShaded && getChangeClass(change),
+      chipAttributes && "suggestion-attributes version-diff-attributes"
+    )
+  };
+};
+const getTablePosition = (document: ProseMirrorNode, position: number) => {
+  const resolved = document.resolve(position);
+
+  for (let depth = resolved.depth; depth > 0; depth -= 1) {
+    if (resolved.node(depth).type.name === "table") return resolved.before(depth);
+  }
+
+  return null;
+};
 const getBadgeAnchorClass = (group: ChangeBadgeGroup) => {
   return [
     "version-diff-badges-anchor",
@@ -81,21 +112,38 @@ const createVersionDiffDecorations = (
   owner: unknown
 ): Decoration[] => {
   const badgeGroups = new Map<number, ChangeBadgeGroup>();
+  const changedTables = new Set<number>();
   const decorations: Decoration[] = changes.map((change) => {
     if (!change.inline && document.nodeAt(change.from)?.type.name === "table") {
-      return Decoration.Node(change.from, change.to, {}, { tableDiff: change.type });
+      if (!change.attributes) {
+        return Decoration.Node(change.from, change.to, {}, { tableDiff: change.type });
+      }
+
+      // A resized table shows its chip and badge; its cells mark their own changes.
+      changedTables.add(change.from);
+
+      return Decoration.Node(change.from, change.to, getChangeAttributes(document, change));
     }
 
     if (!change.inline && document.nodeAt(change.from)?.type.name === "element") {
       return Decoration.Node(
         change.from,
         change.to,
-        {
-          "data-element-diff": change.type,
-          ...(change.type !== "modified" ? { class: getChangeClass(change) } : {})
-        },
+        { "data-element-diff": change.type, ...getChangeAttributes(document, change) },
         { elementDiff: change.type }
       );
+    }
+
+    const attributes = getChangeAttributes(document, change);
+    const tablePosition = getTablePosition(document, change.from);
+
+    // The table's badge stands for its cells, as theirs would be in its scroll area.
+    if (tablePosition !== null) {
+      changedTables.add(tablePosition);
+
+      return change.inline
+        ? Decoration.Inline(change.from, change.to, attributes)
+        : Decoration.Node(change.from, change.to, attributes);
     }
 
     const anchor = getChangeAnchor(document, change);
@@ -108,7 +156,6 @@ const createVersionDiffDecorations = (
       side: anchor.side,
       types: new Set<EditorDiffChange["type"]>()
     };
-    const attributes = { class: getChangeClass(change) };
 
     group.types.add(change.inline ? "modified" : change.type);
     badgeGroups.set(anchor.position, group);
@@ -117,6 +164,22 @@ const createVersionDiffDecorations = (
       ? Decoration.Inline(change.from, change.to, attributes)
       : Decoration.Node(change.from, change.to, attributes);
   });
+
+  for (const position of changedTables) {
+    const table = document.nodeAt(position)!;
+
+    decorations.push(
+      Decoration.Node(
+        position,
+        position + table.nodeSize,
+        {},
+        {
+          tableDiff: "modified",
+          tableDiffNested: true
+        }
+      )
+    );
+  }
 
   for (const [position, group] of badgeGroups) {
     const types = [...group.types];

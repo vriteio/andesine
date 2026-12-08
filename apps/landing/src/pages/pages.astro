@@ -1,16 +1,43 @@
 ---
-import Entry from "../components/shell/entry.astro";
+import SitePage from "../components/shared/site-page/index.astro";
+import { links } from "../links";
+import { PageHero } from "../components/shared/page-hero";
+import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
+import { CallToAction } from "../components/sections/call-to-action";
+import { PagesOptions, PagesFeatures, PagesReference } from "../components/sections/pages";
 
-const title = "Andesine Pages — Docs sites from your workspace";
+const title = "Andesine Pages — Your docs, published in a click";
 const description =
-  "Andesine Pages turns a collection into a documentation site with search and AI answers. Host it in a click, or build it with the open-source template.";
+  "Turn your docs into a site with search and AI answers. Host it with us, or build your own from the open-source template.";
 ---
 
-<Entry
-  title={title}
-  description={description}
-  path="/pages/"
-  page="Pages"
-  heading="Docs sites, straight from your workspace."
-  subheading="Search and AI answers built in. Hosted in a click, or open source to run anywhere."
-/>
+<SitePage title={title} description={description} path="/pages/">
+  <PageHero
+    slot="hero"
+    heading="Your docs, ready to share."
+    highlight="Published in a click."
+    subheading="Host it with us, or yourself. Search and AI answers built in."
+    properties={[
+      { type: "multi-select", label: "Hosting", value: ["Andesine", "Self-hosted"] },
+      { type: "multi-select", label: "Built in", value: ["Search", "AI answers", "API reference"] },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
+    secondaryLabel="Read the docs"
+    secondaryLink={links.hostedSites}
+    screenshot="/_landing/screenshots/pages-docs.png"
+    screenshotLabel="Docs site built with Andesine Pages"
+  >
+    <HeroRibbon slot="ribbon" client:load />
+  </PageHero>
+  <PagesOptions />
+  <PagesFeatures />
+  <PagesReference />
+  <CallToAction
+    slot="cta"
+    title="Share your docs today."
+    subtitle="Start free, or build your own site from the template."
+    secondaryTitle="Read the guide"
+    secondaryLink={links.pagesFramework}
+    secondaryIcon="i-lucide:book-open"
+  />
+</SitePage>

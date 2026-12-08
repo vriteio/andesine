@@ -1,5 +1,92 @@
 # Changelog
 
+## 0.16.0
+
+- Guests: people outside the team with access to selected collections only, one guest seat each
+  while active. Only their roles' content and comments permissions apply: no creating, moving,
+  deleting or publishing entries.
+- `Membership.kind` is `member` or `guest`. `memberships.list` also returns `lastActiveAt`,
+  `deactivatedAt` and `accessRequestedAt` for guests, and guests' `roleName` and `admin` are
+  unset. `profile.email`, `roleID` and `kind` are optional, as guests' own requests don't get
+  emails, roles or kinds.
+- `memberships.invite` takes `kind: "guest"` with `collections` (`{ collectionID, roleID }`)
+  instead of `roleID`. Members still need `roleID`, and can also get restricted `collections`.
+  Guests need the Pro plan.
+- `memberships.update` takes `kind` to switch between member and guest (to member needs
+  `roleID` and removes the guest's collection grants), and `active` to deactivate (`false`) or
+  reactivate (`true`) a guest. `roleID` is optional.
+- New `memberships.listAccess` and `memberships.setAccess` read and replace the collections
+  granted directly to a guest, or the restricted collections granted to a member. They list and
+  change only collections you can access. A guest's restricted collection doesn't include the
+  collections inside it.
+- `memberships.list` works with MCP OAuth tokens.
+- Paths in guests' results (`entries`, `collections`, `search`, entry links) start at their
+  granted collections, without the names of collections they can't see. Two granted collections
+  with the same name give `CONFLICT` for paths; use IDs then.
+- `extensions.verifySession` returns `member.guest`.
+- `Invite.kind` is `member` or `guest`; invites from `memberships.listInvites` have `collections`,
+  and `inviteLink` only for admins and the invite's creator.
+- `workspaces.list` items have `guest`, and `accessPaused` and `accessRequested` for deactivated
+  guests who need approval to come back.
+- `publishing.getChannelContent` also takes a collection inside a publishing root's tree, and lists
+  that root. Guests can call it; collections you can't access give `NOT_FOUND`. Results and
+  publishing status don't return IDs of collections you can't access.
+
+## 0.15.0
+
+- `shares` methods share one entry outside the workspace: `createLink` (a link anyone can open,
+  or a new one in its place), `invite` (one person by email), `list` (an entry's shares, with their
+  `visitors` count), `listEntries` (the entries you can share that have shares, by page, with
+  `kind` and `search` filters), `listVisitors` (the email addresses entries are shared with, by
+  page, with their share IDs), `update`, and `deleteMany`. A share gives `view` or
+  `comment` access (comment includes suggestions) and can expire (`expiresAt`). They need the new
+  `sharing` key permission with `read:entries`; `entries` doesn't include it. Giving `comment`
+  access also needs the permission to comment on the entry.
+- A workspace's sharing settings can turn link or email sharing off, which pauses those shares,
+  and limit how long new or changed shares last; `createLink` and `invite` fail with `FORBIDDEN`
+  for a kind that is turned off, and expiries are shortened to the limit.
+- Comments and threads have `visitor` (`{ id, name }`, `name` null for anonymous visitors) when a
+  person an entry is shared with wrote them; `authorID` is null then.
+
+## 0.14.0
+
+- New `comments` key permission: comment, reply, and suggest edits without editing entries,
+  together with `read:entries`. `entries` includes both. Resolving and applying still need
+  `entries`.
+
+## 0.13.0
+
+- `memberships.invite` can create a single-use link instead of an email invitation: pass
+  `link: true` in place of `email`. Anyone signed in can accept the link once; it returns
+  `emailDelivery: "manual"`. Pass exactly one of `email` or `link`.
+- `Invite.email` is optional: invitations from links have no email.
+- Invitations and resends are limited to 100 per workspace per hour; more return
+  `TOO_MANY_REQUESTS` with `retryAfterSeconds`.
+- Secret API keys can access restricted collections: the new `read:restricted_collections` key
+  permission covers all of them, or the key's restricted collections (set in the app) cover
+  their subcollections. Nested restricted collections need their own entry, as for members.
+- Webhook scopes can select restricted collections without `restrictedContent`; nested restricted
+  collections need their own selection. `restrictedContent` still includes all of them.
+
+## 0.12.0
+
+- `comments` methods for comment threads on entries: `list` (paginated), `createThread`, `reply`,
+  `update`, `delete`, `resolve`, `suggest`, `updateSuggestion`, `apply`, and `setApplied`. A
+  thread covers an entry, a block, or text found by its `quote` (with an optional `blockID` or
+  `offset`). Threads report their `status` (`active`, `outdated`, or `orphaned`) and the current
+  `text`. A list page can have fewer threads than `limit`; follow `nextCursor`.
+- A suggestion replaces or inserts blocks, or sets a new entry title. `apply` writes it into the
+  entry and keeps edits made since; it fails only when both change the same words, attributes
+  or blocks. `setApplied` marks a suggestion that an editor applied itself, or reopens it.
+- `suggest` adds to your own open suggestion on the same blocks while it has no note or replies,
+  and returns that thread.
+- Suggestions that no longer apply are resolved (`autoResolved`) and reopen once they apply
+  again. `updateSuggestion` reopens them too; `resolve` can't.
+- Webhook events for comments: `comment.created`, `comment.updated`, `comment.deleted`,
+  `comment.thread_resolved` (with a `reason`: `resolved`, `suggestion_applied`, or
+  `suggestion_outdated`), and `comment.thread_reopened`.
+- Roles can have the `comments` permission, to comment without editing content.
+
 ## 0.11.0
 
 - The Ask AI methods state the current cost: 10 AI credits per answer.

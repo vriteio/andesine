@@ -3,11 +3,18 @@ import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createMemo, createSignal, Show, Suspense, useTransition } from "solid-js";
 
-import { Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "#web/components/tree";
+import {
+  PAGE_TREE_SIZE,
+  Tree,
+  TREE_ROOT_ID,
+  type TreeMap,
+  TreeSkeleton
+} from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { settleBulkAction } from "#web/lib/primitives";
-import { client, type Invite, type Membership, type Role, type UserProfile } from "#web/lib/api";
+import { client, type Role } from "#web/lib/api";
+import type { InviteDetails, WorkspaceMember } from "../members-section/types";
 import { Setting } from "../../setting";
 import { SettingsSection } from "../../settings-section";
 import {
@@ -15,17 +22,7 @@ import {
   type AffectedItem
 } from "#web/components/action-confirmation-dialog";
 import { RoleItem } from "./role-item";
-import { invitesQuery, membershipsQuery, rolesQuery } from "#web/lib/data";
-
-interface WorkspaceMember extends Membership {
-  admin?: boolean;
-  profile: UserProfile;
-}
-
-interface InviteDetails extends Invite {
-  inviteLink: string;
-  workspaceID: string;
-}
+import { invitesQuery, isMembershipKind, membershipsQuery, rolesQuery } from "#web/lib/data";
 
 interface RoleListProps {
   canManage: boolean;
@@ -99,7 +96,7 @@ const RoleList: Component<RoleListProps> = (props) => {
     const members: AffectedItem[] = affectedMembers().map((member) => ({
       detail: "Member — will be moved to Viewer",
       id: member.id,
-      label: member.profile.name || member.profile.email
+      label: member.profile.name || member.profile.email || ""
     }));
     const invites: AffectedItem[] = props.invites
       .filter((invite) => pendingDeleteIDs().includes(invite.roleID))
@@ -107,7 +104,7 @@ const RoleList: Component<RoleListProps> = (props) => {
         detail: "Pending invitation — will be moved to Viewer",
         icon: "i-lucide:mail",
         id: invite.id,
-        label: invite.email
+        label: invite.email ?? "Invite link"
       }));
 
     return [...members, ...invites];
@@ -135,7 +132,7 @@ const RoleList: Component<RoleListProps> = (props) => {
         <Tree
           keyboard
           tree={rolesTree}
-          itemHeight="2rem"
+          {...PAGE_TREE_SIZE}
           renderItem={(itemID) => {
             const role = () => optimisticRoles().find((current) => current.id === itemID)!;
 
@@ -206,7 +203,7 @@ const RolesSection: Component = () => {
   };
 
   return (
-    <SettingsSection label="Roles & permissions">
+    <SettingsSection>
       <Setting
         label="Roles"
         description="Control what workspace members can see and manage"
@@ -228,8 +225,8 @@ const RolesSection: Component = () => {
         >
           <RoleList
             roles={roles() || []}
-            members={members() || []}
-            invites={invites() || []}
+            members={(members() || []).filter(isMembershipKind("member"))}
+            invites={(invites() || []).filter(({ kind }) => kind === "member")}
             canManage={canManage()}
             currentUserID={currentWorkspace()?.userID}
             refreshing={refreshing()}

@@ -3,9 +3,12 @@ import { useEditorLinks } from "./links";
 import { ICON_PICKER_SETS, loadIconSet } from "#web/lib/extensions/icon-masks";
 import { pruneCachedImages } from "#web/context/workspace/image-cache";
 import { getWorkspaceDatabaseName } from "#web/context/workspace/indexeddb";
+import { setReadOnlySnapshot } from "#web/context/workspace/y-indexeddb";
 import { IconButton } from "@andesine/components";
 import {
   Editor,
+  type EditorComments,
+  type EditorSuggesting,
   type EditorInstance,
   type EditorMode,
   type EditorSchemaField
@@ -40,6 +43,8 @@ interface CollaborativeEditorPaneProps {
   availableDocumentID?: string | null;
   documentID?: string;
   editable: boolean;
+  comments?: EditorComments;
+  suggesting?: EditorSuggesting;
   emptyTitle: string;
   emptyDescription: string;
   loading: boolean;
@@ -70,7 +75,8 @@ const LOCAL_SKELETON_DELAY = 100;
 const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props) => {
   const notify = useNotify();
   const [viewsRenderedFor, setViewsRenderedFor] = createSignal<string | null>(null);
-  const [skeletonDelayPassed, setSkeletonDelayPassed] = createSignal(false);
+  // A skeleton already shows while the document is unknown, e.g. on page load, so it continues.
+  const [skeletonDelayPassed, setSkeletonDelayPassed] = createSignal(!props.availableDocumentID);
   const elementViews = config.PUBLIC_EXTENSIONS_ENABLED ? createElementViews() : undefined;
   const extensionActions = config.PUBLIC_EXTENSIONS_ENABLED ? createBlockActions() : undefined;
   const selectedDocumentID = () => props.documentID;
@@ -85,12 +91,12 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
     markEditorReady,
     handleProvider
   } = useDocumentLoadState(selectedDocumentID);
+  // Suggestions edit a local fork, so a read-only connection doesn't stop them.
+  const readOnly = () => documentLoadState().collaborationReadOnly && !props.suggesting;
   const collaborationStatus = () => {
     const state = documentLoadState();
 
-    if (props.editable && state.collaborationReadOnly && !state.resettingSchemaContent) {
-      return "read-only";
-    }
+    if (props.editable && readOnly() && !state.resettingSchemaContent) return "read-only";
 
     return getCollaborationStatus(state);
   };
@@ -103,7 +109,7 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
       props.editable &&
       !state.problem &&
       (state.initialSyncComplete || state.hasLocalSnapshot) &&
-      !state.collaborationReadOnly &&
+      !readOnly() &&
       (props.mode !== "schema" || schemaConnected) &&
       !state.resettingSchemaContent
     );
@@ -123,8 +129,10 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
       entryID,
       enabled: () => {
         const state = documentLoadState();
+        const isConnected = state.connection === "connected" && state.authenticated;
 
-        return editable() && state.connection === "connected" && state.authenticated;
+        // Uploads need edit rights, which a read-only connection lacks.
+        return editable() && !state.collaborationReadOnly && isConnected;
       }
     });
   });
@@ -157,8 +165,21 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
   createEffect(() => {
     props.onLoadStateChange?.(documentLoadState());
   });
+  // Saved once the connection's rights are known, so the next load can keep a read-only copy.
+  createEffect(() => {
+    const { documentID, authenticated, readOnlySnapshot } = documentLoadState();
+    const userID = props.user?.id;
+
+    if (!documentID || !authenticated || !userID) return;
+
+    const databaseName = getWorkspaceDatabaseName(props.workspaceID, userID);
+
+    void setReadOnlySnapshot(databaseName, documentID, readOnlySnapshot).catch(() => undefined);
+  });
   createEffect(
-    on(selectedDocumentID, () => {
+    on(selectedDocumentID, (_, previousDocumentID) => {
+      if (previousDocumentID === undefined && skeletonDelayPassed()) return;
+
       const timeout = setTimeout(() => setSkeletonDelayPassed(true), LOCAL_SKELETON_DELAY);
 
       setSkeletonDelayPassed(false);
@@ -268,6 +289,8 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
                   schemaFields={schemaFields()}
                   elementViews={elementViews}
                   blockActions={extensionActions?.blockActions}
+                  comments={props.comments}
+                  suggesting={props.suggesting}
                   staticTitle={props.staticTitle}
                   notify={(type, text) => notify({ type, text })}
                   collaborationUser={collaborationUser()}
@@ -332,4 +355,4 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
   );
 };
 
-export { CollaborativeEditorPane };
+export { CollaborativeEditorPane, ELEMENT_VIEWS_SETTLE_TIME, ELEMENT_VIEWS_TIMEOUT };

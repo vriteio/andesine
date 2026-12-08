@@ -27,6 +27,8 @@ export type {
   ChannelContentStatus,
   Collection,
   CollectionSchema,
+  Comment,
+  CommentThread,
   ComparisonOperator,
   ContentMark,
   ContentMarkInput,
@@ -167,6 +169,36 @@ export type CollectionsMoveOutput = OperationOutput<"collections.move">;
 export type CollectionsUpdateError = OperationError<"collections.update">;
 export type CollectionsUpdateInput = OperationInput<"collections.update">;
 export type CollectionsUpdateOutput = OperationOutput<"collections.update">;
+export type CommentsApplyError = OperationError<"comments.apply">;
+export type CommentsApplyInput = OperationInput<"comments.apply">;
+export type CommentsApplyOutput = OperationOutput<"comments.apply">;
+export type CommentsCreateThreadError = OperationError<"comments.createThread">;
+export type CommentsCreateThreadInput = OperationInput<"comments.createThread">;
+export type CommentsCreateThreadOutput = OperationOutput<"comments.createThread">;
+export type CommentsDeleteError = OperationError<"comments.delete">;
+export type CommentsDeleteInput = OperationInput<"comments.delete">;
+export type CommentsDeleteOutput = OperationOutput<"comments.delete">;
+export type CommentsListError = OperationError<"comments.list">;
+export type CommentsListInput = OperationInput<"comments.list">;
+export type CommentsListOutput = OperationOutput<"comments.list">;
+export type CommentsReplyError = OperationError<"comments.reply">;
+export type CommentsReplyInput = OperationInput<"comments.reply">;
+export type CommentsReplyOutput = OperationOutput<"comments.reply">;
+export type CommentsResolveError = OperationError<"comments.resolve">;
+export type CommentsResolveInput = OperationInput<"comments.resolve">;
+export type CommentsResolveOutput = OperationOutput<"comments.resolve">;
+export type CommentsSetAppliedError = OperationError<"comments.setApplied">;
+export type CommentsSetAppliedInput = OperationInput<"comments.setApplied">;
+export type CommentsSetAppliedOutput = OperationOutput<"comments.setApplied">;
+export type CommentsSuggestError = OperationError<"comments.suggest">;
+export type CommentsSuggestInput = OperationInput<"comments.suggest">;
+export type CommentsSuggestOutput = OperationOutput<"comments.suggest">;
+export type CommentsUpdateError = OperationError<"comments.update">;
+export type CommentsUpdateInput = OperationInput<"comments.update">;
+export type CommentsUpdateOutput = OperationOutput<"comments.update">;
+export type CommentsUpdateSuggestionError = OperationError<"comments.updateSuggestion">;
+export type CommentsUpdateSuggestionInput = OperationInput<"comments.updateSuggestion">;
+export type CommentsUpdateSuggestionOutput = OperationOutput<"comments.updateSuggestion">;
 export type ContentGetAssetError = OperationError<"content.getAsset">;
 export type ContentGetAssetInput = OperationInput<"content.getAsset">;
 export type ContentGetAssetOutput = OperationOutput<"content.getAsset">;
@@ -279,6 +311,9 @@ export type InstanceGetOutput = OperationOutput<"instance.get">;
 export type MembershipsInviteError = OperationError<"memberships.invite">;
 export type MembershipsInviteInput = OperationInput<"memberships.invite">;
 export type MembershipsInviteOutput = OperationOutput<"memberships.invite">;
+export type MembershipsListAccessError = OperationError<"memberships.listAccess">;
+export type MembershipsListAccessInput = OperationInput<"memberships.listAccess">;
+export type MembershipsListAccessOutput = OperationOutput<"memberships.listAccess">;
 export type MembershipsListError = OperationError<"memberships.list">;
 export type MembershipsListInput = OperationInput<"memberships.list">;
 export type MembershipsListInvitesError = OperationError<"memberships.listInvites">;
@@ -294,6 +329,9 @@ export type MembershipsResendInviteOutput = OperationOutput<"memberships.resendI
 export type MembershipsRevokeInviteError = OperationError<"memberships.revokeInvite">;
 export type MembershipsRevokeInviteInput = OperationInput<"memberships.revokeInvite">;
 export type MembershipsRevokeInviteOutput = OperationOutput<"memberships.revokeInvite">;
+export type MembershipsSetAccessError = OperationError<"memberships.setAccess">;
+export type MembershipsSetAccessInput = OperationInput<"memberships.setAccess">;
+export type MembershipsSetAccessOutput = OperationOutput<"memberships.setAccess">;
 export type MembershipsUpdateError = OperationError<"memberships.update">;
 export type MembershipsUpdateInput = OperationInput<"memberships.update">;
 export type MembershipsUpdateOutput = OperationOutput<"memberships.update">;
@@ -433,6 +471,27 @@ export type SearchCurrentOutput = OperationOutput<"search.current">;
 export type SearchPublishedError = OperationError<"search.published">;
 export type SearchPublishedInput = OperationInput<"search.published">;
 export type SearchPublishedOutput = OperationOutput<"search.published">;
+export type SharesCreateLinkError = OperationError<"shares.createLink">;
+export type SharesCreateLinkInput = OperationInput<"shares.createLink">;
+export type SharesCreateLinkOutput = OperationOutput<"shares.createLink">;
+export type SharesDeleteManyError = OperationError<"shares.deleteMany">;
+export type SharesDeleteManyInput = OperationInput<"shares.deleteMany">;
+export type SharesDeleteManyOutput = OperationOutput<"shares.deleteMany">;
+export type SharesInviteError = OperationError<"shares.invite">;
+export type SharesInviteInput = OperationInput<"shares.invite">;
+export type SharesInviteOutput = OperationOutput<"shares.invite">;
+export type SharesListEntriesError = OperationError<"shares.listEntries">;
+export type SharesListEntriesInput = OperationInput<"shares.listEntries">;
+export type SharesListEntriesOutput = OperationOutput<"shares.listEntries">;
+export type SharesListError = OperationError<"shares.list">;
+export type SharesListInput = OperationInput<"shares.list">;
+export type SharesListOutput = OperationOutput<"shares.list">;
+export type SharesListVisitorsError = OperationError<"shares.listVisitors">;
+export type SharesListVisitorsInput = OperationInput<"shares.listVisitors">;
+export type SharesListVisitorsOutput = OperationOutput<"shares.listVisitors">;
+export type SharesUpdateError = OperationError<"shares.update">;
+export type SharesUpdateInput = OperationInput<"shares.update">;
+export type SharesUpdateOutput = OperationOutput<"shares.update">;
 export type TypeMetadataGetCurrentError = OperationError<"typeMetadata.getCurrent">;
 export type TypeMetadataGetCurrentInput = OperationInput<"typeMetadata.getCurrent">;
 export type TypeMetadataGetCurrentOutput = OperationOutput<"typeMetadata.getCurrent">;

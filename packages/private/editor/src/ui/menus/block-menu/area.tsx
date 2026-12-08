@@ -1,8 +1,14 @@
 import { isBlockSelection, setBlockSelectionAtCoords } from "#editor/extensions";
-import type { BlockActions, EditorIcons, EditorLinks, ElementViews } from "#editor/client-types";
+import type {
+  BlockActions,
+  EditorComments,
+  EditorIcons,
+  EditorLinks,
+  ElementViews
+} from "#editor/client-types";
 import { DropdownArea, useShortcuts } from "@andesine/components";
 import { type Editor, type EditorEvents, isTextSelection } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Fragment, type Node as ProseMirrorNode, Slice } from "@tiptap/pm/model";
 import {
   type Accessor,
   createEffect,
@@ -23,7 +29,10 @@ import { isShown } from "#editor/ui/keyboard-stops";
 
 interface BlockMenuAreaProps {
   editor: Editor | null;
+  /** Only copying and commenting. */
+  readOnly?: boolean;
   blockActions?: BlockActions;
+  comments?: EditorComments;
   elementViews?: ElementViews;
   links?: EditorLinks;
   icons?: EditorIcons;
@@ -46,7 +55,16 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
 
     if (!editor || editor.isDestroyed) return false;
 
-    const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
+    const { selection } = editor.state;
+    const { $from, $to } = selection;
+    const isBlockRange = isBlockSelection(selection) && $from.sameParent($to);
+    const content = $from.parent.content.cut($from.parentOffset, $to.parentOffset);
+    // Only the selected blocks; parts of one, e.g. list items, keep it, so the list type stays.
+    const blocks = content.firstChild?.type.isInGroup("block")
+      ? content
+      : Fragment.from($from.parent.copy(content));
+    const slice = isBlockRange ? new Slice(blocks, 0, 0) : selection.content();
+    const { dom, text } = editor.view.serializeForClipboard(slice);
 
     void (async () => {
       try {
@@ -70,7 +88,7 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
   const handleDelete = () => {
     const editor = props.editor;
 
-    if (!editor || editor.isDestroyed) return false;
+    if (!editor || editor.isDestroyed || props.readOnly) return false;
 
     const { from, to } = editor.state.selection;
 
@@ -275,7 +293,9 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
                 anchorPoint={menuAnchorPoint()}
                 contextMenuPoint={contextMenuPoint()}
                 editor={props.editor}
+                readOnly={props.readOnly}
                 blockActions={props.blockActions}
+                comments={props.comments}
                 elementViews={props.elementViews}
                 links={props.links}
                 icons={props.icons}

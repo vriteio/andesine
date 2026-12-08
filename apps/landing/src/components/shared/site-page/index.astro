@@ -1,0 +1,68 @@
+---
+import Shell from "../../shell/shell.astro";
+import { entryClass } from "../../shell/entry-blocks";
+import { CallToAction } from "../../sections/call-to-action";
+import { PageHero } from "../page-hero";
+import { type Property } from "../../shell/entry-blocks";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  heading?: string;
+  highlight?: string;
+  subheading?: string;
+  secondaryLabel?: string;
+  secondaryLink?: string;
+  actions?: boolean;
+  properties?: Property[];
+  jsonLd?: object;
+}
+
+const { title, description, path, jsonLd, ...hero } = Astro.props;
+const page = title.split(" — ")[0];
+const pageUrl = new URL(path, Astro.site).toString();
+// Every page gets WebPage and BreadcrumbList data; a page can add one more node, e.g. its FAQ.
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": pageUrl,
+      "url": pageUrl,
+      "name": title,
+      description,
+      "isPartOf": { "@type": "WebSite", "name": "Andesine", "url": "https://andesine.app/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Andesine", "item": "https://andesine.app/" },
+        { "@type": "ListItem", "position": 2, "name": page, "item": pageUrl }
+      ]
+    },
+    ...(jsonLd ? [jsonLd] : [])
+  ]
+};
+---
+
+<Shell
+  title={title}
+  description={description}
+  path={path}
+  page={page}
+  jsonLd={structuredData}
+  markdownPath={`${path}index.md`}
+>
+  <article aria-labelledby="entry-title" class:list={[entryClass, "isolate"]}>
+    {
+      Astro.slots.has("hero") ? (
+        <slot name="hero" />
+      ) : (
+        <PageHero heading={hero.heading!} subheading={hero.subheading!} {...hero} />
+      )
+    }
+    <slot />
+    {Astro.slots.has("cta") ? <slot name="cta" /> : <CallToAction />}
+  </article>
+</Shell>

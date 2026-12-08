@@ -1,17 +1,25 @@
-import { memberships, workspaces } from "@andesine/server/database";
+import { billingPeriods, workspaces } from "@andesine/server/database";
 // SPDX-License-Identifier: Elastic-2.0
-import { getEffectivePlan } from "#backend/lib/billing";
+import {
+  countGuestSeats,
+  countMembers,
+  getEffectivePlan,
+  getPeriodStart
+} from "#backend/lib/billing";
 import { config } from "#backend/lib/config";
 import { toUUID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
 import { ORPCError } from "@orpc/server";
-import { count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 interface SubscriptionInfo {
   billingEnabled: boolean;
   plan: string;
   status: string;
   seats: number;
+  guestSeats: number;
+  paidSeats: number;
+  paidGuestSeats: number;
   expiresAt: string | null;
   customerID: string | null;
   cancelAt: string | null;
@@ -34,10 +42,22 @@ const getSubscription = async (input: { workspaceID: string }): Promise<Subscrip
 
   if (!workspace) throw new ORPCError("NOT_FOUND", { message: "Workspace not found" });
 
-  const [{ value: seats }] = await db
-    .select({ value: count() })
-    .from(memberships)
-    .where(eq(memberships.workspaceID, workspaceID));
+  const [seats, guestSeats, [period]] = await Promise.all([
+    countMembers(db, workspaceID),
+    countGuestSeats(db, workspaceID),
+    db
+      .select({ seats: billingPeriods.seats, guestSeats: billingPeriods.guestSeats })
+      .from(billingPeriods)
+      .where(
+        and(
+          eq(billingPeriods.workspaceID, workspaceID),
+          eq(billingPeriods.periodStart, getPeriodStart(new Date()))
+        )
+      )
+  ]);
+  // As Stripe bills the month: at least one member seat, and no credit for removed seats.
+  const paidSeats = Math.max(seats, period?.seats ?? 0, 1);
+  const paidGuestSeats = Math.max(guestSeats, period?.guestSeats ?? 0);
 
   if (!config.BILLING_ENABLED) {
     return {
@@ -45,6 +65,9 @@ const getSubscription = async (input: { workspaceID: string }): Promise<Subscrip
       plan: "pro",
       status: "active",
       seats,
+      guestSeats,
+      paidSeats,
+      paidGuestSeats,
       expiresAt: null,
       customerID: null,
       cancelAt: null,
@@ -59,6 +82,9 @@ const getSubscription = async (input: { workspaceID: string }): Promise<Subscrip
     plan: getEffectivePlan(workspace.subscriptionPlan),
     status: workspace.subscriptionStatus || "active",
     seats,
+    guestSeats,
+    paidSeats,
+    paidGuestSeats,
     expiresAt: workspace.subscriptionExpiresAt
       ? new Date(workspace.subscriptionExpiresAt).toISOString()
       : null,

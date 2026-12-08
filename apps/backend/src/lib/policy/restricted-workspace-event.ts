@@ -8,7 +8,7 @@ import {
   loadAuthorizedCollectionTree,
   type AuthorizedCollectionTree
 } from "./authorized-collection-tree";
-import { hasAuthPermission } from "./permissions";
+import { hasAuthPermission, isGuestAuthorization } from "./permissions";
 import type { SessionData } from "./session";
 
 const isRestrictedAuthorizationEvent = (auth: SessionData, event: WorkspaceEvent): boolean => {
@@ -16,7 +16,9 @@ const isRestrictedAuthorizationEvent = (auth: SessionData, event: WorkspaceEvent
     event.action === "collection:move" ||
     event.action === "collection:restore" ||
     event.action === "entry:restore" ||
-    (event.action === "entry:move" && event.data.restrictedBoundaryChanged === true);
+    (event.action === "entry:move" &&
+      // Guests' grants can be on any collection, so any move can change their access.
+      (event.data.restrictedBoundaryChanged === true || isGuestAuthorization(auth)));
   const changesRestriction =
     (event.action === "collection:create" && event.data.restricted) ||
     (event.action === "collection:update" && event.data.restricted !== undefined) ||
@@ -76,16 +78,26 @@ const filterRestrictedWorkspaceEvent = async (
 ): Promise<WorkspaceEvent | null> => {
   const authorization = await loadAuthorizedCollectionTree({ auth, includeDeleted: true });
 
+  // The receiver's own view of the collection, so ancestors they can't see stay out.
+  const findCollection = (id: string) => authorization.collections.find((item) => item.id === id);
+
   if (event.action === "collection:create") {
     const access = authorization.getAccess(event.data.id);
+    const collection = findCollection(event.data.id);
 
-    return access ? { ...event, access } : null;
+    return access && collection ? { ...event, access, data: collection } : null;
   }
 
   if (event.action === "collection:restore") {
     const access = authorization.getAccess(event.data.collection.id);
+    const collection = findCollection(event.data.collection.id);
+    const parentID = authorization.canAccessCollection(event.data.parentID)
+      ? event.data.parentID
+      : (collection?.ancestors[collection.ancestors.length - 1] ?? authorization.rootID);
 
-    return access ? { ...event, access } : null;
+    return access && collection
+      ? { ...event, access, data: { ...event.data, collection, parentID } }
+      : null;
   }
 
   if (event.action === "collection:update" || event.action === "collection:move") {
@@ -138,6 +150,12 @@ const filterRestrictedWorkspaceEvent = async (
     event.action === "entry:content-reset"
   ) {
     return (await isEntryVisible(auth, authorization, event.data.id, "entry:read")) ? event : null;
+  }
+
+  if (event.action === "comment-thread:update" || event.action === "comment-thread:delete") {
+    return (await isEntryVisible(auth, authorization, event.data.entryID, "entry:read"))
+      ? event
+      : null;
   }
 
   if (event.action === "entry:delete") {

@@ -4,6 +4,8 @@ import { type Permission } from "../entities/roles";
 const keyPermissionRequirements: Record<KeyPermission, Permission[]> = {
   "entries": ["content"],
   "read:entries": [],
+  "comments": ["comments"],
+  "sharing": ["sharing"],
   "collections": ["content"],
   "read:collections": [],
   "versions": ["content"],
@@ -17,7 +19,8 @@ const keyPermissionRequirements: Record<KeyPermission, Permission[]> = {
   "webhooks": ["webhooks"],
   "read:webhooks": ["read:webhooks"],
   // All session users can ask AI; key management still requires api_keys.
-  "ai-answers": []
+  "ai-answers": [],
+  "read:restricted_collections": ["read:restricted_collections"]
 };
 
 export { keyPermissionRequirements };

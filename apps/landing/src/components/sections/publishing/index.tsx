@@ -1,4 +1,3 @@
-import styles from "./styles.module.scss";
 import {
   ContentAPIGraphic,
   PublishingGraphic,
@@ -7,160 +6,64 @@ import {
   HostedSiteGraphic,
   GitHubSyncGraphic
 } from "../../shared/feature-graphics";
-import { FeatureCard, type FeatureCardProps } from "../../shared/feature-card";
-import { IconButton } from "@andesine/components/primitives";
-import { type Component, createSignal, For, onCleanup, onMount } from "solid-js";
-import clsx from "clsx";
+import { CardStrip, type StripCard } from "../../shared/card-strip";
+import { Section } from "../../shared/section";
+import { links } from "../../../links";
+import { type Component } from "solid-js";
 
-interface PublishingProps {
-  compact?: boolean;
-}
-
-interface PublishingStage extends FeatureCardProps {
-  featured?: boolean;
-}
-
-const stages: PublishingStage[] = [
+const stages: StripCard[] = [
   {
     title: "Hosted docs sites.",
-    featured: true,
-    text: "Turn a collection into a documentation site with search and AI answers. Andesine builds it each time you publish.",
-    graphic: HostedSiteGraphic
+    text: "Turn any collection into a docs site, with search and AI answers built in.",
+    graphic: HostedSiteGraphic,
+    icon: "i-lucide:globe",
+    link: links.product.pages
   },
   {
     title: "Content API.",
-    featured: true,
-    text: "Read documents, properties, and fragments from your website or app. Build your own content experience.",
-    graphic: ContentAPIGraphic
+    text: "Fetch documents and properties into any website or app.",
+    graphic: ContentAPIGraphic,
+    icon: "i-lucide:code-xml",
+    link: links.product.developers
   },
   {
     title: "Custom channels.",
-    text: "Serve separate versions of the same content for previews, releases, or different apps. Choose which version each channel publishes.",
-    graphic: PublishingGraphic
+    text: "Serve different versions to previews, releases, or apps.",
+    graphic: PublishingGraphic,
+    icon: "i-lucide:radio",
+    link: links.product.developers
   },
   {
-    title: "Publish the right version.",
-    text: "Compare versions and restore earlier drafts. Publish a saved version to a channel while you keep editing the next one.",
-    graphic: HistoryGraphic
+    title: "Keep track of your work.",
+    text: "Choose what's published and know every step of what's in the works.",
+    graphic: HistoryGraphic,
+    icon: "i-lucide:history",
+    link: links.product.editor
   },
   {
     title: "Your content. Your format.",
-    text: "Transform documents and custom elements into Markdown, MDX, or your own format.",
-    graphic: TransformerGraphic
+    text: "Export documents and custom blocks as Markdown, MDX, or your own format.",
+    graphic: TransformerGraphic,
+    icon: "i-lucide:file-code",
+    link: links.product.developers
   },
   {
     title: "Sync with GitHub.",
-    featured: true,
-    text: "Keep Markdown or MDX files in your repository. Publishes become commits, and pushes update your content.",
-    graphic: GitHubSyncGraphic
+    text: "Markdown or MDX in your repo. Publishes become commits, pushes become edits.",
+    graphic: GitHubSyncGraphic,
+    icon: "i-mdi:github",
+    link: links.product.extensions
   }
 ];
 
-const Publishing: Component<PublishingProps> = (props) => {
-  const [atStart, setAtStart] = createSignal(true);
-  const [atEnd, setAtEnd] = createSignal(true);
-  const visibleStages = (): PublishingStage[] => {
-    return props.compact ? stages.filter((stage) => stage.featured) : stages;
-  };
-
-  let viewport: HTMLDivElement | undefined;
-  let track: HTMLOListElement | undefined;
-
-  const updateControls = (): void => {
-    if (!viewport) return;
-
-    setAtStart(viewport.scrollLeft <= 1);
-    setAtEnd(viewport.scrollLeft + viewport.clientWidth >= viewport.scrollWidth - 1);
-  };
-  const move = (direction: number): void => {
-    const cards = track
-      ? Array.from(track.children).filter(
-          (card): card is HTMLElement => card instanceof HTMLElement
-        )
-      : [];
-
-    if (!viewport || cards.length === 0) return;
-
-    const viewportLeft = viewport.getBoundingClientRect().left;
-    const scrollPadding = Number.parseFloat(getComputedStyle(viewport).scrollPaddingLeft) || 0;
-    const positions = cards.map((card) => {
-      return card.getBoundingClientRect().left - viewportLeft + viewport.scrollLeft - scrollPadding;
-    });
-    const currentIndex = positions.reduce((nearestIndex, position, index) => {
-      const nearestDistance = Math.abs(positions[nearestIndex] - viewport.scrollLeft);
-      const distance = Math.abs(position - viewport.scrollLeft);
-
-      return distance < nearestDistance ? index : nearestIndex;
-    }, 0);
-    const targetIndex = Math.max(0, Math.min(cards.length - 1, currentIndex + direction));
-
-    viewport.scrollTo({
-      left: positions[targetIndex],
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-    });
-  };
-
-  onMount(() => {
-    const observer = new ResizeObserver(updateControls);
-
-    if (viewport) observer.observe(viewport);
-    if (track) observer.observe(track);
-    updateControls();
-    onCleanup(() => observer.disconnect());
-  });
-
-  return (
-    <div class="relative isolate flex flex-col gap-6">
-      {/* Explanatory diagrams, not product screenshots or a live repository state.
-          Native scrolling remains available without JavaScript. */}
-      <div
-        id="publishing-strip"
-        ref={viewport}
-        class={clsx(styles.rail, "overflow-x-auto overscroll-x-contain snap-x snap-mandatory")}
-        role="region"
-        aria-label="Publishing features"
-        tabIndex={0}
-        onScroll={updateControls}
-      >
-        <ol ref={track} class="grid w-max grid-flow-col auto-cols-[min(82vw,25rem)] gap-8 py-3">
-          <For each={visibleStages()}>
-            {(stage, index) => (
-              <li class="relative min-w-0 snap-start">
-                <FeatureCard
-                  title={stage.title}
-                  text={stage.text}
-                  graphic={stage.graphic}
-                  entryDelay={Math.min(index(), 2) * 125}
-                />
-              </li>
-            )}
-          </For>
-        </ol>
-      </div>
-      <div class="flex justify-end">
-        <div class="flex gap-2">
-          <IconButton
-            icon="i-lucide:arrow-left"
-            aria-label="Previous publishing feature"
-            aria-controls="publishing-strip"
-            text="base"
-            size="medium"
-            disabled={atStart()}
-            onClick={() => move(-1)}
-          />
-          <IconButton
-            icon="i-lucide:arrow-right"
-            aria-label="Next publishing feature"
-            aria-controls="publishing-strip"
-            text="base"
-            size="medium"
-            disabled={atEnd()}
-            onClick={() => move(1)}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
+const Publishing: Component = () => (
+  <Section
+    id="features-title"
+    title="From editor to product."
+    subtitle="A docs site, your app, or your repo."
+  >
+    <CardStrip id="publishing-strip" label="Publishing features" cards={stages} />
+  </Section>
+);
 
 export { Publishing };

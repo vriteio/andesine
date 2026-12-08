@@ -47,6 +47,26 @@ const bindings: Record<
     client.collections.move(input as OperationInput<"collections.move">, options),
   "collections.update": (client, input, options) =>
     client.collections.update(input as OperationInput<"collections.update">, options),
+  "comments.apply": (client, input, options) =>
+    client.comments.apply(input as OperationInput<"comments.apply">, options),
+  "comments.createThread": (client, input, options) =>
+    client.comments.createThread(input as OperationInput<"comments.createThread">, options),
+  "comments.delete": (client, input, options) =>
+    client.comments.delete(input as OperationInput<"comments.delete">, options),
+  "comments.list": (client, input, options) =>
+    client.comments.list(input as OperationInput<"comments.list">, options),
+  "comments.reply": (client, input, options) =>
+    client.comments.reply(input as OperationInput<"comments.reply">, options),
+  "comments.resolve": (client, input, options) =>
+    client.comments.resolve(input as OperationInput<"comments.resolve">, options),
+  "comments.setApplied": (client, input, options) =>
+    client.comments.setApplied(input as OperationInput<"comments.setApplied">, options),
+  "comments.suggest": (client, input, options) =>
+    client.comments.suggest(input as OperationInput<"comments.suggest">, options),
+  "comments.update": (client, input, options) =>
+    client.comments.update(input as OperationInput<"comments.update">, options),
+  "comments.updateSuggestion": (client, input, options) =>
+    client.comments.updateSuggestion(input as OperationInput<"comments.updateSuggestion">, options),
   "content.get": (client, input, options) =>
     client.content.get(input as OperationInput<"content.get">, options),
   "content.getAsset": (client, input, options) =>
@@ -85,6 +105,8 @@ const bindings: Record<
     client.memberships.invite(input as OperationInput<"memberships.invite">, options),
   "memberships.list": (client, input, options) =>
     client.memberships.list(input as OperationInput<"memberships.list">, options),
+  "memberships.listAccess": (client, input, options) =>
+    client.memberships.listAccess(input as OperationInput<"memberships.listAccess">, options),
   "memberships.listInvites": (client, input, options) =>
     client.memberships.listInvites(input as OperationInput<"memberships.listInvites">, options),
   "memberships.remove": (client, input, options) =>
@@ -93,6 +115,8 @@ const bindings: Record<
     client.memberships.resendInvite(input as OperationInput<"memberships.resendInvite">, options),
   "memberships.revokeInvite": (client, input, options) =>
     client.memberships.revokeInvite(input as OperationInput<"memberships.revokeInvite">, options),
+  "memberships.setAccess": (client, input, options) =>
+    client.memberships.setAccess(input as OperationInput<"memberships.setAccess">, options),
   "memberships.update": (client, input, options) =>
     client.memberships.update(input as OperationInput<"memberships.update">, options),
   "publishing.bulkPublishCollections": (client, input, options) =>
@@ -213,6 +237,20 @@ const bindings: Record<
     client.search.current(input as OperationInput<"search.current">, options),
   "search.published": (client, input, options) =>
     client.search.published(input as OperationInput<"search.published">, options),
+  "shares.createLink": (client, input, options) =>
+    client.shares.createLink(input as OperationInput<"shares.createLink">, options),
+  "shares.deleteMany": (client, input, options) =>
+    client.shares.deleteMany(input as OperationInput<"shares.deleteMany">, options),
+  "shares.invite": (client, input, options) =>
+    client.shares.invite(input as OperationInput<"shares.invite">, options),
+  "shares.list": (client, input, options) =>
+    client.shares.list(input as OperationInput<"shares.list">, options),
+  "shares.listEntries": (client, input, options) =>
+    client.shares.listEntries(input as OperationInput<"shares.listEntries">, options),
+  "shares.listVisitors": (client, input, options) =>
+    client.shares.listVisitors(input as OperationInput<"shares.listVisitors">, options),
+  "shares.update": (client, input, options) =>
+    client.shares.update(input as OperationInput<"shares.update">, options),
   "typeMetadata.getCurrent": (client, input, options) =>
     client.typeMetadata.getCurrent(input as OperationInput<"typeMetadata.getCurrent">, options),
   "typeMetadata.getPublished": (client, input, options) =>

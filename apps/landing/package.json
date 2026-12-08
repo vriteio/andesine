@@ -14,6 +14,8 @@
     "@andesine/editor": "workspace:*",
     "@andesine/pages": "workspace:*",
     "@astrojs/solid-js": "^7.0.2",
+    "@atlaskit/pragmatic-drag-and-drop": "2.0.1",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "2.0.0",
     "astro": "^7.3.8",
     "clsx": "^2.1.1",
     "posthog-js": "1.438.10",
@@ -23,11 +25,11 @@
   "devDependencies": {
     "@andesine/uno-preset": "workspace:*",
     "@astrojs/check": "^0.9.10",
-    "@iconify/json": "^2.2.509",
+    "@iconify/json": "^2.2.562",
     "@types/three": "^0.185.4",
-    "@unocss/astro": "66.7.5",
-    "@unocss/reset": "^66.7.5",
+    "@unocss/astro": "66.13.0",
+    "@unocss/reset": "^66.13.0",
     "sass-embedded": "^1.100.0",
-    "unocss": "^66.7.5"
+    "unocss": "^66.13.0"
   }
 }

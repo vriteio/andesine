@@ -2,7 +2,8 @@ import { type ExtensionSessionToken } from "@andesine/contracts/extensions";
 import { toUUID } from "@andesine/contracts/primitives";
 import { extensions } from "@andesine/server/database";
 import { db } from "#backend/lib/adapters";
-import { isVisibleExtension } from "#backend/lib/extensions/installed";
+import { assertGuestExtension, isVisibleExtension } from "#backend/lib/extensions/installed";
+import { getExtensionManifest } from "@andesine/server/extensions";
 import { issueSessionToken } from "#backend/lib/extensions/session-tokens";
 import { withAuthorization } from "#backend/lib/policy";
 import { consumeRateLimit } from "#backend/lib/security";
@@ -36,6 +37,8 @@ const createSessionToken = withAuthorization<
   const isActive = extension?.enabled && !extension.disabledReason;
 
   if (!isActive) throw new ORPCError("NOT_FOUND", { message: "Extension not found" });
+
+  assertGuestExtension(auth, await getExtensionManifest(db, extension));
 
   const limit = await consumeRateLimit({
     scope: "extension-session-token",

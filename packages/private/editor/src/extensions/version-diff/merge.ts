@@ -1,11 +1,9 @@
 import type { JSONContent } from "@tiptap/core";
 import type { EditorDiffChange, MergedVersionDiff, VersionComparison } from "../../client-types";
+import { getBlockAttributeChanges, isSameBlock, TEXT_BLOCK_TYPES } from "../../lib/suggestion-diff";
+import { getColumnCount } from "../../lib/suggestion-ranges";
 import { mergeCodeContent } from "./code";
-import {
-  getBlockFallbackIdentity,
-  getComparableIdentity,
-  getUserFacingAttributeIdentity
-} from "./identity";
+import { getBlockFallbackIdentity, getComparableIdentity } from "./identity";
 import {
   cloneNode,
   createContentMerge,
@@ -31,8 +29,6 @@ interface FinalizedNode {
 }
 
 const LEAF_NODE_TYPES = new Set(["hardBreak", "horizontalRule", "property", "image"]);
-const TEXT_BLOCK_TYPES = new Set(["heading", "paragraph", "title"]);
-const MIN_INLINE_DIFF_SIMILARITY = 0.5;
 
 const appendContentMerge = (target: VersionDiffContentMerge, source: VersionDiffContentMerge) => {
   target.current.push(...source.current);
@@ -168,9 +164,9 @@ const createReplacement = (
   return content;
 };
 const mergeMatchedNode = (previous: JSONContent, current: JSONContent): VersionDiffContentMerge => {
-  const unchanged = getComparableIdentity(previous) === getComparableIdentity(current);
-  const attributesChanged =
-    getUserFacingAttributeIdentity(previous) !== getUserFacingAttributeIdentity(current);
+  const attributes = getBlockAttributeChanges(previous, current);
+  const unchanged =
+    !attributes.length && getComparableIdentity(previous) === getComparableIdentity(current);
   const propertyIdentityChanged =
     current.type === "property" &&
     getBlockFallbackIdentity(previous) !== getBlockFallbackIdentity(current);
@@ -178,51 +174,55 @@ const mergeMatchedNode = (previous: JSONContent, current: JSONContent): VersionD
     current.type === "element" &&
     previous.attrs?.selfClosing === false &&
     current.attrs?.selfClosing === true;
+  const isReplaced =
+    !isSameBlock(previous, current) || propertyIdentityChanged || elementBecameSelfClosing;
+  // A new or removed column changes each row, so the table is one change; else its cells diff.
+  const columnsChanged =
+    current.type === "table" && getColumnCount(previous) !== getColumnCount(current);
+  const isContainer = current.type === "element" || Boolean(previous.content && current.content);
+  // Changed attributes mark the block, beside its content's changes, as in suggestions.
+  const withAttributes = (merged: VersionDiffContentMerge) => {
+    if (!attributes.length) return merged;
 
-  if (unchanged) {
-    return createNodeMerge(previous, current);
-  }
-
-  if (propertyIdentityChanged || elementBecameSelfClosing) {
-    return createReplacement(previous, current);
-  }
-
-  if (current.type === "element" || current.type === "codeBlock") {
-    const merged = wrapContentMerge(
-      previous,
-      current,
-      current.type === "codeBlock"
-        ? mergeCodeContent(previous.content, current.content)
-        : mergeNodeSequence(previous.content, current.content)
-    );
-    if (attributesChanged) {
-      for (const nodes of [merged.current, merged.inline, merged.previous])
-        nodes[0].diff = "modified";
+    for (const nodes of [merged.current, merged.inline, merged.previous]) {
+      nodes[0].diff = "modified";
+      nodes[0].attributes = attributes;
     }
-    return merged;
-  }
 
-  if (attributesChanged || current.type === "table") {
-    return createNodeMerge(previous, current, "modified");
+    return merged;
+  };
+
+  // Before the identity check, as it skips hidden attributes, e.g. an image's asset.
+  if (isReplaced) return createReplacement(previous, current);
+
+  if (unchanged) return createNodeMerge(previous, current);
+
+  if (columnsChanged) return createNodeMerge(previous, current, "modified");
+
+  if (current.type === "codeBlock") {
+    const content = mergeCodeContent(previous.content, current.content);
+
+    return withAttributes(wrapContentMerge(previous, current, content));
   }
 
   if (current.type && TEXT_BLOCK_TYPES.has(current.type)) {
     const inlineMerge = mergeInlineContent(previous.content, current.content);
-    const useInlineDiff =
-      current.type === "title" || inlineMerge.similarity >= MIN_INLINE_DIFF_SIMILARITY;
 
-    if (!useInlineDiff) return createReplacement(previous, current);
+    if (current.type !== "title" && !inlineMerge.isInline) {
+      return createReplacement(previous, current);
+    }
 
-    return wrapContentMerge(previous, current, inlineMerge);
+    return withAttributes(wrapContentMerge(previous, current, inlineMerge));
   }
 
-  if (previous.content && current.content) {
+  if (isContainer) {
     const content = mergeNodeSequence(previous.content, current.content);
 
-    return wrapContentMerge(previous, current, content);
+    return withAttributes(wrapContentMerge(previous, current, content));
   }
 
-  return createReplacement(previous, current);
+  // Blocks without content, e.g. an image with new alt text, show only their attributes.
+  return withAttributes(createNodeMerge(previous, current));
 };
 const mergeNodeSequence = (
   previousNodes: JSONContent[] = [],
@@ -269,7 +269,7 @@ const finalizeNode = (
   changes: EditorDiffChange[],
   root = false
 ): FinalizedNode => {
-  const { content: _, diff: __, ...nodeContent } = node;
+  const { attributes, content: _, diff: __, ...nodeContent } = node;
   const content: JSONContent[] = [];
   const leaf = !!node.type && LEAF_NODE_TYPES.has(node.type);
   let contentSize = 0;
@@ -286,6 +286,7 @@ const finalizeNode = (
 
   if (node.diff) {
     changes.push({
+      ...(attributes?.length && { attributes }),
       from: position,
       inline: node.type === "text",
       to: position + size,

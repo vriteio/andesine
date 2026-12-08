@@ -1,5 +1,6 @@
 import { entries, type DatabaseTransaction as Database } from "@andesine/server/database";
 import { type SearchDocument } from "@andesine/server/search";
+import type { ContentPaths } from "#backend/lib/content";
 import type { AuthorizedCollectionTree } from "#backend/lib/policy";
 import { toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -38,4 +39,28 @@ const createDocumentAuthorizer = (
   };
 };
 
-export { createDocumentAuthorizer };
+/** Rewrites the indexed paths, which have every collection name, into a guest's own paths. */
+const createGuestDocumentMapper = (paths: ContentPaths) => {
+  return (document: SearchDocument): SearchDocument => {
+    if (document.collectionPath.length === 0) return document;
+
+    const depth = document.collectionPath.length;
+    const collectionUUID = toUUID(document.collectionID);
+    const collectionPath = paths.collectionPath(collectionUUID);
+    const collectionSlugPath = paths.collectionSlugPath(collectionUUID);
+    const withPrefix = (prefix: string, path: string) => {
+      const rest = path.split("/").filter(Boolean).slice(depth);
+
+      return `${prefix.replace(/\/$/, "")}/${rest.join("/")}`;
+    };
+
+    return {
+      ...document,
+      path: withPrefix(collectionPath, document.path),
+      slugPath: withPrefix(collectionSlugPath, document.slugPath),
+      collectionPath: collectionPath.split("/").filter(Boolean)
+    };
+  };
+};
+
+export { createDocumentAuthorizer, createGuestDocumentMapper };

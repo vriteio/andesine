@@ -291,8 +291,8 @@ const auth = betterAuth({
     }),
     passkey({
       rpName: "Andesine",
-      rpID: config.PASSKEY_RP_ID,
-      origin: config.PASSKEY_ORIGIN
+      rpID: config.PASSKEY_RP_ID ?? new URL(config.PUBLIC_APP_URL).hostname,
+      origin: config.PASSKEY_ORIGIN ?? config.PUBLIC_APP_URL
     }),
     multiSession()
   ]

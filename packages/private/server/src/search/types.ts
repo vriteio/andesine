@@ -66,7 +66,7 @@ interface PublishedSearchDocumentSource extends SearchDocumentSourceBase {
 }
 
 interface SearchDocumentWithEmbeddingBase extends SearchDocumentBase {
-  embedding: number[];
+  embedding?: number[];
 }
 
 interface CurrentSearchDocumentWithEmbedding

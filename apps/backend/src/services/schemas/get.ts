@@ -1,9 +1,9 @@
+import { loadAccessibleContentPaths } from "#backend/lib/content";
 import {
   effectiveSchemaRevisions,
   schemaVersionContributors,
   schemaVersions
 } from "@andesine/server/database";
-import { loadCurrentContentPaths } from "@andesine/server/content";
 import { type CollectionSelector } from "@andesine/contracts/content";
 import { toCollectionID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
@@ -32,7 +32,7 @@ const getCollectionSchema = withAuthorization<
     }),
     transaction: "atomic",
     resolve: async (context) => {
-      const paths = await loadCurrentContentPaths(context.database, context.workspaceID);
+      const paths = await loadAccessibleContentPaths(context.database, context.auth);
       const scopeID = paths.resolveCollection(context.input) ?? null;
 
       if (!scopeID) {

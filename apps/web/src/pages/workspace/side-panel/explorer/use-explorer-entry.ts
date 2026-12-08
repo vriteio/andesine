@@ -1,5 +1,5 @@
 import { createRef } from "@andesine/components";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
 import { type Entry } from "#web/lib/api";

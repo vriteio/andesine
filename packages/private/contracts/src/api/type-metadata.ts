@@ -18,7 +18,7 @@ const typeMetadataContract = baseContract.prefix("/type-metadata").router({
       tags: ["type-metadata"]
     })
     .meta({
-      required: { session: true, key: ["read:collections"] },
+      required: { guest: true, session: true, key: ["read:collections"] },
       example: { collections: ["/Tutorials"], includeEntries: false }
     })
     .input(typeMetadataInputType)

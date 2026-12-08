@@ -4,10 +4,11 @@ interface Props {
   description: string;
   path: string;
   jsonLd?: object;
+  markdownPath?: string;
   noindex?: boolean;
 }
 
-const { title, description, path, jsonLd, noindex } = Astro.props;
+const { title, description, path, jsonLd, markdownPath, noindex } = Astro.props;
 const canonicalUrl = new URL(path, Astro.site).toString();
 const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 ---
@@ -44,6 +45,7 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 <meta name="twitter:image:alt" content="Andesine" />
 
 <link rel="canonical" href={canonicalUrl} />
+{markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link
   rel="preload"

@@ -8,6 +8,8 @@ interface CheckboxProps {
   size?: CheckboxSize;
   disabled?: boolean;
   checked?: boolean | "indeterminate";
+  /** Accessible name when no visible label names it. */
+  label?: string;
   setChecked?(checked: boolean): void;
 }
 
@@ -49,7 +51,7 @@ const Checkbox: Component<CheckboxProps> = (props) => (
         />
       </BaseCheckbox.Indicator>
     </BaseCheckbox.Control>
-    <BaseCheckbox.HiddenInput />
+    <BaseCheckbox.HiddenInput aria-label={props.label} />
   </BaseCheckbox.Root>
 );
 

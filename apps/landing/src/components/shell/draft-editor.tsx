@@ -1,4 +1,11 @@
-import { createDraft, type Draft, getDraftHref, readDrafts, saveDraft } from "./drafts";
+import {
+  createDraft,
+  type Draft,
+  getDraftHref,
+  onDraftsChange,
+  readDrafts,
+  saveDraft
+} from "./drafts";
 import { DropdownProvider, ShortcutsProvider, TooltipProvider } from "@andesine/components";
 import { normalizeEntryTitle } from "@andesine/document";
 import { Editor, type EditorInstance } from "@andesine/editor";
@@ -16,8 +23,9 @@ const DraftEditor: Component = () => {
     const save = (): void => {
       clearTimeout(timeout);
       timeout = undefined;
+      // The stored draft may have moved since it opened.
       saveDraft({
-        ...opened,
+        ...(readDrafts().find((current) => current.id === opened.id) ?? opened),
         title: normalizeEntryTitle(editor.state.doc.firstChild?.textContent ?? ""),
         content: editor.getJSON(),
         updatedAt: Date.now()
@@ -28,9 +36,27 @@ const DraftEditor: Component = () => {
       timeout = setTimeout(save, SAVE_DELAY);
     };
 
+    // Follows renames in the explorer.
+    const syncTitle = (): void => {
+      const title = readDrafts().find((current) => current.id === opened.id)?.title;
+      const titleNode = editor.state.doc.firstChild;
+      // A pending save holds newer typing than storage.
+      const renamed =
+        timeout === undefined &&
+        title !== undefined &&
+        titleNode &&
+        title !== normalizeEntryTitle(titleNode.textContent);
+
+      if (!renamed) return;
+
+      editor.view.dispatch(editor.state.tr.insertText(title, 1, 1 + titleNode.content.size));
+    };
+    const stopSync = onDraftsChange(syncTitle);
+
     editor.on("update", scheduleSave);
 
     return () => {
+      stopSync();
       editor.off("update", scheduleSave);
       if (timeout) save();
     };

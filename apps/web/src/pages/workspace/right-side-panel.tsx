@@ -1,4 +1,6 @@
 import { IconButton, Skeleton, Tooltip } from "@andesine/components";
+import { PANEL_TITLE_ROW_CLASS, PanelLayout } from "@andesine/components/fragments";
+import clsx from "clsx";
 import { useLocation, useParams, useSearchParams } from "@solidjs/router";
 import { type Component, createEffect, createMemo, For, type JSX, Show, Suspense } from "solid-js";
 import { Dynamic } from "solid-js/web";
@@ -10,6 +12,9 @@ import { SchemaVersionHistoryPanel } from "./schema/version-history-panel";
 import { PublishingPanel, PublishingPanelFallback } from "./publishing";
 import { usePublishing } from "#web/context/publishing";
 import { RIGHT_SIDE_PANEL_PARAM } from "./panel-navigation";
+import { COMMENTS_PANEL_ID } from "./comments/context";
+import { CommentsPanel } from "./comments/panel";
+import { CommentsPanelFallback } from "./comments/skeleton";
 import { usePanelContext, usePublishingResolved } from "./use-panel-context";
 import { ExtensionIconScope, ExtensionPanelView } from "#web/components/extensions/panel-view";
 import {
@@ -42,12 +47,9 @@ const extensionOptions = new WeakMap<RunningExtensionPanel, RightSidePanelOption
 
 const VersionHistoryPanelFallback: Component = () => {
   return (
-    <div class="flex min-h-0 w-full flex-1 flex-col overflow-hidden px-1">
-      <div class="flex h-9 shrink-0 items-center">
-        <h2 class="text-2xl font-semibold">Versions</h2>
-      </div>
+    <PanelLayout title="Versions" class="flex-1">
       <VersionHistorySkeleton />
-    </div>
+    </PanelLayout>
   );
 };
 
@@ -96,6 +98,7 @@ const useRightSidePanelOptions = () => {
 
     return Boolean(
       currentWorkspace() &&
+      !currentWorkspace()!.guest &&
       (currentDeletedEntry ||
         publishedRoot ||
         (currentEntry &&
@@ -188,18 +191,27 @@ const useRightSidePanelOptions = () => {
       }
     },
     {
+      id: COMMENTS_PANEL_ID,
+      label: "Comments",
+      icon: "i-tabler:message",
+      component: CommentsPanel,
+      fallback: CommentsPanelFallback,
+      // Previews show other content than the comments are on.
+      available: () => {
+        const isPreview = Boolean(
+          searchParams.version || searchParams.compare || searchParams.snapshotID
+        );
+
+        return Boolean(entry() && currentWorkspace() && !isPreview);
+      }
+    },
+    {
       id: PUBLISHING_PANEL_ID,
       label: "Publishing",
       icon: "i-lucide:radio",
       component: PublishingPanel,
       fallback: PublishingPanelFallback,
-      available: () => {
-        return (
-          publishingAvailable() ||
-          (searchParams[RIGHT_SIDE_PANEL_PARAM] === PUBLISHING_PANEL_ID &&
-            !publishingAvailabilityResolved())
-        );
-      }
+      available: publishingAvailable
     }
   ];
 
@@ -229,16 +241,20 @@ const RightSidePanelIcon: Component<RightSidePanelIconProps> = (props) => (
 );
 const RightSidePanel: Component = () => {
   const { layout } = useLayout();
+  const { content } = useWorkspace();
   const [searchParams, setSearchParams] = useSearchParams();
   const options = useRightSidePanelOptions();
   const loading = useRightSidePanelLoading();
+  // Latched, so the options show together on load, not one by one, and later loads don't hide them.
+  const optionsReady = createMemo((ready) => ready || !loading(), false);
   const selectedOption = createMemo(() => {
     const requested = searchParams[RIGHT_SIDE_PANEL_PARAM];
     const requestedOptionID = typeof requested === "string" && requested ? requested : "versions";
     const option = options().find((item) => item.id === requestedOptionID);
+    // A requested panel shows once its extension starts or permissions load, not another meanwhile.
+    const isWaiting = (loading() && requested) || content.accessLoading();
 
-    // A requested extension panel shows once its extension starts, not another panel meanwhile.
-    return option || (loading() && requested ? undefined : options()[0]);
+    return option || (isWaiting ? undefined : options()[0]);
   });
   const selectOption = (option: RightSidePanelOption) => {
     setSearchParams({
@@ -248,11 +264,11 @@ const RightSidePanel: Component = () => {
 
   return (
     <div class="flex min-h-0 w-full flex-1 flex-col">
-      <div class="flex w-full gap-1 px-1">
-        <Show when={options().length === 0 && layout.rightSidePanelWidth > 0}>
+      <div class="flex w-full gap-1 px-1 md:pr-2">
+        <Show when={!optionsReady() && layout.rightSidePanelWidth > 0}>
           <Skeleton class={["h-7 w-7 rounded-lg", "h-7 w-7 rounded-lg", "h-7 w-7 rounded-lg"]} />
         </Show>
-        <For each={options()}>
+        <For each={optionsReady() ? options() : []}>
           {(option) => {
             const selected = () => selectedOption()?.id === option.id;
 
@@ -285,8 +301,15 @@ const RightSidePanel: Component = () => {
           when={layout.rightSidePanelWidth > 0 && selectedOption()}
           fallback={
             <Show when={layout.rightSidePanelWidth > 0}>
-              {/* While panels load, only the option skeletons show; each panel has its own. */}
-              <Show when={!loading()}>
+              {/* While panels load, only the shared title row shows; each panel has its own body. */}
+              <Show
+                when={!loading()}
+                fallback={
+                  <div class={clsx(PANEL_TITLE_ROW_CLASS, "w-full px-1 md:pr-2")}>
+                    <Skeleton class="h-7 w-36 rounded-lg" />
+                  </div>
+                }
+              >
                 <VersionHistoryPanelFallback />
               </Show>
             </Show>

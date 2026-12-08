@@ -37,7 +37,7 @@ const versionsContract = baseContract.router({
       path: "/entries/{entryID}/versions"
     })
     .meta({ example: { entryID: "ent_example", name: "Before release" } })
-    .meta({ required: { session: true, key: ["versions"] }, idempotent: true })
+    .meta({ required: { guest: true, session: true, key: ["versions"] }, idempotent: true })
     .input(
       z
         .object({
@@ -64,7 +64,7 @@ const versionsContract = baseContract.router({
       path: "/entries/{entryID}/versions"
     })
     .meta({ example: { entryID: "ent_example", limit: 20 } })
-    .meta({ required: { session: true, key: ["read:versions"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:versions"] } })
     .input(
       z.object({
         entryID: id().describe("ID of the entry whose versions to list"),
@@ -90,7 +90,7 @@ const versionsContract = baseContract.router({
       path: "/versions/{id}"
     })
     .meta({ example: { id: "ver_example" } })
-    .meta({ required: { session: true, key: ["read:versions"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:versions"] } })
     .input(
       z.object({
         id: id().describe("ID of the version to get"),
@@ -113,7 +113,7 @@ const versionsContract = baseContract.router({
       path: "/versions/{id}"
     })
     .meta({ example: { id: "ver_example", name: "Release candidate" } })
-    .meta({ required: { session: true, key: ["versions"] } })
+    .meta({ required: { guest: true, session: true, key: ["versions"] } })
     .input(
       z.object({
         id: id().describe("ID of the version to update"),
@@ -136,7 +136,7 @@ const versionsContract = baseContract.router({
       path: "/versions/{id}/revert"
     })
     .meta({ example: { id: "ver_example" } })
-    .meta({ required: { session: true, key: ["versions"] } })
+    .meta({ required: { guest: true, session: true, key: ["versions"] } })
     .input(z.object({ id: id().describe("ID of the version to restore") }))
     .output(versionDetailsType)
 });

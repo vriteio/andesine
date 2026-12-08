@@ -1,19 +1,38 @@
 ---
-import Entry from "../../components/shell/entry.astro";
-import { EditorSection } from "../../components/sections/editor-section";
+import SitePage from "../../components/shared/site-page/index.astro";
+import { PageHero } from "../../components/shared/page-hero";
+import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
+import { EditorWriting, EditorTeam, EditorReview } from "../../components/sections/editor";
+import { links } from "../../links";
 
 const title = "Editor — Andesine";
 const description =
-  "Write and review docs together in a real-time editor, with roles, comments, and version history.";
+  "Write and review docs together in a real-time editor, with blocks, Markdown shortcuts, offline editing, and version history.";
 ---
 
-<Entry
-  title={title}
-  description={description}
-  path="/product/editor/"
-  page="Editor"
-  heading="Write together in real time."
-  subheading="One editor for writers, developers, and agents."
->
-  <EditorSection />
-</Entry>
+<SitePage title={title} description={description} path="/product/editor/">
+  <PageHero
+    slot="hero"
+    heading="Write with your whole team."
+    highlight="In real time."
+    subheading="Blocks, shortcuts, and live editing. Even when you're offline."
+    properties={[
+      {
+        type: "multi-select",
+        label: "Editing",
+        value: ["Real-time", "Offline", "Markdown shortcuts"]
+      },
+      { type: "multi-select", label: "Review", value: ["Comments", "Suggestions", "Versions"] },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
+    secondaryLabel="Read the docs"
+    secondaryLink={links.editorDocs}
+    screenshot="/_landing/screenshots/workspace-editor.png"
+    screenshotLabel="Andesine editor with the slash menu open"
+  >
+    <HeroRibbon slot="ribbon" client:load />
+  </PageHero>
+  <EditorWriting />
+  <EditorTeam />
+  <EditorReview />
+</SitePage>

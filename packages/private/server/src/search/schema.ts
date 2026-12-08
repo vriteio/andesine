@@ -63,7 +63,8 @@ const createSearchCollectionDefinitions = (
   const embeddingField: TypesenseFieldSchema = {
     name: "embedding",
     type: "float[]",
-    num_dim: embedding.dimensions
+    num_dim: embedding.dimensions,
+    optional: true
   };
   const currentSchema: TypesenseCollectionSchema = {
     name: CURRENT_SEARCH_COLLECTION_NAME,
@@ -93,7 +94,7 @@ const createSearchCollectionDefinitions = (
       { name: "filename", type: "string" },
       { name: "description", type: "string" },
       { name: "extractedText", type: "string" },
-      { ...embeddingField, optional: true },
+      embeddingField,
       { name: "updatedAt", type: "int64", sort: true }
     ],
     default_sorting_field: "updatedAt",

@@ -12,6 +12,7 @@ interface GetOAuthSessionDataInput {
   headers: Headers;
   token: string;
   requireWorkspace?: boolean;
+  passive?: boolean;
 }
 
 const getSessionData = async (input: GetOAuthSessionDataInput): Promise<SessionData> => {
@@ -38,6 +39,7 @@ const getSessionData = async (input: GetOAuthSessionDataInput): Promise<SessionD
   return resolveUserAuthorization({
     headers: input.headers,
     requireWorkspace: input.requireWorkspace,
+    passive: input.passive,
     userID: toUserID(identity.userID),
     type: "oauth",
     oauth: {

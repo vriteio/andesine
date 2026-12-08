@@ -13,7 +13,8 @@ import {
   Show,
   splitProps
 } from "solid-js";
-import { Dynamic, Portal } from "solid-js/web";
+import { Dynamic } from "solid-js/web";
+import { PresencePortal } from "../presence-portal";
 import { Shortcut } from "../shortcut";
 import { Spinner } from "../spinner";
 import { Menu, useMenuContext } from "@ark-ui/solid/menu";
@@ -32,6 +33,8 @@ interface DropdownMenuProps<O extends MenuItem> extends Omit<
   "children"
 > {
   items: Array<O | (() => JSX.Element)> | Array<Array<O | (() => JSX.Element)>>;
+  /** The sub-menus' card props; `cardProps` by default. */
+  subMenuCardProps?: Partial<ComponentProps<typeof Card>>;
 }
 
 interface MenuItemsProps<O extends MenuItem> {
@@ -39,6 +42,7 @@ interface MenuItemsProps<O extends MenuItem> {
   onClose(): void;
   cardProps?: Partial<ComponentProps<typeof Card>>;
   portal?: boolean;
+  portalMount?: Node;
 }
 
 /** Custom content, e.g. a form; the pointer or the focus in it clears the items' highlight. */
@@ -113,11 +117,11 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                   {typeof option.icon === "function" && <Dynamic component={option.icon} />}
                 </div>
               </Show>
-              <div class="px-1 flex flex-1 gap-4 items-center">
+              <div class="px-1 flex min-w-0 flex-1 gap-4 items-center">
                 <span
                   title={option.label}
                   class={clsx(
-                    "flex-1 text-start text-sm line-clamp-1",
+                    "min-w-0 flex-1 text-start text-sm truncate",
                     option.color === "danger" ? "text-red-500" : "text-gray-700"
                   )}
                 >
@@ -126,7 +130,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                 <div class="h-4 w-4 i-lucide-chevron-right text-gray-400" />
               </div>
             </Menu.TriggerItem>
-            <Dynamic component={props.portal === false ? Fragment : Portal}>
+            <PresencePortal portal={props.portal} mount={props.portalMount}>
               <Menu.Positioner>
                 <Menu.Content
                   asChild={(contentProps) => (
@@ -143,13 +147,14 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                         ...(props.cardProps?.style || {})
                       }}
                     >
-                      <div class="overflow-auto scrollbar-sm flex-1 min-w-fit">
+                      <div class="overflow-auto scrollbar-sm flex-1 min-w-0">
                         <div class="flex flex-col w-full gap-0.5">
                           <MenuItems
                             items={subOptions()}
                             onClose={props.onClose}
                             cardProps={props.cardProps}
                             portal={props.portal}
+                            portalMount={props.portalMount}
                           />
                         </div>
                       </div>
@@ -157,7 +162,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                   )}
                 />
               </Menu.Positioner>
-            </Dynamic>
+            </PresencePortal>
           </Menu.Root>
         );
       }
@@ -227,11 +232,11 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                   </div>
                 </Show>
               </Show>
-              <div class="px-1 flex flex-1 gap-4">
+              <div class="px-1 flex min-w-0 flex-1 gap-4">
                 <span
                   title={option.label}
                   class={clsx(
-                    "flex-1 text-start text-sm line-clamp-1",
+                    "min-w-0 flex-1 text-start text-sm truncate",
                     option.selected
                       ? "bg-gradient-to-tr bg-clip-text text-transparent media-mouse:group-data-[highlighted]/menu-item:text-white media-mouse:group-data-[highlighted]/menu-item:from-white media-mouse:group-data-[highlighted]/menu-item:to-white"
                       : option.color === "danger"
@@ -275,7 +280,9 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
     "setOpened",
     "placement",
     "cardProps",
+    "subMenuCardProps",
     "portal",
+    "portalMount",
     "title"
   ]);
   const [opened, setOpened] = createSignal(localProps.opened || false);
@@ -303,6 +310,7 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
       }}
       opened={opened()}
       portal={localProps.portal}
+      portalMount={localProps.portalMount}
       title={localProps.title}
       mobileNavigationBackAvailable={mobileNavigation()?.backAvailable}
       mobileNavigationTitle={mobileNavigation()?.destinationTitle}
@@ -316,8 +324,9 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
             <MenuItems
               items={flattenOptionsAndSeparators()}
               onClose={() => setOpened(false)}
-              cardProps={localProps.cardProps}
+              cardProps={localProps.subMenuCardProps ?? localProps.cardProps}
               portal={localProps.portal}
+              portalMount={localProps.portalMount}
             />
           </div>
         }

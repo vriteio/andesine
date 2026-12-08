@@ -3,7 +3,13 @@ import { publicID } from "../primitives/id";
 import { webhookEventNameType } from "../webhooks/events";
 import { webhookRunType } from "./schemas/webhook-deliveries";
 import * as z from "zod";
-import { baseContract, cliContract, extensionContract, sessionContract } from "./base";
+import {
+  baseContract,
+  cliContract,
+  extensionContract,
+  sessionContract,
+  guestContract
+} from "./base";
 import { extensionKeysContract } from "./extension-keys";
 import {
   extensionCatalogItemType,
@@ -171,7 +177,7 @@ const extensionsContract = baseContract.prefix("/extensions").router({
     .route({ method: "GET", path: "/{extensionID}/storage" })
     .input(extensionStorageListInputType.extend({ extensionID: publicID("ext") }))
     .output(extensionStoragePageType),
-  getConfiguration: sessionContract
+  getConfiguration: guestContract
     .route({ method: "GET", path: "/{extensionID}/configuration" })
     .input(z.object({ extensionID: publicID("ext") }))
     .output(extensionConfigurationStateType),
@@ -201,7 +207,7 @@ const extensionsContract = baseContract.prefix("/extensions").router({
     .route({ method: "GET", path: "/{extensionID}" })
     .input(z.object({ extensionID: publicID("ext") }))
     .output(extensionDetailsType),
-  listRuntime: sessionContract
+  listRuntime: guestContract
     .route({ method: "GET", path: "/runtime" })
     .output(z.array(extensionRuntimeType)),
   install: sessionContract
@@ -309,7 +315,7 @@ const extensionsContract = baseContract.prefix("/extensions").router({
     })
     .input(extensionWebhookAttemptListInputType)
     .output(extensionWebhookAttemptListType),
-  listActiveViews: sessionContract
+  listActiveViews: guestContract
     .route({ method: "GET", path: "/active-views" })
     .output(z.array(extensionActiveViewType)),
   listElements: baseContract
@@ -321,9 +327,9 @@ const extensionsContract = baseContract.prefix("/extensions").router({
         "The custom elements that the workspace's active extensions draw in the editor, e.g. Tabs: their props, whether they have content, which child blocks their content accepts, and the elements that belong inside them. Write them in MDX as <Name prop=\"value\">content</Name>. The editor guides edits by these rules and offers a clean-up; the API doesn't enforce them.",
       tags: ["extensions"]
     })
-    .meta({ required: { session: true, key: ["read:entries"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:entries"] } })
     .output(z.array(extensionElementType)),
-  listElementViews: sessionContract
+  listElementViews: guestContract
     .route({ method: "GET", path: "/{extensionID}/element-views" })
     .input(z.object({ extensionID: publicID("ext") }))
     .output(z.array(extensionElementViewSettingType)),
@@ -338,7 +344,7 @@ const extensionsContract = baseContract.prefix("/extensions").router({
       })
     )
     .output(z.object({ revision: z.int().positive() })),
-  createSessionToken: sessionContract
+  createSessionToken: guestContract
     .route({ method: "POST", path: "/{extensionID}/session-tokens" })
     .input(z.object({ extensionID: publicID("ext") }))
     .output(extensionSessionTokenType)

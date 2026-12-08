@@ -18,7 +18,7 @@ export default defineExtension({
   // The API permissions that members approve; the frontend gets them only where members have them.
   permissions: ["read:entries"],
   backend: {
-    // The deployed src/backend (HTTPS only); `npm run dev` uses the local one (see package.json).
+    // The deployed src/backend (HTTPS only); `pnpm run dev` uses the local one (see package.json).
     url: "https://hello.example.com",
     keys: backendKeys.keys
   },

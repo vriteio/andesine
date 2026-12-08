@@ -1,4 +1,15 @@
-import { invitations, memberships, roles, users, workspaces } from "@andesine/server/database";
+import {
+  collectionInvitationRoles,
+  collections,
+  invitations,
+  memberships,
+  roles,
+  users,
+  workspaces
+} from "@andesine/server/database";
+import { type MembershipKind } from "@andesine/contracts/entities";
+import { loadGuestRoleID } from "#backend/lib/guests";
+import { resolveCollectionGrants, type CollectionGrant } from "#backend/lib/grants";
 import {
   countMembers,
   countPendingInvites,
@@ -12,12 +23,14 @@ import type { SessionData } from "#backend/lib/policy/session";
 import { toInviteID, toMembershipID, toRoleID, toUUID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
 import { deliverInvite } from "#backend/lib/messaging";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 
 interface InviteMemberInput {
-  email: string;
-  roleID: string;
+  email?: string;
+  roleID?: string;
+  kind?: MembershipKind;
+  collections?: CollectionGrant[];
   inviterID?: string;
 }
 
@@ -25,8 +38,8 @@ const inviteMemberOperation = async (
   input: InviteMemberInput & { workspaceID: string; auth: SessionData }
 ) => {
   const workspaceID = toUUID(input.workspaceID);
-  const roleID = toUUID(input.roleID);
-  const normalizedEmail = input.email.trim().toLowerCase();
+  const kind = input.kind ?? "member";
+  const normalizedEmail = input.email?.trim().toLowerCase() || null;
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const result = await db.transaction(async (tx) => {
     const [workspace] = await tx
@@ -53,6 +66,18 @@ const inviteMemberOperation = async (
           lt(invitations.expiresAt, new Date())
         )
       );
+    const isPro = getEffectivePlan(workspace.subscriptionPlan) === "pro";
+
+    if (kind === "guest" && !isPro) {
+      throw new ORPCError("FORBIDDEN", {
+        message: "Guests are available on the Pro plan",
+        data: { requiredPlan: "pro", hints: ["Upgrade to Andesine Pro to invite guests."] }
+      });
+    }
+
+    const roleID =
+      kind === "guest" ? await loadGuestRoleID(tx, workspaceID) : toUUID(input.roleID!);
+    const grants = await resolveCollectionGrants(input.auth, tx, input.collections ?? [], kind);
     const [role] = await tx
       .select()
       .from(roles)
@@ -61,7 +86,7 @@ const inviteMemberOperation = async (
     if (!role) throw new ORPCError("BAD_REQUEST", { message: "Role not found" });
     assertRoleDelegation(input.auth, role);
 
-    if (getEffectivePlan(workspace.subscriptionPlan) !== "pro") {
+    if (!isPro) {
       if (role.baseRole !== "admin") {
         throw new ORPCError("FORBIDDEN", {
           message: "On the Free plan, every member is an admin",
@@ -75,10 +100,9 @@ const inviteMemberOperation = async (
       if (members + invites >= FREE_MEMBER_LIMIT) throwFreeMemberLimit();
     }
 
-    const [existingUser] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, normalizedEmail));
+    const [existingUser] = normalizedEmail
+      ? await tx.select({ id: users.id }).from(users).where(eq(users.email, normalizedEmail))
+      : [];
 
     if (existingUser) {
       const [existingMember] = await tx
@@ -100,16 +124,18 @@ const inviteMemberOperation = async (
       }
     }
 
-    const [existingInvite] = await tx
-      .select({ id: invitations.id })
-      .from(invitations)
-      .where(
-        and(
-          eq(invitations.workspaceID, workspaceID),
-          eq(invitations.email, normalizedEmail),
-          eq(invitations.status, "pending")
-        )
-      );
+    const [existingInvite] = normalizedEmail
+      ? await tx
+          .select({ id: invitations.id })
+          .from(invitations)
+          .where(
+            and(
+              eq(invitations.workspaceID, workspaceID),
+              eq(invitations.email, normalizedEmail),
+              eq(invitations.status, "pending")
+            )
+          )
+      : [];
 
     if (existingInvite) {
       throw new ORPCError("INVITE_ALREADY_PENDING", {
@@ -128,16 +154,42 @@ const inviteMemberOperation = async (
         workspaceID,
         email: normalizedEmail,
         roleID,
+        kind,
         invitedBy: input.inviterID ? toUUID(input.inviterID) : null,
         expiresAt
       })
       .returning();
 
-    return { invite, workspaceName: workspace.name };
+    if (grants.length > 0) {
+      await tx
+        .insert(collectionInvitationRoles)
+        .values(grants.map((grant) => ({ ...grant, invitationID: invite.id, workspaceID })));
+    }
+
+    // Only guest emails name their collections.
+    const collectionRows =
+      kind === "guest" && grants.length > 0
+        ? await tx
+            .select({ name: collections.name })
+            .from(collections)
+            .where(
+              inArray(
+                collections.id,
+                grants.map((grant) => grant.collectionID)
+              )
+            )
+        : [];
+
+    return {
+      invite,
+      collectionNames: collectionRows.map(({ name }) => name),
+      workspaceName: workspace.name
+    };
   });
   const { emailDelivery, inviteLink } = await deliverInvite({
     invite: result.invite,
-    workspaceName: result.workspaceName
+    workspaceName: result.workspaceName,
+    collectionNames: result.collectionNames
   });
 
   return {
@@ -146,8 +198,9 @@ const inviteMemberOperation = async (
     emailDelivery,
     invite: {
       id: toInviteID(result.invite.id),
-      email: result.invite.email,
+      email: result.invite.email ?? undefined,
       roleID: toRoleID(result.invite.roleID),
+      kind: result.invite.kind,
       invitedBy: result.invite.invitedBy ? toMembershipID(result.invite.invitedBy) : undefined,
       status: result.invite.status,
       createdAt: result.invite.createdAt.toISOString(),

@@ -1,4 +1,4 @@
-import { loadCurrentContentPaths } from "@andesine/server/content";
+import { loadAccessibleContentPaths, type ContentPaths } from "#backend/lib/content";
 import { type CollectionSelector } from "@andesine/contracts/content";
 import { toCollectionID, toUUID } from "@andesine/contracts/primitives";
 import { DEFAULT_PAGE_SIZE } from "@andesine/contracts/limits";
@@ -14,7 +14,7 @@ interface ListCollectionsInput extends CollectionSelector {
 const listCollections = withAuthorization<
   ListCollectionsInput,
   {
-    paths: Awaited<ReturnType<typeof loadCurrentContentPaths>>;
+    paths: ContentPaths;
     scopeID: string | null | undefined;
   },
   { collections: Array<Collection & { path: string; slugPath: string }>; nextCursor: string | null }
@@ -23,8 +23,8 @@ const listCollections = withAuthorization<
     actions: ({ resolved }) => ({
       collections: [{ action: "collection:read", collectionID: resolved.scopeID }]
     }),
-    resolve: async ({ database, input, workspaceID }) => {
-      const paths = await loadCurrentContentPaths(database, workspaceID);
+    resolve: async ({ auth, database, input }) => {
+      const paths = await loadAccessibleContentPaths(database, auth);
       return { paths, scopeID: paths.resolveCollection(input, false) };
     },
     transaction: "atomic",

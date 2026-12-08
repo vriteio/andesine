@@ -64,7 +64,7 @@ const schemasContract = baseContract.router({
       tags: ["schemas"]
     })
     .meta({
-      required: { session: true, key: ["read:collections"] },
+      required: { guest: true, session: true, key: ["read:collections"] },
       example: { revisionID: "schr_example" }
     })
     .input(z.object({ revisionID: publicID("schr") }))
@@ -79,7 +79,7 @@ const schemasContract = baseContract.router({
       path: "/schemas/collection"
     })
     .meta({ example: { collectionID: "coll_example" } })
-    .meta({ required: { session: true, key: ["read:collections"] } })
+    .meta({ required: { guest: true, session: true, key: ["read:collections"] } })
     .input(
       z.object(collectionSelectorShape).refine(hasCollectionSelector, {
         message: "Use exactly one collectionID, collectionPath, or collectionSlugPath"

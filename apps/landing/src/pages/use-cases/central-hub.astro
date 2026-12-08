@@ -1,19 +1,34 @@
 ---
-import Entry from "../../components/shell/entry.astro";
-import { Workflow } from "../../components/sections/workflow";
+import SitePage from "../../components/shared/site-page/index.astro";
+import { PageHero } from "../../components/shared/page-hero";
+import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
+import { AgentApps } from "../../components/sections/ai-agents";
+import { HubSync } from "../../components/sections/use-cases";
+import { links } from "../../links";
 
 const title = "Centralized hub — Andesine";
 const description =
-  "Keep one source of content that your AI agents, apps, and scripts read and update through MCP, the API, and AI answers.";
+  "Keep facts, guides, and rules in one place, and let your apps and AI agents read them through MCP and the API.";
 ---
 
-<Entry
-  title={title}
-  description={description}
-  path="/use-cases/central-hub/"
-  page="Centralized hub"
-  heading="One hub for your agents and apps."
-  subheading="MCP, the API, and AI answers, all from one source."
->
-  <Workflow />
-</Entry>
+<SitePage title={title} description={description} path="/use-cases/central-hub/">
+  <PageHero
+    slot="hero"
+    heading="One source of truth."
+    highlight="For people and agents."
+    subheading="Keep facts, guides, and rules in one place. Your apps and agents read them through MCP and the API."
+    properties={[
+      { type: "multi-select", label: "Readers", value: ["Team", "Agents", "Apps"] },
+      { type: "checkbox", label: "Single source", value: true },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
+    secondaryLabel="See AI and agents"
+    secondaryLink={links.product.aiAgents}
+    screenshot="/_landing/screenshots/ai-answers.png"
+    screenshotLabel="An AI answer with links to its sources"
+  >
+    <HeroRibbon slot="ribbon" client:load />
+  </PageHero>
+  <AgentApps />
+  <HubSync />
+</SitePage>

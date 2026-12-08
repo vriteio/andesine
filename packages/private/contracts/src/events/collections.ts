@@ -50,7 +50,9 @@ const collectionEventType = z.union([
       id: id(),
       newParentID: id().nullable().optional(),
       index: z.number().int().min(0).optional(),
-      restrictedBoundaryChanged: z.boolean()
+      restrictedBoundaryChanged: z.boolean(),
+      /** False for a reorder among the same siblings. */
+      parentChanged: z.boolean().optional()
     })
   })
 ]);

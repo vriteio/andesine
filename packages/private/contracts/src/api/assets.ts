@@ -2,7 +2,7 @@ import { MAX_SEARCH_RESULTS } from "../limits";
 import { schemaMigrationErrors, assetErrors } from "./errors";
 import { publicID } from "../primitives/id";
 import * as z from "zod";
-import { authenticatedContract, baseContract, sessionContract } from "./base";
+import { authenticatedContract, baseContract, guestContract } from "./base";
 import {
   assetDetailsType,
   assetHeadersType,
@@ -24,7 +24,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
         outputStructure: "detailed"
       })
       .meta({ example: { query: "mountains", limit: 10 } })
-      .meta({ required: { session: true, key: ["read:entries", "read:collections"] } })
+      .meta({ required: { guest: true, session: true, key: ["read:entries", "read:collections"] } })
       .meta({
         aiUsage: {
           kind: "semanticSearch",
@@ -64,7 +64,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
           body: z.file()
         })
       ),
-    uploadProfile: sessionContract
+    uploadProfile: guestContract
       .errors(assetErrors)
       .route({ method: "POST", path: "/profiles/uploads", outputStructure: "detailed" })
       .input(
@@ -77,7 +77,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
       .output(
         z.object({ headers: assetHeadersType, body: z.object({ assetID: publicID("ast") }) })
       ),
-    getProfileUpload: sessionContract
+    getProfileUpload: guestContract
       .route({ method: "GET", path: "/profiles/uploads/{assetID}", outputStructure: "detailed" })
       .input(z.object({ assetID: publicID("ast"), target: z.enum(["workspace", "user"]) }))
       .output(
@@ -89,11 +89,11 @@ const createAssetsContract = (maxUploadBytes: number) => {
           })
         })
       ),
-    setProfile: sessionContract
+    setProfile: guestContract
       .route({ method: "PUT", path: "/profiles", outputStructure: "detailed" })
       .input(z.object({ assetID: publicID("ast"), target: z.enum(["workspace", "user"]) }))
       .output(z.object({ status: z.literal(204), headers: assetHeadersType })),
-    removeProfile: sessionContract
+    removeProfile: guestContract
       .route({ method: "DELETE", path: "/profiles", outputStructure: "detailed" })
       .input(z.object({ target: z.enum(["workspace", "user"]) }))
       .output(z.object({ status: z.literal(204), headers: assetHeadersType })),
@@ -117,7 +117,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
           checkDuplicates: true
         }
       })
-      .meta({ required: { session: true, key: ["entries"] } })
+      .meta({ required: { guest: true, session: true, key: ["entries"] } })
       .input(
         z.object({
           assetID: publicID("ast"),
@@ -149,7 +149,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
       })
       .meta({ example: { assetID: "ast_example", entryID: "ent_example" } })
       // Editor only: API content writes attach the images they reference.
-      .meta({ required: { session: true } })
+      .meta({ required: { guest: true, session: true } })
       .input(z.object({ assetID: publicID("ast"), entryID: publicID("ent") }))
       .output(z.object({ status: z.literal(204), headers: assetHeadersType })),
     register: authenticatedContract
@@ -173,7 +173,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
           checksum: "0000000000000000000000000000000000000000000000000000000000000000"
         }
       })
-      .meta({ required: { session: true, key: ["entries"] } })
+      .meta({ required: { guest: true, session: true, key: ["entries"] } })
       .input(
         z.object({
           assetID: publicID("ast"),
@@ -205,7 +205,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
         outputStructure: "detailed"
       })
       .meta({ example: { assetID: "ast_example", file: "<binary file>" } })
-      .meta({ required: { session: true, key: ["entries"] } })
+      .meta({ required: { guest: true, session: true, key: ["entries"] } })
       .input(
         z.object({
           assetID: publicID("ast"),
@@ -224,7 +224,7 @@ const createAssetsContract = (maxUploadBytes: number) => {
         outputStructure: "detailed"
       })
       .meta({ example: { assetID: "ast_example", entryID: "ent_example" } })
-      .meta({ required: { session: true, key: true } })
+      .meta({ required: { guest: true, session: true, key: true } })
       .input(z.object({ assetID: publicID("ast"), entryID: publicID("ent").optional() }))
       .output(
         z.object({

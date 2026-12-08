@@ -1,28 +1,39 @@
-import {
-  Button,
-  Checkbox,
-  Fragment,
-  IconButton,
-  Input,
-  Skeleton,
-  Tooltip
-} from "@andesine/components";
+import { Checkbox, Input, Skeleton, Tooltip } from "@andesine/components";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createEffect, createSignal, For, Show, Suspense } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import { useNotify } from "#web/context/notifications";
 import { client } from "#web/lib/api";
-import { groupsQuery, invitesQuery, membershipsQuery, rolesQuery } from "#web/lib/data";
+import {
+  groupAccessQuery,
+  groupsQuery,
+  invitesQuery,
+  membershipsQuery,
+  rolesQuery
+} from "#web/lib/data";
+import { getErrorMessage } from "#web/lib/primitives";
+import { applyToggles } from "../people/person-form";
+import {
+  type CollectionGrant,
+  CollectionGrants,
+  toGrantKeys,
+  useHasRestrictedCollections,
+  useIsRestrictedGrant
+} from "../people/collection-grants";
 import type { InviteDetails, WorkspaceMember } from "../people/members-section/types";
+import { FormFooter } from "../form-footer";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 
+interface LoadedItem {
+  id: string;
+}
 interface SaveGroupInput {
   id?: string;
   invitationIDs: string[];
   memberIDs: string[];
   name: string;
+  collections: CollectionGrant[];
 }
 
 const isDuplicateGroupNameError = (error: unknown): boolean => {
@@ -33,16 +44,27 @@ const isDuplicateGroupNameError = (error: unknown): boolean => {
     error.code === "GROUP_NAME_DUPLICATE"
   );
 };
-const toggleID = (ids: string[], id: string, selected: boolean): string[] => {
-  return selected ? [...new Set([...ids, id])] : ids.filter((currentID) => currentID !== id);
+
+// Drops IDs the loaded lists no longer have; keeps all while they load.
+const keepLoaded = (ids: string[], loaded?: LoadedItem[] | null) => {
+  return loaded ? ids.filter((id) => loaded.some((item) => item.id === id)) : ids;
 };
 
 const GroupSettingsPage: Component = () => {
+  const hasRestrictedCollections = useHasRestrictedCollections();
+  const isRestrictedGrant = useIsRestrictedGrant();
   const notify = useNotify();
   const navigate = useNavigate();
   const params = useParams<{ groupID?: string; workspaceID?: string }>();
-  const groupID = () => params.groupID || null;
-  const navigateToPeople = () => navigate(`/${params.workspaceID || ""}/settings/people`);
+  // A created group whose access failed, so saving again updates it.
+  const [createdID, setCreatedID] = createSignal<string>();
+  const [editedName, setGroupName] = createSignal<string>();
+  const [groupNameServerError, setGroupNameServerError] = createSignal("");
+  const [invitationToggles, setInvitationToggles] = createSignal(new Map<string, boolean>());
+  const [memberToggles, setMemberToggles] = createSignal(new Map<string, boolean>());
+  const [editedGrants, setGrants] = createSignal<CollectionGrant[]>();
+  const groupID = () => params.groupID || createdID() || null;
+  const navigateBack = () => navigate(`/${params.workspaceID || ""}/settings/groups`);
   const groups = createAsync(async () => {
     try {
       return await groupsQuery();
@@ -58,10 +80,20 @@ const GroupSettingsPage: Component = () => {
   const currentGroup = () => {
     return groupID() ? groups()?.find((group) => group.id === groupID()) : null;
   };
-  const [groupName, setGroupName] = createSignal("");
-  const [groupNameServerError, setGroupNameServerError] = createSignal("");
-  const [selectedInvitationIDs, setSelectedInvitationIDs] = createSignal<string[]>([]);
-  const [selectedMemberIDs, setSelectedMemberIDs] = createSignal<string[]>([]);
+  const access = createAsync(async () => {
+    return groupID() ? groupAccessQuery(groupID()!) : { collections: [] };
+  });
+  const groupName = () => editedName() ?? currentGroup()?.name ?? "";
+  const selectedInvitationIDs = () => {
+    return keepLoaded(
+      applyToggles(currentGroup()?.invitationIDs ?? [], invitationToggles()),
+      invitations()
+    );
+  };
+  const selectedMemberIDs = () => {
+    return keepLoaded(applyToggles(currentGroup()?.memberIDs ?? [], memberToggles()), members());
+  };
+  const grants = () => editedGrants() ?? access()?.collections ?? [];
   const groupNameError = () => {
     const name = groupName().trim();
 
@@ -77,41 +109,40 @@ const GroupSettingsPage: Component = () => {
 
     return groupNameServerError();
   };
+  const disabled = () => saveMutation.isPending;
+  const standardGrants = () => grants().filter((grant) => !isRestrictedGrant(grant));
+  const restrictedGrants = () => grants().filter(isRestrictedGrant);
   const fillError = () => {
-    if (groupID() && groups() && !currentGroup()) return "Group could not be found";
+    if (params.groupID && groups() && !currentGroup()) return "Group could not be found";
     if (groupNameError()) return groupNameError();
 
     return "";
   };
   const saveMutation = createMutation(() => ({
-    mutationFn: async (input: SaveGroupInput) => {
-      if (input.id) {
-        await client.groups.update({
-          id: input.id,
-          invitationIDs: input.invitationIDs,
-          memberIDs: input.memberIDs,
-          name: input.name
-        });
-      }
+    mutationFn: async ({ collections, ...group }: SaveGroupInput) => {
+      const { id } = group.id
+        ? await client.groups.update({ ...group, id: group.id }).then(() => ({ id: group.id! }))
+        : await client.groups.create(group);
 
-      await client.groups.create({
-        invitationIDs: input.invitationIDs,
-        memberIDs: input.memberIDs,
-        name: input.name
-      });
+      if (!group.id) setCreatedID(id);
+
+      // Unchanged grants aren't sent, so a rename doesn't check them again.
+      if (toGrantKeys(collections) !== toGrantKeys(access()?.collections ?? [])) {
+        await client.groups.setAccess({ id, collections });
+      }
     },
     onSuccess: async () => {
-      await revalidate(groupsQuery.key);
-      notify({ type: "success", text: groupID() ? "Group updated" : "Group created" });
-      navigateToPeople();
+      await revalidate([groupsQuery.key, groupAccessQuery.key]);
+      notify({ type: "success", text: params.groupID ? "Group updated" : "Group created" });
+      navigateBack();
     },
     onError: (error) => {
       console.error(error);
       if (isDuplicateGroupNameError(error)) {
         setGroupNameServerError("A group with this name already exists");
       }
-      void revalidate(groupsQuery.key);
-      notify({ type: "error", text: "Failed to save group" });
+      void revalidate([groupsQuery.key, groupAccessQuery.key]);
+      notify({ type: "error", text: getErrorMessage(error, "Failed to save group") });
     }
   }));
   const memberList = () => (members() || []) as WorkspaceMember[];
@@ -124,20 +155,13 @@ const GroupSettingsPage: Component = () => {
     const availableGroups = groups();
     const group = currentGroup();
 
-    if (groupID() && availableGroups !== undefined && !group) {
+    // Only a group opened by its link; one created here shows once the list reloads.
+    if (params.groupID && availableGroups !== undefined && !group) {
       notify({
         type: "error",
         text: availableGroups === null ? "Group is unavailable" : "Group not found"
       });
-      navigateToPeople();
-
-      return;
-    }
-
-    if (group) {
-      setGroupName(group.name);
-      setSelectedInvitationIDs([...group.invitationIDs]);
-      setSelectedMemberIDs([...group.memberIDs]);
+      navigateBack();
     }
   });
 
@@ -153,7 +177,7 @@ const GroupSettingsPage: Component = () => {
               setGroupName(name);
               setGroupNameServerError("");
             }}
-            disabled={saveMutation.isPending}
+            disabled={disabled()}
             class="min-w-0"
             slotWrapperClass="w-full max-w-md"
             slot={() => (
@@ -175,7 +199,7 @@ const GroupSettingsPage: Component = () => {
           />
         </Setting>
       </SettingsSection>
-      <SettingsSection label="Members">
+      <SettingsSection label="People">
         <Suspense
           fallback={
             <>
@@ -208,12 +232,16 @@ const GroupSettingsPage: Component = () => {
                       <span class="flex min-w-0 items-center gap-1.5">
                         <span class="min-w-0 truncate">{name()}</span>
                         <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
-                          {roleName(member.roleID)}
+                          {member.kind === "guest" ? "Guest" : roleName(member.roleID)}
                         </span>
                       </span>
                     }
                     description={
-                      member.profile.email !== name() ? member.profile.email : "Workspace member"
+                      member.profile.email !== name()
+                        ? member.profile.email
+                        : member.kind === "guest"
+                          ? "Workspace guest"
+                          : "Workspace member"
                     }
                     fade={false}
                     hover
@@ -221,9 +249,9 @@ const GroupSettingsPage: Component = () => {
                     <Checkbox
                       size="medium"
                       checked={selectedMemberIDs().includes(member.id)}
-                      disabled={saveMutation.isPending}
+                      disabled={disabled()}
                       setChecked={(selected) => {
-                        setSelectedMemberIDs((ids) => toggleID(ids, member.id, selected));
+                        setMemberToggles((toggles) => new Map(toggles).set(member.id, selected));
                       }}
                     />
                   </Setting>
@@ -241,9 +269,9 @@ const GroupSettingsPage: Component = () => {
                 <Setting
                   label={
                     <span class="flex min-w-0 items-center gap-1.5">
-                      <span class="min-w-0 truncate">{invitation.email}</span>
+                      <span class="min-w-0 truncate">{invitation.email ?? "Invite link"}</span>
                       <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
-                        {roleName(invitation.roleID)}
+                        {invitation.kind === "guest" ? "Guest" : roleName(invitation.roleID)}
                       </span>
                     </span>
                   }
@@ -253,10 +281,13 @@ const GroupSettingsPage: Component = () => {
                 >
                   <Checkbox
                     size="medium"
+                    label={invitation.email ?? "Invite link"}
                     checked={selectedInvitationIDs().includes(invitation.id)}
-                    disabled={saveMutation.isPending}
+                    disabled={disabled()}
                     setChecked={(selected) => {
-                      setSelectedInvitationIDs((ids) => toggleID(ids, invitation.id, selected));
+                      setInvitationToggles((toggles) => {
+                        return new Map(toggles).set(invitation.id, selected);
+                      });
                     }}
                   />
                 </Setting>
@@ -265,41 +296,52 @@ const GroupSettingsPage: Component = () => {
           </SettingsSection>
         </Show>
       </Suspense>
-      <div class="flex h-4 w-full items-center justify-center">
-        <div class="h-px flex-1 bg-gray-200" />
-      </div>
-      <Suspense fallback={<Skeleton class="h-9 w-full rounded-lg" />}>
-        <div class="flex items-center justify-end gap-2">
-          <Tooltip content="Go back">
-            <IconButton
-              icon="i-lucide:chevron-left"
-              onClick={navigateToPeople}
-              disabled={saveMutation.isPending}
-            />
-          </Tooltip>
-          <Dynamic
-            component={fillError() ? Tooltip : Fragment}
-            content={fillError()}
-            wrapperClass="flex-1"
-          >
-            <Button
-              class="flex w-full items-center justify-center gap-1"
-              disabled={Boolean(fillError())}
-              loading={saveMutation.isPending}
-              onClick={() => {
-                saveMutation.mutate({
-                  id: groupID() || undefined,
-                  invitationIDs: selectedInvitationIDs(),
-                  memberIDs: selectedMemberIDs(),
-                  name: groupName().trim()
-                });
-              }}
-            >
-              {groupID() ? "Save changes" : "Create group"}
-            </Button>
-          </Dynamic>
-        </div>
-      </Suspense>
+      <SettingsSection label="Access control">
+        <Show when={hasRestrictedCollections()}>
+          <CollectionGrants
+            nested
+            label="Restricted collections"
+            description="Restricted collections everyone in the group can access"
+            restrictedOnly
+            grants={restrictedGrants()}
+            otherGrantCount={standardGrants().length}
+            loading={saveMutation.isPending}
+            ready={Boolean(access()) && Boolean(roles())}
+            roles={roles() || []}
+            setGrants={(next) => setGrants([...standardGrants(), ...next])}
+          />
+        </Show>
+        <CollectionGrants
+          nested
+          guests
+          label="Guest collection access"
+          description="Collections the group's guests can access; members use their role"
+          standardOnly
+          grants={standardGrants()}
+          otherGrantCount={restrictedGrants().length}
+          loading={saveMutation.isPending}
+          ready={Boolean(access()) && Boolean(roles())}
+          roles={roles() || []}
+          setGrants={(next) => setGrants([...restrictedGrants(), ...next])}
+        />
+      </SettingsSection>
+      <FormFooter
+        loading={saveMutation.isPending}
+        error={fillError()}
+        fallback={<Skeleton class="h-9 w-full rounded-lg" />}
+        onBack={navigateBack}
+        onClick={() => {
+          saveMutation.mutate({
+            id: groupID() || undefined,
+            invitationIDs: selectedInvitationIDs(),
+            memberIDs: selectedMemberIDs(),
+            name: groupName().trim(),
+            collections: grants()
+          });
+        }}
+      >
+        {groupID() ? "Save changes" : "Create group"}
+      </FormFooter>
     </div>
   );
 };
