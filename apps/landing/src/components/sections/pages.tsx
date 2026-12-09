@@ -47,7 +47,7 @@ const PagesOptions: Component = () => (
     title="Two ways to go live."
     subtitle="Let us run it, or make it your own."
   >
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="my-8 grid gap-4 md:grid-cols-2">
       <For each={publishOptions}>
         {(option, index) => <FeatureCard {...option} entryDelay={index() * 125} />}
       </For>

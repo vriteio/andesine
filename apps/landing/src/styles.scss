@@ -4,11 +4,18 @@
 
 // Application theme
 html {
-  @apply bg-gray-50 text-gray-700 from-secondary via-primary to-secondary;
+  @apply overscroll-y-none bg-gray-50 text-gray-700 from-secondary via-primary to-secondary;
   color-scheme: light;
   font-family: "NunitoVariable", sans-serif;
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
+}
+
+// As the app, upscales the UI on mobile
+@screen lt-md {
+  html {
+    font-size: 18px;
+  }
 }
 
 body {

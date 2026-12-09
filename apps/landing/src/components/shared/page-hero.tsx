@@ -45,7 +45,6 @@ const PageHero: Component<PageHeroProps> = (props) => (
         </Show>
       </h1>
     </header>
-    <Show when={props.properties}>{(properties) => <Properties properties={properties()} />}</Show>
     <FragmentLabel label="Summary" />
     <p>{props.subheading}</p>
     <Show when={props.actions !== false}>
@@ -71,10 +70,11 @@ const PageHero: Component<PageHeroProps> = (props) => (
         </Show>
       </ElementView>
     </Show>
+    <Show when={props.properties}>{(properties) => <Properties properties={properties()} />}</Show>
     <FragmentLabel label="Content" />
     <Show when={props.screenshot}>
       {(screenshot) => (
-        <ElementView>
+        <ElementView class="pb-6">
           <Screenshot
             src={screenshot()}
             label={props.screenshotLabel ?? ""}

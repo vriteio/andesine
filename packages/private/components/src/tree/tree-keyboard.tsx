@@ -12,8 +12,13 @@ interface TreeKeyboardItem {
   activate(): void;
 }
 
+interface TreeKeyboardProps {
+  navigateHierarchy?(direction: "left" | "right"): boolean;
+  createForCommandTarget?(type: "entry" | "collection"): boolean;
+}
+
 const TreeKeyboardContext = createContext<Map<string, TreeKeyboardItem>>();
-const TreeKeyboard: ParentComponent = (props) => {
+const TreeKeyboard: ParentComponent<TreeKeyboardProps> = (props) => {
   const items = new Map<string, TreeKeyboardItem>();
   const [{ focusedID, selection, flattenedOrder }, tree] = useTree();
   const [pointerInside, setPointerInside] = createSignal(false);
@@ -81,6 +86,8 @@ const TreeKeyboard: ParentComponent = (props) => {
     renameTarget: () => selection().length <= 1 && runAction("f2"),
     deleteTarget: () => runAction("$mod+backspace"),
     copyTargetID: () => selection().length <= 1 && runAction("$mod+alt+c"),
+    navigateHierarchy: (direction) => props.navigateHierarchy?.(direction) ?? false,
+    createForCommandTarget: (type) => props.createForCommandTarget?.(type) ?? false,
     openMenu
   });
 

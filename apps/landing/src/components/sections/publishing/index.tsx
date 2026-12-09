@@ -62,7 +62,7 @@ const Publishing: Component = () => (
     title="From editor to product."
     subtitle="A docs site, your app, or your repo."
   >
-    <CardStrip id="publishing-strip" label="Publishing features" cards={stages} />
+    <CardStrip id="publishing-strip" label="Publishing features" cards={stages} row />
   </Section>
 );
 

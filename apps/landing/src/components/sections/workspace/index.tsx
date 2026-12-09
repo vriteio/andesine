@@ -138,10 +138,10 @@ const Workspace: Component = () => (
     id="workspace-title"
     title="Write like a doc. Structure like a database."
     subtitle="Editor shaped to your content, not the other way around."
-    class={clsx(styles.workspace, "flex flex-col gap-8")}
+    class={clsx(styles.workspace, "flex flex-col gap-8 pt-6")}
   >
     <WorkspaceGraphic />
-    <div class="grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-6 md:grid-cols-3">
       <For each={labels}>
         {(label, index) => (
           <div data-label={label.part} data-entry="up" data-entry-delay={index() * 125}>

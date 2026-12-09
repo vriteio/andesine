@@ -194,7 +194,7 @@ const useTreeKeyboard = (input: TreeKeyboardInput) => {
   };
 
   onMount(() => {
-    document.body.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
     const canHandle = () => {
       return input.active() && !isEditingText() && !isTreeMenuElement(document.activeElement);
     };
@@ -209,7 +209,7 @@ const useTreeKeyboard = (input: TreeKeyboardInput) => {
     });
 
     onCleanup(() => {
-      document.body.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown);
       window.clearTimeout(typeaheadTimeout());
       unregister();
     });

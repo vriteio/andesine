@@ -1,3 +1,5 @@
+import { captureEvent } from "../shared/analytics";
+import { notify } from "./notifications";
 import type { EditorProps } from "@andesine/editor";
 
 interface Draft {
@@ -26,7 +28,11 @@ type Edge = "top" | "bottom";
 // Read by `apps/web/src/pages/workspace/landing-drafts-dialog.tsx` after sign-up.
 const STORAGE_KEY = "andesine:workspace";
 const CHANGE_EVENT = "andesine:workspace-change";
+// Set while a sign-in is away at its provider; the app then drops the drafts.
+const DISCARD_KEY = "andesine:discard-workspace";
 const SEED_COLLECTION_ID = "col_drafts";
+// As `MAX_CONTENT_NAME_LENGTH` in `packages/private/contracts/src/content/name.ts`.
+const MAX_NAME_LENGTH = 300;
 const text = (value: string, marks?: Array<{ type: string }>): Record<string, unknown> => {
   return marks ? { type: "text", marks, text: value } : { type: "text", text: value };
 };
@@ -36,78 +42,95 @@ const paragraph = (...content: Array<Record<string, unknown>>): Record<string, u
 const heading = (value: string): Record<string, unknown> => {
   return { type: "heading", attrs: { level: 2 }, content: [text(value)] };
 };
-const bulletList = (...items: Array<Array<Record<string, unknown>>>): Record<string, unknown> => ({
-  type: "bulletList",
-  content: items.map((content) => ({ type: "listItem", content: [paragraph(...content)] }))
-});
+const bulletList = (...items: Array<Array<Record<string, unknown>>>): Record<string, unknown> => {
+  return {
+    type: "bulletList",
+    content: items.map((content) => ({ type: "listItem", content: [paragraph(...content)] }))
+  };
+};
 const createContent = (
   title: string,
   summary: string,
   content: Array<Record<string, unknown>>
-): Draft["content"] => ({
-  type: "doc",
-  content: [
-    { type: "title", content: [text(title)] },
-    {
-      type: "property",
-      attrs: { type: "select", label: "Status", value: "Draft", options: ["Draft", "Ready"] }
-    },
-    {
-      type: "property",
-      attrs: {
-        type: "multi-select",
-        label: "Tags",
-        value: ["Guide"],
-        options: ["Guide", "Changelog", "Internal"]
-      }
-    },
-    { type: "fragment", attrs: { name: "Summary" }, content: [paragraph(text(summary))] },
-    { type: "fragment", attrs: { name: "Content" }, content }
-  ]
-});
-const createSeed = (): DraftWorkspace => ({
-  collections: [{ id: SEED_COLLECTION_ID, name: "Drafts", parentID: null }],
-  entries: [
-    {
-      id: "try-it-here",
-      title: "Try it here",
-      collectionID: SEED_COLLECTION_ID,
-      updatedAt: Date.now(),
-      seed: true,
-      content: createContent(
-        "Try it here",
-        "A short tour of the editor. Your changes stay in this browser.",
-        [
-          paragraph(text("This entry is yours. Edit anything; it saves as you type.")),
-          heading("First steps"),
-          bulletList(
-            [text("Type "), text("/", [{ type: "code" }]), text(" to add blocks and elements.")],
-            [text("Select text to format it.")],
-            [text("Edit the properties and fragments above. Your apps read them on their own.")],
-            [
-              text("In the explorer, right-click an item to create, rename or delete it. "),
-              text("Drag items to move them.")
-            ]
-          ),
-          heading("Do more in your workspace"),
-          {
-            type: "element",
-            attrs: { name: "Callout", props: { type: "info" }, selfClosing: false },
-            content: [
-              paragraph(
-                text(
-                  "Sign up to write with your team in real time, publish sites and docs, and connect AI agents. Your drafts move into your new workspace."
+): Draft["content"] => {
+  return {
+    type: "doc",
+    content: [
+      { type: "title", content: [text(title)] },
+      {
+        type: "property",
+        attrs: { type: "select", label: "Status", value: "Draft", options: ["Draft", "Ready"] }
+      },
+      {
+        type: "property",
+        attrs: {
+          type: "multi-select",
+          label: "Tags",
+          value: ["Guide"],
+          options: ["Guide", "Changelog", "Internal"]
+        }
+      },
+      { type: "fragment", attrs: { name: "Summary" }, content: [paragraph(text(summary))] },
+      { type: "fragment", attrs: { name: "Content" }, content }
+    ]
+  };
+};
+const createSeed = (): DraftWorkspace => {
+  return {
+    collections: [{ id: SEED_COLLECTION_ID, name: "Drafts", parentID: null }],
+    entries: [
+      {
+        id: "try-it-here",
+        title: "Try it here",
+        collectionID: SEED_COLLECTION_ID,
+        updatedAt: Date.now(),
+        seed: true,
+        content: createContent(
+          "Try it here",
+          "A short tour of the editor. Your changes stay in this browser.",
+          [
+            paragraph(text("This entry is yours. Edit anything; it saves as you type.")),
+            heading("First steps"),
+            bulletList(
+              [text("Type "), text("/", [{ type: "code" }]), text(" to add blocks and elements.")],
+              [text("Select text to format it.")],
+              [text("Edit the properties and fragments above. Your apps read them on their own.")],
+              [
+                text("In the explorer, right-click an item to create, rename or delete it. "),
+                text("Drag items to move them.")
+              ]
+            ),
+            heading("Do more in your workspace"),
+            {
+              type: "element",
+              attrs: { name: "Callout", props: { type: "info" }, selfClosing: false },
+              content: [
+                paragraph(
+                  text(
+                    "Sign up to write with your team in real time, publish sites and docs, and connect AI agents. Your drafts move into your new workspace."
+                  )
                 )
-              )
-            ]
-          }
-        ]
-      )
-    }
-  ]
-});
+              ]
+            }
+          ]
+        )
+      }
+    ]
+  };
+};
+
+let storageFailed = false;
 
 const getID = (): string => crypto.randomUUID().slice(0, 8);
+// As the API's `validName`, so the drafts can be added to a workspace after sign-up.
+const validateName = (name: string): string | undefined => {
+  const trimmed = name.normalize("NFC").trim();
+
+  if (trimmed.length > MAX_NAME_LENGTH) return `Name cannot exceed ${MAX_NAME_LENGTH} characters`;
+  if (trimmed.includes("/") || trimmed === "." || trimmed === "..") {
+    return "Name cannot contain / or be . or ..";
+  }
+};
 const readWorkspace = (): DraftWorkspace => {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -129,7 +152,25 @@ const writeWorkspace = (workspace: DraftWorkspace): void => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
-    // Without storage, the changes live only until the page closes.
+    if (storageFailed) return;
+
+    storageFailed = true;
+    notify({ type: "error", text: "Couldn't save the drafts in this browser" });
+  }
+};
+const clearDrafts = (): void => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Without storage, there's nothing to clear.
+  }
+};
+const setDiscardOnSignIn = (discard: boolean): void => {
+  try {
+    if (discard) localStorage.setItem(DISCARD_KEY, "true");
+    else localStorage.removeItem(DISCARD_KEY);
+  } catch {
+    // Without storage, there are no drafts to discard.
   }
 };
 const updateWorkspace = (update: (workspace: DraftWorkspace) => DraftWorkspace): void => {
@@ -172,6 +213,7 @@ const createDraft = (collectionID: string | null = SEED_COLLECTION_ID): Draft =>
   };
 
   updateWorkspace((workspace) => ({ ...workspace, entries: [...workspace.entries, draft] }));
+  captureEvent("draft_created");
 
   return draft;
 };
@@ -227,12 +269,14 @@ const renameCollection = (id: string, name: string): void => {
     })
   }));
 };
-const getDescendantIDs = (collections: DraftCollection[], id: string): string[] => [
-  id,
-  ...collections
-    .filter((collection) => collection.parentID === id)
-    .flatMap((collection) => getDescendantIDs(collections, collection.id))
-];
+const getDescendantIDs = (collections: DraftCollection[], id: string): string[] => {
+  return [
+    id,
+    ...collections
+      .filter((collection) => collection.parentID === id)
+      .flatMap((collection) => getDescendantIDs(collections, collection.id))
+  ];
+};
 const deleteCollection = (id: string): void => {
   updateWorkspace((workspace) => {
     const removedIDs = getDescendantIDs(workspace.collections, id);
@@ -271,12 +315,14 @@ const onDraftsChange = (callback: () => void): (() => void) => {
 };
 
 export {
+  clearDrafts,
   createCollection,
   createDraft,
   deleteCollection,
   deleteDraft,
   getDraftHref,
   getDescendantIDs,
+  MAX_NAME_LENGTH,
   moveCollection,
   moveDraft,
   onDraftsChange,
@@ -285,8 +331,9 @@ export {
   renameCollection,
   renameDraft,
   saveDraft,
+  setDiscardOnSignIn,
+  validateName,
   type Draft,
-  type DraftCollection,
   type DraftWorkspace,
   type Edge
 };

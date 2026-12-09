@@ -1,6 +1,6 @@
-import { getRootMenu, type MenuActions } from "./explorer-menus";
+import { getRootMenu, useMenuActions } from "./explorer-menus";
+import type { useExplorerItemSwipe } from "./explorer-swipe";
 import { type Card, DropdownMenu, IconButton, type MenuItem } from "@andesine/components";
-import { useTree } from "@andesine/components/tree";
 import { type Component, type ComponentProps, createSignal, onMount, Show } from "solid-js";
 import clsx from "clsx";
 
@@ -9,12 +9,19 @@ interface ItemMenuProps {
   items: MenuItem[][];
   opened?: boolean;
   menuOpened: boolean;
+  swipe: ExplorerItemSwipe;
   setMenuOpened(opened: boolean): void;
+}
+
+interface SwipeFadeProps {
+  topLevel?: boolean;
 }
 
 interface DropLineProps {
   edge: "top" | "bottom" | null;
 }
+
+type ExplorerItemSwipe = ReturnType<typeof useExplorerItemSwipe>;
 
 const MENU_CARD_PROPS = { "class": "w-52", "data-tree-interaction": "" } as Partial<
   ComponentProps<typeof Card>
@@ -40,11 +47,18 @@ const ItemMenu: Component<ItemMenuProps> = (props) => {
           <div
             class={clsx(
               "shrink-0",
-              !props.menuOpened &&
+              props.swipe.swiping() && "flex",
+              !props.swipe.swiping() &&
+                !props.menuOpened &&
                 (props.opened
                   ? "opacity-20 media-mouse:opacity-0 media-mouse:group-hover:opacity-100"
-                  : "opacity-20 media-mouse:hidden media-mouse:group-hover:flex media-mouse:group-hover:opacity-100")
+                  : "opacity-20 media-mouse:hidden media-mouse:group-hover:flex media-mouse:group-hover:opacity-100"),
+              !props.swipe.swiping() && "transition-transform"
             )}
+            style={{
+              opacity: props.swipe.swiping() ? `${0.2 + props.swipe.progress() * 0.8}` : undefined,
+              transform: `translateX(${props.swipe.offset()}px)`
+            }}
           >
             <IconButton
               aria-label={`${props.title} options`}
@@ -59,6 +73,17 @@ const ItemMenu: Component<ItemMenuProps> = (props) => {
     </Show>
   );
 };
+// The app's edge fade over a swiped item.
+const SwipeFade: Component<SwipeFadeProps> = (props) => (
+  <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-50 to-transparent">
+    <div
+      class={clsx(
+        "absolute inset-y-0 right-full w-screen bg-gray-50",
+        !props.topLevel && "border-r border-gray-300"
+      )}
+    />
+  </div>
+);
 const DropLine: Component<DropLineProps> = (props) => (
   <Show when={props.edge}>
     <div
@@ -75,13 +100,9 @@ const DropLine: Component<DropLineProps> = (props) => (
 );
 // Inside `TreeProvider`, as its actions rename new collections.
 const HeaderMenu: Component = () => {
-  const [, { setRenaming }] = useTree();
   const [mounted, setMounted] = createSignal(false);
   const [menuOpened, setMenuOpened] = createSignal(false);
-  const actions: MenuActions = {
-    rename: () => {},
-    reveal: (id) => setTimeout(() => setRenaming(id))
-  };
+  const actions = useMenuActions();
 
   onMount(() => setMounted(true));
 
@@ -116,4 +137,4 @@ const HeaderMenu: Component = () => {
   );
 };
 
-export { DropLine, HeaderMenu, ItemMenu };
+export { DropLine, HeaderMenu, ItemMenu, SwipeFade };

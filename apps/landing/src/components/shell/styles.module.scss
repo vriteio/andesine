@@ -9,33 +9,62 @@
   }
 }
 
+// Entry blocks: the entry's children, also in islands, as `astro-island` has no box
+@mixin blocks($selector) {
+  > #{$selector},
+  > astro-island > #{$selector} {
+    @content;
+  }
+}
+
 // Editor content, copied from `.prose-editor` and `.prose` in `packages/private/editor/src/styles.scss`
+// A block box, as `.ProseMirror`, so block margins collapse as in the editor.
 .entry {
   --un-prose-lists: #6b7280;
   font-kerning: none;
 
-  > :where(h2, h3, h4, p, ul, ol) {
+  @include blocks(":where(h2, h3, h4, p, ul, ol)") {
     @apply relative;
   }
 
-  > :where(h2, h3, h4) {
+  @include blocks(":where(h2, h3, h4)") {
     @apply m-0;
+  }
 
+  @include blocks(":where(p, ul, ol)") {
+    @apply my-2;
+  }
+
+  // Lists after headings keep the prose margins, as `.prose` spaces only blocks after blocks.
+  @include blocks(":where(h2, h3, h4) + :where(ul, ol)") {
+    @apply mb-5 mt-0;
+  }
+
+  @include blocks(":where(ul, ol) p") {
+    @apply m-0;
+  }
+
+  // Blocks without an element view's margin, e.g. an island's section.
+  @include blocks("section") {
+    @apply my-2;
+  }
+
+  @include blocks(":where(h2, h3, h4)") {
     &::before {
       @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
       font-family: "JetBrainsMonoVariable", monospace;
     }
   }
 
-  > h2::before {
+  @include blocks("h2::before") {
     content: "H2";
   }
 
-  > h3::before {
+  @include blocks("h3::before") {
     content: "H3";
   }
 
-  > h4 {
+  @include blocks("h4") {
     line-height: 2.1rem;
 
     &::before {
@@ -43,27 +72,8 @@
     }
   }
 
-  > p {
-    @apply my-2;
-  }
-
-  > :is(ul, ol) p {
-    @apply m-0;
-  }
-
-  // Blocks after blocks, as `.prose` in the editor styles; any element, as islands wrap some blocks.
-  > * + :is(ul, ol, p, h2, h3, h4) {
-    @apply my-2;
-  }
-
-  // Blocks without element views' margin: in islands (`astro-island` has no box) or bare sections.
-  > section,
-  > astro-island > * {
-    @apply my-2;
-  }
-
   // Inline code
-  > :is(p, ul, ol) code {
+  @include blocks(":is(p, ul, ol) code") {
     @apply relative z-0 bg-gradient-to-tr bg-clip-text px-1 py-0.5 font-medium text-transparent whitespace-pre-wrap;
     font-family: "JetBrainsMonoVariable", monospace !important;
 
@@ -78,7 +88,7 @@
   }
 
   // Links, with the editor's globe icon
-  > :is(p, ul, ol) a {
+  @include blocks(":is(p, ul, ol) a") {
     @apply underline decoration-gray-300;
 
     &::before {
@@ -105,16 +115,18 @@
 }
 
 @screen lt-md {
-  .entry > :where(h2, h3, h4)::before {
-    @apply hidden;
-  }
+  .entry {
+    @include blocks(":where(h2, h3, h4)::before") {
+      @apply hidden;
+    }
 
-  .entry > h2 {
-    font-size: 1.25em;
-  }
+    @include blocks("h2") {
+      font-size: 1.25em;
+    }
 
-  .entry > :where(h3, h4) {
-    font-size: 1em;
+    @include blocks(":where(h3, h4)") {
+      font-size: 1em;
+    }
   }
 }
 
@@ -158,16 +170,4 @@
     rgba(0, 0, 0, 0.95) calc(50% + 33rem),
     rgba(0, 0, 0, 1) calc(50% + 34.5rem)
   );
-}
-
-// Mobile explorer sheet
-.sheet {
-  inset: auto 0 0;
-  max-height: 75dvh;
-  margin: 0;
-  width: 100%;
-
-  &::backdrop {
-    @apply bg-gray-50/20 backdrop-blur-sm;
-  }
 }

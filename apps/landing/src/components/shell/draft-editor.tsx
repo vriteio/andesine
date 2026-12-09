@@ -1,17 +1,71 @@
+import { checkSession, redirectAfterAuth } from "./auth";
 import {
   createDraft,
   type Draft,
   getDraftHref,
   onDraftsChange,
   readDrafts,
-  saveDraft
+  saveDraft,
+  validateName
 } from "./drafts";
 import { DropdownProvider, ShortcutsProvider, TooltipProvider } from "@andesine/components";
 import { normalizeEntryTitle } from "@andesine/document";
-import { Editor, type EditorInstance } from "@andesine/editor";
+import {
+  Editor,
+  type EditorComments,
+  type EditorImages,
+  type EditorInstance
+} from "@andesine/editor";
+import { notify } from "./notifications";
+import { openSignUp } from "./sign-up-dialog";
+import { links } from "../../links";
+import { navigate } from "astro:transitions/client";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 
 const SAVE_DELAY = 500;
+// Images and comments need an account, so saving them opens the sign-up dialog.
+const signUpFor = async (): Promise<null> => {
+  await openSignUp();
+
+  return null;
+};
+const images: EditorImages = {
+  enabled: () => true,
+  renderPicker: (picker) => {
+    queueMicrotask(() => {
+      picker.onClose();
+      void openSignUp();
+    });
+
+    return null;
+  },
+  load: () => Promise.reject(new Error("Drafts have no stored images")),
+  upload: signUpFor,
+  uploadURL: signUpFor,
+  attach: () => Promise.resolve()
+};
+// A rejection keeps the comment's text in its field.
+const comments: EditorComments = {
+  threads: [],
+  canComment: true,
+  canResolve: false,
+  canApply: false,
+  showSuggestions: false,
+  authorName: "You",
+  create: async () => {
+    await openSignUp();
+
+    throw new Error("Comments need an account");
+  },
+  reply: signUpFor,
+  update: signUpFor,
+  remove: signUpFor,
+  resolve: signUpFor,
+  reopen: signUpFor,
+  apply: signUpFor,
+  setApplied: signUpFor,
+  formatTime: (date) => new Date(date).toLocaleString()
+};
 
 // The real editor on a local draft, with the app's providers; changes stay in the browser.
 const DraftEditor: Component = () => {
@@ -21,12 +75,19 @@ const DraftEditor: Component = () => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     const save = (): void => {
+      const stored = readDrafts().find((current) => current.id === opened.id);
+      const title = normalizeEntryTitle(editor.state.doc.firstChild?.textContent ?? "");
+
       clearTimeout(timeout);
       timeout = undefined;
-      // The stored draft may have moved since it opened.
+      // The stored draft may have moved since it opened, or been deleted.
+      if (!stored) return;
+      // The editor brings back the last valid title, which saves again.
+      if (validateName(title)) return;
+
       saveDraft({
-        ...(readDrafts().find((current) => current.id === opened.id) ?? opened),
-        title: normalizeEntryTitle(editor.state.doc.firstChild?.textContent ?? ""),
+        ...stored,
+        title,
         content: editor.getJSON(),
         updatedAt: Date.now()
       });
@@ -36,8 +97,8 @@ const DraftEditor: Component = () => {
       timeout = setTimeout(save, SAVE_DELAY);
     };
 
-    // Follows renames in the explorer.
-    const syncTitle = (): void => {
+    // Follows renames and deletions, in the explorer or in other tabs.
+    const syncDraft = (): void => {
       const title = readDrafts().find((current) => current.id === opened.id)?.title;
       const titleNode = editor.state.doc.firstChild;
       // A pending save holds newer typing than storage.
@@ -47,11 +108,19 @@ const DraftEditor: Component = () => {
         titleNode &&
         title !== normalizeEntryTitle(titleNode.textContent);
 
+      if (title === undefined) {
+        stopSync();
+        clearTimeout(timeout);
+        notify({ type: "info", text: "The draft was deleted" });
+        void navigate(links.pages.home);
+        return;
+      }
+
       if (!renamed) return;
 
       editor.view.dispatch(editor.state.tr.insertText(title, 1, 1 + titleNode.content.size));
     };
-    const stopSync = onDraftsChange(syncTitle);
+    const stopSync = onDraftsChange(syncDraft);
 
     editor.on("update", scheduleSave);
 
@@ -62,11 +131,18 @@ const DraftEditor: Component = () => {
     };
   };
 
-  onMount(() => {
-    const id = new URLSearchParams(location.search).get("draft");
-    const existing = readDrafts().find((current) => current.id === id);
-    const opened = existing ?? createDraft();
+  onMount(async () => {
+    if (await checkSession()) return redirectAfterAuth();
 
+    const id = new URLSearchParams(location.search).get("draft");
+    const drafts = readDrafts();
+    const existing = drafts.find((current) => current.id === id);
+    const missing = Boolean(id) && !existing;
+    // Drafts stay in the browser, so without a known draft the latest one opens.
+    const latest = existing ? undefined : drafts.toSorted((a, b) => b.updatedAt - a.updatedAt)[0];
+    const opened = existing ?? latest ?? createDraft();
+
+    if (missing) notify({ type: "info", text: "That draft isn't in this browser" });
     if (!existing) history.replaceState(history.state, "", getDraftHref(opened.id));
 
     setDraft(opened);
@@ -81,6 +157,11 @@ const DraftEditor: Component = () => {
               {(opened) => (
                 <Editor
                   content={opened.content}
+                  initialTitle={opened.title}
+                  validateTitle={validateName}
+                  images={images}
+                  comments={comments}
+                  notify={(type, text) => notify({ type, text })}
                   class="px-2.5 pb-5 pt-5 md:px-10 md:pb-10 md:pt-9"
                   onEditor={(editor) => handleEditor(editor, opened)}
                 />

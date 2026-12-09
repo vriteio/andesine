@@ -14,7 +14,8 @@ const FeatureCard: Component<FeatureCardProps> = (props) => (
       <div class="px-2 pt-2">
         <props.graphic />
       </div>
-      <div class="px-6 pb-6 pt-3">
+      {/* The editor's `my-2` gap between an image block and the next block. */}
+      <div class="px-6 pb-6 pt-2">
         <FeatureDescription title={props.title} text={props.text} marker={props.marker} />
       </div>
     </Card>

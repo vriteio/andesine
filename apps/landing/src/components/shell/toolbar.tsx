@@ -1,59 +1,30 @@
-import { openSignUp } from "./sign-up-dialog";
+import { checkSession, signedIn } from "./auth";
+import { openSignIn, openSignUp } from "./sign-up-dialog";
 import { ShellProviders } from "./side-panel";
-import { collections, type NavigationCollection } from "../../navigation";
 import { links } from "../../links";
-import { Button, Tooltip } from "@andesine/components";
+import { Button, IconButton, Tooltip } from "@andesine/components";
 import { onDraftsChange, readWorkspace } from "./drafts";
-import { type Component, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
 
 interface ToolbarProps {
-  path: string;
   page: string;
   draft?: boolean;
 }
 
-const pathOf = (href: string): string => new URL(href, "https://andesine.app").pathname;
-// Collection names above the page, as the app's breadcrumbs.
-const findCollectionPath = (levels: NavigationCollection[], path: string): string[] | undefined => {
-  for (const collection of levels) {
-    const hasPage = collection.links?.some((link) => pathOf(link.href) === path);
-    const childPath = hasPage ? [] : findCollectionPath(collection.collections ?? [], path);
-
-    if (childPath) return [collection.label, ...childPath];
-  }
-
-  return undefined;
-};
-// Copies the app's toolbar: `apps/web/src/pages/workspace/editor-toolbar.tsx`.
+// Copies the app's toolbar: `apps/web/src/pages/workspace/editor-toolbar.tsx`, with only the page's name.
 const Toolbar: Component<ToolbarProps> = (props) => {
-  const [draftPath, setDraftPath] = createSignal<string[]>([]);
-  const items = (): string[] => {
-    if (props.draft) return draftPath().length ? draftPath() : [props.page];
-
-    return [...(findCollectionPath(collections, props.path) ?? []), props.page];
-  };
+  const [draftTitle, setDraftTitle] = createSignal<string>();
+  const title = (): string => draftTitle() ?? props.page;
 
   onMount(() => {
+    void checkSession();
+
     if (!props.draft) return;
 
-    // The draft's collections and title.
     const update = (): void => {
       const id = new URLSearchParams(location.search).get("draft");
-      const { collections, entries } = readWorkspace();
-      const draft = entries.find((current) => current.id === id);
-      const path = draft ? [draft.title] : [];
-      const findCollection = (collectionID?: string | null) => {
-        return collections.find((collection) => collection.id === collectionID);
-      };
 
-      let collection = findCollection(draft?.collectionID);
-
-      while (collection) {
-        path.unshift(collection.name);
-        collection = findCollection(collection.parentID);
-      }
-
-      setDraftPath(path);
+      setDraftTitle(readWorkspace().entries.find((entry) => entry.id === id)?.title);
     };
 
     update();
@@ -67,52 +38,39 @@ const Toolbar: Component<ToolbarProps> = (props) => {
           <span class="flex h-7 w-7 shrink-0 items-center justify-center">
             <span class="i-andesine:logo h-4 w-4 bg-gradient-to-tr" />
           </span>
-          <For each={items()}>
-            {(item) => (
-              <>
-                <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
-                <Button
-                  variant="ghost"
-                  hover={false}
-                  badge
-                  class="m-0.5 max-w-64 truncate p-0.5 text-sm"
-                  title={item}
-                >
-                  {item}
-                </Button>
-              </>
-            )}
-          </For>
+          <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+          <Button
+            variant="ghost"
+            hover={false}
+            badge
+            class="m-0.5 max-w-64 truncate p-0.5 text-sm"
+            title={title()}
+          >
+            {title()}
+          </Button>
           <div class="flex-1" />
         </span>
-        <Tooltip
-          content={props.draft ? "Saved in this browser" : "Sign up to edit"}
-          placement="bottom"
-          fixed
-        >
-          <Button
-            class="hidden min-w-0 items-center md:flex"
+        <Tooltip content="Star on GitHub" placement="bottom" fixed>
+          <IconButton
+            link={links.repository}
             variant="secondary"
-            aria-label="Editing mode"
-          >
-            <div class="flex h-5 w-5 items-center justify-center">
-              <div
-                class={
-                  props.draft
-                    ? "i-lucide:hard-drive h-4.5 w-4.5 shrink-0 text-gray-400"
-                    : "i-lucide:eye h-4.5 w-4.5 shrink-0 text-gray-400"
-                }
-              />
-            </div>
-            <span class="min-w-0 truncate px-1">{props.draft ? "Local draft" : "View only"}</span>
-          </Button>
+            text="base"
+            icon="i-mdi:github"
+            iconProps={{ class: "h-5 w-5" }}
+            aria-label="Star on GitHub"
+          />
         </Tooltip>
         <Show
           when={props.draft}
           fallback={
-            <Button link={links.cloudSignUp} variant="primary">
-              Start writing
-            </Button>
+            <IconButton
+              variant="primary"
+              class="flex-row-reverse gap-1 whitespace-nowrap pr-1.5"
+              icon="i-lucide:log-in"
+              iconProps={{ class: "h-4.5 w-4.5 opacity-50" }}
+              label={signedIn() ? "Open app" : "Sign in"}
+              onClick={openSignIn}
+            />
           }
         >
           <Button variant="primary" onClick={openSignUp}>

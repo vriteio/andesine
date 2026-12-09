@@ -8,6 +8,7 @@ import unoCSS from "@unocss/astro";
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const httpsKeyPath = process.env.HTTPS_KEY_PATH;
 const httpsCertPath = process.env.HTTPS_CERT_PATH;
+const docsDevURL = process.env.DOCS_DEV_URL;
 const hasIncompleteHTTPSConfig = Boolean(httpsKeyPath) !== Boolean(httpsCertPath);
 
 if (hasIncompleteHTTPSConfig) {
@@ -18,6 +19,7 @@ export default defineConfig({
   site: "https://andesine.app",
   output: "static",
   build: { assets: "_landing" },
+  devToolbar: { enabled: false },
   server: { host: true, port: 43213, allowedHosts: [".local"] },
   integrations: [unoCSS(), solid()],
   vite: {
@@ -26,6 +28,8 @@ export default defineConfig({
     environments: { prerender: { resolve: { noExternal: [/^@atlaskit\//] } } },
     resolve: { tsconfigPaths: true },
     server: {
+      // In production, the docs are served at `/docs` by the same host.
+      ...(docsDevURL && { proxy: { "/docs": { target: docsDevURL, changeOrigin: true } } }),
       ...(httpsKeyPath &&
         httpsCertPath && {
           https: {

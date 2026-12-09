@@ -99,7 +99,6 @@ const CmsDelivery: Component = () => (
     id="cms-delivery-title"
     title="Delivered anywhere."
     subtitle="Your content, in your stack."
-    columns={2}
     cards={[
       {
         title: "Content API.",

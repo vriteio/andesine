@@ -2,9 +2,11 @@
 import { ClientRouter } from "astro:transitions";
 import { BottomNavigation, SidePanel } from "./side-panel";
 import { Toolbar } from "./toolbar";
+import { Notifications } from "./notifications";
 import { SignUpDialog } from "./sign-up-dialog";
+import { PageScrollShadow } from "./page-scroll-shadow";
+import { SearchDialog } from "./search-dialog";
 import { Card } from "@andesine/components/primitives";
-import styles from "./styles.module.scss";
 import DocumentHead from "../shared/document-head/index.astro";
 import { Analytics } from "../shared/analytics";
 import "../../styles.scss";
@@ -35,49 +37,87 @@ const { title, description, path, page, jsonLd, markdownPath, draft } = Astro.pr
       noindex={draft}
     />
     <ClientRouter />
+    <script is:inline>
+      // The side panel's saved width, before it loads; page swaps reset the root's styles.
+      const setSidePanelWidth = () => {
+        const width = localStorage.getItem("andesine:side-panel-width") ?? "248";
+
+        document.documentElement.style.setProperty("--side-panel-width", `${width}px`);
+      };
+
+      setSidePanelWidth();
+      document.addEventListener("astro:after-swap", setSidePanelWidth);
+    </script>
   </head>
   <body class="h-dvh overflow-hidden bg-gray-50 md:bg-gray-100">
+    <a
+      href="#content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-90 focus:rounded-lg focus:bg-white focus:px-3 focus:py-1.5 focus:font-medium focus:shadow-lg"
+    >
+      Skip to content
+    </a>
     <Analytics client:only="solid-js" transition:persist />
     <div class="flex h-full min-h-0 w-full">
-      <aside class="hidden h-full w-62 shrink-0 py-3 md:flex">
-        <SidePanel current={path} client:media="(min-width: 768px)" />
+      <aside class="hidden h-full shrink-0 py-3 md:flex">
+        <SidePanel
+          current={path}
+          client:media="(min-width: 768px)"
+          transition:persist="side-panel"
+          transition:persist-props
+        />
       </aside>
       <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col md:py-3 md:pr-3">
         <Card
           class="z-1 relative flex min-h-0 w-full flex-1 flex-col overflow-hidden p-0 max-md:!rounded-none max-md:!border-0 max-md:!shadow-none"
           shade
         >
-          <Toolbar path={path} page={page} draft={draft} client:load />
-          <div
-            class:list={[
-              "relative z-0 min-h-0 w-full flex-1",
-              draft
-                ? "flex"
-                : "@container overflow-y-auto overflow-x-hidden px-2.5 pb-10 pt-5 md:px-10 md:pb-24 md:pt-9"
-            ]}
-          >
-            <slot />
-          </div>
+          <Toolbar page={page} draft={draft} client:load />
+          {
+            draft ? (
+              <main
+                id="content"
+                tabindex="-1"
+                class="relative z-0 flex min-h-0 w-full flex-1 focus:outline-none"
+              >
+                <slot />
+              </main>
+            ) : (
+              <div class="relative flex min-h-0 w-full flex-1 overflow-hidden">
+                <PageScrollShadow client:only="solid-js" />
+                <main
+                  id="content"
+                  tabindex="-1"
+                  data-page-scroll
+                  class="@container relative z-0 w-full overflow-y-auto overflow-x-hidden px-2.5 pb-10 pt-5 focus:outline-none md:px-10 md:pb-24 md:pt-9"
+                >
+                  <slot />
+                </main>
+              </div>
+            )
+          }
         </Card>
-        <nav
-          aria-label="Workspace navigation"
-          class="m-2 grid min-h-12 shrink-0 auto-cols-fr grid-flow-col items-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 shadow-[0_0_12px_0px] shadow-gray-900/8 md:hidden"
+        <div
+          class="relative z-20 mb-[var(--mobile-floating-bottom)] ml-[var(--mobile-floating-left)] mr-[var(--mobile-floating-right)] shrink-0 md:hidden"
         >
-          <BottomNavigation client:media="(max-width: 767.9px)" />
-        </nav>
+          <div data-mobile-sheet-anchor="surface" class="absolute inset-0"></div>
+          <nav
+            data-mobile-sheet-anchor="content"
+            aria-label="Workspace navigation"
+            class="relative grid min-h-12 auto-cols-fr grid-flow-col items-center overflow-hidden rounded-2xl"
+          >
+            <BottomNavigation
+              current={path}
+              client:media="(max-width: 767.9px)"
+              transition:persist="bottom-navigation"
+              transition:persist-props
+            />
+          </nav>
+        </div>
       </div>
     </div>
-    <div
-      id="explorer-sheet"
-      popover
-      class:list={[
-        styles.sheet,
-        "flex-col rounded-t-2xl border border-gray-200 bg-white p-2 pb-6 shadow-[0_0_12px_0px] shadow-gray-900/8 [&:popover-open]:flex"
-      ]}
-    >
-      <SidePanel current={path} sheet client:media="(max-width: 767.9px)" />
-    </div>
     <SignUpDialog client:idle />
+    <Notifications client:idle transition:persist />
+    <SearchDialog client:idle />
     <script>
       import { initEntryAnimations } from "../../entry-animations";
 

@@ -175,10 +175,14 @@ const PlanComparison: Component = () => (
 
 const Pricing: Component = () => {
   return (
-    <section id="pricing" aria-label="Plans" class="not-prose relative flex w-full flex-col gap-6">
+    <section
+      id="pricing"
+      aria-label="Plans"
+      class="not-prose relative flex w-full flex-col gap-6 pb-6"
+    >
       <div class="grid gap-4 md:grid-cols-2">
         <Card shade class="flex flex-col bg-white! p-5 md:px-6" data-entry="up">
-          <h3 class="flex items-center text-2xl font-semibold">Free</h3>
+          <h2 class="flex items-center text-2xl font-semibold">Free</h2>
           <span class="mt-1 text-gray-500">For small teams getting started.</span>
           <div class="align-start mb-4 mt-3 flex items-center gap-3">
             <span class="text-5xl font-bold">
@@ -209,7 +213,7 @@ const Pricing: Component = () => {
             class="absolute! inset-0 h-full w-full rounded-2xl"
           />
           <div class="relative flex h-full flex-col p-5 text-white md:px-6">
-            <h3 class="flex items-center text-2xl font-semibold">Pro</h3>
+            <h2 class="flex items-center text-2xl font-semibold">Pro</h2>
             <span class="mt-1 text-white/80">For growing teams and products.</span>
             <div class="align-start mb-4 mt-3 flex items-center gap-3">
               <span class="text-5xl font-bold">
@@ -236,7 +240,7 @@ const Pricing: Component = () => {
           data-entry-delay="250"
         >
           <div class="flex flex-1 flex-col">
-            <h3 class="text-lg font-semibold">Self-hosted</h3>
+            <h2 class="text-lg font-semibold">Self-hosted</h2>
             <span class="text-gray-500">
               Open source and free. All Pro features on your own servers.
             </span>

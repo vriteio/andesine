@@ -325,7 +325,7 @@ const Dropdown: Component<DropdownProps> = (props) => {
         class={clsx(":base: relative flex items-center focus:outline-none", props.class)}
         contentEditable={false}
         style={props.style}
-        tabindex="0"
+        tabindex="-1"
       >
         {/* Ghost anchor for context menu positioning */}
         <Dynamic component={positioningStrategy() === "fixed" ? Portal : Fragment}>

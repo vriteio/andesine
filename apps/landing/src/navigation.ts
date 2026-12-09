@@ -67,4 +67,4 @@ const collections: NavigationCollection[] = [
   }
 ];
 
-export { collections, docsLink, type NavigationCollection, type NavigationLink };
+export { collections, docsLink, type NavigationCollection };

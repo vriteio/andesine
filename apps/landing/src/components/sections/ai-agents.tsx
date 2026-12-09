@@ -67,7 +67,7 @@ const AgentApps: Component = () => (
     id="ai-apps-title"
     title="Bring your own agent."
     subtitle="Connect any AI app through MCP."
-    class="flex flex-col gap-8"
+    class="flex flex-col gap-8 pt-6"
   >
     <ul
       class="flex flex-wrap items-center gap-x-8 gap-y-4 text-gray-500"
@@ -83,7 +83,7 @@ const AgentApps: Component = () => (
         )}
       </For>
     </ul>
-    <div class="grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-6 md:grid-cols-3">
       <For each={agentPoints}>
         {(point, index) => (
           <div data-entry="up" data-entry-delay={index() * 125}>

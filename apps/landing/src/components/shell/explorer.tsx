@@ -1,10 +1,12 @@
+import { checkSession, signedIn } from "./auth";
 import {
   type DraftWorkspace,
-  getDraftHref,
   onDraftsChange,
   readWorkspace,
+  MAX_NAME_LENGTH,
   renameCollection,
-  renameDraft
+  renameDraft,
+  validateName
 } from "./drafts";
 import {
   createExplorerItemDnD,
@@ -14,14 +16,17 @@ import {
   EXPLORER_GESTURE_PROPS,
   monitorExplorerDrops
 } from "./explorer-dnd";
+import { type EntryNode, getCollectionMenu, getEntryMenu, useMenuActions } from "./explorer-menus";
+import { ExplorerKeyboard } from "./explorer-keyboard";
+import { DropLine, HeaderMenu, ItemMenu, SwipeFade } from "./explorer-parts";
+import { useExplorerItemSwipe } from "./explorer-swipe";
 import {
-  type EntryNode,
-  getCollectionMenu,
-  getEntryMenu,
-  type MenuActions
-} from "./explorer-menus";
-import { DropLine, HeaderMenu, ItemMenu } from "./explorer-parts";
-import { collections, docsLink, type NavigationCollection } from "../../navigation";
+  buildTree,
+  type CollectionNode,
+  getCollectionNode,
+  getEntryNode,
+  staticTree
+} from "./explorer-tree";
 import { DropdownArea, Tooltip } from "@andesine/components";
 import { PanelLayout } from "@andesine/components/fragments";
 import {
@@ -48,12 +53,6 @@ import {
 } from "solid-js";
 import clsx from "clsx";
 
-interface CollectionNode {
-  label: string;
-  // Local collections can change; the others are view-only.
-  local?: { parentID: string | null };
-}
-
 interface ExplorerItemProps {
   id: string;
   topLevel?: boolean;
@@ -73,36 +72,12 @@ interface ExplorerState {
 type ItemDnD = ReturnType<typeof createExplorerItemDnD>;
 
 const pathOf = (href: string): string => new URL(href, "https://andesine.app").pathname;
-const collectionNodes = new Map<string, CollectionNode>();
-const entryNodes = new Map<string, EntryNode>([[docsLink.href, { ...docsLink, outside: true }]]);
-const staticTree: TreeMap = { [TREE_ROOT_ID]: { levels: [], items: [] } };
-const addCollection = (collection: NavigationCollection, parentID: string): void => {
-  const id = `${parentID}/${collection.label}`;
-
-  collectionNodes.set(id, { label: collection.label });
-  staticTree[parentID].levels.push(id);
-  staticTree[id] = { levels: [], items: [] };
-  collection.collections?.forEach((child) => addCollection(child, id));
-  collection.links?.forEach((link) => {
-    entryNodes.set(link.href, { ...link });
-    staticTree[id].items.push(link.href);
-  });
+// Plain clicks go through the item; modified ones open the link in a new tab.
+const followLink = (event: MouseEvent): void => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) event.stopPropagation();
+  else event.preventDefault();
 };
-
-collections.forEach((collection) => addCollection(collection, TREE_ROOT_ID));
-
 const ExplorerContext = createContext<ExplorerState>();
-const useMenuActions = (id: string): MenuActions => {
-  const [, { setRenaming, setExpanded }] = useTree();
-
-  return {
-    rename: () => setRenaming(id),
-    reveal: (collectionID) => {
-      setExpanded((expanded) => [...expanded, id]);
-      setTimeout(() => setRenaming(collectionID));
-    }
-  };
-};
 // Copies `apps/web/src/pages/workspace/side-panel/explorer/explorer-entry.tsx`.
 const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
   const [{ isRenaming, isSelected }] = useTree();
@@ -110,6 +85,10 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
   const actions = useMenuActions(props.id);
   const [menuOpened, setMenuOpened] = createSignal(false);
   const [dnd, setDnD] = createSignal<ItemDnD>();
+  const swipe = useExplorerItemSwipe({
+    enabled: () => !entry().outside,
+    onOpen: () => setMenuOpened(true)
+  });
   let element!: HTMLElement;
 
   const entry = (): EntryNode => explorer.getEntry(props.id);
@@ -119,7 +98,7 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
   const dragData = (): DragData | null => {
     const draft = entry().draft;
 
-    if (!draft || isRenaming(props.id) || menuOpened()) return null;
+    if (!draft || isRenaming(props.id) || menuOpened() || swipe.swiping()) return null;
 
     return { type: "entry", id: draft.id, label: draft.title };
   };
@@ -134,7 +113,18 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
   return (
     <DropdownArea {...EXPLORER_GESTURE_PROPS}>
       <div class="relative flex min-h-7.5">
-        <div class="relative flex w-full" data-explorer-item>
+        <Show when={swipe.swiping()}>
+          <SwipeFade topLevel={props.topLevel} />
+        </Show>
+        <div
+          {...swipe.gestureProps}
+          class={clsx(
+            "relative flex w-full touch-pan-y",
+            !swipe.swiping() && "transition-transform"
+          )}
+          data-explorer-item
+          style={{ transform: `translateX(-${swipe.offset()}px)` }}
+        >
           <TreeItem
             class="!overflow-visible text-row"
             id={props.id}
@@ -142,10 +132,19 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
             topLevel={props.topLevel}
             selectable
             ref={(current) => (element = current)}
+            keyboardMenu={entry().outside ? undefined : getEntryMenu(entry(), actions).flat()}
+            onOpenMenu={() => setMenuOpened(true)}
+            renderLabel={(label) => (
+              <a href={entry().href} tabIndex={-1} class="flex min-w-0 flex-1" onClick={followLink}>
+                {label}
+              </a>
+            )}
             onClick={() => {
               if (entry().outside) location.assign(entry().href);
               else void navigate(entry().href);
             }}
+            labelMaxLength={MAX_NAME_LENGTH}
+            validateName={validateName}
             onRename={(name) => {
               const draft = entry().draft;
 
@@ -177,6 +176,7 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
                     items={getEntryMenu(entry(), actions)}
                     opened={opened()}
                     menuOpened={menuOpened()}
+                    swipe={swipe}
                     setMenuOpened={setMenuOpened}
                   />
                 </Show>
@@ -207,6 +207,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
   const [menuOpened, setMenuOpened] = createSignal(false);
   const [dnd, setDnD] = createSignal<ItemDnD>();
   const [subtreeDnD, setSubtreeDnD] = createSignal<Accessor<boolean>>();
+  const swipe = useExplorerItemSwipe({ onOpen: () => setMenuOpened(true) });
   let element!: HTMLElement;
   let subtree!: HTMLDivElement;
 
@@ -219,7 +220,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
     return isExpanded(props.id) && !level?.levels.length && !level?.items.length;
   };
   const dragData = (): DragData | null => {
-    if (!local() || isRenaming(props.id) || menuOpened()) return null;
+    if (!local() || isRenaming(props.id) || menuOpened() || swipe.swiping()) return null;
 
     return { type: "collection", id: props.id, label: collection().label };
   };
@@ -251,7 +252,18 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
           />
         </Show>
         <div class="relative flex min-h-7.5">
-          <div class="relative flex w-full" data-explorer-item>
+          <Show when={swipe.swiping()}>
+            <SwipeFade topLevel={props.topLevel} />
+          </Show>
+          <div
+            {...swipe.gestureProps}
+            class={clsx(
+              "relative flex w-full touch-pan-y",
+              !swipe.swiping() && "transition-transform"
+            )}
+            data-explorer-item
+            style={{ transform: `translateX(-${swipe.offset()}px)` }}
+          >
             <TreeItem
               class="!overflow-visible text-row"
               id={props.id}
@@ -260,7 +272,11 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
               highlighted={draggedOver() && !isExpandedEmpty()}
               selectable
               ref={(current) => (element = current)}
+              keyboardMenu={getCollectionMenu(local() ? props.id : null, actions).flat()}
+              onOpenMenu={() => setMenuOpened(true)}
               onClick={() => toggleExpanded(props.id)}
+              labelMaxLength={MAX_NAME_LENGTH}
+              validateName={validateName}
               onRename={(name) => {
                 if (local() && name.trim()) renameCollection(props.id, name.trim());
               }}
@@ -294,6 +310,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
                   title={collection().label}
                   items={getCollectionMenu(local() ? props.id : null, actions)}
                   menuOpened={menuOpened()}
+                  swipe={swipe}
                   setMenuOpened={setMenuOpened}
                 />
               }
@@ -335,53 +352,45 @@ const Explorer: Component<ExplorerProps> = (props) => {
   const [current, setCurrent] = createSignal(props.current);
   const [initialExpanded, setInitialExpanded] = createSignal(Object.keys(staticTree));
 
-  // Local items come first; entries in a missing collection show in the root.
-  const tree = (): TreeMap => {
-    const { collections, entries } = workspace();
-    const collectionIDs = new Set(collections.map((collection) => collection.id));
-    const localTree: TreeMap = Object.fromEntries(
-      [TREE_ROOT_ID, ...collectionIDs].map((id) => [id, { levels: [], items: [] }])
-    );
-    const levelOf = (id: string | null): string => {
-      return id && collectionIDs.has(id) ? id : TREE_ROOT_ID;
-    };
+  let scroller: HTMLElement | undefined;
+  let scrollTop = 0;
 
-    collections.forEach((collection) => {
-      localTree[levelOf(collection.parentID)].levels.push(collection.id);
-    });
-    entries.forEach((entry) => {
-      localTree[levelOf(entry.collectionID)].items.push(getDraftHref(entry.id));
-    });
-
-    return {
-      ...staticTree,
-      ...localTree,
-      [TREE_ROOT_ID]: {
-        levels: [...localTree[TREE_ROOT_ID].levels, ...staticTree[TREE_ROOT_ID].levels],
-        items: [...localTree[TREE_ROOT_ID].items, docsLink.href]
-      }
-    };
+  // Signed-in users write in the app, so the drafts demo hides.
+  const drafts = (): DraftWorkspace => {
+    return signedIn() ? { collections: [], entries: [] } : workspace();
   };
-  const getEntry = (id: string): EntryNode => {
-    const draft = workspace().entries.find((current) => getDraftHref(current.id) === id);
 
-    return draft ? { label: draft.title, href: id, draft } : entryNodes.get(id)!;
-  };
-  const getCollection = (id: string): CollectionNode => {
-    const local = workspace().collections.find((collection) => collection.id === id);
+  const tree = (): TreeMap => buildTree(drafts());
+  const getEntry = (id: string): EntryNode => getEntryNode(drafts(), id);
+  const getCollection = (id: string): CollectionNode => getCollectionNode(drafts(), id);
 
-    return local ? { label: local.name, local } : collectionNodes.get(id)!;
-  };
+  // From the URL, as the panel stays across page swaps.
   const update = (): void => {
     const onDraftPage = location.pathname === "/try/";
 
     setWorkspace(readWorkspace());
-    setCurrent(onDraftPage ? `/try/${location.search}` : props.current);
+    setCurrent(onDraftPage ? `/try/${location.search}` : location.pathname);
   };
 
   onMount(() => {
+    // Page swaps move the panel, which resets its scroll.
+    const saveScroll = (): void => {
+      scrollTop = scroller?.scrollTop ?? 0;
+    };
+    const afterSwap = (): void => {
+      update();
+      scroller?.scrollTo({ top: scrollTop });
+    };
+
+    void checkSession();
     update();
     setInitialExpanded(Object.keys(tree()));
+    document.addEventListener("astro:before-swap", saveScroll);
+    document.addEventListener("astro:after-swap", afterSwap);
+    onCleanup(() => {
+      document.removeEventListener("astro:before-swap", saveScroll);
+      document.removeEventListener("astro:after-swap", afterSwap);
+    });
     onCleanup(onDraftsChange(update));
     onCleanup(monitorExplorerDrops());
   });
@@ -399,15 +408,19 @@ const Explorer: Component<ExplorerProps> = (props) => {
               titleClass="flex-1"
               headerClass="group/explorer-header gap-2"
               class="flex-1"
+              contentClass="overscroll-y-none"
+              scrollRef={(element) => (scroller = element)}
               headerActions={<HeaderMenu />}
             >
               <RootLevel>
-                <TreeLevel
-                  levelID={TREE_ROOT_ID}
-                  tree={tree}
-                  renderLevel={(id) => <ExplorerCollection id={id} topLevel />}
-                  renderItem={(id) => <ExplorerEntry id={id} topLevel />}
-                />
+                <ExplorerKeyboard tree={tree} isLocal={(id) => Boolean(getCollection(id).local)}>
+                  <TreeLevel
+                    levelID={TREE_ROOT_ID}
+                    tree={tree}
+                    renderLevel={(id) => <ExplorerCollection id={id} topLevel />}
+                    renderItem={(id) => <ExplorerEntry id={id} topLevel />}
+                  />
+                </ExplorerKeyboard>
               </RootLevel>
             </PanelLayout>
           </nav>

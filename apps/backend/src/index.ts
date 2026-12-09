@@ -18,7 +18,7 @@ import { closeQueues } from "#backend/lib/queue";
 import { shutdownAnalytics } from "#backend/lib/analytics";
 import { startAutomaticVersionQueue, stopAutomaticVersionQueue } from "#backend/lib/versioning";
 
-const allowedOrigins = [...new Set([config.PUBLIC_APP_URL, config.PUBLIC_API_URL])];
+const allowedOrigins = [...new Set([...config.APP_ORIGINS, config.PUBLIC_API_URL])];
 const allowedMethods = ["GET", "HEAD", "PUT", "POST", "DELETE", "PATCH", "OPTIONS"];
 const allowedHeaders = [
   "Content-Type",

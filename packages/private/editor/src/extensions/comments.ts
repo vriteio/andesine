@@ -241,10 +241,22 @@ const updateComments = (editor: Editor, meta: CommentsMeta): void => {
     editor.state.tr.setMeta(commentsPluginKey, meta).setMeta("addToHistory", false)
   );
 };
+// Without a shared document, e.g. a local draft, the comment goes on the selection's block.
+const getSelectionBlockTarget = (editor: Editor): CommentTargetDraft | null => {
+  const { $from } = editor.state.selection;
+
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const blockID: unknown = $from.node(depth).attrs.id;
+
+    if (typeof blockID === "string") return { target: { blockID }, draft: { blockID } };
+  }
+
+  return null;
+};
 const getTextCommentTarget = (editor: Editor): CommentTargetDraft | null => {
   const ySync = getYSync(editor.state);
 
-  if (!ySync) return null;
+  if (!ySync) return getSelectionBlockTarget(editor);
 
   const { from, to } = editor.state.selection;
   const linear = getLinearText(ySync.type);

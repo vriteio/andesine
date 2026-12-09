@@ -19,8 +19,16 @@ const FeatureDescription: Component<FeatureDescriptionProps> = (props) => (
         <span class="h-px flex-1 bg-gray-200" />
       </div>
     </Show>
-    <h3 class={clsx("text-xl font-medium", props.marker && "mt-2")}>{props.title}</h3>
-    <p class="mt-2 text-base leading-relaxed text-gray-500">{props.text}</p>
+    {/* The editor's H3 and paragraph blocks, with its `my-2` gap between them. */}
+    <h3
+      class={clsx(
+        "text-xl font-semibold leading-[1.6] [font-kerning:none] lt-md:text-[1rem]",
+        props.marker && "mt-2"
+      )}
+    >
+      {props.title}
+    </h3>
+    <p class="mt-2 text-base leading-7 [font-kerning:none]">{props.text}</p>
   </div>
 );
 

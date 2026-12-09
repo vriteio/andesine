@@ -60,9 +60,10 @@ const DeveloperTools: Component = () => (
     id="developer-tools-title"
     title="Every way in."
     subtitle="Pick the tool that fits your stack."
+    class="pt-6"
   >
     <CodeTabsGraphic />
-    <div class="grid gap-6 md:grid-cols-3">
+    <div class="mb-8 mt-8 grid gap-6 md:grid-cols-3">
       <For each={tools}>
         {(tool, index) => (
           <div data-entry="up" data-entry-delay={index() * 125}>
@@ -83,7 +84,7 @@ const DeveloperStack: Component = () => (
     title="Fits into your stack."
     subtitle="Stay in sync, automatically."
   >
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="my-8 grid gap-4 md:grid-cols-2">
       <For each={stackCards}>
         {(card, index) => <FeatureCard {...card} entryDelay={(index() % 2) * 125} />}
       </For>

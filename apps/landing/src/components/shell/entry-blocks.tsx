@@ -21,10 +21,10 @@ interface ElementViewProps {
   class?: string;
 }
 
-// Editor content column: `#editor-container` classes plus the copied `.prose-editor` rules.
+// Editor content column: `#editor-container` classes, as a block box as `.ProseMirror`, plus the copied `.prose-editor` rules.
 const entryClass = clsx(
   styles.entry,
-  "prose prose-headings:font-semibold prose-headings:text-gray-700 prose-bold:text-gray-700 relative mx-auto flex w-full max-w-[44rem] flex-col"
+  "prose prose-headings:font-semibold prose-headings:text-gray-700 prose-bold:text-gray-700 relative mx-auto w-full max-w-[44rem]"
 );
 
 // Icons from `propertyTypeDetails` in `packages/private/editor/src/ui/views/property-view/menu.tsx`.
@@ -41,7 +41,12 @@ const Properties: Component<PropertiesProps> = (props) => (
       <span class="text-xs text-gray-300">Properties</span>
       <div class="h-px flex-1 rounded-full bg-gray-200" />
     </div>
-    <For each={props.properties}>
+    {/* Checkboxes last; the sort is stable, so the rest keep their order. */}
+    <For
+      each={[...props.properties].sort(
+        (a, b) => Number(a.type === "checkbox") - Number(b.type === "checkbox")
+      )}
+    >
       {(property) => (
         <div class="relative flex min-h-9 w-full flex-col items-start md:flex-row md:gap-4">
           <div class="flex h-9 w-full min-w-0 items-center gap-1 text-sm font-medium md:w-48">
