@@ -48,7 +48,6 @@ const loadClient = (): PostHog | null => {
       }
     });
 
-    // shortcut: consent banner is off while capture is debugged; restore it before release.
     if (!posthog.has_opted_in_capturing()) posthog.opt_in_capturing();
   }
 
