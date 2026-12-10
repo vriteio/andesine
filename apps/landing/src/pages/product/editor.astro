@@ -35,7 +35,7 @@ const screenshot = await getScreenshot(workspaceEditorImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <EditorWriting />
-  <EditorTeam />
-  <EditorReview />
+  <EditorWriting client:visible />
+  <EditorTeam client:visible />
+  <EditorReview client:visible />
 </SitePage>

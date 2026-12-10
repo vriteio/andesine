@@ -1,4 +1,5 @@
 import styles from "./styles.module.scss";
+import shellStyles from "../../shell/styles.module.scss";
 import { FeatureCard, type FeatureCardProps } from "../feature-card";
 import { IconButton } from "@andesine/components/primitives";
 import { type Component, type JSX, createSignal, For, onCleanup, onMount, Show } from "solid-js";
@@ -106,7 +107,7 @@ const CardStrip: Component<CardStripProps> = (props) => {
         id={props.id}
         ref={viewport}
         // With its `py-3` shadow room, the cards start 2rem below the block above.
-        class={clsx(styles.rail, "mt-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory")}
+        class={clsx(shellStyles.wide, styles.rail, "mt-5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory")}
         role="region"
         aria-label={props.label}
         tabIndex={0}

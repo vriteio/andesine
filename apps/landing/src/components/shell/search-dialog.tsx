@@ -31,6 +31,10 @@ interface DocsClients {
   answers?: AnswerClient;
 }
 
+interface DocsSearchProps {
+  answers: boolean;
+}
+
 let clients: Promise<DocsClients> | undefined;
 
 // The docs site's search context, as its WebMCP tools load it; a failed load is retried on the next search.
@@ -54,20 +58,16 @@ const loadClients = (): Promise<DocsClients> => {
   return clients;
 };
 // The docs site's palette (`packages/templates/pages/src/components/search`) in the app's search dialog.
-const SearchDialog: Component = () => {
+const DocsSearch: Component<DocsSearchProps> = (props) => {
   const [results, setResults] = createSignal<HTMLElement | null>(null);
   const id = createUniqueId();
   // Without the docs, e.g. in development, searches show that search is unavailable.
   const palette = createSearchPalette<SearchGroup[], SearchItem, Answer>({
     search: async (query, signal) => (await loadClients()).search.search(query, signal),
     items: (groups) => groups.flatMap((group) => group.items),
-    async ask(...input) {
-      const { answers } = await loadClients();
-
-      if (!answers) throw new Error("The docs have no AI answers.");
-
-      return answers.ask(...input);
-    }
+    ask: props.answers
+      ? async (...input) => (await loadClients()).answers!.ask(...input)
+      : undefined
   });
   const { search, answer, navigation } = palette;
   const hasResults = (): boolean => {
@@ -82,10 +82,6 @@ const SearchDialog: Component = () => {
   // As the app's search dialog, the input takes focus on open.
   createEffect(() => {
     if (palette.open()) queueMicrotask(() => palette.input()?.focus());
-  });
-  // Loads the docs' search before the first search.
-  onMount(() => {
-    loadClients().catch(() => undefined);
   });
   // As the docs' dialog, Escape closes it; the dialog stops keys from reaching delegated handlers.
   onMount(() => {
@@ -208,6 +204,22 @@ const SearchDialog: Component = () => {
         </Show>
       </div>
     </Dialog>
+  );
+};
+// Shows once the docs' search context loads or fails, so an open search isn't replaced.
+const SearchDialog: Component = () => {
+  const [answers, setAnswers] = createSignal<boolean>();
+
+  onMount(() => {
+    loadClients()
+      .then((clients) => setAnswers(Boolean(clients.answers)))
+      .catch(() => setAnswers(false));
+  });
+
+  return (
+    <Show when={answers() !== undefined}>
+      <DocsSearch answers={answers()!} />
+    </Show>
   );
 };
 

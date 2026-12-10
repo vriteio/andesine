@@ -1,6 +1,7 @@
 import { checkSession, signedIn } from "./auth";
 import {
   type DraftItems,
+  createSeed,
   type DraftWorkspace,
   getDraftHref,
   onDraftsChange,
@@ -36,13 +37,7 @@ import {
   ExplorerOpenedIndicator,
   useExplorerItemSwipe
 } from "@andesine/web/landing";
-import {
-  buildTree,
-  type CollectionNode,
-  getCollectionNode,
-  getEntryNode,
-  staticTree
-} from "./explorer-tree";
+import { buildTree, type CollectionNode, getCollectionNode, getEntryNode } from "./explorer-tree";
 import { DropdownArea, type MenuItem } from "@andesine/components";
 import { PanelLayout } from "@andesine/components/fragments";
 import {
@@ -61,11 +56,14 @@ import {
   type Accessor,
   type Component,
   createContext,
+  createEffect,
+  createMemo,
   createSignal,
   onCleanup,
   onMount,
   type ParentComponent,
   Show,
+  untrack,
   useContext
 } from "solid-js";
 import { Portal } from "solid-js/web";
@@ -350,6 +348,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
 // The panel, with the root's drop area and a marquee selection of either drafts or site pages.
 const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
   const explorer = useContext(ExplorerContext)!;
+  const [{ selection }, { setExactSelection }] = useTree();
   const marquee = useTreeMarquee(
     () => scroller ?? null,
     () => content,
@@ -358,6 +357,17 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
   let scroller: HTMLElement | undefined;
   let content!: HTMLDivElement;
 
+  // Items deleted elsewhere, e.g. in another tab, leave the selection.
+  createEffect(() => {
+    const ids = Object.values(explorer.tree()).flatMap(({ levels, items }) => [
+      ...levels,
+      ...items
+    ]);
+    const selected = untrack(selection);
+    const kept = selected.filter((id) => ids.includes(id));
+
+    if (kept.length < selected.length) setExactSelection(kept);
+  });
   onMount(() => createSubtreeDnD(content, null));
 
   return (
@@ -377,7 +387,7 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
           scroller = element;
           props.scrollRef(element);
         }}
-        headerActions={<HeaderMenu />}
+        headerActions={<HeaderMenu draft={explorer.current().startsWith("/try/")} />}
       >
         <div ref={content} class="relative isolate flex min-h-full flex-1 flex-col">
           <TreeSelection />
@@ -402,9 +412,10 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
 };
 // As the app's explorer panel, `side-panel/explorer/index.tsx`, on the drafts and site pages.
 const Explorer: Component<ExplorerProps> = (props) => {
-  const [workspace, setWorkspace] = createSignal<DraftWorkspace>({ collections: [], entries: [] });
+  // Prerendered with the starter drafts most visitors have, so the stored ones don't push the pages down.
+  const [workspace, setWorkspace] = createSignal<DraftWorkspace>(createSeed());
   const [current, setCurrent] = createSignal(props.current);
-  const [initialExpanded, setInitialExpanded] = createSignal(Object.keys(staticTree));
+  const [initialExpanded, setInitialExpanded] = createSignal(Object.keys(buildTree(workspace())));
 
   let scroller: HTMLElement | undefined;
   let scrollTop = 0;
@@ -414,7 +425,7 @@ const Explorer: Component<ExplorerProps> = (props) => {
     return signedIn() ? { collections: [], entries: [] } : workspace();
   };
 
-  const tree = (): TreeMap => buildTree(drafts());
+  const tree = createMemo((): TreeMap => buildTree(drafts()));
   const getEntry = (id: string): EntryNode => getEntryNode(drafts(), id);
   const getCollection = (id: string): CollectionNode => getCollectionNode(drafts(), id);
   const getDraftItems = (ids: string[]): DraftItems | null => {

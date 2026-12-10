@@ -3,6 +3,7 @@ import {
   createDraft,
   type Draft,
   getDraftHref,
+  notifyDraftsChange,
   onDraftsChange,
   readDrafts,
   saveDraft,
@@ -73,6 +74,7 @@ const DraftEditor: Component = () => {
 
   const handleEditor = (editor: EditorInstance, opened: Draft): (() => void) => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let savedAt = opened.updatedAt;
 
     const save = (): void => {
       const stored = readDrafts().find((current) => current.id === opened.id);
@@ -85,30 +87,24 @@ const DraftEditor: Component = () => {
       // The editor brings back the last valid title, which saves again.
       if (validateName(title)) return;
 
-      saveDraft({
-        ...stored,
-        title,
-        content: editor.getJSON(),
-        updatedAt: Date.now()
-      });
+      savedAt = Date.now();
+      saveDraft({ ...stored, title, content: editor.getJSON(), updatedAt: savedAt });
     };
     const scheduleSave = (): void => {
       clearTimeout(timeout);
       timeout = setTimeout(save, SAVE_DELAY);
     };
 
-    // Follows renames and deletions, in the explorer or in other tabs.
+    const flushSave = (): void => {
+      if (timeout) save();
+    };
+    // Follows renames, deletions and edits, in the explorer or in other tabs.
     const syncDraft = (): void => {
-      const title = readDrafts().find((current) => current.id === opened.id)?.title;
-      const titleNode = editor.state.doc.firstChild;
+      const stored = readDrafts().find((current) => current.id === opened.id);
       // A pending save holds newer typing than storage.
-      const renamed =
-        timeout === undefined &&
-        title !== undefined &&
-        titleNode &&
-        title !== normalizeEntryTitle(titleNode.textContent);
+      const changedElsewhere = timeout === undefined && stored && stored.updatedAt !== savedAt;
 
-      if (title === undefined) {
+      if (!stored) {
         stopSync();
         clearTimeout(timeout);
         notify({ type: "info", text: "The draft was deleted" });
@@ -116,18 +112,22 @@ const DraftEditor: Component = () => {
         return;
       }
 
-      if (!renamed) return;
+      if (!changedElsewhere) return;
 
-      editor.view.dispatch(editor.state.tr.insertText(title, 1, 1 + titleNode.content.size));
+      savedAt = stored.updatedAt;
+      editor.commands.setContent(stored.content, { emitUpdate: false });
     };
     const stopSync = onDraftsChange(syncDraft);
 
     editor.on("update", scheduleSave);
+    // Reloads and closed tabs don't dispose the editor.
+    window.addEventListener("pagehide", flushSave);
 
     return () => {
       stopSync();
       editor.off("update", scheduleSave);
-      if (timeout) save();
+      window.removeEventListener("pagehide", flushSave);
+      flushSave();
     };
   };
 
@@ -143,9 +143,12 @@ const DraftEditor: Component = () => {
     const opened = existing ?? latest ?? createDraft();
 
     if (missing) notify({ type: "info", text: "That draft isn't in this browser" });
-    if (!existing) history.replaceState(history.state, "", getDraftHref(opened.id));
-
     setDraft(opened);
+
+    if (existing) return;
+
+    history.replaceState(history.state, "", getDraftHref(opened.id));
+    notifyDraftsChange();
   });
 
   return (

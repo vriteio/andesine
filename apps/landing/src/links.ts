@@ -1,6 +1,5 @@
 // Keep navigation destinations here; page content never depends on link configuration.
 const links = {
-  cloudApp: "/auth/sign-in",
   cloudSignUp: "/auth/sign-up",
   docs: "/docs",
   selfHosting: "/docs/self-hosting/",
@@ -14,8 +13,6 @@ const links = {
   extensionsDocs: "/docs/extensions/use-extensions/",
   buildExtensionsDocs: "/docs/extensions/build-extensions/",
   repository: "https://github.com/vriteio/andesine",
-  changelog: "https://github.com/vriteio/andesine/releases",
-  email: "mailto:support@andesine.app",
   social: {
     x: "https://x.com/andesineapp",
     linkedin: "https://www.linkedin.com/company/andesineapp"
@@ -25,8 +22,6 @@ const links = {
     terms: "/tos/",
     support: "/support/"
   },
-  vrite: "https://vrite.io/",
-  llms: "/llms.txt",
   pages: {
     home: "/?landing=1",
     pricing: "/pricing/"

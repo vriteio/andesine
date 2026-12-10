@@ -31,6 +31,6 @@ const screenshot = await getScreenshot(pagesDocsImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <DocsWriting />
-  <DocsPublishing />
+  <DocsWriting client:visible />
+  <DocsPublishing client:visible />
 </SitePage>

@@ -28,8 +28,6 @@ interface LandingWorkspace {
 
 // Written by the landing page's editor demo (`apps/landing/src/components/shell/drafts.ts`).
 const STORAGE_KEY = "andesine:workspace";
-// Set by the landing page while a sign-in is away at its provider: the drafts are dropped.
-const DISCARD_KEY = "andesine:discard-workspace";
 
 // Collections holding the drafts, with their parents; a loop in the parents ends at a repeat.
 const getUsedCollections = (workspace: LandingWorkspace): LandingCollection[] => {
@@ -51,8 +49,6 @@ const getUsedCollections = (workspace: LandingWorkspace): LandingCollection[] =>
 };
 // Seeded entries that weren't edited stay out, with the collections left empty.
 const readLandingWorkspace = (): LandingWorkspace => {
-  if (localStorage.getItem(DISCARD_KEY)) clearLandingDrafts();
-
   try {
     const workspace = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
     const entries: LandingDraft[] = Array.isArray(workspace.entries) ? workspace.entries : [];
@@ -71,7 +67,6 @@ const writeLandingWorkspace = (workspace: LandingWorkspace): void => {
 };
 const clearLandingDrafts = (): void => {
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(DISCARD_KEY);
 };
 
 // Offers to move the drafts written on the landing page into the workspace.
@@ -102,8 +97,10 @@ const LandingDraftsDialog: Component = () => {
   };
 
   const addMutation = createMutation(() => ({
-    // Parents first, in the landing page's order.
+    // Parents first, in the landing page's order; another tab may have added the drafts already.
     mutationFn: async () => {
+      setWorkspace(readLandingWorkspace());
+
       const count = drafts();
       const collectionIDs = new Map<string | null, string | undefined>([[null, undefined]]);
       const visitedIDs = new Set<string>();
@@ -136,12 +133,13 @@ const LandingDraftsDialog: Component = () => {
 
       await addCollections(null);
 
-      for (const draft of workspace().entries) {
+      // Last first, as each new entry goes to the top of its collection.
+      for (const draft of workspace().entries.toReversed()) {
         await client.entries.create({
           document: draft.content,
           collectionID: collectionIDs.get(draft.collectionID)
         });
-        update({ ...workspace(), entries: workspace().entries.slice(1) });
+        update({ ...workspace(), entries: workspace().entries.slice(0, -1) });
       }
 
       return count;

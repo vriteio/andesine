@@ -8,8 +8,10 @@ import { PageScrollShadow } from "./page-scroll-shadow";
 import { SearchDialog } from "./search-dialog";
 import { Card } from "@andesine/components/primitives";
 import DocumentHead from "../shared/document-head/index.astro";
+import { pageLinks } from "../../navigation";
 import { Analytics } from "../shared/analytics";
 import "../../styles.scss";
+import styles from "./styles.module.scss";
 
 interface Props {
   title: string;
@@ -78,7 +80,10 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
               <main
                 id="content"
                 tabindex="-1"
-                class="relative z-0 flex min-h-0 w-full flex-1 focus:outline-none"
+                class:list={[
+                  "relative z-0 flex min-h-0 w-full flex-1 focus:outline-none",
+                  styles.watermark
+                ]}
               >
                 <slot />
               </main>
@@ -100,6 +105,11 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
         <div
           class="relative z-20 mb-[var(--mobile-floating-bottom)] ml-[var(--mobile-floating-left)] mr-[var(--mobile-floating-right)] shrink-0 md:hidden"
         >
+          <noscript>
+            <nav aria-label="Site pages" class="flex flex-wrap gap-x-3 gap-y-1 px-3 pb-2 text-sm">
+              {pageLinks.map((link) => <a href={link.href}>{link.label}</a>)}
+            </nav>
+          </noscript>
           <div data-mobile-sheet-anchor="surface" class="absolute inset-0"></div>
           <nav
             data-mobile-sheet-anchor="content"

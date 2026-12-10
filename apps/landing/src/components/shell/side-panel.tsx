@@ -1,4 +1,5 @@
 import { Explorer } from "./explorer";
+import { ShellProviders } from "./shell-providers";
 import { signedIn } from "./auth";
 import { openSignIn, openSignUp } from "./sign-up-dialog";
 import { notify } from "./notifications";
@@ -10,14 +11,11 @@ import {
   VerticalResizeHandle
 } from "@andesine/web/landing";
 import {
-  DropdownProvider,
   IconButton,
   Shortcut,
-  ShortcutsProvider,
-  Tooltip,
-  TooltipProvider
+  Tooltip
 } from "@andesine/components";
-import { type Component, createSignal, For, onMount, type ParentComponent, Show } from "solid-js";
+import { type Component, createSignal, For, onMount, Show } from "solid-js";
 import clsx from "clsx";
 
 interface MenuItem {
@@ -63,14 +61,6 @@ const menu: Array<MenuItem | null> = [
 // Kept across page swaps, as the islands share the module.
 const [panel, setPanel] = createSignal<Panel>("explorer");
 
-// The app's providers, for its tooltips and menus.
-const ShellProviders: ParentComponent = (props) => (
-  <TooltipProvider>
-    <DropdownProvider>
-      <ShortcutsProvider>{props.children}</ShortcutsProvider>
-    </DropdownProvider>
-  </TooltipProvider>
-);
 const active = (item: MenuItem): boolean => Boolean(item.panel) && item.panel === panel();
 const select = (item: MenuItem, openPanel?: (panel: Panel) => void): void => {
   if (item.panel) {
@@ -247,4 +237,4 @@ const BottomNavigation: Component<PanelProps> = (props) => {
   );
 };
 
-export { BottomNavigation, ShellProviders, SidePanel };
+export { BottomNavigation, SidePanel };

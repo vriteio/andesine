@@ -35,7 +35,7 @@ const apiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <PagesOptions />
-  <PagesFeatures />
+  <PagesFeatures client:visible />
   <PagesReference screenshot={apiReferenceScreenshot} />
   <CallToAction
     slot="cta"

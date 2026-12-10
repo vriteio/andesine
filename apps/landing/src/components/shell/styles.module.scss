@@ -171,3 +171,8 @@
     rgba(0, 0, 0, 1) calc(50% + 34.5rem)
   );
 }
+
+// Draft editor watermark, so the demo isn't taken for the app
+.watermark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='64'%3E%3Ctext x='58' y='32' fill='%23000' fill-opacity='0.03' font-family='system-ui, sans-serif' font-size='15' font-weight='700' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 58 32)'%3ESandbox%3C/text%3E%3C/svg%3E");
+}

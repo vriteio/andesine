@@ -28,7 +28,7 @@ const addCollection = (collection: NavigationCollection, parentID: string): void
 
 collections.forEach((collection) => addCollection(collection, TREE_ROOT_ID));
 
-// Local items come first; entries in a missing collection show in the root.
+// Local collections come after the site's; entries in a missing collection show in the root.
 const buildTree = (workspace: DraftWorkspace): TreeMap => {
   const { collections, entries } = workspace;
   const collectionIDs = new Set(collections.map((collection) => collection.id));
@@ -50,7 +50,7 @@ const buildTree = (workspace: DraftWorkspace): TreeMap => {
     ...staticTree,
     ...localTree,
     [TREE_ROOT_ID]: {
-      levels: [...localTree[TREE_ROOT_ID].levels, ...staticTree[TREE_ROOT_ID].levels],
+      levels: [...staticTree[TREE_ROOT_ID].levels, ...localTree[TREE_ROOT_ID].levels],
       items: [...localTree[TREE_ROOT_ID].items, docsLink.href]
     }
   };
@@ -67,4 +67,4 @@ const getCollectionNode = (workspace: DraftWorkspace, id: string): CollectionNod
   return local ? { label: local.name, local } : collectionNodes.get(id)!;
 };
 
-export { buildTree, getCollectionNode, getEntryNode, staticTree, type CollectionNode };
+export { buildTree, getCollectionNode, getEntryNode, type CollectionNode };

@@ -1,8 +1,5 @@
-// Native horizontal feature rail, spanning the entry pane with cards starting at the column's edge
+// Native horizontal feature rail, on top of the shell's `.wide` span
 .rail {
-  width: 100cqw;
-  margin-inline: calc(50% - 50cqw);
-  padding-inline: calc(50cqw - 50%);
   // Scroll padding percentages refer to the rail itself, so use the column half-width.
   scroll-padding-inline: max(0px, 50cqw - 22rem);
   mask-image: linear-gradient(
@@ -12,15 +9,6 @@
     black calc(100% - 1rem),
     transparent
   );
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  &:focus-visible {
-    outline: none;
-  }
 
   @screen xl {
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);

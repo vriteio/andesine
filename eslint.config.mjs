@@ -14,12 +14,14 @@ const packageExportsPattern = {
 };
 // The app modules `apps/web/src/landing.ts` exports, as source files.
 const landingFiles = [
-  ...readFileSync("apps/web/src/landing.ts", "utf8").matchAll(/from "\.\/(.+)"/g)
+  ...readFileSync(`${import.meta.dirname}/apps/web/src/landing.ts`, "utf8").matchAll(
+    /from "\.\/(.+)"/g
+  )
 ].map(([, path]) => {
   const candidates = [".ts", ".tsx", "/index.ts", "/index.tsx"].map((ending) => {
     return `apps/web/src/${path}${ending}`;
   });
-  const file = candidates.find(existsSync);
+  const file = candidates.find((candidate) => existsSync(`${import.meta.dirname}/${candidate}`));
 
   if (!file) throw new Error(`No source file for "./${path}" in apps/web/src/landing.ts`);
 

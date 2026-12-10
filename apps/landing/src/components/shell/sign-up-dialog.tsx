@@ -7,7 +7,6 @@ import {
   redirectAfterAuth,
   takeProviderError
 } from "./auth";
-import { clearDrafts, setDiscardOnSignIn } from "./drafts";
 import { captureEvent } from "../shared/analytics";
 import { getPasskeyErrorMessage, validateEmail } from "@andesine/web/landing";
 import { notify } from "./notifications";
@@ -129,9 +128,6 @@ const SignUpDialog: Component = () => {
         });
 
         if (result.error) throw result.error;
-
-        // The page is leaving for the provider; the app drops the drafts once signed in.
-        setDiscardOnSignIn(!signingUp());
       },
       `${name} ${signingUp() ? "sign-up" : "sign-in"} failed`
     );
@@ -146,7 +142,6 @@ const SignUpDialog: Component = () => {
 
         if (result?.error) throw result.error;
 
-        clearDrafts();
         await redirectAfterAuth();
       },
       (error) => getPasskeyErrorMessage(error, "sign-in", Date.now() - startedAt)
@@ -186,8 +181,6 @@ const SignUpDialog: Component = () => {
           : await authClient.emailOtp.verifyEmail(input);
 
         if (result.error) throw result.error;
-
-        if (!signingUp()) clearDrafts();
 
         await redirectAfterAuth();
       },

@@ -17,4 +17,4 @@ const Section: ParentComponent<SectionProps> = (props) => (
   </>
 );
 
-export { Section, type SectionProps };
+export { Section };

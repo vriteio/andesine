@@ -1,7 +1,6 @@
 import { createAuthClient } from "better-auth/client";
 import { emailOTPClient } from "better-auth/client/plugins";
 import { passkeyClient } from "@better-auth/passkey/client";
-import { setDiscardOnSignIn } from "./drafts";
 import { createSignal } from "solid-js";
 
 type Session = Awaited<ReturnType<typeof authClient.getSession>>["data"];
@@ -26,8 +25,6 @@ const readSession = async (): Promise<boolean> => {
   const { data } = await authClient.getSession();
 
   session = data;
-  // Signed out here, a sign-in that left for its provider was cancelled.
-  if (!data?.session) setDiscardOnSignIn(false);
 
   return setSignedIn(Boolean(data?.session));
 };

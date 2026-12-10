@@ -33,8 +33,6 @@ type Edge = "top" | "bottom";
 // Read by `apps/web/src/pages/workspace/landing-drafts-dialog.tsx` after sign-up.
 const STORAGE_KEY = "andesine:workspace";
 const CHANGE_EVENT = "andesine:workspace-change";
-// Set while a sign-in is away at its provider; the app then drops the drafts.
-const DISCARD_KEY = "andesine:discard-workspace";
 const SEED_COLLECTION_ID = "col_drafts";
 // As `MAX_CONTENT_NAME_LENGTH` in `packages/private/contracts/src/content/name.ts`.
 const MAX_NAME_LENGTH = 300;
@@ -82,16 +80,17 @@ const createContent = (
 };
 const createSeed = (): DraftWorkspace => {
   return {
-    collections: [{ id: SEED_COLLECTION_ID, name: "Drafts", parentID: null }],
+    collections: [{ id: SEED_COLLECTION_ID, name: "Try it out", parentID: null }],
     entries: [
       {
-        id: "try-it-here",
-        title: "Try it here",
+        id: "start-here",
+        title: "Start here",
         collectionID: SEED_COLLECTION_ID,
-        updatedAt: Date.now(),
+        // Fixed, as the seed is built again on each read until it's saved.
+        updatedAt: 0,
         seed: true,
         content: createContent(
-          "Try it here",
+          "Start here",
           "A short tour of the editor. Your changes stay in this browser.",
           [
             paragraph(text("This entry is yours. Edit anything; it saves as you type.")),
@@ -152,30 +151,19 @@ const readWorkspace = (): DraftWorkspace => {
     return createSeed();
   }
 };
+// Also when the open draft's URL changes, for the toolbar's title.
+const notifyDraftsChange = (): void => {
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+};
 const writeWorkspace = (workspace: DraftWorkspace): void => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
-    window.dispatchEvent(new Event(CHANGE_EVENT));
+    notifyDraftsChange();
   } catch {
     if (storageFailed) return;
 
     storageFailed = true;
     notify({ type: "error", text: "Couldn't save the drafts in this browser" });
-  }
-};
-const clearDrafts = (): void => {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Without storage, there's nothing to clear.
-  }
-};
-const setDiscardOnSignIn = (discard: boolean): void => {
-  try {
-    if (discard) localStorage.setItem(DISCARD_KEY, "true");
-    else localStorage.removeItem(DISCARD_KEY);
-  } catch {
-    // Without storage, there are no drafts to discard.
   }
 };
 const updateWorkspace = (update: (workspace: DraftWorkspace) => DraftWorkspace): void => {
@@ -217,7 +205,8 @@ const createDraft = (collectionID: string | null = SEED_COLLECTION_ID): Draft =>
     ])
   };
 
-  updateWorkspace((workspace) => ({ ...workspace, entries: [...workspace.entries, draft] }));
+  // First, as the app lists the newest entries first.
+  updateWorkspace((workspace) => ({ ...workspace, entries: [draft, ...workspace.entries] }));
   captureEvent("draft_created");
 
   return draft;
@@ -283,21 +272,25 @@ const deleteItems = (items: DraftItems): void => {
     };
   });
 };
-// Places the items in order: the first next to the target, each next one after the previous.
+// Places the items in order: the first next to the target, or at the start or end, each next one after the previous.
 const placeAll = <T extends { id: string }>(
   list: T[],
   items: T[],
   targetID?: string,
-  edge?: Edge
+  edge?: Edge,
+  atStart = false
 ): T[] => {
   let anchorID = targetID;
   let anchorEdge = edge;
 
   return items.reduce((current, item) => {
     const anchored = current.some((other) => other.id === anchorID && other.id !== item.id);
-    const next = place(current, item, anchored ? anchorID : undefined, anchorEdge);
+    const first = !anchored && atStart;
+    const next = first
+      ? [item, ...current.filter((other) => other.id !== item.id)]
+      : place(current, item, anchored ? anchorID : undefined, anchorEdge);
 
-    if (anchored) {
+    if (anchored || first) {
       anchorID = item.id;
       anchorEdge = "bottom";
     }
@@ -305,7 +298,8 @@ const placeAll = <T extends { id: string }>(
     return next;
   }, list);
 };
-// Items inside a moved collection move with it, and no collection goes into its own subtree.
+// Items inside a moved collection move with it; `canDrop` keeps collections out of their own subtree.
+// As in the app, entries without a target entry go first, and collections without a target go last.
 const moveItems = (items: DraftItems, parentID: string | null, targetID?: string, edge?: Edge) => {
   updateWorkspace((workspace) => {
     const movedIDs = getSubtreeIDs(workspace.collections, items.collectionIDs);
@@ -316,11 +310,7 @@ const moveItems = (items: DraftItems, parentID: string | null, targetID?: string
           getDescendantIDs(workspace.collections, id).includes(collection.id)
         );
       });
-      const intoOwnSubtree = getDescendantIDs(workspace.collections, collection.id).includes(
-        parentID ?? ""
-      );
-
-      return items.collectionIDs.includes(collection.id) && !nested && !intoOwnSubtree;
+      return items.collectionIDs.includes(collection.id) && !nested;
     });
     const entries = workspace.entries.filter((entry) => {
       return items.entryIDs.includes(entry.id) && !movedIDs.includes(entry.collectionID ?? "");
@@ -337,7 +327,8 @@ const moveItems = (items: DraftItems, parentID: string | null, targetID?: string
         workspace.entries,
         entries.map((entry) => ({ ...entry, collectionID: parentID })),
         targetID,
-        edge
+        edge,
+        true
       )
     };
   });
@@ -355,21 +346,22 @@ const onDraftsChange = (callback: () => void): (() => void) => {
 };
 
 export {
-  clearDrafts,
   createCollection,
   createDraft,
+  createSeed,
   deleteItems,
   getDraftHref,
   getDescendantIDs,
+  getSubtreeIDs,
   MAX_NAME_LENGTH,
   moveItems,
+  notifyDraftsChange,
   onDraftsChange,
   readDrafts,
   readWorkspace,
   renameCollection,
   renameDraft,
   saveDraft,
-  setDiscardOnSignIn,
   validateName,
   type Draft,
   type DraftItems,

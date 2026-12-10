@@ -66,5 +66,10 @@ const collections: NavigationCollection[] = [
     ]
   }
 ];
+const flattenLinks = (items: NavigationCollection[]): NavigationLink[] => {
+  return items.flatMap((item) => [...(item.links ?? []), ...flattenLinks(item.collections ?? [])]);
+};
+// Every page, for the mobile navigation without JavaScript.
+const pageLinks = [...flattenLinks(collections), docsLink];
 
-export { collections, docsLink, type NavigationCollection };
+export { collections, docsLink, pageLinks, type NavigationCollection };

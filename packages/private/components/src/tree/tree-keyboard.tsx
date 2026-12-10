@@ -31,7 +31,8 @@ const TreeKeyboard: ParentComponent<TreeKeyboardProps> = (props) => {
 
     return id && flattenedOrder().includes(id) ? id : null;
   };
-  const getTargetID = () => selection()[0] || getFocusedVisibleID();
+  // A selected item in a collapsed collection has no rendered row, so the first rendered one is used.
+  const getTargetID = () => selection().find((id) => items.has(id)) || getFocusedVisibleID();
   const runAction = (shortcut: string) => {
     const id = getTargetID();
     const item = id ? items.get(id) : undefined;

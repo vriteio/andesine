@@ -1,4 +1,4 @@
-import { type DraftItems, type Edge, getDescendantIDs, moveItems, readWorkspace } from "./drafts";
+import { type DraftItems, type Edge, getSubtreeIDs, moveItems, readWorkspace } from "./drafts";
 import {
   draggable,
   dropTargetForElements,
@@ -49,13 +49,13 @@ const getEdge = (source: DragData, target: Record<string | symbol, unknown>): Ed
 const canDrop = (source: DragData, target: DropData): boolean => {
   const draggedIDs = [...source.entryIDs, ...source.collectionIDs];
   const parentID = getEdge(source, target) ? target.parentID : target.id;
-  const blockedIDs = source.collectionIDs.flatMap((id) => {
-    return getDescendantIDs(readWorkspace().collections, id);
-  });
+  const blockedIDs = getSubtreeIDs(readWorkspace().collections, source.collectionIDs);
+  // Row targets are checked without an edge, so their parent is checked too.
+  const blockedTarget = [parentID, target.parentID].some((id) => blockedIDs.includes(id ?? ""));
 
   if (source.type === "collection" && target.type === "entry") return false;
 
-  return !draggedIDs.includes(target.id ?? "") && !blockedIDs.includes(parentID ?? "");
+  return !draggedIDs.includes(target.id ?? "") && !blockedTarget;
 };
 const drop = (source: DragData, target: DropData): void => {
   const edge = getEdge(source, target) ?? undefined;

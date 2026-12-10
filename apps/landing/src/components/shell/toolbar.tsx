@@ -1,6 +1,6 @@
 import { checkSession, signedIn } from "./auth";
 import { openSignIn, openSignUp } from "./sign-up-dialog";
-import { ShellProviders } from "./side-panel";
+import { ShellProviders } from "./shell-providers";
 import { links } from "../../links";
 import { Button, IconButton, Tooltip } from "@andesine/components";
 import { onDraftsChange, readWorkspace } from "./drafts";
