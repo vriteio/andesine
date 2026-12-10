@@ -19,11 +19,6 @@ const screenshot = await getScreenshot(workspaceSearchImage);
     heading="Knowledge your team can find."
     highlight="And keep safe."
     subheading="Write together, find answers fast, and decide who sees what."
-    properties={[
-      { type: "multi-select", label: "Access", value: ["Roles", "Groups", "Guests"] },
-      { type: "checkbox", label: "Restricted collections", value: true },
-      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
-    ]}
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
     screenshot={screenshot}

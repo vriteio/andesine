@@ -1,5 +1,5 @@
 import { Screenshot, type ScreenshotImage } from "./screenshot";
-import { ElementView, FragmentLabel, Properties, type Property } from "../shell/entry-blocks";
+import { ElementView, FragmentLabel } from "../shell/entry-blocks";
 import shellStyles from "../shell/styles.module.scss";
 import { links } from "../../links";
 import { Button } from "@andesine/components/primitives";
@@ -16,7 +16,6 @@ interface PageHeroProps {
   screenshot?: ScreenshotImage;
   screenshotLabel?: string;
   actions?: boolean;
-  properties?: Property[];
   ribbon?: JSX.Element;
 }
 
@@ -70,7 +69,6 @@ const PageHero: Component<PageHeroProps> = (props) => (
         </Show>
       </ElementView>
     </Show>
-    <Show when={props.properties}>{(properties) => <Properties properties={properties()} />}</Show>
     <FragmentLabel label="Content" />
     <Show when={props.screenshot}>
       {(screenshot) => (

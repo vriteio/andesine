@@ -19,11 +19,6 @@ const screenshot = await getScreenshot(pagesDocsImage);
     heading="Docs your whole team can write."
     highlight="And readers love."
     subheading="Write in one editor, then publish a site, sync with GitHub, or ship through the API."
-    properties={[
-      { type: "multi-select", label: "Publish to", value: ["Pages", "GitHub", "API"] },
-      { type: "multi-select", label: "Writers", value: ["Team", "Agents"] },
-      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
-    ]}
     secondaryLabel="See Andesine Pages"
     secondaryLink={links.product.pages}
     screenshot={screenshot}

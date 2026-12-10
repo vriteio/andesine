@@ -20,11 +20,6 @@ const screenshot = await getScreenshot(aiAnswersImage);
     heading="One source of truth."
     highlight="For people and agents."
     subheading="Keep facts, guides, and rules in one place. Your apps and agents read them through MCP and the API."
-    properties={[
-      { type: "multi-select", label: "Readers", value: ["Team", "Agents", "Apps"] },
-      { type: "checkbox", label: "Single source", value: true },
-      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
-    ]}
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
     screenshot={screenshot}

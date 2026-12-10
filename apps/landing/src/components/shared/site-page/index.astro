@@ -3,7 +3,6 @@ import Shell from "../../shell/shell.astro";
 import { entryClass } from "../../shell/entry-blocks";
 import { CallToAction } from "../../sections/call-to-action";
 import { PageHero } from "../page-hero";
-import { type Property } from "../../shell/entry-blocks";
 
 interface Props {
   title: string;
@@ -15,7 +14,6 @@ interface Props {
   secondaryLabel?: string;
   secondaryLink?: string;
   actions?: boolean;
-  properties?: Property[];
   jsonLd?: object;
 }
 

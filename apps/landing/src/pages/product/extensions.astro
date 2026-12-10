@@ -20,15 +20,6 @@ const screenshot = await getScreenshot(githubSyncImage);
     heading="A workspace that fits you."
     highlight="Just add extensions."
     subheading="Install what you need, or build your own with panels, views, and actions."
-    properties={[
-      {
-        type: "multi-select",
-        label: "Installed",
-        value: ["Andesine Pages", "GitHub Sync", "PDF Export"]
-      },
-      { type: "checkbox", label: "Build your own", value: true },
-      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
-    ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.extensionsDocs}
     screenshot={screenshot}

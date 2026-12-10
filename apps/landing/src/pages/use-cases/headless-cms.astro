@@ -19,11 +19,6 @@ const screenshot = await getScreenshot(collectionsAndSchemaImage);
     heading="Content for your site and app."
     highlight="Shaped to your schema."
     subheading="Blogs, changelogs, and in-app content, written in an editor and delivered through the API."
-    properties={[
-      { type: "multi-select", label: "Content", value: ["Blogs", "Changelogs", "In-app"] },
-      { type: "checkbox", label: "Schemas", value: true },
-      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
-    ]}
     secondaryLabel="See the content model"
     secondaryLink={links.product.contentModel}
     screenshot={screenshot}

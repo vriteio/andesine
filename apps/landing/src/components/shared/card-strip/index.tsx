@@ -113,7 +113,7 @@ const CardStrip: Component<CardStripProps> = (props) => {
         tabIndex={0}
         onScroll={updateControls}
       >
-        <ol ref={track} class="grid w-max grid-flow-col auto-cols-[min(82vw,25rem)] gap-8 py-3">
+        <ol ref={track} class="grid w-max grid-flow-col auto-cols-[var(--card-width)] gap-8 py-3">
           <For each={props.cards}>{renderCard}</For>
         </ol>
       </div>
