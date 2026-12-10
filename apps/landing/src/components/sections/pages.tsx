@@ -7,9 +7,13 @@ import {
   BrandGraphic,
   DomainGraphic
 } from "../shared/feature-graphics/site";
-import { Screenshot } from "../shared/screenshot";
+import { Screenshot, type ScreenshotImage } from "../shared/screenshot";
 import { Section } from "../shared/section";
 import { type Component, For } from "solid-js";
+
+interface PagesReferenceProps {
+  screenshot: ScreenshotImage;
+}
 
 const publishOptions: FeatureCardProps[] = [
   {
@@ -63,17 +67,15 @@ const PagesFeatures: Component = () => (
     <CardStrip id="pages-features-strip" label="Site features" cards={siteFeatures} />
   </Section>
 );
-const PagesReference: Component = () => (
+const PagesReference: Component<PagesReferenceProps> = (props) => (
   <Section
     id="pages-reference-title"
     title="API docs, side by side."
     subtitle="Your API reference lives right next to your guides."
   >
     <Screenshot
-      src="/_landing/screenshots/pages-api-reference.png"
+      image={props.screenshot}
       label="API reference page on an Andesine Pages site"
-      width={1512}
-      height={982}
       fade
     />
   </Section>

@@ -26,8 +26,13 @@ interface NotificationProps extends NotificationData {
 interface ActiveNotification extends NotificationData {
   id: number;
 }
-interface NotificationsContextData {
+interface Notifier {
   notify(notification: NotificationData): void;
+  /** Shows the notifications in `show`, starting with the queued ones; returns the disconnect function. */
+  connect(show: (notification: NotificationData) => void): () => void;
+}
+interface NotificationStackProps {
+  notifier: Notifier;
 }
 
 const Notification: Component<NotificationProps> = (props) => (
@@ -73,8 +78,29 @@ const Notification: Component<NotificationProps> = (props) => (
     </div>
   </Card>
 );
-const NotificationsContext = createContext<NotificationsContextData>();
-const NotificationsProvider: ParentComponent = (props) => {
+const NotificationsContext = createContext<Notifier>();
+// Queues notifications until a stack connects.
+const createNotifier = (): Notifier => {
+  let show: ((notification: NotificationData) => void) | undefined;
+  let queued: NotificationData[] = [];
+
+  return {
+    notify(notification) {
+      if (show) show(notification);
+      else queued.push(notification);
+    },
+    connect(nextShow) {
+      show = nextShow;
+      queued.forEach(nextShow);
+      queued = [];
+
+      return () => {
+        show = undefined;
+      };
+    }
+  };
+};
+const NotificationStack: Component<NotificationStackProps> = (props) => {
   const [notifications, setNotifications] = createSignal<ActiveNotification[]>([]);
   const [enteringIds, setEnteringIds] = createSignal(new Set<number>());
   const [dismissingIds, setDismissingIds] = createSignal(new Set<number>());
@@ -144,8 +170,48 @@ const NotificationsProvider: ParentComponent = (props) => {
       }, 200)
     );
   };
+  const show = (notification: NotificationData): void => {
+    const activeNotification = {
+      ...notification,
+      id: nextNotificationId++
+    };
+
+    setEnteringIds((ids) => new Set(ids).add(activeNotification.id));
+    setNotifications((notifications) => [activeNotification, ...notifications]);
+    const firstFrame = window.requestAnimationFrame(() => {
+      animationFrames.delete(firstFrame);
+      const secondFrame = window.requestAnimationFrame(() => {
+        animationFrames.delete(secondFrame);
+        setEnteringIds((ids) => {
+          const updatedIds = new Set(ids);
+
+          updatedIds.delete(activeNotification.id);
+
+          return updatedIds;
+        });
+      });
+      animationFrames.add(secondFrame);
+    });
+    animationFrames.add(firstFrame);
+
+    if (notification.promise) {
+      void notification.promise.then(
+        () => dismiss(activeNotification.id),
+        () => dismiss(activeNotification.id)
+      );
+    } else {
+      notificationTimers.set(
+        activeNotification.id,
+        window.setTimeout(
+          () => dismiss(activeNotification.id),
+          notification.description ? 6000 : 3000
+        )
+      );
+    }
+  };
 
   onMount(() => {
+    onCleanup(props.notifier.connect(show));
     resizeObserver = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
     });
@@ -160,105 +226,71 @@ const NotificationsProvider: ParentComponent = (props) => {
   });
 
   return (
-    <NotificationsContext.Provider
-      value={{
-        notify(notification) {
-          const activeNotification = {
-            ...notification,
-            id: nextNotificationId++
-          };
-
-          setEnteringIds((ids) => new Set(ids).add(activeNotification.id));
-          setNotifications((notifications) => [activeNotification, ...notifications]);
-          const firstFrame = window.requestAnimationFrame(() => {
-            animationFrames.delete(firstFrame);
-            const secondFrame = window.requestAnimationFrame(() => {
-              animationFrames.delete(secondFrame);
-              setEnteringIds((ids) => {
-                const updatedIds = new Set(ids);
-
-                updatedIds.delete(activeNotification.id);
-
-                return updatedIds;
-              });
-            });
-            animationFrames.add(secondFrame);
-          });
-          animationFrames.add(firstFrame);
-
-          if (notification.promise) {
-            void notification.promise.then(
-              () => dismiss(activeNotification.id),
-              () => dismiss(activeNotification.id)
-            );
-          } else {
-            notificationTimers.set(
-              activeNotification.id,
-              window.setTimeout(
-                () => dismiss(activeNotification.id),
-                notification.description ? 6000 : 3000
-              )
-            );
-          }
-        }
+    <div
+      ref={container}
+      class="fixed left-4 right-4 top-[calc(1rem+env(safe-area-inset-top,0px))] z-80 w-auto transition-[height] duration-200 md:bottom-6 md:left-auto md:right-6 md:top-auto md:w-92"
+      data-notifications
+      style={{ height: `${stackHeight()}px` }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusIn={() => setFocused(true)}
+      onFocusOut={(event) => {
+        if (!container?.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
     >
+      <For each={notifications()}>
+        {(notification, index) => (
+          <div
+            ref={(element) => {
+              notificationElements.set(notification.id, element);
+              resizeObserver?.observe(element);
+              onCleanup(() => {
+                resizeObserver?.unobserve(element);
+                notificationElements.delete(notification.id);
+              });
+            }}
+            class={clsx(
+              styles.stackItem,
+              "absolute bottom-0 left-0 w-full transition-all duration-200"
+            )}
+            style={{
+              "z-index": `${notifications().length - index()}`,
+              "bottom": `${getBottomOffset(index())}px`,
+              "opacity":
+                enteringIds().has(notification.id) || dismissingIds().has(notification.id)
+                  ? "0"
+                  : expanded() || index() < 3
+                    ? "1"
+                    : "0",
+              "transform": [
+                (enteringIds().has(notification.id) || dismissingIds().has(notification.id)) &&
+                  "var(--notification-enter-translation)",
+                `scale(${expanded() ? 1 : 1 - Math.min(index(), 2) * 0.04})`
+              ]
+                .filter(Boolean)
+                .join(" ")
+            }}
+          >
+            <Notification onDismiss={() => dismiss(notification.id)} {...notification} />
+          </div>
+        )}
+      </For>
+    </div>
+  );
+};
+const NotificationsProvider: ParentComponent = (props) => {
+  const notifier = createNotifier();
+
+  return (
+    <NotificationsContext.Provider value={notifier}>
       {props.children}
-      <div
-        ref={container}
-        class="fixed left-4 right-4 top-[calc(1rem+env(safe-area-inset-top,0px))] z-80 w-auto transition-[height] duration-200 md:bottom-6 md:left-auto md:right-6 md:top-auto md:w-92"
-        data-notifications
-        style={{ height: `${stackHeight()}px` }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocusIn={() => setFocused(true)}
-        onFocusOut={(event) => {
-          if (!container?.contains(event.relatedTarget as Node | null)) setFocused(false);
-        }}
-      >
-        <For each={notifications()}>
-          {(notification, index) => (
-            <div
-              ref={(element) => {
-                notificationElements.set(notification.id, element);
-                resizeObserver?.observe(element);
-                onCleanup(() => {
-                  resizeObserver?.unobserve(element);
-                  notificationElements.delete(notification.id);
-                });
-              }}
-              class={clsx(
-                styles.stackItem,
-                "absolute bottom-0 left-0 w-full transition-all duration-200"
-              )}
-              style={{
-                "z-index": `${notifications().length - index()}`,
-                "bottom": `${getBottomOffset(index())}px`,
-                "opacity":
-                  enteringIds().has(notification.id) || dismissingIds().has(notification.id)
-                    ? "0"
-                    : expanded() || index() < 3
-                      ? "1"
-                      : "0",
-                "transform": [
-                  (enteringIds().has(notification.id) || dismissingIds().has(notification.id)) &&
-                    "var(--notification-enter-translation)",
-                  `scale(${expanded() ? 1 : 1 - Math.min(index(), 2) * 0.04})`
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-              }}
-            >
-              <Notification onDismiss={() => dismiss(notification.id)} {...notification} />
-            </div>
-          )}
-        </For>
-      </div>
+      <NotificationStack notifier={notifier} />
     </NotificationsContext.Provider>
   );
 };
-const useNotify = (): NotificationsContextData["notify"] => {
+const useNotify = (): Notifier["notify"] => {
   return useContext(NotificationsContext)?.notify ?? (() => {});
 };
 
-export { NotificationsProvider, useNotify };
+export { createNotifier, NotificationsProvider, NotificationStack, useNotify };
+export type { NotificationData, Notifier };

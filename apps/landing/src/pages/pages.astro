@@ -5,10 +5,15 @@ import { PageHero } from "../components/shared/page-hero";
 import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
 import { CallToAction } from "../components/sections/call-to-action";
 import { PagesOptions, PagesFeatures, PagesReference } from "../components/sections/pages";
+import pagesDocsImage from "../assets/screenshots/pages-docs.png";
+import pagesApiReferenceImage from "../assets/screenshots/pages-api-reference.png";
+import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
 
 const title = "Andesine Pages — Your docs, published in a click";
 const description =
   "Turn your docs into a site with search and AI answers. Host it with us, or build your own from the open-source template.";
+const screenshot = await getScreenshot(pagesDocsImage);
+const apiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
 ---
 
 <SitePage title={title} description={description} path="/pages/">
@@ -24,14 +29,14 @@ const description =
     ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.hostedSites}
-    screenshot="/_landing/screenshots/pages-docs.png"
+    screenshot={screenshot}
     screenshotLabel="Docs site built with Andesine Pages"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <PagesOptions />
   <PagesFeatures />
-  <PagesReference />
+  <PagesReference screenshot={apiReferenceScreenshot} />
   <CallToAction
     slot="cta"
     title="Share your docs today."

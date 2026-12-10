@@ -48,8 +48,6 @@ const takeProviderError = (): boolean => {
 
   return failed;
 };
-// As `validateEmail` in `apps/web/src/lib/validation/validate.ts`, simplified.
-const validateEmail = (input: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input);
 // As the app's `redirectAfterAuth`, to the app's URL; a fresh sign-in reads its new session.
 const redirectAfterAuth = async (): Promise<void> => {
   const data = signedIn() ? session : (await authClient.getSession()).data;
@@ -69,6 +67,5 @@ export {
   GOOGLE_ENABLED,
   redirectAfterAuth,
   signedIn,
-  takeProviderError,
-  validateEmail
+  takeProviderError
 };

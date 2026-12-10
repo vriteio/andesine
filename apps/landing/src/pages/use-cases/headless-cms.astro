@@ -4,10 +4,13 @@ import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { CmsStructure, CmsDelivery } from "../../components/sections/use-cases";
 import { links } from "../../links";
+import collectionsAndSchemaImage from "../../assets/screenshots/collections-and-schema.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Headless CMS — Andesine";
 const description =
   "Manage blogs, changelogs, and in-app content with schemas and properties, and deliver it through the content API.";
+const screenshot = await getScreenshot(collectionsAndSchemaImage);
 ---
 
 <SitePage title={title} description={description} path="/use-cases/headless-cms/">
@@ -23,10 +26,10 @@ const description =
     ]}
     secondaryLabel="See the content model"
     secondaryLink={links.product.contentModel}
-    screenshot="/_landing/screenshots/collections-and-schema.png"
+    screenshot={screenshot}
     screenshotLabel="A collection schema with Category, Status, Summary, and Content"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <CmsStructure />
   <CmsDelivery />

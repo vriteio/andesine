@@ -1,4 +1,4 @@
-import { Screenshot } from "./screenshot";
+import { Screenshot, type ScreenshotImage } from "./screenshot";
 import { ElementView, FragmentLabel, Properties, type Property } from "../shell/entry-blocks";
 import shellStyles from "../shell/styles.module.scss";
 import { links } from "../../links";
@@ -13,7 +13,7 @@ interface PageHeroProps {
   secondaryLabel?: string;
   secondaryLink?: string;
   secondaryIcon?: string;
-  screenshot?: string;
+  screenshot?: ScreenshotImage;
   screenshotLabel?: string;
   actions?: boolean;
   properties?: Property[];
@@ -75,14 +75,7 @@ const PageHero: Component<PageHeroProps> = (props) => (
     <Show when={props.screenshot}>
       {(screenshot) => (
         <ElementView class="pb-6">
-          <Screenshot
-            src={screenshot()}
-            label={props.screenshotLabel ?? ""}
-            width={1440}
-            height={900}
-            eager
-            entry="hero"
-          />
+          <Screenshot image={screenshot()} label={props.screenshotLabel ?? ""} eager entry="hero" />
         </ElementView>
       )}
     </Show>

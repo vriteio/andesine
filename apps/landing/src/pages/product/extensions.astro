@@ -5,10 +5,13 @@ import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { CallToAction } from "../../components/sections/call-to-action";
 import { ExtensionCatalog, ExtensionSurfaces } from "../../components/sections/extensions";
 import { links } from "../../links";
+import githubSyncImage from "../../assets/screenshots/github-sync.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Extensions — Andesine";
 const description =
   "Install extensions like Andesine Pages, GitHub Sync, and PDF Export, or build your own with panels, element views, actions, and a backend.";
+const screenshot = await getScreenshot(githubSyncImage);
 ---
 
 <SitePage title={title} description={description} path="/product/extensions/">
@@ -28,10 +31,10 @@ const description =
     ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.extensionsDocs}
-    screenshot="/_landing/screenshots/github-sync.png"
+    screenshot={screenshot}
     screenshotLabel="The GitHub Sync extension's panel and sync details page"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <ExtensionCatalog />
   <ExtensionSurfaces client:visible />

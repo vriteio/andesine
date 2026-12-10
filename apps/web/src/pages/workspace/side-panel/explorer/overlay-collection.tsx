@@ -133,7 +133,7 @@ const OverlayCollection: Component<OverlayCollectionProps> = (props) => {
       <div
         class="relative w-full"
         data-collection={props.collection.collectionID}
-        data-explorer-item
+        data-explorer-item="collection"
       >
         <TreeItem
           class="!overflow-visible text-row"
@@ -204,7 +204,7 @@ const OverlayCollection: Component<OverlayCollectionProps> = (props) => {
                         )}
                       >
                         <IconButton
-                          data-collection-menu-trigger
+                          data-explorer-menu-trigger
                           icon="i-lucide:ellipsis-vertical"
                           class="h-7 w-7"
                           iconProps={{ class: "h-4.5 w-4.5" }}

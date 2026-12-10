@@ -4,10 +4,13 @@ import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { KnowledgeSearch, KnowledgeAccess } from "../../components/sections/use-cases";
 import { links } from "../../links";
+import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Team knowledge base — Andesine";
 const description =
   "Keep team knowledge in one place with search, AI answers with sources, roles, groups, and restricted collections.";
+const screenshot = await getScreenshot(workspaceSearchImage);
 ---
 
 <SitePage title={title} description={description} path="/use-cases/knowledge-base/">
@@ -23,10 +26,10 @@ const description =
     ]}
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
-    screenshot="/_landing/screenshots/workspace-search.png"
+    screenshot={screenshot}
     screenshotLabel="Workspace search with matching pages"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <KnowledgeSearch />
   <KnowledgeAccess />

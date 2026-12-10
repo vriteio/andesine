@@ -4,10 +4,13 @@ import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { ContentModelFeatures } from "../../components/sections/content-model";
 import { links } from "../../links";
+import collectionsAndSchemaImage from "../../assets/screenshots/collections-and-schema.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Content model — Andesine";
 const description =
   "Give every entry the same shape with collections, properties, content areas, and schemas, then use them in search and in your code.";
+const screenshot = await getScreenshot(collectionsAndSchemaImage);
 ---
 
 <SitePage title={title} description={description} path="/product/content-model/">
@@ -27,10 +30,10 @@ const description =
     ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.schemasDocs}
-    screenshot="/_landing/screenshots/collections-and-schema.png"
+    screenshot={screenshot}
     screenshotLabel="Product updates schema with Category, Status, Summary, and Content"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <ContentModelFeatures client:visible />
 </SitePage>

@@ -20,9 +20,10 @@ interface Props {
   markdownPath?: string;
   /** A local draft: the editor fills the pane and scrolls itself. */
   draft?: boolean;
+  noindex?: boolean;
 }
 
-const { title, description, path, page, jsonLd, markdownPath, draft } = Astro.props;
+const { title, description, path, page, jsonLd, markdownPath, draft, noindex } = Astro.props;
 ---
 
 <!doctype html>
@@ -34,7 +35,7 @@ const { title, description, path, page, jsonLd, markdownPath, draft } = Astro.pr
       path={path}
       jsonLd={jsonLd}
       markdownPath={markdownPath}
-      noindex={draft}
+      noindex={draft || noindex}
     />
     <ClientRouter />
     <script is:inline>

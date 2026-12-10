@@ -2,6 +2,9 @@
   "name": "@andesine/web",
   "private": true,
   "type": "module",
+  "exports": {
+    "./landing": "./src/landing.ts"
+  },
   "scripts": {
     "dev": "tsx watch ./src/server/index.ts",
     "build": "pnpm build:client && pnpm build:server && pnpm build:runtime",

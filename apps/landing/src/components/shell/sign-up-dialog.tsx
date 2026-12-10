@@ -5,12 +5,11 @@ import {
   GITHUB_ENABLED,
   GOOGLE_ENABLED,
   redirectAfterAuth,
-  validateEmail,
   takeProviderError
 } from "./auth";
 import { clearDrafts, setDiscardOnSignIn } from "./drafts";
 import { captureEvent } from "../shared/analytics";
-import { getPasskeyErrorMessage } from "./passkey-error";
+import { getPasskeyErrorMessage, validateEmail } from "@andesine/web/landing";
 import { notify } from "./notifications";
 import { links } from "../../links";
 import { Button, Dialog, IconButton, Input, OTPInput, Tooltip } from "@andesine/components";
@@ -272,7 +271,7 @@ const SignUpDialog: Component = () => {
                   <div class="text-sm leading-5 text-gray-400">
                     Use one of the methods below, or
                     <br />
-                    <Button variant="link" class="px-0" onClick={() => showView("email")}>
+                    <Button variant="link" class="p-0" onClick={() => showView("email")}>
                       continue with email
                     </Button>
                   </div>
@@ -341,15 +340,13 @@ const SignUpDialog: Component = () => {
               </span>
               <div class="text-sm leading-5 text-gray-400">
                 Provide your email to continue, or <br />
-                <Button variant="link" class="px-0" onClick={() => showView("methods")}>
+                <Button variant="link" class="p-0" onClick={() => showView("methods")}>
                   {signingUp() ? "sign up with other methods" : "sign in with other methods"}
                 </Button>
               </div>
             </div>
             <Input
               size="medium"
-              color="base"
-              variant="solid"
               type="email"
               placeholder="name@email.com"
               autocomplete="email"
@@ -391,7 +388,13 @@ const SignUpDialog: Component = () => {
               </div>
             </div>
             <div class="flex flex-col gap-2.5">
-              <OTPInput value={otp()} setValue={setOTP} onEnter={verifyOTP} />
+              <OTPInput
+                value={otp()}
+                setValue={setOTP}
+                onEnter={verifyOTP}
+                color="contrast"
+                variant="outlined"
+              />
               <Button
                 loading={pending() === "otp"}
                 size="medium"

@@ -4,10 +4,13 @@ import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { DocsWriting, DocsPublishing } from "../../components/sections/use-cases";
 import { links } from "../../links";
+import pagesDocsImage from "../../assets/screenshots/pages-docs.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Product docs — Andesine";
 const description =
   "Write product and developer docs with your team, then publish a hosted site, sync with GitHub, or deliver them through the API.";
+const screenshot = await getScreenshot(pagesDocsImage);
 ---
 
 <SitePage title={title} description={description} path="/use-cases/documentation/">
@@ -23,10 +26,10 @@ const description =
     ]}
     secondaryLabel="See Andesine Pages"
     secondaryLink={links.product.pages}
-    screenshot="/_landing/screenshots/pages-docs.png"
+    screenshot={screenshot}
     screenshotLabel="A docs site built with Andesine Pages"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <DocsWriting />
   <DocsPublishing />

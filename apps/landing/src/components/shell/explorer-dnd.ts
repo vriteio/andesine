@@ -1,4 +1,4 @@
-import { type Edge, getDescendantIDs, moveCollection, moveDraft, readWorkspace } from "./drafts";
+import { type DraftItems, type Edge, getDescendantIDs, moveItems, readWorkspace } from "./drafts";
 import {
   draggable,
   dropTargetForElements,
@@ -10,12 +10,13 @@ import {
   attachClosestEdge,
   extractClosestEdge
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
+import { COLLECTION_AUTO_EXPAND_DELAY, getExplorerDragPreviewOffset } from "@andesine/web/landing";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 
-interface DragData {
+interface DragData extends DraftItems {
   [key: string | symbol]: unknown;
+  /** The type of the item the drag started on. */
   type: "entry" | "collection";
-  id: string;
   label: string;
 }
 
@@ -37,52 +38,31 @@ interface ExplorerItemDnDOptions {
   expand?(): void;
 }
 
-// Matches `apps/web/src/pages/workspace/side-panel/explorer/explorer-dnd.ts`.
-const COLLECTION_AUTO_EXPAND_DELAY = 700;
-const DRAG_PREVIEW_POINTER_GAP = 8;
-const isExplorerLongPressEnabled = (event: PointerEvent | MouseEvent): boolean => {
-  const isTouchPointer = "pointerType" in event && event.pointerType === "touch";
-  const isExplorerItem =
-    event.target instanceof Element && Boolean(event.target.closest("[data-explorer-item]"));
-
-  return !isTouchPointer || !isExplorerItem;
-};
-const EXPLORER_GESTURE_PROPS = {
-  enabled: isExplorerLongPressEnabled,
-  longPressDelay: 750,
-  longPressTolerance: 10
-};
-const getDragPreviewOffset = ({ container }: { container: HTMLElement }) => {
-  if (!window.matchMedia("(pointer: coarse)").matches) return { x: 0, y: 0 };
-
-  const { height, width } = container.getBoundingClientRect();
-
-  return { x: width + DRAG_PREVIEW_POINTER_GAP, y: height + DRAG_PREVIEW_POINTER_GAP };
-};
 const isDragData = (data: Record<string | symbol, unknown>): data is DragData => {
-  return (data.type === "entry" || data.type === "collection") && typeof data.label === "string";
-};
-// An item can't go next to itself, and a collection can't go into its own subtree.
-const canDrop = (source: DragData, target: DropData): boolean => {
-  if (source.type === "entry") return target.id !== source.id;
-  if (target.type === "entry") return false;
-
-  const parentID = target.type === "collection" ? target.parentID : target.id;
-  const blockedIDs = getDescendantIDs(readWorkspace().collections, source.id);
-
-  return target.id !== source.id && !blockedIDs.includes(parentID ?? "");
+  return (data.type === "entry" || data.type === "collection") && Array.isArray(data.entryIDs);
 };
 // Next to a sibling of the same type; otherwise, at the end of the target collection.
 const getEdge = (source: DragData, target: Record<string | symbol, unknown>): Edge | null => {
   return source.type === target.type ? (extractClosestEdge(target) as Edge | null) : null;
+};
+// No item goes next to a dragged one, and no collection goes into its own subtree.
+const canDrop = (source: DragData, target: DropData): boolean => {
+  const draggedIDs = [...source.entryIDs, ...source.collectionIDs];
+  const parentID = getEdge(source, target) ? target.parentID : target.id;
+  const blockedIDs = source.collectionIDs.flatMap((id) => {
+    return getDescendantIDs(readWorkspace().collections, id);
+  });
+
+  if (source.type === "collection" && target.type === "entry") return false;
+
+  return !draggedIDs.includes(target.id ?? "") && !blockedIDs.includes(parentID ?? "");
 };
 const drop = (source: DragData, target: DropData): void => {
   const edge = getEdge(source, target) ?? undefined;
   const parentID = edge ? target.parentID : target.id;
   const targetID = edge ? (target.id ?? undefined) : undefined;
 
-  if (source.type === "entry") moveDraft(source.id, parentID, targetID, edge);
-  else moveCollection(source.id, parentID, targetID, edge);
+  moveItems(source, parentID, targetID, edge);
 };
 // One handler for all drops, so nested targets don't move the item twice.
 const monitorExplorerDrops = (): (() => void) => {
@@ -124,7 +104,7 @@ const createExplorerItemDnD = (options: ExplorerItemDnDOptions) => {
         onGenerateDragPreview({ nativeSetDragImage }) {
           setCustomNativeDragPreview({
             nativeSetDragImage,
-            getOffset: getDragPreviewOffset,
+            getOffset: getExplorerDragPreviewOffset,
             render({ container }) {
               const element = document.createElement("div");
 
@@ -200,7 +180,6 @@ const createSubtreeDnD = (element: HTMLElement, id: string | null): Accessor<boo
 export {
   createExplorerItemDnD,
   createSubtreeDnD,
-  EXPLORER_GESTURE_PROPS,
   monitorExplorerDrops,
   type DragData,
   type DropItem

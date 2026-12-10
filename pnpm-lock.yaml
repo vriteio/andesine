@@ -472,6 +472,9 @@ importers:
       '@andesine/ui':
         specifier: workspace:*
         version: link:../../packages/public/ui
+      '@andesine/web':
+        specifier: workspace:*
+        version: link:../web
       '@astrojs/solid-js':
         specifier: ^7.0.2
         version: 7.0.2(@types/node@26.1.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(solid-js@1.9.18)(terser@5.51.2)(tsx@4.23.5)(yaml@2.9.1)
@@ -524,6 +527,9 @@ importers:
       sass-embedded:
         specifier: ^1.100.0
         version: 1.100.0
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@26.1.2)
       unocss:
         specifier: ^66.13.0
         version: 66.13.0(@oxc-project/types@0.157.0)(@unocss/astro@66.13.0(astro@7.3.8(@types/node@26.1.2)(esbuild@0.28.2)(ioredis@5.6.1)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.2)(tsx@4.23.5)(yaml@2.9.1))(cac@7.1.1)(srvx@1.0.8)(vite@8.3.6(@types/node@26.1.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.2)(tsx@4.23.5)(yaml@2.9.1)))(cac@7.1.1)(rolldown@1.3.0)(rollup@4.63.1)(srvx@1.0.8)(vite@8.3.6(@types/node@26.1.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.2)(tsx@4.23.5)(yaml@2.9.1))

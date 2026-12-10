@@ -18,6 +18,11 @@ interface DraftCollection {
   parentID: string | null;
 }
 
+interface DraftItems {
+  entryIDs: string[];
+  collectionIDs: string[];
+}
+
 interface DraftWorkspace {
   collections: DraftCollection[];
   entries: Draft[];
@@ -233,24 +238,6 @@ const renameDraft = (id: string, title: string): void => {
     }
   });
 };
-const deleteDraft = (id: string): void => {
-  updateWorkspace((workspace) => ({
-    ...workspace,
-    entries: workspace.entries.filter((current) => current.id !== id)
-  }));
-};
-const moveDraft = (id: string, collectionID: string | null, targetID?: string, edge?: Edge) => {
-  updateWorkspace((workspace) => {
-    const draft = workspace.entries.find((current) => current.id === id);
-
-    if (!draft) return workspace;
-
-    return {
-      ...workspace,
-      entries: place(workspace.entries, { ...draft, collectionID }, targetID, edge)
-    };
-  });
-};
 const createCollection = (parentID: string | null): DraftCollection => {
   const collection = { id: `col_${getID()}`, name: "New collection", parentID };
 
@@ -277,28 +264,81 @@ const getDescendantIDs = (collections: DraftCollection[], id: string): string[] 
       .flatMap((collection) => getDescendantIDs(collections, collection.id))
   ];
 };
-const deleteCollection = (id: string): void => {
+// The collections with all their nested collections.
+const getSubtreeIDs = (collections: DraftCollection[], ids: string[]): string[] => {
+  return ids.flatMap((id) => getDescendantIDs(collections, id));
+};
+// Deletes the collections with their content.
+const deleteItems = (items: DraftItems): void => {
   updateWorkspace((workspace) => {
-    const removedIDs = getDescendantIDs(workspace.collections, id);
+    const removedIDs = getSubtreeIDs(workspace.collections, items.collectionIDs);
 
     return {
       collections: workspace.collections.filter((current) => !removedIDs.includes(current.id)),
       entries: workspace.entries.filter((current) => {
-        return !removedIDs.includes(current.collectionID ?? "");
+        const removed = items.entryIDs.includes(current.id);
+
+        return !removed && !removedIDs.includes(current.collectionID ?? "");
       })
     };
   });
 };
-const moveCollection = (id: string, parentID: string | null, targetID?: string, edge?: Edge) => {
-  updateWorkspace((workspace) => {
-    const collection = workspace.collections.find((current) => current.id === id);
-    const intoOwnSubtree = getDescendantIDs(workspace.collections, id).includes(parentID ?? "");
+// Places the items in order: the first next to the target, each next one after the previous.
+const placeAll = <T extends { id: string }>(
+  list: T[],
+  items: T[],
+  targetID?: string,
+  edge?: Edge
+): T[] => {
+  let anchorID = targetID;
+  let anchorEdge = edge;
 
-    if (!collection || intoOwnSubtree) return workspace;
+  return items.reduce((current, item) => {
+    const anchored = current.some((other) => other.id === anchorID && other.id !== item.id);
+    const next = place(current, item, anchored ? anchorID : undefined, anchorEdge);
+
+    if (anchored) {
+      anchorID = item.id;
+      anchorEdge = "bottom";
+    }
+
+    return next;
+  }, list);
+};
+// Items inside a moved collection move with it, and no collection goes into its own subtree.
+const moveItems = (items: DraftItems, parentID: string | null, targetID?: string, edge?: Edge) => {
+  updateWorkspace((workspace) => {
+    const movedIDs = getSubtreeIDs(workspace.collections, items.collectionIDs);
+    const collections = workspace.collections.filter((collection) => {
+      const nested = items.collectionIDs.some((id) => {
+        return (
+          id !== collection.id &&
+          getDescendantIDs(workspace.collections, id).includes(collection.id)
+        );
+      });
+      const intoOwnSubtree = getDescendantIDs(workspace.collections, collection.id).includes(
+        parentID ?? ""
+      );
+
+      return items.collectionIDs.includes(collection.id) && !nested && !intoOwnSubtree;
+    });
+    const entries = workspace.entries.filter((entry) => {
+      return items.entryIDs.includes(entry.id) && !movedIDs.includes(entry.collectionID ?? "");
+    });
 
     return {
-      ...workspace,
-      collections: place(workspace.collections, { ...collection, parentID }, targetID, edge)
+      collections: placeAll(
+        workspace.collections,
+        collections.map((collection) => ({ ...collection, parentID })),
+        targetID,
+        edge
+      ),
+      entries: placeAll(
+        workspace.entries,
+        entries.map((entry) => ({ ...entry, collectionID: parentID })),
+        targetID,
+        edge
+      )
     };
   });
 };
@@ -318,13 +358,11 @@ export {
   clearDrafts,
   createCollection,
   createDraft,
-  deleteCollection,
-  deleteDraft,
+  deleteItems,
   getDraftHref,
   getDescendantIDs,
   MAX_NAME_LENGTH,
-  moveCollection,
-  moveDraft,
+  moveItems,
   onDraftsChange,
   readDrafts,
   readWorkspace,
@@ -334,6 +372,7 @@ export {
   setDiscardOnSignIn,
   validateName,
   type Draft,
+  type DraftItems,
   type DraftWorkspace,
   type Edge
 };

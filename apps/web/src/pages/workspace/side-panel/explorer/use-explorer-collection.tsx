@@ -26,6 +26,7 @@ import {
   extractClosestEdge
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import {
+  COLLECTION_AUTO_EXPAND_DELAY,
   canChangeParent,
   canOrderCollections,
   canOrderEntries,
@@ -46,8 +47,6 @@ interface ExplorerCollectionProps {
   topLevel?: boolean;
   onParentDragHighlightChange?(highlighted: boolean): void;
 }
-
-const COLLECTION_AUTO_EXPAND_DELAY = 700;
 
 const useExplorerCollection = (props: ExplorerCollectionProps) => {
   const [

@@ -1,11 +1,15 @@
 import { Explorer } from "./explorer";
-import { HelpPanel } from "./help-panel";
 import { signedIn } from "./auth";
 import { openSignIn, openSignUp } from "./sign-up-dialog";
 import { notify } from "./notifications";
-import { VerticalResizeHandle } from "./resize-handle";
 import {
-  Dropdown,
+  DEFAULT_SIDE_PANEL_WIDTH,
+  HelpPanel,
+  MobilePanelSheet,
+  SidePanelFrame,
+  VerticalResizeHandle
+} from "@andesine/web/landing";
+import {
   DropdownProvider,
   IconButton,
   Shortcut,
@@ -13,15 +17,7 @@ import {
   Tooltip,
   TooltipProvider
 } from "@andesine/components";
-import {
-  type Component,
-  createSignal,
-  For,
-  onCleanup,
-  onMount,
-  type ParentComponent,
-  Show
-} from "solid-js";
+import { type Component, createSignal, For, onMount, type ParentComponent, Show } from "solid-js";
 import clsx from "clsx";
 
 interface MenuItem {
@@ -48,9 +44,6 @@ interface PanelProps {
 
 type Panel = "explorer" | "help";
 
-// As `DEFAULT_SIDE_PANEL_WIDTH` and `MAX_SIDE_PANEL_WIDTH` in `apps/web/src/pages/workspace/layout.tsx`.
-const DEFAULT_WIDTH = 248;
-const MAX_WIDTH = 640;
 // Also read by the shell's head script, to size the panel before it loads.
 const WIDTH_KEY = "andesine:side-panel-width";
 // Settings belong to a workspace, so visitors are asked to sign up; signed-in users go to the app.
@@ -194,10 +187,10 @@ const SignInRow: Component = () => (
 // The panel the menu selected.
 const PanelContent: Component<PanelProps> = (props) => (
   <Show when={panel() === "help"} fallback={<Explorer current={props.current} />}>
-    <HelpPanel />
+    <HelpPanel docsOrigin="" />
   </Show>
 );
-// Copies the app's left side panel in `apps/web/src/pages/workspace/layout.tsx`, collapsed at width 0.
+// As the app's left side panel in `apps/web/src/pages/workspace/layout.tsx`, collapsed at width 0.
 const SidePanel: Component<PanelProps> = (props) => {
   const [width, setWidth] = createSignal<number>();
   const resize = (value: number): void => {
@@ -207,50 +200,27 @@ const SidePanel: Component<PanelProps> = (props) => {
   };
 
   onMount(() => {
-    setWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_WIDTH));
+    setWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_SIDE_PANEL_WIDTH));
   });
 
   return (
     <ShellProviders>
       <Show when={width() === 0}>
-        <Menu vertical class="p-3 py-2" openPanel={() => resize(DEFAULT_WIDTH)} />
+        <Menu vertical class="p-3 py-2" openPanel={() => resize(DEFAULT_SIDE_PANEL_WIDTH)} />
       </Show>
       {/* Before mount, the width the shell's head script set. */}
-      <div
-        class="relative flex flex-col items-start justify-center overflow-hidden"
-        style={{
-          "width": width() === undefined ? "var(--side-panel-width)" : `${width()}px`,
-          "max-width": `${MAX_WIDTH}px`
-        }}
-      >
-        <div class="flex h-full w-full flex-col py-2 pl-2 pr-1">
-          <Menu class="w-full pl-1 pr-2" />
-          <PanelContent current={props.current} />
-          <SignInRow />
-        </div>
-      </div>
-      <VerticalResizeHandle width={width() ?? DEFAULT_WIDTH} resize={resize} />
+      <SidePanelFrame width={width() === undefined ? "var(--side-panel-width)" : `${width()}px`}>
+        <Menu class="w-full pl-1 pr-2" />
+        <PanelContent current={props.current} />
+        <SignInRow />
+      </SidePanelFrame>
+      <VerticalResizeHandle width={width() ?? DEFAULT_SIDE_PANEL_WIDTH} resize={resize} />
     </ShellProviders>
   );
 };
-// Copies the app's bottom navigation and mobile panel sheet in `apps/web/src/pages/workspace/layout.tsx`.
+// As the app's bottom navigation in `apps/web/src/pages/workspace/layout.tsx`.
 const BottomNavigation: Component<PanelProps> = (props) => {
   const [opened, setOpened] = createSignal(false);
-
-  onMount(() => {
-    const closeOnNavigation = (event: MouseEvent): void => {
-      const target = event.target;
-      const navigationTarget = target instanceof Element && target.closest("a, [data-entry]");
-      const menuTriggerTarget =
-        target instanceof Element && target.closest("[data-entry-menu-trigger]");
-      const mobilePanelTarget = target instanceof Element && target.closest("[data-mobile-panel]");
-
-      if (navigationTarget && mobilePanelTarget && !menuTriggerTarget) setOpened(false);
-    };
-
-    document.addEventListener("click", closeOnNavigation, true);
-    onCleanup(() => document.removeEventListener("click", closeOnNavigation, true));
-  });
 
   return (
     <ShellProviders>
@@ -265,20 +235,14 @@ const BottomNavigation: Component<PanelProps> = (props) => {
         <div class="i-andesine:logo h-5 w-5 bg-gradient-to-tr" />
       </button>
       {/* Out of the navigation's grid; the sheet itself is in a portal. */}
-      <Dropdown
+      <MobilePanelSheet
         title={panel() === "help" ? "Help" : "Explorer"}
-        class="absolute md:hidden"
-        anchorPoint={{ x: 0, y: 0 }}
-        mobileSheetDragFromContent={panel() !== "explorer"}
+        explorer={panel() === "explorer"}
         opened={opened()}
         setOpened={setOpened}
-        cardProps={{ style: { "min-height": panel() === "explorer" ? "50dvh" : undefined } }}
-        portal
       >
-        <div data-mobile-panel class="flex min-h-0 w-full flex-1 flex-col">
-          <PanelContent current={props.current} />
-        </div>
-      </Dropdown>
+        <PanelContent current={props.current} />
+      </MobilePanelSheet>
     </ShellProviders>
   );
 };

@@ -1,5 +1,7 @@
 type ExplorerDragData = Record<string | symbol, unknown>;
 
+// Delay before a collection under a dragged item expands.
+const COLLECTION_AUTO_EXPAND_DELAY = 700;
 const DRAG_PREVIEW_POINTER_GAP = 8;
 const isExplorerLongPressEnabled = (event: PointerEvent | MouseEvent) => {
   const target = event.target;
@@ -167,6 +169,7 @@ const createDragData = (input: {
 };
 
 export {
+  COLLECTION_AUTO_EXPAND_DELAY,
   EXPLORER_GESTURE_PROPS,
   canOrderCollections,
   canOrderEntries,

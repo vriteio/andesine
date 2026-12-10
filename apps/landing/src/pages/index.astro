@@ -9,6 +9,8 @@ import { Publishing } from "../components/sections/publishing";
 import { OpenSource } from "../components/sections/open-source";
 import { CallToAction } from "../components/sections/call-to-action";
 import { links } from "../links";
+import workspaceImage from "../assets/screenshots/workspace.png";
+import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
 
 // Fetched once per build; the count is hidden when GitHub can't be reached.
 const stars = await fetch("https://api.github.com/repos/vriteio/andesine")
@@ -50,6 +52,7 @@ const jsonLd = {
     }
   ]
 };
+const screenshot = await getScreenshot(workspaceImage);
 ---
 
 <Shell
@@ -73,10 +76,10 @@ const jsonLd = {
       secondaryLabel="View on GitHub"
       secondaryLink={links.repository}
       secondaryIcon="i-mdi:github"
-      screenshot="/_landing/screenshots/workspace.png"
+      screenshot={screenshot}
       screenshotLabel="Andesine workspace"
     >
-      <HeroRibbon slot="ribbon" client:load />
+      <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
     </PageHero>
     <Problems />
     <Workspace />

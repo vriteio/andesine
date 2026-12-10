@@ -4,10 +4,13 @@ import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { DeveloperTools, DeveloperStack } from "../../components/sections/developers";
 import { links } from "../../links";
+import pagesApiReferenceImage from "../../assets/screenshots/pages-api-reference.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "API & CLI — Andesine";
 const description =
   "Read, write, and publish Andesine content from code with the API, the TypeScript SDK, the CLI, and webhooks.";
+const screenshot = await getScreenshot(pagesApiReferenceImage);
 ---
 
 <SitePage title={title} description={description} path="/product/developers/">
@@ -23,10 +26,10 @@ const description =
     ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.apiDocs}
-    screenshot="/_landing/screenshots/pages-api-reference.png"
+    screenshot={screenshot}
     screenshotLabel="Andesine API reference"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <DeveloperTools />
   <DeveloperStack />

@@ -4,11 +4,16 @@ import { DotsBackground } from "@andesine/components/fragments";
 import { type Component } from "solid-js";
 import clsx from "clsx";
 
-interface ScreenshotProps {
+interface ScreenshotImage {
   src: string;
-  label: string;
+  srcset: string;
   width: number;
   height: number;
+}
+
+interface ScreenshotProps {
+  image: ScreenshotImage;
+  label: string;
   class?: string;
   imageClass?: string;
   eager?: boolean;
@@ -35,9 +40,10 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
       )}
     >
       <img
-        src={props.src}
-        width={props.width}
-        height={props.height}
+        src={props.image.src}
+        srcset={props.image.srcset}
+        width={props.image.width}
+        height={props.image.height}
         alt={props.label}
         loading={props.eager ? "eager" : "lazy"}
         fetchpriority={props.eager ? "high" : undefined}
@@ -62,4 +68,4 @@ const ScreenshotDots: Component<ScreenshotDotsProps> = (props) => (
 
 // Large fading image with an inset and copy on opposite sides.
 // Mobile keeps all content in flow.
-export { Screenshot, ScreenshotDots };
+export { Screenshot, ScreenshotDots, type ScreenshotImage };

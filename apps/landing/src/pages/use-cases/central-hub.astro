@@ -5,10 +5,13 @@ import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { AgentApps } from "../../components/sections/ai-agents";
 import { HubSync } from "../../components/sections/use-cases";
 import { links } from "../../links";
+import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Centralized hub — Andesine";
 const description =
   "Keep facts, guides, and rules in one place, and let your apps and AI agents read them through MCP and the API.";
+const screenshot = await getScreenshot(aiAnswersImage);
 ---
 
 <SitePage title={title} description={description} path="/use-cases/central-hub/">
@@ -24,10 +27,10 @@ const description =
     ]}
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
-    screenshot="/_landing/screenshots/ai-answers.png"
+    screenshot={screenshot}
     screenshotLabel="An AI answer with links to its sources"
   >
-    <HeroRibbon slot="ribbon" client:load />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <AgentApps />
   <HubSync />

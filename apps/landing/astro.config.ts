@@ -23,7 +23,7 @@ export default defineConfig({
   server: { host: true, port: 43213, allowedHosts: [".local"] },
   integrations: [unoCSS(), solid()],
   vite: {
-    ssr: { noExternal: ["@andesine/components"] },
+    ssr: { noExternal: ["@andesine/components", "@andesine/web"] },
     // Bundled for prerendering, as their exports use directory imports.
     environments: { prerender: { resolve: { noExternal: [/^@atlaskit\//] } } },
     resolve: { tsconfigPaths: true },

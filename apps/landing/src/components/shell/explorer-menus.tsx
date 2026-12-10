@@ -1,9 +1,9 @@
 import {
   createCollection,
   createDraft,
-  deleteCollection,
-  deleteDraft,
+  deleteItems,
   type Draft,
+  type DraftItems,
   getDraftHref
 } from "./drafts";
 import { signedIn } from "./auth";
@@ -24,11 +24,13 @@ interface MenuActions {
   rename(): void;
   // Shows a new collection, to rename it.
   reveal(id: string): void;
+  // Deletes the items and clears the selection.
+  delete(items: DraftItems): void;
 }
 
 // Without `id`, the actions of the explorer's root.
 const useMenuActions = (id?: string): MenuActions => {
-  const [, { setRenaming, setExpanded }] = useTree();
+  const [, { setExactSelection, setRenaming, setExpanded }] = useTree();
 
   return {
     rename: () => id && setRenaming(id),
@@ -36,6 +38,10 @@ const useMenuActions = (id?: string): MenuActions => {
       if (id) setExpanded((expanded) => [...expanded, id]);
 
       setTimeout(() => setRenaming(collectionID));
+    },
+    delete: (items) => {
+      deleteItems(items);
+      setExactSelection([]);
     }
   };
 };
@@ -64,8 +70,8 @@ const rename = (label: string, actions: MenuActions, local: boolean): MenuItem =
 
   return local ? { ...item, onClick: actions.rename } : signUp(item);
 };
-const deleteItem = (onClick?: () => void): MenuItem => {
-  const item = { label: "Delete", icon: "i-lucide:trash", shortcut: "$mod+backspace" };
+const deleteItem = (onClick?: () => void, label = "Delete"): MenuItem => {
+  const item = { label, icon: "i-lucide:trash", shortcut: "$mod+backspace" };
 
   return onClick ? { ...item, color: "danger", onClick } : signUp({ ...item, color: "danger" });
 };
@@ -87,24 +93,37 @@ const getCollectionMenu = (id: string | null, actions: MenuActions): MenuItem[][
     [signUp({ label: "Publish collection", icon: "i-material-symbols:publish-rounded" })],
     [
       // The draft editor leaves a draft deleted with its collection.
-      deleteItem(id ? () => deleteCollection(id) : undefined)
+      deleteItem(id ? () => actions.delete({ entryIDs: [], collectionIDs: [id] }) : undefined)
     ]
   ];
 };
 const getEntryMenu = (entry: EntryNode, actions: MenuActions): MenuItem[][] => {
+  const draftID = entry.draft?.id;
+
   return [
     [rename("Rename entry", actions, Boolean(entry.draft))],
     [signUp({ label: "Publish current", icon: "i-material-symbols:publish-rounded" })],
     [
-      deleteItem(entry.draft ? () => deleteDraft(entry.draft!.id) : undefined)
+      deleteItem(
+        draftID ? () => actions.delete({ entryIDs: [draftID], collectionIDs: [] }) : undefined
+      )
     ]
   ];
+};
+// As the app's menu for several selected items; without `items`, some aren't drafts.
+const getSelectionMenu = (
+  count: number,
+  items: DraftItems | null,
+  actions: MenuActions
+): MenuItem[][] => {
+  return [[deleteItem(items ? () => actions.delete(items) : undefined, `Delete ${count} items`)]];
 };
 
 export {
   getCollectionMenu,
   getEntryMenu,
   getRootMenu,
+  getSelectionMenu,
   useMenuActions,
   type EntryNode,
   type MenuActions

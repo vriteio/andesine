@@ -1,0 +1,38 @@
+---
+// As the app's error screen in `apps/web/src/app.tsx`.
+import Shell from "../components/shell/shell.astro";
+import { DotsBackground } from "@andesine/components/fragments";
+import { IconButton } from "@andesine/components/primitives";
+
+const title = "Page not found — Andesine";
+const description = "This page doesn't exist or has moved.";
+---
+
+<Shell title={title} description={description} path="/404/" page="Page not found" noindex>
+  <div class="relative flex min-h-full w-full items-center justify-center">
+    <DotsBackground class="absolute mask-edge-fading-16" />
+    <div class="relative p-4 lg:p-24">
+      <div
+        class="absolute left-0 top-0 h-full w-full rounded-2xl bg-gray-100 mask-edge-fading-4 lg:mask-edge-fading-24"
+      >
+      </div>
+      <div class="relative flex w-72 flex-col gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold">Page not found</h1>
+          <p class="text-sm leading-5 text-gray-400">
+            This page doesn’t exist or has moved. Find it in the explorer, or go to the home page.
+          </p>
+        </div>
+        <IconButton
+          icon="i-lucide:house"
+          class="w-full gap-1"
+          iconProps={{ class: "h-5 w-5 text-gray-400" }}
+          text="base"
+          size="medium"
+          label="Go to home page"
+          link="/"
+        />
+      </div>
+    </div>
+  </div>
+</Shell>
