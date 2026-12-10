@@ -31,6 +31,12 @@ const isTopLevelContent = (root: HTMLElement, content: Element | null): boolean 
 
   return content === root || Boolean(isFragmentContent);
 };
+/** Whether the content is an element's shown as tags, without a view, where blocks are as at the top. */
+const isTagContent = (content: Element | null): boolean => {
+  const owner = content?.matches("[data-element-content]") ? content.parentElement : null;
+
+  return Boolean(owner?.matches("[data-element-node-view]:not([data-element-view-active])"));
+};
 const getContentBlocks = (editor: Editor, content: HTMLElement) => {
   return Array.from(content.children)
     .filter((dom): dom is HTMLElement => dom instanceof HTMLElement)
@@ -118,7 +124,10 @@ const getViewTargetAtPoint = (
     dom && dom !== root;
     child = dom, dom = dom.parentElement
   ) {
-    const isBlock = isTopLevelContent(root, dom.parentElement) || hasControls(dom.parentElement);
+    const isBlock =
+      isTopLevelContent(root, dom.parentElement) ||
+      isTagContent(dom.parentElement) ||
+      hasControls(dom.parentElement);
     const isArea =
       dom.dataset.blockArea &&
       dom.hasAttribute(mode === "menu" ? "data-block-menu" : "data-block-controls");

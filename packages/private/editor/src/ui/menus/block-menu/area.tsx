@@ -26,6 +26,7 @@ import type { BlockControlRange } from "#editor/ui/block-control-targeting";
 import { rangeContainsInheritedField } from "#editor/ui/block-utils";
 import { OPEN_BLOCK_MENU_META } from "#editor/ui/constants";
 import { isShown } from "#editor/ui/keyboard-stops";
+import { copyWithImages, getEditorImages } from "#editor/lib/image-clipboard";
 
 interface BlockMenuAreaProps {
   editor: Editor | null;
@@ -64,19 +65,13 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
       ? content
       : Fragment.from($from.parent.copy(content));
     const slice = isBlockRange ? new Slice(blocks, 0, 0) : selection.content();
-    const { dom, text } = editor.view.serializeForClipboard(slice);
 
     void (async () => {
       try {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            "text/plain": new Blob([text], { type: "text/plain" }),
-            "text/html": new Blob([dom.innerHTML], { type: "text/html" })
-          })
-        ]);
+        await copyWithImages(editor.view, slice, getEditorImages(editor));
       } catch {
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(editor.view.serializeForClipboard(slice).text);
         } catch {
           props.notify("error", "Failed to copy blocks to the clipboard.");
         }

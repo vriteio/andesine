@@ -240,6 +240,8 @@ interface EditorImages {
   renderPicker?(props: EditorImagePickerProps): JSX.Element;
   enabled(): boolean;
   load(assetID: string, signal: AbortSignal, onCached?: (file: Blob) => void): Promise<Blob>;
+  /** A temporary URL of the image, e.g. for copying it to other apps. */
+  url?(assetID: string, signal: AbortSignal): Promise<string>;
   upload(
     file: File,
     signal: AbortSignal,

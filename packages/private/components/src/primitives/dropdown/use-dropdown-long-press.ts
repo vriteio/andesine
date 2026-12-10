@@ -37,6 +37,8 @@ const useDropdownLongPress = (options: DropdownLongPressOptions) => {
     window.addEventListener("touchend", endGesture, true);
     window.addEventListener("pointercancel", cancelGesture, true);
     window.addEventListener("touchcancel", cancelGesture, true);
+    // The virtual keyboard opening or closing moves the page under the touch.
+    window.visualViewport?.addEventListener("resize", cancelGesture);
   };
   // Also runs on cleanup during server rendering, where nothing listens and `window` is missing.
   const stopListeningToGesture = () => {
@@ -48,6 +50,7 @@ const useDropdownLongPress = (options: DropdownLongPressOptions) => {
     window.removeEventListener("touchend", endGesture, true);
     window.removeEventListener("pointercancel", cancelGesture, true);
     window.removeEventListener("touchcancel", cancelGesture, true);
+    window.visualViewport?.removeEventListener("resize", cancelGesture);
   };
   const releaseGesture = () => {
     if (timeout()) clearTimeout(timeout()!);
@@ -97,6 +100,13 @@ const useDropdownLongPress = (options: DropdownLongPressOptions) => {
     setTimeoutRef(
       window.setTimeout(() => {
         setTimeoutRef(0);
+
+        // E.g. a double tap selected a word meanwhile, and iOS didn't end its second touch.
+        if (!options.enabled(event)) {
+          cancelGesture();
+          return;
+        }
+
         setTriggered(true);
         options.onLongPress(event);
       }, delay())

@@ -1,6 +1,3 @@
-import { createCodeBlockMenuItems } from "./code-block";
-import { createElementMenuItems } from "./element";
-import { createExtensionActionMenuItems } from "./extension-actions";
 import type {
   BlockActions,
   EditorComments,
@@ -8,48 +5,23 @@ import type {
   EditorLinks,
   ElementViews
 } from "#editor/client-types";
-import { createImageMenuItems } from "./image";
 import { isBlockSelection } from "#editor/extensions/block-selection";
 import { getBlockCommentTarget, updateComments } from "#editor/extensions/comments";
 import { isSharedBlock } from "#editor/extensions/suggesting";
 import { DropdownMenu, IconButton, type MenuItem } from "@andesine/components";
-import { debounce } from "@solid-primitives/scheduled";
-import { type Editor, type EditorEvents } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import {
-  createEffect,
-  createSignal,
-  on,
-  onCleanup,
-  untrack,
-  type JSX,
-  type ParentComponent,
-  Show
-} from "solid-js";
+import type { Editor } from "@tiptap/core";
+import { Selection } from "@tiptap/pm/state";
+import { createSignal, mergeProps, type JSX, type ParentComponent, Show } from "solid-js";
 import { useBlockMenuContext } from "./context";
-import { sourceElements } from "#editor/ui/views/element-view/source-mode";
+import { useMenuItems, type BlockMenuItems } from "./use-menu-items";
+import { useTrigger } from "./use-trigger";
 import {
-  getBlockControlAnchorRect,
-  getBlockControlTargetAtY,
-  getBlockSelectionTopTarget,
-  getCachedElementRect,
-  getEditorScrollContainer,
-  isPointInBlockControlArea,
-  keepsViewChildTarget,
   isTargetInBlockSelection,
-  registerSelectionControlHiding
+  type BlockControlRange,
+  type BlockControlTarget
 } from "#editor/ui/block-control-targeting";
-import type { BlockControlTarget, BlockControlRange } from "#editor/ui/block-control-targeting";
-import {
-  BLOCK_CONTROL_HIDE_DELAY,
-  BLOCK_CONTROL_SIZE,
-  EDITOR_MENU_Z_INDEX
-} from "#editor/ui/constants";
+import { BLOCK_CONTROL_SIZE, EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
 import { isPositionInInheritedField } from "#editor/ui/block-utils";
-import { createBlockControlMove } from "#editor/ui/block-control-move";
-import { getSelectedRequiredFields } from "#editor/lib/optional-fields";
-import { createTableMenuItems } from "./table";
-import { createTurnIntoMenuItem } from "./turn-into";
 import { isBlockAtScrollEnd } from "#editor/ui/block-scroll";
 
 interface BlockMenuProps {
@@ -72,7 +44,6 @@ interface BlockMenuProps {
 }
 
 type BlockMenuItem = MenuItem | (() => JSX.Element);
-type BlockMenuItems = NonNullable<MenuItem["items"]>;
 
 const getMenuGroups = (items: BlockMenuItems): BlockMenuItem[][] => {
   if (items.every((item): item is BlockMenuItem[] => Array.isArray(item)))
@@ -83,24 +54,39 @@ const getMenuGroups = (items: BlockMenuItems): BlockMenuItem[][] => {
 
 const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
   const { handleCopy, handleDelete, hasMenuItems } = useBlockMenuContext();
-  const [currentNodePos, setCurrentNodePos] = createSignal(-1);
-  const [coords, setCoords] = createSignal({ top: -10000, left: -10000 });
-  const [hoverAreaHeight, setHoverAreaHeight] = createSignal(0);
-  // Moves the trigger below a comment button on its line.
-  const [commentOffset, setCommentOffset] = createSignal(0);
   const [triggerAvailable, setTriggerAvailable] = createSignal(false);
   const [contextMenuMode, setContextMenuMode] = createSignal(false);
   // Menus of block actions, which open in the menu's place, keep the trigger like the open menu.
   const [triggerHolds, setTriggerHolds] = createSignal(0);
-  const [blockLayoutVersion, setBlockLayoutVersion] = createSignal(0);
-  const [hoverAreaInert, setHoverAreaInert] = createSignal(false);
-  const [imageItems, setImageItems] = createSignal<BlockMenuItems>([]);
-  const [codeItems, setCodeItems] = createSignal<BlockMenuItems>([]);
-  const [elementItems, setElementItems] = createSignal<BlockMenuItems>([]);
-  const [tableItems, setTableItems] = createSignal<BlockMenuItems>([]);
-  const [turnIntoItems, setTurnIntoItems] = createSignal<BlockMenuItems>([]);
-  const [extensionItems, setExtensionItems] = createSignal<BlockMenuItems>([]);
-  const [requiredFields, setRequiredFields] = createSignal<ProseMirrorNode[]>([]);
+  const {
+    imageItems,
+    codeItems,
+    elementItems,
+    tableItems,
+    turnIntoItems,
+    extensionItems,
+    requiredFields
+  } = useMenuItems(
+    mergeProps(props, {
+      getMenuAnchor: () => getMenuAnchor(),
+      holdTrigger: () => holdTrigger(),
+      closeMenu: () => handleOpenedChange(false)
+    })
+  );
+  const {
+    currentNodePos,
+    coords,
+    hoverAreaHeight,
+    commentOffset,
+    blockLayoutVersion,
+    hoverAreaInert
+  } = useTrigger({
+    editor: () => props.editor,
+    triggerAvailable,
+    setTriggerAvailable,
+    triggerPinned: () => triggerPinned(),
+    contextMenuMode
+  });
 
   let trigger: HTMLDivElement | undefined;
 
@@ -182,9 +168,28 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
       setTriggerAvailable(false);
     }
 
+    if (!isClosing) return;
+
     // The menu gives the focus back to its trigger, which a menu from the keyboard or a right
     // click doesn't show; the editor takes it, e.g. after Escape, to go on with the arrow keys.
-    if (isClosing) requestAnimationFrame(refocusEditor);
+    const isTouch = window.matchMedia(TOUCH_MEDIA_QUERY).matches;
+
+    requestAnimationFrame(isTouch ? releaseBlockSelection : refocusEditor);
+  };
+  // On touch, the block selection's text range would stay shown over the block, and iOS only
+  // toggles its menu on taps in it; the selection becomes a caret, without opening the keyboard.
+  const releaseBlockSelection = () => {
+    const editor = props.editor;
+
+    if (!editor || editor.isDestroyed || !isBlockSelection(editor.state.selection)) return;
+
+    const { state, view } = editor;
+    const native = document.getSelection();
+    const ownsNative = native?.rangeCount && view.dom.contains(native.anchorNode);
+
+    if (ownsNative) native.collapseToStart();
+
+    view.dispatch(state.tr.setSelection(Selection.near(state.selection.$from)));
   };
   const refocusEditor = () => {
     const editor = props.editor;
@@ -257,266 +262,6 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
 
     return true;
   };
-
-  createEffect(() => {
-    const editor = props.editor;
-    let codeMenuKey: string | undefined;
-    let elementMenuID: string | undefined;
-
-    const updateMenuItems = (event?: EditorEvents["transaction"]) => {
-      if (event && !event.transaction.docChanged && !event.transaction.selectionSet) return;
-
-      const selection = editor?.state.selection;
-      const codeNode =
-        selection?.$from.parent.type.name === "codeBlock"
-          ? selection.$from.parent
-          : selection && editor?.state.doc.nodeAt(selection.from);
-      const nextCodeMenuKey =
-        codeNode?.type.name === "codeBlock"
-          ? `${codeNode.attrs.id}:${codeNode.attrs.language || ""}`
-          : undefined;
-
-      if (!untrack(() => props.menuOpened) || nextCodeMenuKey !== codeMenuKey) {
-        setCodeItems(
-          editor && !editor.isDestroyed ? createCodeBlockMenuItems(editor, props.notify) : []
-        );
-        codeMenuKey = nextCodeMenuKey;
-      }
-      const nextElementID = editor?.state.doc.nodeAt(editor.state.selection.from)?.attrs.id;
-
-      // Preserve the props form's drafts while the menu is open on the same element.
-      if (!untrack(() => props.menuOpened) || nextElementID !== elementMenuID) {
-        setElementItems(
-          editor && !editor.isDestroyed
-            ? createElementMenuItems(editor, props.elementViews, props)
-            : []
-        );
-        elementMenuID = nextElementID;
-      }
-
-      setTableItems(editor && !editor.isDestroyed ? createTableMenuItems(editor) : []);
-      setTurnIntoItems(editor && !editor.isDestroyed ? createTurnIntoMenuItem(editor) : []);
-      setRequiredFields(editor && !editor.isDestroyed ? getSelectedRequiredFields(editor) : []);
-      setExtensionItems(
-        editor && !editor.isDestroyed && props.blockActions
-          ? createExtensionActionMenuItems(editor, props.blockActions, props.menuID, {
-              getMenuAnchor,
-              holdTrigger
-            })
-          : []
-      );
-    };
-
-    updateMenuItems();
-    editor?.on("transaction", updateMenuItems);
-    onCleanup(() => editor?.off("transaction", updateMenuItems));
-    // "Show tags" changes no transaction, but its label follows it.
-    createEffect(
-      on(
-        sourceElements,
-        () => {
-          setElementItems(
-            editor && !editor.isDestroyed
-              ? createElementMenuItems(editor, props.elementViews, props)
-              : []
-          );
-        },
-        { defer: true }
-      )
-    );
-  });
-
-  createEffect(() => {
-    const editor = props.editor;
-
-    let imageMenuID: string | undefined;
-
-    const updateMenuItems = (event?: EditorEvents["transaction"]) => {
-      if (event && !event.transaction.docChanged && !event.transaction.selectionSet) return;
-
-      const nextImageItems =
-        editor && !editor.isDestroyed
-          ? createImageMenuItems(editor, () => handleOpenedChange(false))
-          : [];
-      const nextImageID = editor?.state.doc.nodeAt(editor.state.selection.from)?.attrs.id;
-
-      // Preserve input drafts while the menu is open on the same image.
-      if (
-        !untrack(() => props.menuOpened) ||
-        nextImageID !== imageMenuID ||
-        !nextImageItems.length
-      ) {
-        setImageItems(nextImageItems);
-        imageMenuID = nextImageID;
-      }
-    };
-
-    updateMenuItems();
-    editor?.on("transaction", updateMenuItems);
-    onCleanup(() => editor?.off("transaction", updateMenuItems));
-  });
-
-  createEffect(() => {
-    const editor = props.editor;
-
-    if (!editor) {
-      setTriggerAvailable(false);
-      return;
-    }
-
-    const hideTrigger = debounce(() => {
-      if (!triggerPinned()) setTriggerAvailable(false);
-    }, BLOCK_CONTROL_HIDE_DELAY);
-    const showTrigger = (target: BlockControlTarget) => {
-      const scrollContainer = getEditorScrollContainer(editor);
-
-      if (!scrollContainer) {
-        hideTrigger();
-        return;
-      }
-
-      const blockRect = getCachedElementRect(editor, target.dom);
-      const referenceRect = getBlockControlAnchorRect(editor, target);
-      const scrollContainerRect = getCachedElementRect(editor, scrollContainer);
-      const menuLeft = referenceRect.right + 8;
-      const toY = (y: number) => y - scrollContainerRect.top + scrollContainer.scrollTop;
-      const top = toY(referenceRect.top) + (referenceRect.height - BLOCK_CONTROL_SIZE) / 2;
-      const commentButton = [...scrollContainer.querySelectorAll("[data-comment-button]")]
-        .map((button) => button.getBoundingClientRect())
-        .find((rect) => Math.abs(toY(rect.top) - top) < BLOCK_CONTROL_SIZE);
-
-      const triggerTop = commentButton ? toY(commentButton.bottom) + 4 : top;
-
-      currentTarget = target;
-      setCurrentNodePos(target.pos);
-      setCommentOffset(triggerTop - top);
-      setCoords({
-        top: triggerTop,
-        left: menuLeft - scrollContainerRect.left + scrollContainer.scrollLeft
-      });
-      setHoverAreaHeight(blockRect.height);
-      setHoverAreaInert(["codeBlock", "table"].includes(target.node.type.name));
-      hideTrigger.clear();
-      setTriggerAvailable(true);
-    };
-    const moveTrigger = createBlockControlMove(showTrigger);
-
-    let currentTarget: BlockControlTarget | null = null;
-    let previousX = 0;
-
-    const updatePosition = (event: PointerEvent) => {
-      const pointer = { x: event.clientX, y: event.clientY, previousX };
-
-      previousX = event.clientX;
-
-      if (triggerPinned() && !contextMenuMode()) return;
-
-      // Also over the safe area from a comment button.
-      const isOverTrigger =
-        triggerAvailable() &&
-        event.target instanceof Element &&
-        event.target.closest("[data-block-menu-trigger]");
-
-      if (isOverTrigger) {
-        hideTrigger.clear();
-        moveTrigger.clear();
-        return;
-      }
-
-      // Threads beside a line take the trigger's place.
-      const isOverComments =
-        event.target instanceof Element &&
-        event.target.closest("[data-comment-thread-card], [data-comment-popover]");
-
-      if (isOverComments) {
-        moveTrigger.clear();
-        hideTrigger();
-        return;
-      }
-
-      // The current view child keeps the trigger while the pointer goes out to it.
-      if (triggerAvailable() && keepsViewChildTarget(editor, currentTarget, pointer, "right")) {
-        hideTrigger.clear();
-        moveTrigger.clear();
-        return;
-      }
-
-      try {
-        const pointerTarget = getBlockControlTargetAtY(editor, event.clientY, {
-          listItemSpecific: false,
-          x: event.clientX
-        });
-        const selectionTarget = getBlockSelectionTopTarget(editor);
-        const target =
-          pointerTarget && selectionTarget && isTargetInBlockSelection(editor, pointerTarget)
-            ? selectionTarget
-            : pointerTarget;
-        // Only show the trigger when the pointer is over a block area
-        if (
-          !pointerTarget ||
-          !target ||
-          !isPointInBlockControlArea(editor, pointerTarget, {
-            x: event.clientX,
-            y: event.clientY,
-            side: "right"
-          })
-        ) {
-          moveTrigger.clear();
-          hideTrigger();
-          return;
-        }
-
-        const isMove = triggerAvailable() && currentTarget?.pos !== target.pos;
-
-        hideTrigger.clear();
-
-        if (isMove) {
-          moveTrigger(target);
-          return;
-        }
-
-        moveTrigger.clear();
-        showTrigger(target);
-      } catch {
-        moveTrigger.clear();
-        hideTrigger();
-      }
-    };
-    const handlePointerLeave = () => {
-      // Opened dropdown forces the trigger to remain visible
-      if (!triggerPinned()) {
-        moveTrigger.clear();
-        hideTrigger();
-      }
-    };
-    const updateBlockLayout = () => setBlockLayoutVersion((version) => version + 1);
-    const updateDocLayout = ({ transaction }: EditorEvents["transaction"]) => {
-      if (transaction.docChanged) requestAnimationFrame(updateBlockLayout);
-    };
-    const scrollContainer = getEditorScrollContainer(editor);
-    const unregisterSelectionHandler = registerSelectionControlHiding(editor, () => {
-      hideTrigger.clear();
-      moveTrigger.clear();
-      setTriggerAvailable(false);
-    });
-
-    // `editor.view` is gone once the editor is destroyed.
-    const editorDOM = editor.view.dom;
-
-    scrollContainer?.addEventListener("pointermove", updatePosition);
-    scrollContainer?.addEventListener("pointerleave", handlePointerLeave);
-    editorDOM.addEventListener("scroll", updateBlockLayout, true);
-    editor.on("transaction", updateDocLayout);
-    onCleanup(() => {
-      hideTrigger.clear();
-      moveTrigger.clear();
-      scrollContainer?.removeEventListener("pointermove", updatePosition);
-      scrollContainer?.removeEventListener("pointerleave", handlePointerLeave);
-      editorDOM.removeEventListener("scroll", updateBlockLayout, true);
-      editor.off("transaction", updateDocLayout);
-      unregisterSelectionHandler();
-    });
-  });
 
   return (
     <DropdownMenu

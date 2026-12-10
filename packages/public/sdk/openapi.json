@@ -6225,6 +6225,16 @@
             "example": "ent_example"
           },
           {
+            "name": "urlExpiresIn",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "description": "Seconds the file URLs stay valid; 60 by default."
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
             "name": "x-workspace-id",
             "in": "header",
             "required": false,

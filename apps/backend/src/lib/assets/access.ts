@@ -13,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 interface AssetInput {
   assetID: string;
   entryID?: string;
+  urlExpiresIn?: number;
 }
 
 const loadAssetWorkspace = async (database: Database, workspaceID: string) => {

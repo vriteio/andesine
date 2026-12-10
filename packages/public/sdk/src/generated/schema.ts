@@ -6301,6 +6301,7 @@ export interface operations {
       query?: {
         /** @example ent_example */
         entryID?: string;
+        urlExpiresIn?: number;
       };
       header?: {
         /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */

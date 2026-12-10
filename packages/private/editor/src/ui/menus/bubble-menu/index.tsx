@@ -21,7 +21,7 @@ import {
   isSharedRange,
   updateComments
 } from "#editor/extensions";
-import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
+import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
 import { useBlockMenuContext } from "#editor/ui/menus/block-menu";
 import { rangeContainsCode, rangeContainsInheritedField } from "#editor/ui/block-utils";
 import type { EditorComments, EditorLinks } from "#editor/client-types";
@@ -90,6 +90,11 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
         editor: props.editor,
         appendTo: () => props.menuContainerRef()!,
         options: {
+          // iOS's selection handles take taps around them, and its own menu is above the selection.
+          ...(window.matchMedia(TOUCH_MEDIA_QUERY).matches && {
+            placement: "bottom",
+            offset: 32
+          }),
           onHide: handleHide,
           onShow: handleShow,
           onUpdate: updateTextMenuSelectionRange

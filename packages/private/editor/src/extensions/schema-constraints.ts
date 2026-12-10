@@ -4,7 +4,7 @@ import {
   type FragmentBlockType
 } from "@andesine/document";
 import { Extension, type Editor } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import type { ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, Selection } from "@tiptap/pm/state";
@@ -116,6 +116,38 @@ const hasValidFragmentBlocks = (document: ProseMirrorNode): boolean => {
 
   return true;
 };
+/**
+ * Pasted fields that are not this document's or its schema's, e.g. from another workspace, lose
+ * their schema binding, so they don't make the document schema-controlled.
+ */
+const unbindForeignFields = (
+  slice: Slice,
+  document: ProseMirrorNode,
+  schemaFields: EditorSchemaField[]
+): Slice => {
+  const known = new Set(schemaFields.map(({ id }) => id));
+  const nodes: ProseMirrorNode[] = [];
+
+  document.forEach((node) => {
+    if (isSchemaField(node) && node.attrs.schemaFieldID) known.add(node.attrs.schemaFieldID);
+  });
+  slice.content.forEach((node) => {
+    const isForeign =
+      isSchemaField(node) &&
+      typeof node.attrs.schemaFieldID === "string" &&
+      !known.has(node.attrs.schemaFieldID);
+    const attrs = {
+      ...node.attrs,
+      schemaFieldID: null,
+      inherited: false,
+      sourceCollectionID: null
+    };
+
+    nodes.push(isForeign ? node.type.create(attrs, node.content, node.marks) : node);
+  });
+
+  return new Slice(Fragment.from(nodes), slice.openStart, slice.openEnd);
+};
 /** A gap only between required entry fields, where nothing can be added or removed. */
 const isLockedGap = (editor: Editor, $pos: ResolvedPos): boolean => {
   const neighbors = [$pos.nodeBefore, $pos.nodeAfter].filter((node) => node !== null);
@@ -137,8 +169,9 @@ const SchemaConstraints = Extension.create<SchemaConstraintsOptions>({
 
     return [
       new Plugin({
-        // Clicks next to a locked gap keep the current selection.
         props: {
+          transformPasted: (slice, view) => unbindForeignFields(slice, view.state.doc, fields()),
+          // Clicks next to a locked gap keep the current selection.
           handleClick(view, pos) {
             return isLockedGap(editor, view.state.doc.resolve(pos));
           },

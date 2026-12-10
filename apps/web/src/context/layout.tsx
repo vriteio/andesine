@@ -2,6 +2,7 @@ import { createContext, type ParentComponent, createEffect, useContext, on } fro
 import { createStore, type SetStoreFunction } from "solid-js/store";
 import { getRequestEvent } from "solid-js/web";
 import { parseLayoutCookie } from "#web/lib/validation";
+import { DEFAULT_SIDE_PANEL_WIDTH } from "#web/pages/workspace/side-panel-frame";
 
 interface Layout {
   leftSidePanelWidth: number;
@@ -9,7 +10,7 @@ interface Layout {
 }
 
 const defaultLayout: Layout = {
-  leftSidePanelWidth: 0,
+  leftSidePanelWidth: DEFAULT_SIDE_PANEL_WIDTH,
   rightSidePanelWidth: 0
 };
 

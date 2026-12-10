@@ -25,6 +25,7 @@ const MARQUEE_MARGIN = 16;
 /** A transaction meta with a block's position: its block menu opens, e.g. on Enter. */
 const OPEN_BLOCK_MENU_META = "openBlockMenu";
 const MARQUEE_ACTIVATION_THRESHOLD = 10;
+const TOUCH_MEDIA_QUERY = "(hover: none) and (pointer: coarse)";
 
 export {
   EDITOR_MENU_Z_INDEX,
@@ -38,5 +39,6 @@ export {
   STRUCTURE_NODE_TYPES,
   EMPTY_BOX_SELECTION,
   MARQUEE_MARGIN,
+  TOUCH_MEDIA_QUERY,
   MARQUEE_ACTIVATION_THRESHOLD
 };
