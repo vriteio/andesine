@@ -2,7 +2,6 @@ import { Explorer } from "./explorer";
 import { ShellProviders } from "./shell-providers";
 import { signedIn } from "./auth";
 import { openSignIn, openSignUp } from "./sign-up-dialog";
-import { notify } from "./notifications";
 import {
   DEFAULT_SIDE_PANEL_WIDTH,
   HelpPanel,
@@ -44,19 +43,14 @@ type Panel = "explorer" | "help";
 
 // Also read by the shell's head script, to size the panel before it loads.
 const WIDTH_KEY = "andesine:side-panel-width";
-// Settings belong to a workspace, so visitors are asked to sign up; signed-in users go to the app.
-const openSettings = (): void => {
-  if (!signedIn()) notify({ type: "info", text: "Sign up to set up your own workspace" });
-
-  void openSignUp();
-};
 // As the app's `baseMenu` in `apps/web/src/pages/workspace/menu.tsx`.
 const menu: Array<MenuItem | null> = [
   { label: "Explorer", icon: "i-lucide:files", panel: "explorer" },
   { label: "Search", icon: "i-tabler:search", shortcut: "$mod+k", search: true },
   null,
   { label: "Help", icon: "i-lucide:help-circle", panel: "help" },
-  { label: "Settings", icon: "i-lucide:settings-2", onClick: openSettings }
+  // Settings belong to a workspace: the sign-up dialog, or the app for signed-in users.
+  { label: "Settings", icon: "i-lucide:settings-2", onClick: openSignUp }
 ];
 // Kept across page swaps, as the islands share the module.
 const [panel, setPanel] = createSignal<Panel>("explorer");

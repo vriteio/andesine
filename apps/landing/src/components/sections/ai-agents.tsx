@@ -83,7 +83,7 @@ const AgentApps: Component = () => (
         )}
       </For>
     </ul>
-    <div class="mb-6 grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-6 @3xl:grid-cols-3">
       <For each={agentPoints}>
         {(point, index) => (
           <div data-entry="up" data-entry-delay={index() * 125}>

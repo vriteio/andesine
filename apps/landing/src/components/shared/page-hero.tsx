@@ -48,8 +48,8 @@ const PageHero: Component<PageHeroProps> = (props) => (
     <p>{props.subheading}</p>
     <Show when={props.actions !== false}>
       <ElementView class="flex flex-wrap gap-2">
-        <Button link={links.cloudSignUp} variant="primary" size="medium" class="px-3">
-          Start writing
+        <Button link={links.demo} variant="primary" size="medium" class="px-3">
+          Try it out
         </Button>
         <Show when={props.secondaryLink}>
           {(link) => (

@@ -35,7 +35,7 @@ const labels: WorkspaceLabel[] = [
 
 // One document as the app shows it: schema properties, a custom element, and an extension panel.
 const WorkspaceGraphic: Component = () => (
-  <div aria-hidden="true" class="grid gap-4 text-sm md:grid-cols-[1fr_15rem]" data-entry="up">
+  <div aria-hidden="true" class="grid gap-4 text-sm @3xl:grid-cols-[1fr_15rem]" data-entry="up">
     <Panel class="min-w-0 px-4 pb-5 pt-4 md:px-5">
       <div class="flex items-center gap-1.5 text-xs text-gray-400">
         Docs
@@ -141,7 +141,7 @@ const Workspace: Component = () => (
     class={clsx(styles.workspace, "flex flex-col gap-8 pt-6")}
   >
     <WorkspaceGraphic />
-    <div class="mb-6 grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-6 @3xl:grid-cols-3">
       <For each={labels}>
         {(label, index) => (
           <div data-label={label.part} data-entry="up" data-entry-delay={index() * 125}>

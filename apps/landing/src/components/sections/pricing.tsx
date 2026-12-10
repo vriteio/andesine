@@ -180,7 +180,7 @@ const Pricing: Component = () => {
       aria-label="Plans"
       class="not-prose relative flex w-full flex-col gap-6 pb-6"
     >
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-4 @3xl:grid-cols-2">
         <Card shade class="flex flex-col bg-white! p-5 md:px-6" data-entry="up">
           <h2 class="flex items-center text-2xl font-semibold">Free</h2>
           <span class="mt-1 text-gray-500">For small teams getting started.</span>
@@ -235,7 +235,7 @@ const Pricing: Component = () => {
         </div>
         <Card
           shade
-          class="flex flex-col gap-3 bg-white! p-5 md:col-span-2 md:flex-row md:items-center md:px-6"
+          class="flex flex-col gap-3 bg-white! p-5 @3xl:col-span-2 @3xl:flex-row @3xl:items-center md:px-6"
           data-entry="up"
           data-entry-delay="250"
         >

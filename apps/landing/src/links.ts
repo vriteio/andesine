@@ -1,6 +1,7 @@
 // Keep navigation destinations here; page content never depends on link configuration.
 const links = {
   cloudSignUp: "/auth/sign-up",
+  demo: "/try/",
   docs: "/docs",
   selfHosting: "/docs/self-hosting/",
   pagesFramework: "/docs/publishing/pages-framework/",

@@ -97,7 +97,7 @@ const CardStrip: Component<CardStripProps> = (props) => {
     <Show
       when={props.row || props.cards.length % 2 !== 0}
       fallback={
-        <ol class="my-8 grid gap-4 md:grid-cols-2">
+        <ol class="my-8 grid gap-4 @3xl:grid-cols-2">
           <For each={props.cards}>{(card, index) => renderCard(card, () => index() % 2)}</For>
         </ol>
       }

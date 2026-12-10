@@ -17,12 +17,12 @@ const CallToAction: Component<CallToActionProps> = (props) => (
     title={props.title ?? "Bring your content together."}
     subtitle={props.subtitle ?? "Start free in the cloud, or host it yourself."}
   >
-    <div class="mt-8 grid w-full gap-4 md:grid-cols-2">
+    <div class="mt-8 grid w-full gap-4 @3xl:grid-cols-2">
       <ActionButton
         primary
-        link={links.cloudSignUp}
+        link={links.demo}
         icon="i-lucide:pen-line"
-        title="Start writing"
+        title="Try it out"
       />
       <ActionButton
         link={props.secondaryLink ?? links.repository}
