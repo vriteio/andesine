@@ -1,7 +1,7 @@
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
 import { type Role } from "@andesine/contracts/entities";
 import type { WorkspaceMember } from "./types";
-import { useTree, TreeItem } from "#web/components/tree";
+import { useTree, TreeItem } from "@andesine/components/tree";
 import { type Card, DropdownArea, DropdownMenu, IconButton } from "@andesine/components";
 import clsx from "clsx";
 import {

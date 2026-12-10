@@ -94,4 +94,7 @@ const useExplorerItemSwipe = (options: ExplorerItemSwipeOptions) => {
   };
 };
 
+type ExplorerItemSwipe = ReturnType<typeof useExplorerItemSwipe>;
+
 export { useExplorerItemSwipe };
+export type { ExplorerItemSwipe };

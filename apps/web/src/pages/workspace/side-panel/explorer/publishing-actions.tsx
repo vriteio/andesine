@@ -2,7 +2,7 @@ import { revalidate, useParams, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { createContext, createSignal, type ParentComponent, useContext } from "solid-js";
 import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";

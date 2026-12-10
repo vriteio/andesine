@@ -1,3 +1,4 @@
+import { CardStrip } from "../shared/card-strip";
 import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
 import { HostedSiteGraphic } from "../shared/feature-graphics";
 import {
@@ -6,9 +7,13 @@ import {
   BrandGraphic,
   DomainGraphic
 } from "../shared/feature-graphics/site";
-import { Screenshot } from "../shared/screenshot";
+import { Screenshot, type ScreenshotImage } from "../shared/screenshot";
 import { Section } from "../shared/section";
 import { type Component, For } from "solid-js";
+
+interface PagesReferenceProps {
+  screenshot: ScreenshotImage;
+}
 
 const publishOptions: FeatureCardProps[] = [
   {
@@ -46,7 +51,7 @@ const PagesOptions: Component = () => (
     title="Two ways to go live."
     subtitle="Let us run it, or make it your own."
   >
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="my-8 grid gap-4 md:grid-cols-2">
       <For each={publishOptions}>
         {(option, index) => <FeatureCard {...option} entryDelay={index() * 125} />}
       </For>
@@ -59,24 +64,18 @@ const PagesFeatures: Component = () => (
     title="Everything readers need."
     subtitle="Without the extra work."
   >
-    <div class="grid gap-4 md:grid-cols-3">
-      <For each={siteFeatures}>
-        {(feature, index) => <FeatureCard {...feature} entryDelay={index() * 125} />}
-      </For>
-    </div>
+    <CardStrip id="pages-features-strip" label="Site features" cards={siteFeatures} />
   </Section>
 );
-const PagesReference: Component = () => (
+const PagesReference: Component<PagesReferenceProps> = (props) => (
   <Section
     id="pages-reference-title"
     title="API docs, side by side."
     subtitle="Your API reference lives right next to your guides."
   >
     <Screenshot
-      src="/_landing/screenshots/pages-api-reference.png"
+      image={props.screenshot}
       label="API reference page on an Andesine Pages site"
-      width={1512}
-      height={982}
       fade
     />
   </Section>

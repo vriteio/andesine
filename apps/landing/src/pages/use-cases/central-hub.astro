@@ -1,29 +1,37 @@
 ---
 import SitePage from "../../components/shared/site-page/index.astro";
-import { HeroSection } from "../../components/sections/hero/hero-section";
+import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { AgentApps } from "../../components/sections/ai-agents";
 import { HubSync } from "../../components/sections/use-cases";
 import { links } from "../../links";
+import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Centralized hub — Andesine";
 const description =
   "Keep facts, guides, and rules in one place, and let your apps and AI agents read them through MCP and the API.";
+const screenshot = await getScreenshot(aiAnswersImage);
 ---
 
 <SitePage title={title} description={description} path="/use-cases/central-hub/">
-  <HeroSection
+  <PageHero
     slot="hero"
     heading="One source of truth."
     highlight="For people and agents."
     subheading="Keep facts, guides, and rules in one place. Your apps and agents read them through MCP and the API."
+    properties={[
+      { type: "multi-select", label: "Readers", value: ["Team", "Agents", "Apps"] },
+      { type: "checkbox", label: "Single source", value: true },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
-    screenshot="/_landing/screenshots/ai-answers.png"
+    screenshot={screenshot}
     screenshotLabel="An AI answer with links to its sources"
   >
-    <HeroRibbon slot="ribbon" client:load />
-  </HeroSection>
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
+  </PageHero>
   <AgentApps />
-  <HubSync />
+  <HubSync client:visible />
 </SitePage>

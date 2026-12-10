@@ -1,6 +1,9 @@
+import { Screenshot, type ScreenshotImage } from "./screenshot";
+import { ElementView, FragmentLabel, Properties, type Property } from "../shell/entry-blocks";
+import shellStyles from "../shell/styles.module.scss";
 import { links } from "../../links";
 import { Button } from "@andesine/components/primitives";
-import { type Component, Show } from "solid-js";
+import { type Component, type JSX, Show } from "solid-js";
 import clsx from "clsx";
 
 interface PageHeroProps {
@@ -9,60 +12,74 @@ interface PageHeroProps {
   subheading: string;
   secondaryLabel?: string;
   secondaryLink?: string;
-  large?: boolean;
+  secondaryIcon?: string;
+  screenshot?: ScreenshotImage;
+  screenshotLabel?: string;
   actions?: boolean;
+  properties?: Property[];
+  ribbon?: JSX.Element;
 }
 
-// The home hero, scaled down for secondary pages: no ribbon or screenshot, a smaller headline.
+// The page's title, summary, and actions as the top blocks of an entry.
 const PageHero: Component<PageHeroProps> = (props) => (
-  <section aria-labelledby="page-title" class="relative isolate pt-32 md:pt-40">
-    <div class="mx-auto w-full max-w-5xl px-4 md:px-8">
-      <div class="mx-auto flex max-w-3xl flex-col items-start gap-3 text-left md:items-center md:text-center">
-        <h1
-          id="page-title"
-          class={clsx(
-            "text-4xl font-medium leading-tight",
-            props.large ? "md:text-6xl" : "md:text-5xl"
-          )}
-          data-entry="up"
-        >
-          {props.heading}
-          <Show when={props.highlight}>
-            <br />
-            <span class="bg-gradient-to-tr bg-clip-text font-bold text-transparent">
-              {props.highlight}
-            </span>
-          </Show>
-        </h1>
-        <p
-          class={clsx(
-            "text-lg leading-relaxed text-gray-500",
-            props.large ? "max-w-2xl md:text-xl" : "max-w-xl"
-          )}
-          data-entry="up"
-          data-entry-delay="125"
-        >
-          {props.subheading}
-        </p>
-        <Show when={props.actions !== false}>
-          <div
-            class="mt-3 flex flex-wrap gap-2 md:justify-center"
-            data-entry="up"
-            data-entry-delay="250"
-          >
-            <Button link={links.cloudSignUp} variant="primary" size="medium" class="px-3">
-              Start writing
-            </Button>
-            <Show when={props.secondaryLink}>
-              <Button link={props.secondaryLink} variant="secondary" size="medium" class="px-3">
-                {props.secondaryLabel}
-              </Button>
-            </Show>
-          </div>
-        </Show>
+  <>
+    <Show when={props.ribbon}>
+      {/* Decoration behind the hero, shown only in the pane's margins beside the column. */}
+      <div
+        class={clsx(
+          shellStyles.ribbon,
+          "not-prose pointer-events-none absolute left-1/2 top-0 -z-1 h-[30rem] w-[calc(100cqw+5rem)] -translate-x-1/2"
+        )}
+      >
+        {props.ribbon}
       </div>
-    </div>
-  </section>
+    </Show>
+    <header class="not-prose relative mb-3">
+      <h1 id="entry-title" class="text-4xl font-semibold leading-tight md:text-[3.25rem]">
+        {props.heading}
+        <Show when={props.highlight}>
+          <br />
+          <span class="bg-gradient-to-tr bg-clip-text font-bold text-transparent">
+            {props.highlight}
+          </span>
+        </Show>
+      </h1>
+    </header>
+    <FragmentLabel label="Summary" />
+    <p>{props.subheading}</p>
+    <Show when={props.actions !== false}>
+      <ElementView class="flex flex-wrap gap-2">
+        <Button link={links.cloudSignUp} variant="primary" size="medium" class="px-3">
+          Start writing
+        </Button>
+        <Show when={props.secondaryLink}>
+          {(link) => (
+            <Button
+              link={link()}
+              target={link().startsWith("http") ? "_blank" : undefined}
+              variant="secondary"
+              size="medium"
+              class="flex items-center gap-1.5 px-3"
+            >
+              <Show when={props.secondaryIcon}>
+                <span aria-hidden="true" class={clsx(props.secondaryIcon, "h-5 w-5")} />
+              </Show>
+              {props.secondaryLabel}
+            </Button>
+          )}
+        </Show>
+      </ElementView>
+    </Show>
+    <Show when={props.properties}>{(properties) => <Properties properties={properties()} />}</Show>
+    <FragmentLabel label="Content" />
+    <Show when={props.screenshot}>
+      {(screenshot) => (
+        <ElementView class="pb-6">
+          <Screenshot image={screenshot()} label={props.screenshotLabel ?? ""} eager entry="hero" />
+        </ElementView>
+      )}
+    </Show>
+  </>
 );
 
 export { PageHero };

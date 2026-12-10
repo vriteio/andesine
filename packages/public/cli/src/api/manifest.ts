@@ -48,6 +48,18 @@ const commands: APICommand[] = [
         nullable: false
       },
       {
+        name: "urlExpiresIn",
+        location: "query",
+        required: false,
+        schema: {
+          type: "number",
+          description: "Seconds the file URLs stay valid; 60 by default."
+        },
+        flag: "url-expires-in",
+        kind: "number",
+        nullable: false
+      },
+      {
         name: "x-workspace-id",
         location: "header",
         required: false,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- `assets.get` takes `urlExpiresIn`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
+
 ## 0.16.0
 
 - Guests: people outside the team with access to selected collections only, one guest seat each

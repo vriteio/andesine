@@ -10,7 +10,7 @@ import {
   Show,
   Switch
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { type PublishingChannel } from "#web/lib/data";
 import { useClipboard } from "#web/context/clipboard";
 

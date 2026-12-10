@@ -1,5 +1,4 @@
 import { CardStrip, type StripCard } from "../shared/card-strip";
-import { FeatureCard } from "../shared/feature-card";
 import { GitHubSyncGraphic, HostedSiteGraphic } from "../shared/feature-graphics";
 import {
   ElementViewGraphic,
@@ -8,10 +7,9 @@ import {
   ExtensionPanelGraphic,
   PDFExportGraphic
 } from "../shared/feature-graphics/extensions";
-import { Section, SectionHeadline } from "../shared/section";
+import { Section } from "../shared/section";
 import { links } from "../../links";
-import { type Component, For } from "solid-js";
-import clsx from "clsx";
+import { type Component } from "solid-js";
 
 const installable: StripCard[] = [
   {
@@ -65,42 +63,17 @@ const ExtensionCatalog: Component = () => (
     title="Ready to install."
     subtitle="Start with the essentials."
   >
-    <div class="grid gap-4 md:grid-cols-3">
-      <For each={installable}>
-        {(extension, index) => (
-          <a href={extension.link} class="group block h-full">
-            <FeatureCard
-              title={extension.title}
-              text={extension.text}
-              graphic={extension.graphic}
-              entryDelay={index() * 125}
-              marker={
-                <>
-                  <span class={clsx(extension.icon, "h-4 w-4 shrink-0 text-tertiary")} />
-                  <span class="order-last i-lucide:arrow-up-right h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-tertiary" />
-                </>
-              }
-            />
-          </a>
-        )}
-      </For>
-    </div>
+    <CardStrip id="extensions-catalog-strip" label="Extensions to install" cards={installable} />
   </Section>
 );
 const ExtensionSurfaces: Component = () => (
-  <section
-    aria-labelledby="extensions-build-title"
-    class="relative flex flex-col gap-6 isolate md:gap-8"
+  <Section
+    id="extensions-build-title"
+    title="Build your own."
+    subtitle="Everything an extension can add."
   >
-    <div class="mx-auto w-full max-w-5xl px-4 md:px-8">
-      <SectionHeadline
-        id="extensions-build-title"
-        title="Build your own."
-        subtitle="Everything an extension can add."
-      />
-    </div>
     <CardStrip id="extensions-strip" label="What extensions can add" cards={surfaces} />
-  </section>
+  </Section>
 );
 
 export { ExtensionCatalog, ExtensionSurfaces };

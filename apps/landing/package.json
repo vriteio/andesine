@@ -5,14 +5,22 @@
   "scripts": {
     "dev": "dotenv -e ../../.env -- astro dev",
     "build": "astro build",
-    "start": "astro preview",
+    "start": "dotenv -e ../../.env -- astro preview",
     "typecheck": "astro check"
   },
   "dependencies": {
     "@andesine/components": "workspace:*",
+    "@andesine/document": "workspace:*",
+    "@andesine/editor": "workspace:*",
     "@andesine/pages": "workspace:*",
+    "@andesine/ui": "workspace:*",
+    "@andesine/web": "workspace:*",
     "@astrojs/solid-js": "^7.0.2",
+    "@atlaskit/pragmatic-drag-and-drop": "2.0.1",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "2.0.0",
+    "@better-auth/passkey": "1.7.18",
     "astro": "^7.3.8",
+    "better-auth": "1.7.18",
     "clsx": "^2.1.1",
     "posthog-js": "1.438.10",
     "solid-js": "^1.9.18",
@@ -26,6 +34,7 @@
     "@unocss/astro": "66.13.0",
     "@unocss/reset": "^66.13.0",
     "sass-embedded": "^1.100.0",
+    "sharp": "^0.35.5",
     "unocss": "^66.13.0"
   }
 }

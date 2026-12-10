@@ -1,5 +1,5 @@
 import { IconButton, Skeleton, Tooltip } from "@andesine/components";
-import { PANEL_TITLE_ROW_CLASS, PanelLayout } from "#web/components/panel-layout";
+import { PANEL_TITLE_ROW_CLASS, PanelLayout } from "@andesine/components/fragments";
 import clsx from "clsx";
 import { useLocation, useParams, useSearchParams } from "@solidjs/router";
 import { type Component, createEffect, createMemo, For, type JSX, Show, Suspense } from "solid-js";

@@ -8,7 +8,7 @@ import {
   createSignal,
   Show
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import type { Role } from "#web/lib/api";
 
 interface AccessItemProps {

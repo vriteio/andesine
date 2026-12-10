@@ -2,7 +2,7 @@ import { type ExtensionWebhookState } from "@andesine/contracts/extensions";
 import { createAsync, revalidate, useNavigate } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createMemo, Show } from "solid-js";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { client } from "#web/lib/api";
 import { createOptimisticOverrides } from "#web/lib/primitives";

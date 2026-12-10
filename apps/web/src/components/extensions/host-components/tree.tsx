@@ -6,7 +6,7 @@ import {
   TreeLevel,
   useTree,
   type TreeMap
-} from "#web/components/tree";
+} from "@andesine/components/tree";
 import clsx from "clsx";
 import { type Component, createMemo, Show } from "solid-js";
 import { type HostComponentProps } from "./types";

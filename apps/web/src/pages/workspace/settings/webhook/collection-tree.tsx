@@ -9,7 +9,7 @@ import {
   untrack,
   useContext
 } from "solid-js";
-import { Tree, TreeItem, TreeLevel, type TreeMap, useTree } from "#web/components/tree";
+import { Tree, TreeItem, TreeLevel, type TreeMap, useTree } from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 
 interface CollectionNode {

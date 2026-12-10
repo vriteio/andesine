@@ -16,7 +16,7 @@ import {
   Show
 } from "solid-js";
 import { TimeAgo } from "#web/components/time-ago";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import {
   getWebhookNextAttemptLabel,
   isWebhookEventReplayable,

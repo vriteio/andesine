@@ -1,23 +1,28 @@
 ---
-import LegalPage from "../components/shared/legal-page/index.astro";
+import Entry from "../components/shell/entry.astro";
 
 const title = "Andesine Privacy Policy";
 const description = "How Vrite, Inc. collects, uses, and protects data in Andesine.";
 ---
 
-<LegalPage title={title} description={description} path="/privacy/">
-  <h1>Andesine Privacy Policy</h1>
+<Entry
+  title={title}
+  description={description}
+  path="/privacy/"
+  page="Privacy policy"
+  heading="Andesine Privacy Policy"
+>
   <p>Effective date: November 9, 2026. Last updated: November 9, 2026.</p>
   <p>
     This policy explains what data Andesine collects, why we collect it, who we share it with, how
     long we keep it, and what choices you have.
   </p>
 
-  <h3>1. Who we are</h3>
+  <h2>1. Who we are</h2>
   <p>
     Andesine is operated by Vrite, Inc., a Delaware corporation ("we", "us"). Our address is 1111B S
     Governors Ave STE 6387, Dover, DE 19904, United States. For privacy questions and requests,
-    email
+    email{" "}
     <a href="mailto:support@andesine.app">support@andesine.app</a>.
   </p>
   <p>
@@ -25,10 +30,10 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     workspace, we process it to provide the service on behalf of the workspace and its admins.
   </p>
 
-  <h3>2. Scope</h3>
+  <h2>2. Scope</h2>
   <p>
-    This policy applies to Andesine Cloud: the website and app at
-    <a href="https://andesine.app">andesine.app</a>, the API at <code>api.andesine.app</code>
+    This policy applies to Andesine Cloud: the website and app at{" "}
+    <a href="https://andesine.app">andesine.app</a>, the API at <code>api.andesine.app</code>{" "}
     (including the MCP server), sites that you publish on <code>andesine.page</code>, and our
     extensions, such as GitHub Sync.
   </p>
@@ -37,56 +42,56 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     for the data on it. Self-hosted instances do not send analytics to us.
   </p>
 
-  <h3>3. Data we collect</h3>
-  <h4>Account data</h4>
+  <h2>3. Data we collect</h2>
+  <h3>Account data</h3>
   <p>
     Your name, email address, and profile image. If you sign in with Google or GitHub, we receive
     your name, email address, and profile image from that provider, and we keep the tokens that the
     provider gives us.
   </p>
-  <h4>Sign-in and security data</h4>
+  <h3>Sign-in and security data</h3>
   <p>
     Sessions, with the IP address and browser user agent of each session. Passkeys (the public key
     and device type only). One-time sign-in codes, which we store hashed.
   </p>
-  <h4>Workspace content</h4>
+  <h3>Workspace content</h3>
   <p>
     The entries, collections, schemas, versions, images, and files that you and your team add. To
     make content searchable, we create search embeddings of it. For images, we create a text
     description and extract visible text.
   </p>
-  <h4>Collaboration data</h4>
+  <h3>Collaboration data</h3>
   <p>
     Workspace memberships and roles, the email addresses of people you invite, and which members
     contributed to each version.
   </p>
-  <h4>Billing data</h4>
+  <h3>Billing data</h3>
   <p>
     Stripe processes payments. Stripe keeps your card details and tax ID; we do not receive your
     full card number. We keep your Stripe customer ID, plan, subscription status, spending limit,
     usage counts, and the billing events that Stripe sends us.
   </p>
-  <h4>Connected apps, API keys, and integrations</h4>
+  <h3>Connected apps, API keys, and integrations</h3>
   <p>
     The apps that you connect (for example, AI assistants through MCP), their access tokens, and the
     access that you granted. API keys (we store a hash and an encrypted copy). Webhook URLs,
     secrets, and delivery history. Extension settings and data. For GitHub Sync, the contents of the
     repositories that you connect.
   </p>
-  <h4>Usage and analytics data</h4>
+  <h3>Usage and analytics data</h3>
   <p>
     Events about how you use Andesine, such as sign-ins, created workspaces, published entries, and
     searches. These events contain IDs, not your content. See section 6.
   </p>
-  <h4>Technical logs</h4>
+  <h3>Technical logs</h3>
   <p>
     Our hosting providers log requests, including the IP address, time, and path, to run and protect
     the service.
   </p>
-  <h4>Support messages</h4>
+  <h3>Support messages</h3>
   <p>The messages that you send us, and the data in them.</p>
 
-  <h3>4. How we use data</h3>
+  <h2>4. How we use data</h2>
   <ul>
     <li>
       <strong>To provide Andesine</strong>: accounts, workspaces, editing, collaboration, search,
@@ -115,7 +120,7 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
   </ul>
   <p>We do not sell your personal data. We do not use it for targeted advertising.</p>
 
-  <h3>5. AI features</h3>
+  <h2>5. AI features</h2>
   <p>
     Search, Ask AI, and image analysis use OpenAI. When these features run, we send OpenAI the
     content that they need: entry text for search embeddings, images for descriptions and text
@@ -127,7 +132,7 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     up to 30 days to detect abuse, and then deletes it.
   </p>
 
-  <h3>6. Cookies and local storage</h3>
+  <h2>6. Cookies and local storage</h2>
   <ul>
     <li>
       <strong>Necessary</strong>: the session cookies that keep you signed in (up to 7 days), and
@@ -146,7 +151,7 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     </li>
   </ul>
 
-  <h3>7. Who we share data with</h3>
+  <h2>7. Who we share data with</h2>
   <p>We share data with these service providers, only to run Andesine:</p>
   <ul>
     <li>
@@ -184,7 +189,7 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     </li>
   </ul>
 
-  <h3>8. Connected apps</h3>
+  <h2>8. Connected apps</h2>
   <p>
     When you connect an app, such as an AI assistant through MCP, you choose one workspace and read
     or write access. The app can do only what your role in that workspace allows. Access tokens
@@ -196,7 +201,7 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     policy.
   </p>
 
-  <h3>9. How long we keep data</h3>
+  <h2>9. How long we keep data</h2>
   <ul>
     <li>
       <strong>Account data</strong>: until you delete your account. Then we delete your account,
@@ -223,21 +228,21 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     <li><strong>Support messages</strong>: as long as we need them to help you.</li>
   </ul>
 
-  <h3>10. International transfers</h3>
+  <h2>10. International transfers</h2>
   <p>
     We store and process data in the United States. When we transfer personal data from the European
     Economic Area, the United Kingdom, or Switzerland, we rely on the Standard Contractual Clauses
     and other safeguards that our service providers offer.
   </p>
 
-  <h3>11. Security</h3>
+  <h2>11. Security</h2>
   <p>
     We encrypt data in transit. We store API keys, sign-in codes, and webhook secrets hashed or
     encrypted. Access to production systems is limited. No system is fully secure, so we cannot
     guarantee security. If a breach affects your data, we will tell you as the law requires.
   </p>
 
-  <h3>12. Your rights</h3>
+  <h2>12. Your rights</h2>
   <p>Depending on where you live, you can ask us to:</p>
   <ul>
     <li>give you access to, or a copy of, your personal data;</li>
@@ -263,19 +268,19 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     Not Track signals.
   </p>
 
-  <h3>13. Children</h3>
+  <h2>13. Children</h2>
   <p>
     Andesine is not for people under 16. We do not knowingly collect data from them. If you think a
     child gave us data, email us and we will delete it.
   </p>
 
-  <h3>14. Changes</h3>
+  <h2>14. Changes</h2>
   <p>
     We will post changes on this page and update the date above. If a change is significant, we will
     tell you by email or in the app before it takes effect.
   </p>
 
-  <h3>15. Contact</h3>
+  <h2>15. Contact</h2>
   <p>
     Vrite, Inc.
     <br />
@@ -285,4 +290,4 @@ const description = "How Vrite, Inc. collects, uses, and protects data in Andesi
     <br />
     <a href="mailto:support@andesine.app">support@andesine.app</a>
   </p>
-</LegalPage>
+</Entry>

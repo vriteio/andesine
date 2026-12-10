@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { PanelLayout } from "#web/components/panel-layout";
+import { PanelLayout } from "@andesine/components/fragments";
 import { A, createAsync, useLocation, useParams } from "@solidjs/router";
 import { type Component, createMemo, For, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";

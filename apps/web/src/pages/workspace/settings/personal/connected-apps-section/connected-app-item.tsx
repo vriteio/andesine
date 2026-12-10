@@ -1,4 +1,4 @@
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { type Card, DropdownArea, DropdownMenu, IconButton } from "@andesine/components";
 import {
   type Component,

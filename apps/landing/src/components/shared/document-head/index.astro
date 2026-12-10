@@ -5,9 +5,10 @@ interface Props {
   path: string;
   jsonLd?: object;
   markdownPath?: string;
+  noindex?: boolean;
 }
 
-const { title, description, path, jsonLd, markdownPath } = Astro.props;
+const { title, description, path, jsonLd, markdownPath, noindex } = Astro.props;
 const canonicalUrl = new URL(path, Astro.site).toString();
 const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 ---
@@ -17,7 +18,7 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 <meta name="description" content={description} />
 <meta name="application-name" content="Andesine" />
 <meta name="author" content="Andesine" />
-<meta name="robots" content="index, follow" />
+<meta name="robots" content={noindex ? "noindex" : "index, follow"} />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="format-detection" content="telephone=no" />
 <meta name="color-scheme" content="light" />

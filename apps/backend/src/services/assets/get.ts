@@ -113,7 +113,8 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
         ? await database.select().from(assetFiles).where(eq(assetFiles.assetID, assetID))
         : [];
     const storage = requireAssetStorage();
-    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const expiresIn = input.urlExpiresIn ?? 60;
+    const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
     return {
       assetID: toAssetID(assetID),
@@ -138,7 +139,7 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
               ResponseCacheControl: "private, no-store",
               ResponseContentDisposition: "inline"
             }),
-            { expiresIn: 60 }
+            { expiresIn }
           )
         }))
       )

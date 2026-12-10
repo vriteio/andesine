@@ -7,7 +7,7 @@ import {
   createMemo,
   createSignal
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import type { GroupDetails } from "#web/lib/data";
 
 interface GroupItemProps {

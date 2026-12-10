@@ -72,6 +72,19 @@ const createEntryImages = (options: EntryImagesOptions): EditorImages => {
     renderPicker: (props) => {
       return createComponent(ImagePicker, { ...props, workspaceID: options.workspaceID });
     },
+    async url(assetID, signal) {
+      const { files } = (
+        await client.assets.get(
+          { assetID, entryID: options.entryID, urlExpiresIn: 3600 },
+          { context, signal }
+        )
+      ).body;
+      const file = files.find(({ variant }) => variant === "display");
+
+      if (!file) throw new Error("Image is not available");
+
+      return file.url;
+    },
     async load(assetID, signal, onCached) {
       signal.throwIfAborted();
 

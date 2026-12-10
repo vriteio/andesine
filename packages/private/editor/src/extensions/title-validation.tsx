@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import { Fragment, Slice } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { normalizeEntryTitle } from "@andesine/document";
@@ -42,7 +43,41 @@ const TitleValidation = Extension.create<TitleValidationOptions>({
     const owner = getOwner();
     const tooltipCleanups = new WeakMap<Node, () => void>();
 
+    let pastedTitle: string | null = null;
+
     return [
+      // A copied title, pasted with the title selected, goes into the title; elsewhere, a heading.
+      new Plugin({
+        props: {
+          transformPastedHTML: (html, view) => {
+            const dom = new DOMParser().parseFromString(html, "text/html");
+            const header = dom.querySelector("header[data-type='title']");
+
+            pastedTitle = null;
+            if (!header || !titleIsSelected(view.state)) return html;
+
+            pastedTitle = header.textContent ?? "";
+            header.remove();
+
+            return dom.body.innerHTML;
+          },
+          transformPasted: (slice, view) => {
+            const text = pastedTitle;
+            const { schema } = view.state;
+
+            pastedTitle = null;
+            if (text === null) return slice;
+
+            const title = schema.nodes.title.create(null, text ? schema.text(text) : null);
+
+            return new Slice(
+              Fragment.from(title).append(slice.content),
+              1,
+              slice.content.size ? slice.openEnd : 1
+            );
+          }
+        }
+      }),
       new Plugin<TitleValidationState>({
         key: titleValidationKey,
         state: {

@@ -19,6 +19,7 @@ import {
   untrack
 } from "solid-js";
 import { isPositionInInheritedField } from "#editor/ui/block-utils";
+import { TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
 import { createTableInteractionState } from "./interaction";
 import { TableResizeControls } from "./resize";
 import { TableExtensionControls } from "./extend";
@@ -29,7 +30,7 @@ const HANDLE_SPACE = 24;
 const INDICATOR_SIDE_SPACING = 8;
 const INDICATOR_CENTERING_OFFSET = -0.5;
 const TableControls = (props: TableControlsProps) => {
-  const touchInput = createMediaQuery("(hover: none) and (pointer: coarse)");
+  const touchInput = createMediaQuery(TOUCH_MEDIA_QUERY);
   const lg = createMediaQuery("(min-width: 1024px)");
   const [layout, setLayout] = createSignal<TableLayout | null>(null);
   const [drag, setDrag] = createSignal<TableDrag | null>(null);

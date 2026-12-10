@@ -2,7 +2,7 @@ import { Card } from "@andesine/components";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createMemo, createSignal, Show } from "solid-js";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { notifyBulkResult, settleBulkAction } from "#web/lib/primitives";
 import { client } from "#web/lib/api";

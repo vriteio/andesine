@@ -10,3 +10,10 @@
     transform-origin: bottom center;
   }
 }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .stackItem {
+    transition-property: opacity;
+  }
+}

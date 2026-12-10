@@ -1,6 +1,6 @@
 import { createMemo, type ParentComponent } from "solid-js";
 import { useParams } from "@solidjs/router";
-import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "#web/components/tree";
+import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "@andesine/components/tree";
 import { getRequestEvent } from "solid-js/web";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";

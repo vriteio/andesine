@@ -3,7 +3,7 @@ import { type GuestPolicy } from "@andesine/contracts/entities";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, Show, Suspense, useTransition } from "solid-js";
-import { TreeSkeleton } from "#web/components/tree";
+import { TreeSkeleton } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";

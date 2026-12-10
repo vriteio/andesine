@@ -2,10 +2,31 @@ import eslint from "@eslint/js";
 import prettier from "eslint-config-prettier/flat";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import { existsSync, readFileSync } from "node:fs";
 
 const codeFiles = ["**/*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}"];
 const javascriptFiles = ["**/*.{cjs,js,jsx,mjs}"];
 const typescriptFiles = ["**/*.{cts,mts,ts,tsx}"];
+const packageExportsPattern = {
+  // A leading `#` starts a comment in `group` patterns.
+  regex: "^(#editor/|@andesine/(components|editor)/src/)",
+  message: "Import through the package's public exports."
+};
+// The app modules `apps/web/src/landing.ts` exports, as source files.
+const landingFiles = [
+  ...readFileSync(`${import.meta.dirname}/apps/web/src/landing.ts`, "utf8").matchAll(
+    /from "\.\/(.+)"/g
+  )
+].map(([, path]) => {
+  const candidates = [".ts", ".tsx", "/index.ts", "/index.tsx"].map((ending) => {
+    return `apps/web/src/${path}${ending}`;
+  });
+  const file = candidates.find((candidate) => existsSync(`${import.meta.dirname}/${candidate}`));
+
+  if (!file) throw new Error(`No source file for "./${path}" in apps/web/src/landing.ts`);
+
+  return file;
+});
 
 export default tseslint.config(
   {
@@ -96,10 +117,24 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
+          patterns: [packageExportsPattern]
+        }
+      ]
+    }
+  },
+  {
+    // shortcut: relative imports aren't checked, so a module they import must be in `landing.ts` too.
+    files: landingFiles,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
           patterns: [
+            packageExportsPattern,
             {
-              group: ["#editor/**", "@andesine/components/src/**", "@andesine/editor/src/**"],
-              message: "Import through the package's public exports."
+              regex: "^(#web/|@solidjs/router$|@tanstack/solid-query$)",
+              message:
+                "The landing page imports this module; keep it free of app contexts and APIs."
             }
           ]
         }

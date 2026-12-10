@@ -1,4 +1,5 @@
-import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
+import { CardStrip } from "../shared/card-strip";
+import { type FeatureCardProps } from "../shared/feature-card";
 import { FeatureDescription, type FeatureContentProps } from "../shared/feature-description";
 import { AnswerSourcesGraphic, ChannelAnswerGraphic } from "../shared/feature-graphics/ai";
 import { SiteSearchGraphic } from "../shared/feature-graphics/site";
@@ -58,11 +59,7 @@ const AgentAnswers: Component = () => (
     title="Ask, and get answers."
     subtitle="Search that understands your questions."
   >
-    <div class="grid gap-4 md:grid-cols-3">
-      <For each={answerCards}>
-        {(card, index) => <FeatureCard {...card} entryDelay={index() * 125} />}
-      </For>
-    </div>
+    <CardStrip id="ai-answers-strip" label="Answer features" cards={answerCards} />
   </Section>
 );
 const AgentApps: Component = () => (
@@ -70,6 +67,7 @@ const AgentApps: Component = () => (
     id="ai-apps-title"
     title="Bring your own agent."
     subtitle="Connect any AI app through MCP."
+    class="flex flex-col gap-8 pt-6"
   >
     <ul
       class="flex flex-wrap items-center gap-x-8 gap-y-4 text-gray-500"
@@ -85,7 +83,7 @@ const AgentApps: Component = () => (
         )}
       </For>
     </ul>
-    <div class="grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-6 md:grid-cols-3">
       <For each={agentPoints}>
         {(point, index) => (
           <div data-entry="up" data-entry-delay={index() * 125}>

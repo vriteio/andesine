@@ -1,28 +1,36 @@
 ---
 import SitePage from "../../components/shared/site-page/index.astro";
-import { HeroSection } from "../../components/sections/hero/hero-section";
+import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { AgentAnswers, AgentApps } from "../../components/sections/ai-agents";
 import { links } from "../../links";
+import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "AI and agents — Andesine";
 const description =
   "Get AI answers with sources, and connect Claude, ChatGPT, Cursor, and other AI apps through MCP, with the same access rules as people.";
+const screenshot = await getScreenshot(aiAnswersImage);
 ---
 
 <SitePage title={title} description={description} path="/product/ai-agents/">
-  <HeroSection
+  <PageHero
     slot="hero"
     heading="One source for every agent."
     highlight="And every answer."
     subheading="Connect Claude, ChatGPT, Cursor, and more. They see only what you allow."
+    properties={[
+      { type: "multi-select", label: "Connect", value: ["MCP", "API", "CLI"] },
+      { type: "checkbox", label: "No seat needed", value: true },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.aiAppsDocs}
-    screenshot="/_landing/screenshots/ai-answers.png"
+    screenshot={screenshot}
     screenshotLabel="An AI answer with links to its sources"
   >
-    <HeroRibbon slot="ribbon" client:load />
-  </HeroSection>
-  <AgentAnswers />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
+  </PageHero>
+  <AgentAnswers client:visible />
   <AgentApps />
 </SitePage>

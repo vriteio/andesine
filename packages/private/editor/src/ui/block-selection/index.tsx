@@ -35,9 +35,6 @@ interface RectBounds {
 }
 interface MarqueeNode {
   closingRect?: RectBounds;
-  /** Shown by a view: covering all its children selects only them, its own selectable UI it. */
-  view?: boolean;
-  fragment?: boolean;
   fragmentPos?: number;
   fragmentRoot?: boolean;
   pos: number;
@@ -125,12 +122,11 @@ const BlockSelection: ParentComponent<BlockSelectionProps> = (props) => {
       const selectedChildren = children.filter(
         (child) => directSelection.has(child.pos) || fullySelectedFragments.has(child.pos)
       ).length;
-      // A fragment's blocks stay selected on their own, until the selection leaves the fragment.
-      const allChildrenSelected =
-        !node.view && !node.fragment && children.length > 0 && selectedChildren === children.length;
+      // A container's blocks stay selected on their own, until the selection leaves it or covers
+      // its own tags or header.
       const crossesSelectionContext =
         selectedChildren > 0 && (firstHit < node.pos || lastHit >= node.pos + node.size);
-      if (directSelection.has(node.pos) || allChildrenSelected || crossesSelectionContext)
+      if (directSelection.has(node.pos) || crossesSelectionContext)
         fullySelectedFragments.add(node.pos);
     }
     const selectedNodes = marqueeNodes.filter((node) => {
@@ -269,7 +265,6 @@ const BlockSelection: ParentComponent<BlockSelectionProps> = (props) => {
           ? (options.areas ?? getSelectableRects(editor, node))
           : [dom.getBoundingClientRect()];
         const marqueeNode: MarqueeNode = {
-          view: true,
           fragmentPos: options.fragmentPos,
           fragmentRoot: Boolean(children.length),
           size: node.nodeSize,
@@ -302,7 +297,6 @@ const BlockSelection: ParentComponent<BlockSelectionProps> = (props) => {
             ? dom.querySelector<HTMLElement>(':scope > [data-element-tag="closing"]')
             : null;
         const marqueeNode: MarqueeNode = {
-          fragment: node.type.name === "fragment",
           fragmentPos: options.fragmentPos,
           fragmentRoot: container,
           size: node.nodeSize,

@@ -1,24 +1,24 @@
 import styles from "./styles.module.scss";
 import { Card } from "@andesine/components/primitives";
-import { DotsBackground } from "@andesine/components/fragments";
 import { type Component } from "solid-js";
 import clsx from "clsx";
 
-interface ScreenshotProps {
+interface ScreenshotImage {
   src: string;
-  label: string;
+  srcset: string;
   width: number;
   height: number;
+}
+
+interface ScreenshotProps {
+  image: ScreenshotImage;
+  label: string;
   class?: string;
   imageClass?: string;
   eager?: boolean;
   fade?: boolean;
   entry?: "screenshot" | "hero";
   entryDelay?: number;
-}
-
-interface ScreenshotDotsProps {
-  class?: string;
 }
 
 const Screenshot: Component<ScreenshotProps> = (props) => (
@@ -35,9 +35,10 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
       )}
     >
       <img
-        src={props.src}
-        width={props.width}
-        height={props.height}
+        src={props.image.src}
+        srcset={props.image.srcset}
+        width={props.image.width}
+        height={props.image.height}
         alt={props.label}
         loading={props.eager ? "eager" : "lazy"}
         fetchpriority={props.eager ? "high" : undefined}
@@ -48,18 +49,4 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
   </div>
 );
 
-// Shared backdrop dimensions keep dots clear of the copy below each screenshot.
-const ScreenshotDots: Component<ScreenshotDotsProps> = (props) => (
-  <DotsBackground
-    class={clsx(
-      "pointer-events-none absolute left-1/2 -top-32 w-[calc(100%+16rem)] max-w-[calc(100vw-1rem)] h-[calc(100%+8rem)] -translate-x-1/2 mask-edge-fading-24",
-      props.class
-    )}
-    contrast
-    aria-hidden="true"
-  />
-);
-
-// Large fading image with an inset and copy on opposite sides.
-// Mobile keeps all content in flow.
-export { Screenshot, ScreenshotDots };
+export { Screenshot, type ScreenshotImage };

@@ -1,5 +1,5 @@
 import { Button, createRef, ToggleGroup } from "@andesine/components";
-import { PanelLayout } from "#web/components/panel-layout";
+import { PanelLayout } from "@andesine/components/fragments";
 import type { EditorCommentThread } from "@andesine/editor";
 import { ThreadCard } from "@andesine/editor/comments";
 import clsx from "clsx";

@@ -1,4 +1,5 @@
-import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
+import { CardStrip } from "../shared/card-strip";
+import { type FeatureCardProps } from "../shared/feature-card";
 import { CollaborationGraphic, HistoryGraphic } from "../shared/feature-graphics";
 import {
   LinkMenuGraphic,
@@ -10,7 +11,7 @@ import {
   SuggestionGraphic
 } from "../shared/feature-graphics/editor";
 import { Section } from "../shared/section";
-import { type Component, For } from "solid-js";
+import { type Component } from "solid-js";
 
 interface EditorCardsProps {
   id: string;
@@ -73,11 +74,7 @@ const reviewCards: FeatureCardProps[] = [
 
 const EditorCards: Component<EditorCardsProps> = (props) => (
   <Section id={props.id} title={props.title} subtitle={props.subtitle}>
-    <div class="grid gap-4 md:grid-cols-3">
-      <For each={props.cards}>
-        {(card, index) => <FeatureCard {...card} entryDelay={index() * 125} />}
-      </For>
-    </div>
+    <CardStrip id={`${props.id}-strip`} label={props.title} cards={props.cards} />
   </Section>
 );
 const EditorWriting: Component = () => (

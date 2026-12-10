@@ -1,0 +1,35 @@
+---
+import Shell from "./shell.astro";
+import { entryClass, FragmentLabel } from "./entry-blocks";
+import styles from "./styles.module.scss";
+import clsx from "clsx";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  page: string;
+  heading: string;
+  subheading?: string;
+}
+
+const { title, description, path, page, heading, subheading } = Astro.props;
+---
+
+<Shell title={title} description={description} path={path} page={page}>
+  <article aria-labelledby="entry-title" class={entryClass}>
+    <header class={clsx(styles.title, "not-prose")}>
+      <h1 id="entry-title">{heading}</h1>
+    </header>
+    {
+      subheading && (
+        <>
+          <FragmentLabel label="Summary" />
+          <p>{subheading}</p>
+          <FragmentLabel label="Content" />
+        </>
+      )
+    }
+    <slot />
+  </article>
+</Shell>

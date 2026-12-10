@@ -1,5 +1,5 @@
-import { useTree } from "#web/components/tree";
-import { useTreeKeyboard, isTreeMenuElement } from "#web/components/tree/use-tree-keyboard";
+import { useTree } from "@andesine/components/tree";
+import { useTreeKeyboard, isTreeMenuElement } from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 import { useExplorerActions } from "./use-explorer-actions";
 import { usePublishing } from "#web/context/publishing";

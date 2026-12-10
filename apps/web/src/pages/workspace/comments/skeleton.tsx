@@ -1,5 +1,5 @@
 import { Skeleton } from "@andesine/components";
-import { PanelLayout } from "#web/components/panel-layout";
+import { PanelLayout } from "@andesine/components/fragments";
 import clsx from "clsx";
 import { type Component, For } from "solid-js";
 

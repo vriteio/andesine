@@ -1,7 +1,7 @@
 import { Button, Dropdown, Skeleton, TagList } from "@andesine/components";
 import clsx from "clsx";
 import { type Component, createMemo, createSignal, Show } from "solid-js";
-import { TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import type { Webhook } from "#web/lib/data";

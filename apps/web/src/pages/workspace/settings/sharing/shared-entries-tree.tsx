@@ -1,5 +1,5 @@
 import { type Component, createMemo, Show } from "solid-js";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import { type SharedEntry } from "#web/lib/data";
 import { SharedEntryItem } from "./shared-entry-item";
 

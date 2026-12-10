@@ -3,7 +3,7 @@ import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router
 import { type Component, Show, Suspense, useTransition } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
-import { TreeSkeleton } from "#web/components/tree";
+import { TreeSkeleton } from "@andesine/components/tree";
 import { Setting } from "../../setting";
 import { SettingsSection } from "../../settings-section";
 import { InviteList } from "./invite-list";

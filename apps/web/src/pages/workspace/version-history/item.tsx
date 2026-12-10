@@ -9,7 +9,7 @@ import {
 } from "@andesine/components";
 import { type Component, type ComponentProps, createSignal, For, Show } from "solid-js";
 import { TimeAgo } from "#web/components/time-ago";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { usePublishing } from "#web/context/publishing";
 import { type VersionReason } from "#web/lib/data";
 import { MAX_VERSION_NAME_LENGTH } from "../version-dialogs";

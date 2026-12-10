@@ -1,7 +1,7 @@
-// Native horizontal feature rail
+// Native horizontal feature rail, on top of the shell's `.wide` span
 .rail {
-  padding-inline: max(1rem, calc((100% - 64rem) / 2 + 2rem));
-  scroll-padding-inline: max(1rem, calc((100vw - 64rem) / 2 + 2rem));
+  // Scroll padding percentages refer to the rail itself, so use the column half-width.
+  scroll-padding-inline: max(0px, 50cqw - 22rem);
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -9,15 +9,6 @@
     black calc(100% - 1rem),
     transparent
   );
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  &:focus-visible {
-    outline: none;
-  }
 
   @screen xl {
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);

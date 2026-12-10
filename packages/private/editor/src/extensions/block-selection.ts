@@ -1,10 +1,11 @@
 import type { CommandProps, Editor, KeyboardShortcutCommand, Range } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { PluginKey, Plugin, Selection } from "@tiptap/pm/state";
+import { PluginKey, Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { isNodeRangeSelection, NodeRange, NodeRangeSelection } from "@tiptap/extension-node-range";
 import { forEachSelectedBlock } from "#editor/ui/block-utils";
 import { getViewTargetAtPoint } from "#editor/ui/element-view-target";
+import { TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
 
 interface BlockSelectionRange extends Range {
   depth?: number;
@@ -20,6 +21,7 @@ declare module "@tiptap/core" {
 
 const SCROLL_SHADOW_HEIGHT = 64;
 const LIST_TYPES = ["bulletList", "orderedList", "taskList"];
+const TAP_DURATION = 400;
 const mapNodeRange = NodeRangeSelection.prototype.map;
 const nodeRangePrototype: Pick<Selection, "map"> = NodeRangeSelection.prototype;
 
@@ -251,6 +253,8 @@ const BlockSelectionExtension = NodeRange.extend({
     const editor = this.editor;
     const parentPlugins = (this as unknown as { parent?: () => Plugin[] }).parent?.() || [];
 
+    let touchStart = -Infinity;
+
     return [
       ...parentPlugins,
       new Plugin({
@@ -270,6 +274,53 @@ const BlockSelectionExtension = NodeRange.extend({
               event.preventDefault();
 
               return true;
+            },
+            // When the iOS keyboard closes, focus goes nowhere, but the selection and its menu stay,
+            // and a tap in the block restores them on focus; the selection becomes a caret.
+            blur(view, event) {
+              const { selection } = view.state;
+              const isKeyboardClosed =
+                event.relatedTarget === null && window.matchMedia(TOUCH_MEDIA_QUERY).matches;
+
+              if (!isKeyboardClosed || !(selection instanceof TextSelection) || selection.empty) {
+                return false;
+              }
+
+              const native = document.getSelection();
+              const ownsNative = native?.rangeCount && view.dom.contains(native.anchorNode);
+
+              if (ownsNative) native.collapseToEnd();
+              view.dispatch(
+                view.state.tr.setSelection(TextSelection.create(view.state.doc, selection.to))
+              );
+
+              return false;
+            },
+            pointerdown(_view, event) {
+              touchStart = event.pointerType === "touch" ? event.timeStamp : -Infinity;
+
+              return false;
+            },
+            // A tap in the selection's hidden text range doesn't move the caret on iOS, so the
+            // block selection would stay; it becomes a caret at the tap instead.
+            click(view, event) {
+              const isTap = event.timeStamp - touchStart < TAP_DURATION;
+              // Not on node views' UI, e.g. an element view's button.
+              const onText =
+                event.target instanceof Element &&
+                event.target.closest("[contenteditable]")?.getAttribute("contenteditable") ===
+                  "true";
+              const pos =
+                isTap &&
+                onText &&
+                view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+
+              if (!isBlockSelection(view.state.selection) || typeof pos !== "number") return false;
+              if (!view.state.doc.resolve(pos).parent.inlineContent) return false;
+
+              view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+
+              return false;
             }
           },
           decorations(state) {

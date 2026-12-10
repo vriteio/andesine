@@ -7,7 +7,7 @@ import {
   SchemaTypesGraphic,
   SearchFilterGraphic
 } from "../shared/feature-graphics/content-model";
-import { SectionHeadline } from "../shared/section";
+import { Section } from "../shared/section";
 import { type Component } from "solid-js";
 
 const cards: StripCard[] = [
@@ -44,19 +44,13 @@ const cards: StripCard[] = [
 ];
 
 const ContentModelFeatures: Component = () => (
-  <section
-    aria-labelledby="content-model-title"
-    class="relative flex flex-col gap-6 isolate md:gap-8"
+  <Section
+    id="content-model-title"
+    title="Organized from the start."
+    subtitle="And consistent by design."
   >
-    <div class="mx-auto w-full max-w-5xl px-4 md:px-8">
-      <SectionHeadline
-        id="content-model-title"
-        title="Organized from the start."
-        subtitle="And consistent by design."
-      />
-    </div>
     <CardStrip id="content-model-strip" label="Content model features" cards={cards} />
-  </section>
+  </Section>
 );
 
 export { ContentModelFeatures };

@@ -1,4 +1,4 @@
-import { Card, Dropdown, Spinner, useShortcuts } from "@andesine/components";
+import { Card, Spinner, useShortcuts } from "@andesine/components";
 import {
   createAsync,
   type RouteSectionProps,
@@ -13,7 +13,6 @@ import {
   createSignal,
   on,
   onCleanup,
-  onMount,
   Show,
   Suspense
 } from "solid-js";
@@ -33,7 +32,10 @@ import {
   usePrimaryPanel
 } from "./side-panel";
 import { VerticalResizeHandle } from "./vertical-resize-handle";
+import { DEFAULT_SIDE_PANEL_WIDTH, SidePanelFrame } from "./side-panel-frame";
+import { MobilePanelSheet } from "./mobile-panel-sheet";
 import { SnapshotErrorDialog } from "./snapshot-error-dialog";
+import { LandingDraftsDialog } from "./landing-drafts-dialog";
 import { SearchDialog } from "./search-dialog";
 import { WorkspaceAnalytics } from "#web/components/analytics";
 import { ExtensionLoader } from "#web/components/extensions/extension-loader";
@@ -55,9 +57,6 @@ import { LEFT_SIDE_PANEL_PARAM, RIGHT_SIDE_PANEL_PARAM } from "./panel-navigatio
 interface WorkspaceRightSidePanelProps {
   hidden: boolean;
 }
-
-const DEFAULT_SIDE_PANEL_WIDTH = 248;
-const MAX_SIDE_PANEL_WIDTH = 640;
 
 const WorkspaceRightSidePanel: Component<WorkspaceRightSidePanelProps> = (props) => {
   const params = useParams<{ slug?: string }>();
@@ -92,19 +91,11 @@ const WorkspaceRightSidePanel: Component<WorkspaceRightSidePanelProps> = (props)
           width={layout.rightSidePanelWidth}
           resize={(size) => setLayout("rightSidePanelWidth", size)}
         />
-        <div
-          class="relative flex flex-col items-start justify-center overflow-hidden"
-          style={{
-            "width": `${layout.rightSidePanelWidth || 0}px`,
-            "max-width": `${MAX_SIDE_PANEL_WIDTH}px`
-          }}
-        >
-          <div class="flex h-full w-full flex-col py-2 pl-2 pr-1">
-            <Suspense fallback={<div class="h-full w-full" />}>
-              <RightSidePanel />
-            </Suspense>
-          </div>
-        </div>
+        <SidePanelFrame width={`${layout.rightSidePanelWidth || 0}px`}>
+          <Suspense fallback={<div class="h-full w-full" />}>
+            <RightSidePanel />
+          </Suspense>
+        </SidePanelFrame>
       </aside>
     </Show>
   );
@@ -209,23 +200,6 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
     )
   );
 
-  onMount(() => {
-    const closeOnNavigation = (event: MouseEvent) => {
-      const target = event.target;
-      const navigationTarget = target instanceof Element && target.closest("a, [data-entry]");
-      const menuTriggerTarget =
-        target instanceof Element && target.closest("[data-entry-menu-trigger]");
-      const mobilePanelTarget = target instanceof Element && target.closest("[data-mobile-panel]");
-
-      if (navigationTarget && mobilePanelTarget && !menuTriggerTarget) {
-        setMobilePanelOpened(false);
-      }
-    };
-
-    document.addEventListener("click", closeOnNavigation, true);
-    onCleanup(() => document.removeEventListener("click", closeOnNavigation, true));
-  });
-
   return (
     <WorkspaceProvider>
       <PublishingProvider>
@@ -248,24 +222,16 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
                   direction="vertical"
                 />
               </Show>
-              <div
-                class="relative flex flex-col items-start justify-center overflow-hidden"
-                style={{
-                  "width": `${layout.leftSidePanelWidth || 0}px`,
-                  "max-width": `${MAX_SIDE_PANEL_WIDTH}px`
-                }}
-              >
-                <div class="flex h-full w-full flex-col py-2 pl-2 pr-1">
-                  <Menu
-                    activePanel={activePanel()}
-                    openSearch={() => setSearchOpened(true)}
-                    openPanel={openPanel}
-                    class="w-full pl-1 pr-2"
-                  />
-                  <SidePanel />
-                  <ProfileMenu class="p-1 pr-2" />
-                </div>
-              </div>
+              <SidePanelFrame width={`${layout.leftSidePanelWidth || 0}px`}>
+                <Menu
+                  activePanel={activePanel()}
+                  openSearch={() => setSearchOpened(true)}
+                  openPanel={openPanel}
+                  class="w-full pl-1 pr-2"
+                />
+                <SidePanel />
+                <ProfileMenu class="p-1 pr-2" />
+              </SidePanelFrame>
               <VerticalResizeHandle
                 width={layout.leftSidePanelWidth}
                 resize={(size) => setLayout("leftSidePanelWidth", size)}
@@ -306,7 +272,7 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
             </div>
             <WorkspaceRightSidePanel hidden={rightSidePanelHidden()} />
           </div>
-          <Dropdown
+          <MobilePanelSheet
             title={
               findLeftExtensionPanel(mobilePanel())?.panel.name ??
               { explorer: "Explorer", settings: "Settings", help: "Help" }[
@@ -314,25 +280,18 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
               ] ??
               "Help"
             }
-            class="md:hidden"
-            anchorPoint={{ x: 0, y: 0 }}
-            mobileSheetDragFromContent={mobilePanel() !== "explorer"}
+            explorer={mobilePanel() === "explorer"}
             opened={mobilePanelOpened()}
             setOpened={setMobilePanelOpened}
-            cardProps={{
-              style: { "min-height": mobilePanel() === "explorer" ? "50dvh" : undefined }
-            }}
-            portal
           >
-            <div data-mobile-panel class="flex min-h-0 w-full flex-1 flex-col">
-              <SidePanel selectedPanel={mobilePanel()} />
-            </div>
-          </Dropdown>
+            <SidePanel selectedPanel={mobilePanel()} />
+          </MobilePanelSheet>
           <SearchDialog
             opened={searchOpened() && !isOffline()}
             onClose={() => setSearchOpened(false)}
           />
           <SnapshotErrorDialog />
+          <LandingDraftsDialog />
           <Show when={config.PUBLIC_EXTENSIONS_ENABLED}>
             <ExtensionMember />
             <ExtensionLoader />

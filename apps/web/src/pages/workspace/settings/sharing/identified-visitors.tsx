@@ -18,7 +18,7 @@ import {
   type TreeMap,
   TreeSkeleton,
   useTree
-} from "#web/components/tree";
+} from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import {
   deleteShares,

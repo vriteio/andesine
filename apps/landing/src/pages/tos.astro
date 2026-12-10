@@ -1,23 +1,28 @@
 ---
-import LegalPage from "../components/shared/legal-page/index.astro";
+import Entry from "../components/shell/entry.astro";
 
 const title = "Andesine Terms of Service";
 const description = "The terms for using Andesine Cloud.";
 ---
 
-<LegalPage title={title} description={description} path="/tos/">
-  <h1>Andesine Terms of Service</h1>
+<Entry
+  title={title}
+  description={description}
+  path="/tos/"
+  page="Terms of service"
+  heading="Andesine Terms of Service"
+>
   <p>Effective date: November 9, 2026. Last updated: December 6, 2026.</p>
 
-  <h3>1. Agreement</h3>
+  <h2>1. Agreement</h2>
   <p>
     These terms are an agreement between you and Vrite, Inc., a Delaware corporation ("we", "us"),
-    for your use of Andesine Cloud: the website and app at
-    <a href="https://andesine.app">andesine.app</a>, the API and MCP server, published sites on
+    for your use of Andesine Cloud: the website and app at{" "}
+    <a href="https://andesine.app">andesine.app</a>, the API and MCP server, published sites on{" "}
     <code>andesine.page</code>, and our extensions (together, the "Service").
   </p>
   <p>
-    By creating an account or using the Service, you accept these terms and our
+    By creating an account or using the Service, you accept these terms and our{" "}
     <a href="/privacy/">privacy policy</a>. If you use the Service for an organization, you accept
     these terms for that organization, and you confirm that you have the authority to do so.
   </p>
@@ -26,7 +31,7 @@ const description = "The terms for using Andesine Cloud.";
     as marked in the repository) apply to the code. These terms apply to the Service that we run.
   </p>
 
-  <h3>2. Accounts</h3>
+  <h2>2. Accounts</h2>
   <ul>
     <li>You must be at least 16 years old.</li>
     <li>Give accurate information, and keep it up to date.</li>
@@ -37,17 +42,17 @@ const description = "The terms for using Andesine Cloud.";
     <li>One account is for one person. Do not share accounts.</li>
   </ul>
 
-  <h3>3. Workspaces</h3>
+  <h2>3. Workspaces</h2>
   <p>
     Content is kept in workspaces. Workspace admins control the workspace: its members and roles,
     its billing, its connected integrations, and its deletion. If you join a workspace, its admins
     can see and manage the content that you add to it, and can remove you.
   </p>
 
-  <h3>4. Plans and billing</h3>
+  <h2>4. Plans and billing</h2>
   <ul>
     <li>
-      <strong>Plans.</strong> The Free plan and the Pro plan have the limits and prices on our
+      <strong>Plans.</strong> The Free plan and the Pro plan have the limits and prices on our{" "}
       <a href="/#pricing">pricing page</a>. We can change the Free plan's limits at any time.
     </li>
     <li>
@@ -75,7 +80,7 @@ const description = "The terms for using Andesine Cloud.";
     </li>
   </ul>
 
-  <h3>5. Your content</h3>
+  <h2>5. Your content</h2>
   <p>
     You own the content that you put in the Service. You give us a worldwide, non-exclusive,
     royalty-free license to host, copy, process, transmit, and display it, only to provide, secure,
@@ -92,14 +97,14 @@ const description = "The terms for using Andesine Cloud.";
     and sites on <code>andesine.page</code> are open to everyone.
   </p>
 
-  <h3>6. AI features</h3>
+  <h2>6. AI features</h2>
   <p>
     Some features use AI models, as the privacy policy describes. AI output can be wrong or
     incomplete. Check it before you rely on it or publish it. You are responsible for how you use AI
     output.
   </p>
 
-  <h3>7. Acceptable use</h3>
+  <h2>7. Acceptable use</h2>
   <p>Do not use the Service to:</p>
   <ul>
     <li>break the law, or help others break it;</li>
@@ -119,11 +124,11 @@ const description = "The terms for using Andesine Cloud.";
     <li>resell the Service, or copy it to make a competing service.</li>
   </ul>
   <p>
-    To report a security issue, email
+    To report a security issue, email{" "}
     <a href="mailto:support@andesine.app">support@andesine.app</a>.
   </p>
 
-  <h3>8. API, connected apps, and extensions</h3>
+  <h2>8. API, connected apps, and extensions</h2>
   <p>
     You can use the API, the MCP server, and extensions within their rate limits and these terms.
     Apps that you connect act for you, with the access that you give them, and you are responsible
@@ -131,10 +136,10 @@ const description = "The terms for using Andesine Cloud.";
     are not responsible for them.
   </p>
 
-  <h3>9. Feedback</h3>
+  <h2>9. Feedback</h2>
   <p>If you send us ideas or feedback, we can use them without any obligation to you.</p>
 
-  <h3>10. Suspension and termination</h3>
+  <h2>10. Suspension and termination</h2>
   <p>
     You can stop using the Service at any time, and delete your workspaces and account in the app
     settings. Deletion is permanent and immediate. Copy the content that you want to keep before you
@@ -147,7 +152,7 @@ const description = "The terms for using Andesine Cloud.";
   </p>
   <p>Sections 5, 9, and 11 to 15 continue to apply after these terms end.</p>
 
-  <h3>11. Disclaimers</h3>
+  <h2>11. Disclaimers</h2>
   <p>
     The Service is provided "as is" and "as available". To the extent that the law allows, we
     disclaim all warranties, express or implied, including merchantability, fitness for a particular
@@ -155,7 +160,7 @@ const description = "The terms for using Andesine Cloud.";
     error-free, or that it will not lose data. Keep your own copies of important content.
   </p>
 
-  <h3>12. Limitation of liability</h3>
+  <h2>12. Limitation of liability</h2>
   <p>
     To the extent that the law allows, we are not liable for indirect, incidental, special,
     consequential, or punitive damages, or for lost profits, revenue, data, or goodwill. Our total
@@ -163,20 +168,20 @@ const description = "The terms for using Andesine Cloud.";
     paid us in the 12 months before the claim, or 100 US dollars.
   </p>
 
-  <h3>13. Indemnity</h3>
+  <h2>13. Indemnity</h2>
   <p>
     You will defend and indemnify Vrite, Inc. against claims from third parties that come from your
     content or from your breach of these terms.
   </p>
 
-  <h3>14. Changes to these terms</h3>
+  <h2>14. Changes to these terms</h2>
   <p>
     We can change these terms. We will post the changes on this page and update the date above. If a
     change is significant, we will tell you by email or in the app at least 30 days before it takes
     effect. If you continue to use the Service after that, you accept the new terms.
   </p>
 
-  <h3>15. Governing law and general terms</h3>
+  <h2>15. Governing law and general terms</h2>
   <p>
     These terms are governed by the laws of the State of Delaware, United States, without regard to
     its conflict of laws rules. The state and federal courts in Delaware have exclusive
@@ -190,7 +195,7 @@ const description = "The terms for using Andesine Cloud.";
     of assets.
   </p>
 
-  <h3>16. Contact</h3>
+  <h2>16. Contact</h2>
   <p>
     Vrite, Inc.
     <br />
@@ -200,4 +205,4 @@ const description = "The terms for using Andesine Cloud.";
     <br />
     <a href="mailto:support@andesine.app">support@andesine.app</a>
   </p>
-</LegalPage>
+</Entry>

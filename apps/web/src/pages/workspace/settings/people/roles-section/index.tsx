@@ -9,7 +9,7 @@ import {
   TREE_ROOT_ID,
   type TreeMap,
   TreeSkeleton
-} from "#web/components/tree";
+} from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { settleBulkAction } from "#web/lib/primitives";

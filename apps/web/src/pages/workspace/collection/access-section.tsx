@@ -1,7 +1,7 @@
 import { Card, Skeleton } from "@andesine/components";
 import clsx from "clsx";
 import { type Component, type JSX, Show } from "solid-js";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import type { Role } from "#web/lib/api";
 import { Setting } from "../settings/setting";
 import { SettingsSection } from "../settings/settings-section";

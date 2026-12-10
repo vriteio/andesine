@@ -43,13 +43,8 @@ const pricingFaqItems: FAQItem[] = [
 ];
 
 const FAQ: Component<FAQProps> = (props) => (
-  <Section
-    sectionId="faq"
-    id="faq-title"
-    title="A few more answers."
-    subtitle="Before you start writing."
-  >
-    <Card shade class="bg-white! p-0" data-entry="up">
+  <Section id="faq-title" title="A few more answers." subtitle="Before you start writing.">
+    <Card shade class="mb-8 bg-white! p-0" data-entry="up">
       <For each={props.items}>
         {(item) => (
           <details

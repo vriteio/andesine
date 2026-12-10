@@ -3,7 +3,7 @@ import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router
 import { createMutation } from "@tanstack/solid-query";
 import { batch, type Component, createSignal, Show, startTransition, Suspense } from "solid-js";
 import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
-import { TreeSkeleton } from "#web/components/tree";
+import { TreeSkeleton } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { AddListFilter, createListFilters, ListFilterChips } from "../list-filters";
 import { useWorkspace } from "#web/context/workspace";

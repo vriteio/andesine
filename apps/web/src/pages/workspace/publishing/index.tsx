@@ -9,7 +9,7 @@ import {
 import { createAsync, revalidate, useParams, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import clsx from "clsx";
-import { PANEL_TITLE_ROW_CLASS } from "#web/components/panel-layout";
+import { PANEL_TITLE_ROW_CLASS } from "@andesine/components/fragments";
 import { type Component, type ComponentProps, createMemo, createSignal, Show } from "solid-js";
 import { useLayout } from "#web/context/layout";
 import { useNotify } from "#web/context/notifications";

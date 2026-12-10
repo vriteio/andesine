@@ -30,7 +30,7 @@ import {
   isPersistedEntry
 } from "#web/lib/validation";
 import { createWorkspacePublishingOperations, type PublishingState } from "../publishing";
-import { TREE_ROOT_ID } from "#web/components/tree";
+import { TREE_ROOT_ID } from "@andesine/components/tree";
 import {
   isSchemaMigrationActive,
   type SchemaMigrationProgress

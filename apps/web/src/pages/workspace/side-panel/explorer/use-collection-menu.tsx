@@ -6,7 +6,7 @@ import { useNotify } from "#web/context/notifications";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
 import { useCanManageGuests } from "#web/lib/policy/guests";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
 import { usePublishingActions } from "./publishing-actions";
 import { useSchemaActions } from "./schema-actions";

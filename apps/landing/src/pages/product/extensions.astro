@@ -1,30 +1,42 @@
 ---
 import SitePage from "../../components/shared/site-page/index.astro";
-import { HeroSection } from "../../components/sections/hero/hero-section";
+import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { CallToAction } from "../../components/sections/call-to-action";
 import { ExtensionCatalog, ExtensionSurfaces } from "../../components/sections/extensions";
 import { links } from "../../links";
+import githubSyncImage from "../../assets/screenshots/github-sync.png";
+import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Extensions — Andesine";
 const description =
   "Install extensions like Andesine Pages, GitHub Sync, and PDF Export, or build your own with panels, element views, actions, and a backend.";
+const screenshot = await getScreenshot(githubSyncImage);
 ---
 
 <SitePage title={title} description={description} path="/product/extensions/">
-  <HeroSection
+  <PageHero
     slot="hero"
     heading="A workspace that fits you."
     highlight="Just add extensions."
     subheading="Install what you need, or build your own with panels, views, and actions."
+    properties={[
+      {
+        type: "multi-select",
+        label: "Installed",
+        value: ["Andesine Pages", "GitHub Sync", "PDF Export"]
+      },
+      { type: "checkbox", label: "Build your own", value: true },
+      { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] }
+    ]}
     secondaryLabel="Read the docs"
     secondaryLink={links.extensionsDocs}
-    screenshot="/_landing/screenshots/github-sync.png"
+    screenshot={screenshot}
     screenshotLabel="The GitHub Sync extension's panel and sync details page"
   >
-    <HeroRibbon slot="ribbon" client:load />
-  </HeroSection>
-  <ExtensionCatalog />
+    <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
+  </PageHero>
+  <ExtensionCatalog client:visible />
   <ExtensionSurfaces client:visible />
   <CallToAction
     slot="cta"

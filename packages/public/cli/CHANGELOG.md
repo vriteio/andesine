@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- `api assets get` takes `--url-expires-in`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
+
 ## 0.18.1
 
 - `extensions init` shows pnpm commands in its next steps, and the extension template uses pnpm.

@@ -1,4 +1,4 @@
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";

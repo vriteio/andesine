@@ -7,7 +7,7 @@ import {
   Spinner,
   Tooltip
 } from "@andesine/components";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
 import {
@@ -131,7 +131,7 @@ const OverlayEntry: Component<OverlayEntryProps> = (props) => {
 
   return (
     <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-      <div class="flex min-h-7.5 w-full" data-entry={props.entry.entryID} data-explorer-item>
+      <div class="flex min-h-7.5 w-full" data-explorer-item="entry">
         <TreeItem
           class="!overflow-visible text-row"
           id={overlayID()}
@@ -218,7 +218,7 @@ const OverlayEntry: Component<OverlayEntryProps> = (props) => {
                         )}
                       >
                         <IconButton
-                          data-entry-menu-trigger
+                          data-explorer-menu-trigger
                           icon="i-lucide:ellipsis-vertical"
                           class="h-7 w-7"
                           iconProps={{ class: "h-4.5 w-4.5" }}

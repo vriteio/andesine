@@ -8,7 +8,7 @@ import {
   Show
 } from "solid-js";
 import clsx from "clsx";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { useClipboard } from "#web/context/clipboard";
 import type { KeyKind, KeyPermission } from "#web/lib/api";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";

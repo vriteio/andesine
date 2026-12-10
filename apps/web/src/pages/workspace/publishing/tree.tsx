@@ -5,7 +5,7 @@ import {
   TreeLevel,
   type TreeMap,
   useTree
-} from "#web/components/tree";
+} from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
 import {

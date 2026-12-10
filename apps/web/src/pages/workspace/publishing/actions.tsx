@@ -1,5 +1,5 @@
 import { Button, IconButton, type MenuItem, Tooltip } from "@andesine/components";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import {
   type PublishingChannelContent,
   type PublishingChannelContentCollection

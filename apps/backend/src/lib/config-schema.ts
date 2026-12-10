@@ -26,6 +26,11 @@ const configSchema = billingConfigSchema.safeExtend({
   // Hosts
   PUBLIC_API_HOST: z.string().describe("Public host of the API"),
   PUBLIC_APP_HOST: z.string().describe("Public host of the app"),
+  LANDING_ORIGIN: z
+    .url()
+    .transform((value) => new URL(value).origin)
+    .optional()
+    .describe("Origin of a landing page served apart from the app, e.g. its dev server"),
   PUBLIC_COOKIE_DOMAIN: cookieDomain.describe(
     "Domain to set for cookies in cross-subdomain setups"
   ),

@@ -1,0 +1,178 @@
+// Entry title, as `header[data-type="title"]` in the editor
+.title {
+  @apply mb-3 text-5xl font-semibold;
+}
+
+@screen lt-md {
+  .title {
+    @apply text-4xl;
+  }
+}
+
+// Entry blocks: the entry's children, also in islands, as `astro-island` has no box
+@mixin blocks($selector) {
+  > #{$selector},
+  > astro-island > #{$selector} {
+    @content;
+  }
+}
+
+// Editor content, copied from `.prose-editor` and `.prose` in `packages/private/editor/src/styles.scss`
+// A block box, as `.ProseMirror`, so block margins collapse as in the editor.
+.entry {
+  --un-prose-lists: #6b7280;
+  font-kerning: none;
+
+  @include blocks(":where(h2, h3, h4, p, ul, ol)") {
+    @apply relative;
+  }
+
+  @include blocks(":where(h2, h3, h4)") {
+    @apply m-0;
+  }
+
+  @include blocks(":where(p, ul, ol)") {
+    @apply my-2;
+  }
+
+  // Lists after headings keep the prose margins, as `.prose` spaces only blocks after blocks.
+  @include blocks(":where(h2, h3, h4) + :where(ul, ol)") {
+    @apply mb-5 mt-0;
+  }
+
+  @include blocks(":where(ul, ol) p") {
+    @apply m-0;
+  }
+
+  // Blocks without an element view's margin, e.g. an island's section.
+  @include blocks("section") {
+    @apply my-2;
+  }
+
+  @include blocks(":where(h2, h3, h4)") {
+    &::before {
+      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
+      font-family: "JetBrainsMonoVariable", monospace;
+    }
+  }
+
+  @include blocks("h2::before") {
+    content: "H2";
+  }
+
+  @include blocks("h3::before") {
+    content: "H3";
+  }
+
+  @include blocks("h4") {
+    line-height: 2.1rem;
+
+    &::before {
+      content: "H4";
+    }
+  }
+
+  // Inline code
+  @include blocks(":is(p, ul, ol) code") {
+    @apply relative z-0 bg-gradient-to-tr bg-clip-text px-1 py-0.5 font-medium text-transparent whitespace-pre-wrap;
+    font-family: "JetBrainsMonoVariable", monospace !important;
+
+    &::after {
+      content: unset !important;
+    }
+
+    &::before {
+      @apply pointer-events-none absolute left-0 top-0 -z-10 h-full w-full rounded-md bg-gray-950/2.5;
+      content: "";
+    }
+  }
+
+  // Links, with the editor's globe icon
+  @include blocks(":is(p, ul, ol) a") {
+    @apply underline decoration-gray-300;
+
+    &::before {
+      --link-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='12' cy='12' r='10'/%3e%3cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/%3e%3cpath d='M2 12h20'/%3e%3c/svg%3e");
+      @apply text-gray-400;
+      display: inline-block;
+      width: 0.875em;
+      height: 0.875em;
+      margin-right: 0.125em;
+      vertical-align: -0.0625em;
+      background-color: currentColor;
+      mask: var(--link-icon) no-repeat center / contain;
+      content: "";
+    }
+
+    &:hover {
+      @apply decoration-gray-400;
+
+      &::before {
+        @apply text-gray-500;
+      }
+    }
+  }
+}
+
+@screen lt-md {
+  .entry {
+    @include blocks(":where(h2, h3, h4)::before") {
+      @apply hidden;
+    }
+
+    @include blocks("h2") {
+      font-size: 1.25em;
+    }
+
+    @include blocks(":where(h3, h4)") {
+      font-size: 1em;
+    }
+  }
+}
+
+// Spans the entry pane, with content starting at the column's edge, as wide tables in the editor
+.wide {
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  padding-inline: calc(50cqw - 50%);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// Hero ribbon, hidden over the text column with soft edges, so it uses only the margins
+.ribbon {
+  // Eased stops over 12rem, so the fade has no visible start.
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 1) calc(50% - 34.5rem),
+    rgba(0, 0, 0, 0.95) calc(50% - 33rem),
+    rgba(0, 0, 0, 0.82) calc(50% - 31.5rem),
+    rgba(0, 0, 0, 0.62) calc(50% - 30rem),
+    rgba(0, 0, 0, 0.4) calc(50% - 28.5rem),
+    rgba(0, 0, 0, 0.22) calc(50% - 27rem),
+    rgba(0, 0, 0, 0.1) calc(50% - 25.5rem),
+    rgba(0, 0, 0, 0.03) calc(50% - 24rem),
+    rgba(0, 0, 0, 0) calc(50% - 22.5rem),
+    rgba(0, 0, 0, 0) calc(50% + 22.5rem),
+    rgba(0, 0, 0, 0.03) calc(50% + 24rem),
+    rgba(0, 0, 0, 0.1) calc(50% + 25.5rem),
+    rgba(0, 0, 0, 0.22) calc(50% + 27rem),
+    rgba(0, 0, 0, 0.4) calc(50% + 28.5rem),
+    rgba(0, 0, 0, 0.62) calc(50% + 30rem),
+    rgba(0, 0, 0, 0.82) calc(50% + 31.5rem),
+    rgba(0, 0, 0, 0.95) calc(50% + 33rem),
+    rgba(0, 0, 0, 1) calc(50% + 34.5rem)
+  );
+}
+
+// Draft editor watermark, so the demo isn't taken for the app
+.watermark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='64'%3E%3Ctext x='58' y='32' fill='%23000' fill-opacity='0.03' font-family='system-ui, sans-serif' font-size='15' font-weight='700' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 58 32)'%3ESandbox%3C/text%3E%3C/svg%3E");
+}

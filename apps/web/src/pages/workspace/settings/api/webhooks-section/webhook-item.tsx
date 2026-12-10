@@ -7,7 +7,7 @@ import {
   createMemo,
   createSignal
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import type { Webhook } from "#web/lib/data";
 import { formatRelativeTime } from "#web/lib/primitives";
 import { getWebhookHost } from "../../webhook/configuration";

@@ -7,7 +7,7 @@ import {
   GitHubSyncGraphic
 } from "../../shared/feature-graphics";
 import { CardStrip, type StripCard } from "../../shared/card-strip";
-import { SectionHeadline } from "../../shared/section";
+import { Section } from "../../shared/section";
 import { links } from "../../../links";
 import { type Component } from "solid-js";
 
@@ -57,20 +57,13 @@ const stages: StripCard[] = [
 ];
 
 const Publishing: Component = () => (
-  <section
-    id="features"
-    aria-labelledby="features-title"
-    class="relative flex flex-col gap-6 isolate md:gap-8"
+  <Section
+    id="features-title"
+    title="From editor to product."
+    subtitle="A docs site, your app, or your repo."
   >
-    <div class="mx-auto w-full max-w-5xl px-4 md:px-8">
-      <SectionHeadline
-        id="features-title"
-        title="From editor to product."
-        subtitle="A docs site, your app, or your repo."
-      />
-    </div>
-    <CardStrip id="publishing-strip" label="Publishing features" cards={stages} />
-  </section>
+    <CardStrip id="publishing-strip" label="Publishing features" cards={stages} row />
+  </Section>
 );
 
 export { Publishing };

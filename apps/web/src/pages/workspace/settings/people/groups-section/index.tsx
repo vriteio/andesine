@@ -8,7 +8,7 @@ import {
   TREE_ROOT_ID,
   type TreeMap,
   TreeSkeleton
-} from "#web/components/tree";
+} from "@andesine/components/tree";
 import {
   ActionConfirmationDialog,
   type AffectedItem

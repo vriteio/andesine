@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { PanelLayout } from "#web/components/panel-layout";
+import { PanelLayout } from "@andesine/components/fragments";
 import { type RunningExtensionPanel } from "#web/lib/extensions";
 import { type Component, type JSX, Show } from "solid-js";
 import { ExtensionView } from "./extension-view";

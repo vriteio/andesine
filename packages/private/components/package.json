@@ -24,6 +24,7 @@
     ".": "./src/index.ts",
     "./primitives": "./src/primitives/index.ts",
     "./fragments": "./src/fragments/index.ts",
+    "./tree": "./src/tree/index.ts",
     "./context": "./src/context/index.ts",
     "./ref": "./src/ref.ts",
     "./utils": "./src/utils.ts",

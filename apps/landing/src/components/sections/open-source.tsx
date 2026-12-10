@@ -37,12 +37,12 @@ const starFormat = new Intl.NumberFormat("en", { notation: "compact" });
 
 const OpenSource: Component<OpenSourceProps> = (props) => (
   <Section
-    sectionId="open-source"
     id="open-source-title"
     title="Open by default."
     subtitle="Built in the open. Yours to run and shape."
+    class="flex flex-col gap-4 pb-6"
   >
-    <div class="grid gap-6 md:grid-cols-3">
+    <div class="mt-6 grid gap-6 md:grid-cols-3">
       <For each={points}>
         {(point, index) => (
           <a href={point.link} class="group block" data-entry="up" data-entry-delay={index() * 125}>

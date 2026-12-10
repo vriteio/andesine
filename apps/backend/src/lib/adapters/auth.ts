@@ -89,7 +89,7 @@ const auth = betterAuth({
     usePlural: true,
     transaction: true
   }),
-  trustedOrigins: [config.PUBLIC_APP_URL, config.PUBLIC_API_URL],
+  trustedOrigins: [...config.APP_ORIGINS, config.PUBLIC_API_URL],
   advanced: {
     database: {
       generateId: "uuid"
@@ -292,7 +292,7 @@ const auth = betterAuth({
     passkey({
       rpName: "Andesine",
       rpID: config.PASSKEY_RP_ID ?? new URL(config.PUBLIC_APP_URL).hostname,
-      origin: config.PASSKEY_ORIGIN ?? config.PUBLIC_APP_URL
+      origin: config.PASSKEY_ORIGIN ?? config.APP_ORIGINS
     }),
     multiSession()
   ]

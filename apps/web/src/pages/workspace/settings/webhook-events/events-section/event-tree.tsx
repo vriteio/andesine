@@ -1,5 +1,5 @@
 import { type Component, createMemo, Show } from "solid-js";
-import { Tree, TREE_ROOT_ID, type TreeMap } from "#web/components/tree";
+import { Tree, TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 import type { WebhookEvent } from "#web/lib/data";
 import type { WebhookEventsSource } from "../source";
 import { EventItem } from "./event-item";

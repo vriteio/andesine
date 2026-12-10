@@ -1,6 +1,7 @@
 ---
 import SitePage from "../components/shared/site-page/index.astro";
-import { Pricing } from "../components/sections/pricing";
+import { PlanComparison, Pricing } from "../components/sections/pricing";
+import { Section } from "../components/shared/section";
 import { FAQ, pricingFaqItems } from "../components/sections/faq";
 
 const title = "Pricing — Andesine";
@@ -22,10 +23,17 @@ const description =
   }}
   heading="Pricing that grows with you."
   highlight="Starting at free."
-  large
   actions={false}
   subheading="Free for small teams, Pro as you grow, or host it yourself."
+  properties={[
+    { type: "multi-select", label: "Plans", value: ["Free", "Pro", "Self-hosted"] },
+    { type: "text", label: "Pro", value: "$12 USD / seat / month" },
+    { type: "text", label: "Agents", value: "No seat needed" }
+  ]}
 >
   <Pricing client:visible />
+  <Section id="compare-plans-title" title="Compare plans." subtitle="What each plan includes.">
+    <PlanComparison />
+  </Section>
   <FAQ items={pricingFaqItems} />
 </SitePage>

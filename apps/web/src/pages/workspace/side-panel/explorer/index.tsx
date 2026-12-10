@@ -4,8 +4,8 @@ import {
   TreeSkeleton,
   useTree,
   useTreeMarquee
-} from "#web/components/tree";
-import { PanelLayout } from "#web/components/panel-layout";
+} from "@andesine/components/tree";
+import { PanelLayout } from "@andesine/components/fragments";
 import { useWorkspace } from "#web/context/workspace";
 import {
   type Card,

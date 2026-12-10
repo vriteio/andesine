@@ -1,6 +1,6 @@
 import { type MenuItem } from "@andesine/components";
 import { createEffect, createMemo, createSignal, on } from "solid-js";
-import { useTree } from "#web/components/tree";
+import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
 import { useClipboard } from "#web/context/clipboard";
 import { usePublishing } from "#web/context/publishing";

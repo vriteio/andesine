@@ -1,5 +1,5 @@
 import { Card, IconButton } from "@andesine/components";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "#web/components/tree";
+import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { client, type Key, type KeyKind, type KeyPermission } from "#web/lib/api";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";

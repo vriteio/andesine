@@ -157,7 +157,7 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
               </span>
               <Show when={props.option.shortcut}>
                 <Shortcut
-                  class="opacity-50 font-mono text-[90%]"
+                  class="opacity-50 font-mono text-[90%] media-touch:hidden"
                   shortcut={props.option.shortcut!}
                 />
               </Show>

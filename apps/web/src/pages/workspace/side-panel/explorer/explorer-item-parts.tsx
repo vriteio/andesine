@@ -1,0 +1,204 @@
+import { type Card, DropdownMenu, IconButton, Tooltip } from "@andesine/components";
+import clsx from "clsx";
+import { type Component, type ComponentProps, type ParentComponent, Show } from "solid-js";
+import type { ExplorerItemSwipe } from "./use-explorer-item-swipe";
+
+interface ExplorerDropLineProps {
+  edge: string;
+}
+
+interface ExplorerItemRowProps {
+  kind: "entry" | "collection";
+  swipe: ExplorerItemSwipe;
+  topLevel?: boolean;
+  /** The edge where a dragged item drops: "top", or any other for the bottom. */
+  dropEdge?: string | null;
+}
+
+interface ExplorerItemMenuProps {
+  title: string;
+  items: ComponentProps<typeof DropdownMenu>["items"];
+  swipe: ExplorerItemSwipe;
+  menuOpened: boolean;
+  setMenuOpened(opened: boolean): void;
+  /** Keeps the trigger's space, so a status icon can show in it. */
+  pinned?: boolean;
+  /** Hides the trigger, e.g. while several items are selected. */
+  hidden?: boolean;
+  /** Extra classes for the trigger or the space left for it. */
+  class?: string;
+}
+
+interface ExplorerOpenedIndicatorProps {
+  icon: string;
+  /** Shows the menu trigger in its place on hover. */
+  hideOnHover?: boolean;
+}
+
+interface ExplorerItemIconProps {
+  icon: string;
+  highlighted?: boolean;
+}
+
+interface ExplorerIconBadgeProps {
+  label: string;
+  icon: string;
+  position: "top-left" | "bottom-left" | "bottom-right";
+}
+
+interface ExplorerDropHighlightProps {
+  topLevel?: boolean;
+}
+
+const MENU_CARD_PROPS = { "class": "w-52", "data-tree-interaction": "" } as Partial<
+  ComponentProps<typeof Card>
+>;
+const BADGE_POSITIONS = {
+  "top-left": "-top-0.5 -left-0.5",
+  "bottom-left": "-bottom-0.5 -left-0.5",
+  "bottom-right": "-bottom-0.5 -right-0.5"
+};
+
+const ExplorerDropLine: Component<ExplorerDropLineProps> = (props) => (
+  <div
+    class={clsx(
+      "pointer-events-none absolute z-10 flex h-2.5px w-full items-center justify-center rounded-full bg-gradient-to-tr shadow-[0_0_8px_0] shadow-tertiary",
+      props.edge === "top" ? "-top-[1.25px]" : "-bottom-[1.25px]"
+    )}
+  >
+    <div class="absolute -left-1 flex h-2.25 w-2.25 items-center justify-center rounded-full bg-gradient-to-tr">
+      <div class="h-1 w-1 rounded-full bg-gray-50 md:bg-gray-100" />
+    </div>
+  </div>
+);
+// An item's row: it moves with the swipe that reveals its menu, and shows where a drop lands.
+const ExplorerItemRow: ParentComponent<ExplorerItemRowProps> = (props) => (
+  <div class="relative flex min-h-7.5">
+    <Show when={props.swipe.swiping()}>
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-50 to-transparent">
+        <div
+          class={clsx(
+            "absolute inset-y-0 right-full w-screen bg-gray-50",
+            !props.topLevel && "border-r border-gray-300"
+          )}
+        />
+      </div>
+    </Show>
+    <div
+      {...props.swipe.gestureProps}
+      class={clsx(
+        "relative flex w-full touch-pan-y",
+        !props.swipe.swiping() && "transition-transform"
+      )}
+      data-explorer-item={props.kind}
+      style={{ transform: `translateX(-${props.swipe.offset()}px)` }}
+    >
+      {props.children}
+    </div>
+    <Show when={props.dropEdge} keyed>
+      {(edge) => <ExplorerDropLine edge={edge} />}
+    </Show>
+  </div>
+);
+// The menu trigger shows on hover with a mouse, and dimmed or swiped in on touch.
+const ExplorerItemMenu: Component<ExplorerItemMenuProps> = (props) => (
+  <DropdownMenu
+    title={props.title}
+    cardProps={MENU_CARD_PROPS}
+    opened={props.menuOpened}
+    mobileSheetDragFromContent={false}
+    portal={false}
+    setOpened={props.setMenuOpened}
+    onClick={(event) => event.stopPropagation()}
+    items={props.items}
+    trigger={() => (
+      <Show when={!props.hidden} fallback={<div class={clsx("shrink-0", props.class)} />}>
+        <div
+          data-explorer-menu-trigger
+          class={clsx(
+            "shrink-0",
+            props.class,
+            props.swipe.swiping() && "flex",
+            !props.swipe.swiping() &&
+              !props.menuOpened &&
+              (props.pinned
+                ? "opacity-20 media-mouse:opacity-0 media-mouse:group-hover:opacity-100"
+                : "opacity-20 media-mouse:hidden media-mouse:group-hover:flex media-mouse:group-hover:opacity-100"),
+            !props.swipe.swiping() && "transition-transform"
+          )}
+          style={{
+            opacity: props.swipe.swiping() ? `${0.2 + props.swipe.progress() * 0.8}` : undefined,
+            transform: `translateX(${props.swipe.offset()}px)`
+          }}
+        >
+          <IconButton
+            aria-label={`${props.title} options`}
+            icon="i-lucide:ellipsis-vertical"
+            class="h-7 w-7"
+            iconProps={{ class: "h-4.5 w-4.5" }}
+            variant="ghost"
+          />
+        </div>
+      </Show>
+    )}
+  />
+);
+// Marks the open item where its menu trigger shows on hover.
+const ExplorerOpenedIndicator: Component<ExplorerOpenedIndicatorProps> = (props) => (
+  <div
+    class={clsx(
+      "absolute right-0 top-0.25 hidden h-7 w-7 items-center justify-center media-mouse:flex",
+      props.hideOnHover && "media-mouse:group-hover:hidden"
+    )}
+  >
+    <div
+      class={clsx(
+        "h-3.5 w-3.5 bg-gradient-to-tr from-secondary via-primary to-secondary",
+        props.icon
+      )}
+    />
+  </div>
+);
+const ExplorerItemIcon: ParentComponent<ExplorerItemIconProps> = (props) => (
+  <div class="relative flex h-full w-full items-center justify-center">
+    <div
+      class={clsx(
+        "h-5 w-5 text-gray-400 transition-transform",
+        props.icon,
+        props.highlighted && "bg-gradient-to-tr"
+      )}
+    />
+    {props.children}
+  </div>
+);
+// A small status icon on a corner of the item's icon.
+const ExplorerIconBadge: Component<ExplorerIconBadgeProps> = (props) => (
+  <Tooltip
+    content={props.label}
+    placement="right"
+    wrapperClass={clsx("absolute h-3 w-3", BADGE_POSITIONS[props.position])}
+    fixed
+  >
+    <div class="flex h-3 w-3 items-center justify-center rounded-full bg-gray-100/80">
+      <div class={props.icon} />
+    </div>
+  </Tooltip>
+);
+// The background of an expanded, empty collection while an item is dragged over it.
+const ExplorerDropHighlight: Component<ExplorerDropHighlightProps> = (props) => (
+  <div
+    class={clsx(
+      "absolute inset-0 -z-10 rounded-r-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10",
+      props.topLevel && "rounded-l-lg"
+    )}
+  />
+);
+
+export {
+  ExplorerDropHighlight,
+  ExplorerIconBadge,
+  ExplorerItemIcon,
+  ExplorerItemMenu,
+  ExplorerItemRow,
+  ExplorerOpenedIndicator
+};

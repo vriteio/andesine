@@ -225,7 +225,19 @@ const createAssetsContract = (maxUploadBytes: number) => {
       })
       .meta({ example: { assetID: "ast_example", entryID: "ent_example" } })
       .meta({ required: { guest: true, session: true, key: true } })
-      .input(z.object({ assetID: publicID("ast"), entryID: publicID("ent").optional() }))
+      .input(
+        z.object({
+          assetID: publicID("ast"),
+          entryID: publicID("ent").optional(),
+          urlExpiresIn: z
+            .number()
+            .int()
+            .min(60)
+            .max(3600)
+            .optional()
+            .describe("Seconds the file URLs stay valid; 60 by default.")
+        })
+      )
       .output(
         z.object({
           headers: assetHeadersType,

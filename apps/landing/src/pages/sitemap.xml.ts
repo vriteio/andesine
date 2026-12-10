@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 
 const pages = Object.keys(import.meta.glob("./**/*.astro"))
-  .filter((file) => !file.includes("["))
+  // The editor demo opens local drafts only, and the 404 page isn't a page to index.
+  .filter((file) => !file.includes("[") && !["./try.astro", "./404.astro"].includes(file))
   .map((file) => file.replace(/^\.\//, "/").replace(/(index)?\.astro$/, ""))
   .map((path) => (path.endsWith("/") ? path : `${path}/`));
 

@@ -13,7 +13,7 @@ import {
   createMemo,
   createSignal
 } from "solid-js";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { useClipboard } from "#web/context/clipboard";
 import { type Share, type SharedEntry } from "#web/lib/data";
 import { getShareURL } from "../../share-dialog";

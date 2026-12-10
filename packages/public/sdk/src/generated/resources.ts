@@ -1746,7 +1746,7 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       method: "get",
       path: "/assets/{assetID}",
       pathParams: ["assetID"],
-      queryParams: ["entryID"],
+      queryParams: ["entryID", "urlExpiresIn"],
       body: false,
       multipart: false,
       binary: false,

@@ -1,6 +1,6 @@
 import { Skeleton } from "@andesine/components";
-import { PanelLayout } from "#web/components/panel-layout";
-import { TreeSkeleton } from "#web/components/tree";
+import { PanelLayout } from "@andesine/components/fragments";
+import { TreeSkeleton } from "@andesine/components/tree";
 import { type Component } from "solid-js";
 
 const PublishingPanelContentSkeleton: Component = () => {

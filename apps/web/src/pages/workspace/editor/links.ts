@@ -2,7 +2,7 @@ import type { LinkInputEntry } from "@andesine/components";
 import type { EditorLinks } from "@andesine/editor";
 import { useNavigate } from "@solidjs/router";
 import { createMemo } from "solid-js";
-import { TREE_ROOT_ID } from "#web/components/tree";
+import { TREE_ROOT_ID } from "@andesine/components/tree";
 import { useWorkspace } from "#web/context/workspace";
 
 /**

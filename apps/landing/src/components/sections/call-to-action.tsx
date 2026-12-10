@@ -13,12 +13,11 @@ interface CallToActionProps {
 
 const CallToAction: Component<CallToActionProps> = (props) => (
   <Section
-    class="pb-20 md:pb-24"
     id="cta-title"
     title={props.title ?? "Bring your content together."}
     subtitle={props.subtitle ?? "Start free in the cloud, or host it yourself."}
   >
-    <div class="grid w-full gap-4 md:max-w-3/4 md:grid-cols-2">
+    <div class="mt-8 grid w-full gap-4 md:grid-cols-2">
       <ActionButton
         primary
         link={links.cloudSignUp}

@@ -47,13 +47,8 @@ const problems: Problem[] = [
 ];
 
 const Problems: Component = () => (
-  <Section
-    sectionId="problems"
-    id="problems-title"
-    title="No more workarounds."
-    subtitle="One place for all of it."
-  >
-    <div class="grid gap-4 md:grid-cols-2">
+  <Section id="problems-title" title="No more workarounds." subtitle="One place for all of it.">
+    <div class="my-8 grid gap-4 md:grid-cols-2">
       <For each={problems}>
         {(problem, index) => (
           <a href={problem.link} class="group block h-full">

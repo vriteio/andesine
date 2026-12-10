@@ -10,7 +10,7 @@ import {
   Show
 } from "solid-js";
 import { ExtensionIcon } from "#web/components/extensions/extension-icon";
-import { TreeItem, useTree } from "#web/components/tree";
+import { TreeItem, useTree } from "@andesine/components/tree";
 import { formatExtensionCount, getStateIcon, getStateLabel } from "./state";
 
 interface ExtensionItemProps {

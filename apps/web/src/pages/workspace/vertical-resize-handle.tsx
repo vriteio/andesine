@@ -7,6 +7,7 @@ import {
   onCleanup,
   createEffect
 } from "solid-js";
+import { DEFAULT_SIDE_PANEL_WIDTH, MAX_SIDE_PANEL_WIDTH } from "./side-panel-frame";
 
 interface VerticalResizeHandleProps {
   maxWidth?: number;
@@ -19,7 +20,12 @@ interface VerticalResizeHandleProps {
 
 const VerticalResizeHandle: Component<VerticalResizeHandleProps> = (providedProps) => {
   const props = mergeProps(
-    { minWidth: 248, maxWidth: 640, collapseThreshold: 50, side: "left" },
+    {
+      minWidth: DEFAULT_SIDE_PANEL_WIDTH,
+      maxWidth: MAX_SIDE_PANEL_WIDTH,
+      collapseThreshold: 50,
+      side: "left"
+    },
     providedProps
   );
   const [active, setActive] = createSignal(false);

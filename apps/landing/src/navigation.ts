@@ -3,101 +3,73 @@ import { links } from "./links";
 interface NavigationLink {
   label: string;
   href: string;
-  description?: string;
   icon?: string;
 }
 
-interface NavigationSection {
+interface NavigationCollection {
   label: string;
-  links: NavigationLink[];
+  collections?: NavigationCollection[];
+  links?: NavigationLink[];
 }
 
-interface NavigationGroup {
-  label: string;
-  links: NavigationLink[];
-  sections?: NavigationSection[];
-}
-
-const productSections: NavigationSection[] = [
+const homeLink: NavigationLink = { label: "Home", href: links.pages.home, icon: "i-lucide:house" };
+const docsLink: NavigationLink = { label: "Docs", href: links.docs, icon: "i-lucide:book-open" };
+// Explorer tree; top-level collections are view-only, Docs opens the Pages site.
+const collections: NavigationCollection[] = [
   {
-    label: "Create & publish",
+    label: "Andesine",
     links: [
-      { label: "Editor", href: links.product.editor, icon: "i-lucide:files" },
-      { label: "Content model", href: links.product.contentModel, icon: "i-tabler:pyramid" },
-      { label: "Pages", href: links.product.pages, icon: "i-lucide:globe" }
+      homeLink,
+      { label: "Pricing", href: links.pages.pricing, icon: "i-tabler:currency-dollar" }
     ]
   },
   {
-    label: "Integrate",
-    links: [
+    label: "Product",
+    collections: [
       {
-        label: "AI and agents",
-        href: links.product.aiAgents,
-        icon: "i-material-symbols:magic-button-outline"
+        label: "Create & publish",
+        links: [
+          { label: "Editor", href: links.product.editor, icon: "i-lucide:files" },
+          { label: "Content model", href: links.product.contentModel, icon: "i-tabler:pyramid" },
+          { label: "Pages", href: links.product.pages, icon: "i-lucide:globe" }
+        ]
       },
-      { label: "API & CLI", href: links.product.developers, icon: "i-lucide:code-xml" },
-      { label: "Extensions", href: links.product.extensions, icon: "i-tabler:puzzle" }
+      {
+        label: "Integrate",
+        links: [
+          {
+            label: "AI and agents",
+            href: links.product.aiAgents,
+            icon: "i-material-symbols:magic-button-outline"
+          },
+          { label: "API & CLI", href: links.product.developers, icon: "i-lucide:code-xml" },
+          { label: "Extensions", href: links.product.extensions, icon: "i-tabler:puzzle" }
+        ]
+      }
     ]
-  }
-];
-const productLinks = productSections.flatMap((section) => section.links);
-const useCaseLinks: NavigationLink[] = [
-  {
-    label: "Product docs",
-    href: links.useCases.documentation,
-    description: "Product and developer docs, hosted or in GitHub."
   },
   {
-    label: "Headless CMS",
-    href: links.useCases.headlessCms,
-    description: "Blogs, changelogs, and in-app content."
-  },
-  {
-    label: "Team knowledge base",
-    href: links.useCases.knowledgeBase,
-    description: "Team knowledge with access control."
-  },
-  {
-    label: "Centralized hub",
-    href: links.useCases.centralHub,
-    description: "One source for your agents and apps."
-  }
-];
-const menuGroups: NavigationGroup[] = [
-  { label: "Product", links: productLinks, sections: productSections },
-  { label: "Use cases", links: useCaseLinks }
-];
-const menuLinks: NavigationLink[] = [
-  { label: "Pricing", href: links.pages.pricing },
-  { label: "Documentation", href: links.docs }
-];
-const footerGroups: NavigationGroup[] = [
-  { label: "Product", links: [...productLinks, { label: "Pricing", href: links.pages.pricing }] },
-  { label: "Use cases", links: useCaseLinks },
-  {
-    label: "Resources",
+    label: "Use cases",
     links: [
-      { label: "Documentation", href: links.docs },
-      { label: "Changelog", href: links.changelog },
-      { label: "Source code", href: links.repository },
-      { label: "llms.txt", href: links.llms }
+      { label: "Product docs", href: links.useCases.documentation, icon: "i-lucide:library" },
+      { label: "Headless CMS", href: links.useCases.headlessCms, icon: "i-lucide:database" },
+      { label: "Team knowledge base", href: links.useCases.knowledgeBase, icon: "i-lucide:brain" },
+      { label: "Centralized hub", href: links.useCases.centralHub, icon: "i-lucide:network" }
     ]
   },
   {
-    label: "Company",
+    label: "Help & legal",
     links: [
-      { label: "Support", href: links.legal.support },
-      { label: "Privacy policy", href: links.legal.privacy },
-      { label: "Terms of service", href: links.legal.terms }
+      { label: "Support", href: links.legal.support, icon: "i-lucide:life-buoy" },
+      { label: "Privacy policy", href: links.legal.privacy, icon: "i-lucide:shield-check" },
+      { label: "Terms of service", href: links.legal.terms, icon: "i-lucide:scale" }
     ]
   }
 ];
-
-export {
-  menuGroups,
-  menuLinks,
-  footerGroups,
-  type NavigationGroup,
-  type NavigationLink,
-  type NavigationSection
+const flattenLinks = (items: NavigationCollection[]): NavigationLink[] => {
+  return items.flatMap((item) => [...(item.links ?? []), ...flattenLinks(item.collections ?? [])]);
 };
+// Every page, for the mobile navigation without JavaScript.
+const pageLinks = [...flattenLinks(collections), docsLink];
+
+export { collections, docsLink, pageLinks, type NavigationCollection };

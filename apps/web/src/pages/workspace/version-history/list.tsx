@@ -6,8 +6,8 @@ import {
   type MenuItem
 } from "@andesine/components";
 import { type Component, createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
-import { PanelLayout } from "#web/components/panel-layout";
-import { TREE_ROOT_ID, Tree, type TreeMap } from "#web/components/tree";
+import { PanelLayout } from "@andesine/components/fragments";
+import { TREE_ROOT_ID, Tree, type TreeMap } from "@andesine/components/tree";
 import { groupVersions, type VersionHistoryGroup } from "./groups";
 import { VersionHistoryItem, type VersionHistoryVersion } from "./item";
 import { VERSION_ITEM_HEIGHT, VersionHistorySkeleton } from "./skeleton";
