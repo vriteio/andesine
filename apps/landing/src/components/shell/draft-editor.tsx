@@ -18,6 +18,7 @@ import {
   type EditorInstance
 } from "@andesine/editor";
 import { notify } from "./notifications";
+import { EDITOR_CONTENT_PADDING, EditorContentSkeleton } from "@andesine/web/landing";
 import { openSignUp } from "./sign-up-dialog";
 import { links } from "../../links";
 import { navigate } from "astro:transitions/client";
@@ -155,8 +156,12 @@ const DraftEditor: Component = () => {
     <TooltipProvider>
       <DropdownProvider>
         <ShortcutsProvider>
-          <div class="flex h-full w-full md:px-1">
-            <Show when={draft()} keyed>
+          <div class="relative flex h-full w-full md:px-1">
+            <Show
+              when={draft()}
+              keyed
+              fallback={<EditorContentSkeleton class={EDITOR_CONTENT_PADDING} />}
+            >
               {(opened) => (
                 <Editor
                   content={opened.content}
@@ -165,7 +170,7 @@ const DraftEditor: Component = () => {
                   images={images}
                   comments={comments}
                   notify={(type, text) => notify({ type, text })}
-                  class="px-2.5 pb-5 pt-5 md:px-10 md:pb-10 md:pt-9"
+                  class={EDITOR_CONTENT_PADDING}
                   onEditor={(editor) => handleEditor(editor, opened)}
                 />
               )}

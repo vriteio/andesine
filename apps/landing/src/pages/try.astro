@@ -1,11 +1,16 @@
 ---
 import Shell from "../components/shell/shell.astro";
 import { DraftEditor } from "../components/shell/draft-editor";
+import { EDITOR_CONTENT_PADDING, EditorContentSkeleton } from "@andesine/web/landing";
 
 const title = "Try the editor — Andesine";
 const description = "Write in the Andesine editor without an account. Drafts stay in your browser.";
 ---
 
 <Shell title={title} description={description} path="/try/" page="Local draft" draft>
-  <DraftEditor client:only="solid-js" />
+  <DraftEditor client:only="solid-js">
+    <div slot="fallback" class="relative h-full w-full overflow-hidden md:px-1">
+      <EditorContentSkeleton class={EDITOR_CONTENT_PADDING} />
+    </div>
+  </DraftEditor>
 </Shell>

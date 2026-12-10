@@ -327,20 +327,22 @@ const Dropdown: Component<DropdownProps> = (props) => {
         style={props.style}
         tabindex="-1"
       >
-        {/* Ghost anchor for context menu positioning */}
-        <Dynamic component={positioningStrategy() === "fixed" ? Portal : Fragment}>
-          <div
-            ref={setGhostAnchorRef}
-            class={clsx(
-              "w-0 h-0 pointer-events-none",
-              positioningStrategy() === "absolute" ? "absolute" : "fixed"
-            )}
-            style={{
-              top: `${anchorPoint()?.y || 0}px`,
-              left: `${anchorPoint()?.x || 0}px`
-            }}
-          />
-        </Dynamic>
+        {/* Ghost anchor for context menu positioning; a portaled one mounts on use, as page swaps can replace the body */}
+        <Show when={positioningStrategy() === "absolute" || anchorPoint()}>
+          <Dynamic component={positioningStrategy() === "fixed" ? Portal : Fragment}>
+            <div
+              ref={setGhostAnchorRef}
+              class={clsx(
+                "w-0 h-0 pointer-events-none",
+                positioningStrategy() === "absolute" ? "absolute" : "fixed"
+              )}
+              style={{
+                top: `${anchorPoint()?.y || 0}px`,
+                left: `${anchorPoint()?.x || 0}px`
+              }}
+            />
+          </Dynamic>
+        </Show>
         <Show when={props.trigger}>
           <Menu.Trigger
             disabled={props.disabled}

@@ -7,6 +7,10 @@ export { validateEmail } from "./lib/validation/validate";
 export { VerticalResizeHandle } from "./pages/workspace/vertical-resize-handle";
 export { DEFAULT_SIDE_PANEL_WIDTH, SidePanelFrame } from "./pages/workspace/side-panel-frame";
 export { MobilePanelSheet } from "./pages/workspace/mobile-panel-sheet";
+export {
+  EDITOR_CONTENT_PADDING,
+  EditorContentSkeleton
+} from "./pages/workspace/editor/editor-pane-states";
 export { HelpPanel } from "./pages/workspace/side-panel/help";
 export {
   COLLECTION_AUTO_EXPAND_DELAY,
