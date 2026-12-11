@@ -21,14 +21,16 @@ const PageHero: Component<PageHeroProps> = (props) => (
         <h1
           id="page-title"
           class={clsx(
-            "text-4xl font-medium leading-tight",
+            "text-3xl font-medium leading-tight",
             props.large ? "md:text-6xl" : "md:text-5xl"
           )}
           data-entry="up"
         >
           {props.heading}
           <Show when={props.highlight}>
-            <br />
+            {/* Same line on mobile, own line from md. */}
+            {" "}
+            <br class="hidden md:inline" />
             <span class="bg-gradient-to-tr bg-clip-text font-bold text-transparent">
               {props.highlight}
             </span>

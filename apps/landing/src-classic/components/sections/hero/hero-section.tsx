@@ -23,11 +23,13 @@ const HeroSection: Component<HeroSectionProps> = (props) => (
       <div class="relative isolate mx-auto flex max-w-4xl flex-col items-start gap-3 text-left md:items-center md:text-center">
         <h1
           id="hero-title"
-          class="relative z-1 text-4xl font-medium leading-tight md:text-6xl"
+          class="relative z-1 text-3xl font-medium leading-tight md:text-6xl"
           data-entry="up"
         >
           {props.heading}
-          <br />
+          {/* Same line on mobile, own line from md. */}
+          {" "}
+          <br class="hidden md:inline" />
           <span class="bg-gradient-to-tr bg-clip-text text-transparent font-bold">
             {props.highlight}
           </span>

@@ -37,7 +37,8 @@ const PageHero: Component<PageHeroProps> = (props) => (
       <h1 id="entry-title" class="text-4xl font-semibold leading-tight md:text-[3.25rem]">
         {props.heading}
         <Show when={props.highlight}>
-          <br />
+          {/* One title that wraps, as in the editor. */}
+          {" "}
           <span class="bg-gradient-to-tr bg-clip-text font-bold text-transparent">
             {props.highlight}
           </span>
