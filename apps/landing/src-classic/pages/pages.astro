@@ -1,37 +1,42 @@
 ---
 import SitePage from "../components/shared/site-page/index.astro";
 import { links } from "../links";
-import { HeroSection } from "../components/sections/hero/hero-section";
-import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
-import { CallToAction } from "../components/sections/call-to-action";
-import { PagesOptions, PagesFeatures, PagesReference } from "../components/sections/pages";
+import HeroSection from "../components/sections/hero/index.astro";
+import CallToAction from "../components/sections/call-to-action.astro";
+import Screenshot from "../components/shared/screenshot/index.astro";
+import { PagesOptions, PagesFeatures } from "../components/sections/pages";
 import pagesDocsImage from "../../src/assets/screenshots/pages-docs.png";
 import pagesApiReferenceImage from "../../src/assets/screenshots/pages-api-reference.png";
-import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
+import { Section } from "../components/shared/section";
 
 const title = "Andesine Pages — Your docs, published in a click";
 const description =
   "Turn your docs into a site with search and AI answers. Host it with us, or build your own from the open-source template.";
-const pagesDocsScreenshot = await getScreenshot(pagesDocsImage);
-const pagesApiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
 ---
 
 <SitePage title={title} description={description} path="/pages/">
   <HeroSection
-    slot="hero"
     heading="Your docs, ready to share."
     highlight="Published in a click."
     subheading="Host it with us, or yourself. Search and AI answers built in."
     secondaryLabel="Read the docs"
     secondaryLink={links.hostedSites}
-    screenshot={pagesDocsScreenshot}
+    screenshot={pagesDocsImage}
     screenshotLabel="Docs site built with Andesine Pages"
-  >
-    <HeroRibbon slot="ribbon" client:load />
-  </HeroSection>
+  />
   <PagesOptions />
   <PagesFeatures />
-  <PagesReference screenshot={pagesApiReferenceScreenshot} />
+  <Section
+    id="pages-reference-title"
+    title="API docs, side by side."
+    subtitle="Your API reference lives right next to your guides."
+  >
+    <Screenshot
+      src={pagesApiReferenceImage}
+      alt="API reference page on an Andesine Pages site"
+      sizes="(min-width: 1024px) 960px, 94vw"
+    />
+  </Section>
   <CallToAction
     slot="cta"
     title="Share your docs today."

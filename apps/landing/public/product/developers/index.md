@@ -5,21 +5,60 @@ description: Read, write, and publish Andesine content from code with the API, t
 
 # API & CLI
 
-Your content, in your code. Any way you like. An API, a TypeScript SDK, and a CLI, with types from your schemas.
+Your content, in your code. An API, a TypeScript SDK, and a CLI, with types from your schemas.
 
 ## Every way in
 
-- HTTP API: JSON in, JSON out, with keys you control.
-- TypeScript SDK: a method for every operation, in Node, browsers, and workers.
-- CLI: sign in, call the API, and generate types from your terminal.
+Pick the tool that fits.
+
+```ts
+import { createClient } from "@andesine/sdk";
+
+const client = createClient({ apiKey: process.env.ANDESINE_API_KEY });
+const post = await client.content.get({ path: "/Blog/Launch", channel: "published" });
+```
+
+```sh
+curl "https://api.andesine.app/content/entries/get?path=/Blog/Launch&channel=published" \
+  -H "Authorization: Bearer $ANDESINE_API_KEY"
+npx andesine types generate
+```
+
+- Secret keys for servers, publishable keys for browsers.
+- Convert content to Markdown, MDX, HTML, and more.
 
 ## Fits into your stack
 
-- Webhooks: get a request when content changes or goes live.
-- Typed content: generate types from your schemas, and keep them fresh in CI.
-- Any format: convert content to Markdown, MDX, HTML, and more.
-- Keys for every place: secret keys for servers, publishable keys for browsers.
+Stay in sync, automatically.
 
+```ts
+import { verifyWebhook } from "@andesine/sdk/webhooks";
+
+const event = await verifyWebhook({ body, headers, secret });
+
+if (event.type === "entry.content_saved") await rebuildSite();
+```
+
+- [x] Get a request when content changes or goes live.
+- [x] Run `andesine types generate` in CI to keep types current.
+
+## Questions
+
+### Does it work with Next.js, Astro, or Nuxt?
+
+Yes. The TypeScript SDK runs in Node.js, browsers, and workers, and the HTTP API works from any language.
+
+### Is there a GraphQL API?
+
+No. Andesine has a REST API with an OpenAPI spec, and a typed TypeScript SDK.
+
+### Is the API on the free plan?
+
+Yes. Free allows 600 requests a minute, and Pro allows 6,000. Each response has `X-RateLimit-*` headers.
+
+### Am I locked in?
+
+No. Andesine is open source, the SDK is MIT, and you can export content to Markdown, MDX, or HTML. You can also host it yourself.
 
 ## Links
 

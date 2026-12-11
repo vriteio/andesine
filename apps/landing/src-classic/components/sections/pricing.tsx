@@ -164,7 +164,7 @@ const Pricing: Component = () => {
     <section
       id="pricing"
       aria-label="Plans"
-      class="relative mx-auto -mt-6 flex w-full max-w-5xl flex-col gap-6 px-4 md:-mt-12 md:gap-8 md:px-8"
+      class="relative flex w-full flex-col gap-6 rounded-2xl bg-gray-50 p-3 md:gap-8 md:p-5"
     >
       <div class="grid gap-4 md:grid-cols-2">
         <Card shade class="flex flex-col bg-white! p-6 md:px-8 md:py-10" data-entry="up">

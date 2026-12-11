@@ -1,79 +1,91 @@
-import { CardStrip, type StripCard } from "../shared/card-strip";
-import { GitHubSyncGraphic, HostedSiteGraphic } from "../shared/feature-graphics";
-import {
-  ElementViewGraphic,
-  ExtensionActionsGraphic,
-  ExtensionCodeGraphic,
-  ExtensionPanelGraphic,
-  PDFExportGraphic
-} from "../shared/feature-graphics/extensions";
-import { Section } from "../shared/section";
+import { CardGrid, Checklist, Steps } from "../shared/content-blocks";
+import type { FAQItem } from "./faq";
 import { links } from "../../links";
 import { type Component } from "solid-js";
 
-const installable: StripCard[] = [
+const extensionsFaq: FAQItem[] = [
   {
-    title: "Andesine Pages.",
-    text: "Publish any collection as a docs site.",
-    graphic: HostedSiteGraphic,
-    icon: "i-lucide:globe",
-    link: links.product.pages
+    question: "What can an extension add?",
+    answer: "Custom blocks, block actions, side panels, settings, and a backend that gets webhooks."
   },
   {
-    title: "GitHub Sync.",
-    text: "Keep your content in sync with Markdown in your repo.",
-    graphic: GitHubSyncGraphic,
-    icon: "i-mdi:github",
-    link: links.githubSyncDocs
+    question: "Is an extension safe to install?",
+    answer: "Its views run in a sandbox, and admins grant each permission."
   },
   {
-    title: "PDF Export.",
-    text: "Export any entry as a styled PDF, with a history of exports.",
-    graphic: PDFExportGraphic,
-    icon: "i-tabler:file-type-pdf",
-    link: links.extensionsDocs
+    question: "Who can use my extension?",
+    answer:
+      "You publish it to the Andesine registry with a pull request. Then any workspace can install it."
+  },
+  {
+    question: "Do extensions cost extra?",
+    answer: "No. You can install them on every plan."
   }
 ];
-const surfaces: StripCard[] = [
-  {
-    title: "Panels.",
-    text: "Add a side panel next to every entry, with your own tools and settings.",
-    graphic: ExtensionPanelGraphic
-  },
-  {
-    title: "Element views.",
-    text: "Show your own blocks right in the editor, just as your site renders them.",
-    graphic: ElementViewGraphic
-  },
-  {
-    title: "Actions and menus.",
-    text: "Add commands to blocks, menus, and the toolbar.",
-    graphic: ExtensionActionsGraphic
-  },
-  {
-    title: "A backend.",
-    text: "Run server code and store data for your extension.",
-    graphic: ExtensionCodeGraphic
-  }
-];
-
 const ExtensionCatalog: Component = () => (
-  <Section
-    id="extensions-catalog-title"
-    title="Ready to install."
-    subtitle="Start with the essentials."
-  >
-    <CardStrip id="extensions-catalog-strip" label="Extensions to install" cards={installable} />
-  </Section>
+  <>
+    <h2 id="extension-catalog-title">Ready to install.</h2>
+    <p>Start with the essentials.</p>
+    <CardGrid
+      cards={[
+        {
+          title: "Andesine Pages",
+          text: "Publish any collection as a docs site.",
+          icon: "i-lucide:globe",
+          link: links.product.pages
+        },
+        {
+          title: "GitHub Sync",
+          text: "Keep content in sync with Markdown in your repo.",
+          icon: "i-mdi:github",
+          link: links.githubSyncDocs
+        },
+        {
+          title: "PDF Export",
+          text: "Export any entry as a styled PDF.",
+          icon: "i-tabler:file-type-pdf",
+          link: links.extensionsDocs
+        }
+      ]}
+    />
+  </>
 );
 const ExtensionSurfaces: Component = () => (
-  <Section
-    id="extensions-build-title"
-    title="Build your own."
-    subtitle="Everything an extension can add."
-  >
-    <CardStrip id="extensions-strip" label="What extensions can add" cards={surfaces} />
-  </Section>
+  <>
+    <h2 id="extension-surfaces-title">Build your own.</h2>
+    <p>Everything an extension can add.</p>
+    <Checklist
+      items={[
+        "Side panels next to every entry.",
+        "Your own blocks, shown as your site renders them.",
+        "Commands in blocks, menus, and the toolbar.",
+        "Server code and storage for your extension."
+      ]}
+    />
+  </>
 );
 
-export { ExtensionCatalog, ExtensionSurfaces };
+const ExtensionStart: Component = () => (
+  <>
+    <h2 id="extension-start-title">From idea to registry.</h2>
+    <Steps
+      steps={[
+        { title: "Create", text: "`npx andesine extensions init`" },
+        {
+          title: "Develop",
+          text: "On a local Andesine instance, `npx andesine extensions dev` reloads it as you work."
+        },
+        {
+          title: "Build",
+          text: "`npx andesine extensions build` checks the manifest and builds it."
+        },
+        {
+          title: "Publish",
+          text: "Open a pull request to the extension registry. Then any workspace can install it."
+        }
+      ]}
+    />
+  </>
+);
+
+export { extensionsFaq, ExtensionCatalog, ExtensionStart, ExtensionSurfaces };

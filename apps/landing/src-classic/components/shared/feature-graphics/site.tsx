@@ -118,10 +118,7 @@ const BrandGraphic: Component = () => (
         <span class="text-sm font-semibold text-gray-700">Publishing</span>
       </div>
     </Panel>
-    <Panel
-      late
-      class="absolute bottom-4 right-4 flex items-center gap-2 px-2 py-1.5"
-    >
+    <Panel late class="absolute bottom-4 right-4 flex items-center gap-2 px-2 py-1.5">
       {["bg-primary", "bg-tertiary", "bg-secondary"].map((color) => (
         <span class={clsx(styles.pop, color, "h-3.5 w-3.5 rounded-full")} />
       ))}

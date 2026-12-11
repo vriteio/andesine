@@ -2,22 +2,35 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { DocsWriting, DocsPublishing } from "../../components/sections/use-cases";
+import {
+  DocsWriting,
+  DocsPublishing,
+  docsFaq,
+  Questions
+} from "../../components/sections/use-cases";
+import { faqStructuredData } from "../../components/sections/faq";
 import { links } from "../../links";
 import pagesDocsImage from "../../assets/screenshots/pages-docs.png";
+import githubSyncImage from "../../assets/screenshots/github-sync.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Product docs — Andesine";
 const description =
   "Write product and developer docs with your team, then publish a hosted site, sync with GitHub, or deliver them through the API.";
 const screenshot = await getScreenshot(pagesDocsImage);
+const githubSyncScreenshot = await getScreenshot(githubSyncImage);
 ---
 
-<SitePage title={title} description={description} path="/use-cases/documentation/">
+<SitePage
+  title={title}
+  description={description}
+  path="/use-cases/documentation/"
+  jsonLd={faqStructuredData(docsFaq)}
+>
   <PageHero
     slot="hero"
-    heading="Docs your whole team can write."
-    highlight="And readers love."
+    heading="Docs for"
+    highlight="your whole team."
     subheading="Write in one editor, then publish a site, sync with GitHub, or ship through the API."
     secondaryLabel="See Andesine Pages"
     secondaryLink={links.product.pages}
@@ -26,6 +39,7 @@ const screenshot = await getScreenshot(pagesDocsImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <DocsWriting client:visible />
-  <DocsPublishing client:visible />
+  <DocsWriting />
+  <DocsPublishing screenshot={githubSyncScreenshot} />
+  <Questions items={docsFaq} />
 </SitePage>

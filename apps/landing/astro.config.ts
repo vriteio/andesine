@@ -5,6 +5,7 @@ import { defineConfig } from "astro/config";
 import solid from "@astrojs/solid-js";
 import unoCSS from "@unocss/astro";
 import { classic, srcDir } from "./variant.config";
+import { socialImages } from "./src/social-images";
 
 const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const httpsKeyPath = process.env.HTTPS_KEY_PATH;
@@ -24,7 +25,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   server: { host: true, port: 43213, allowedHosts: [".local"] },
   // The reset goes before UnoCSS, so utilities win over it, e.g. on `type="button"` buttons; the classic page imports its own.
-  integrations: [unoCSS({ injectReset: !classic }), solid()],
+  integrations: [unoCSS({ injectReset: !classic }), solid(), ...(classic ? [] : [socialImages()])],
   vite: {
     ssr: { noExternal: ["@andesine/components", "@andesine/web"] },
     // Bundled for prerendering, as their exports use directory imports.

@@ -2,7 +2,15 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { CmsStructure, CmsDelivery } from "../../components/sections/use-cases";
+import {
+  CmsStructure,
+  CmsDelivery,
+  deliveryCode,
+  cmsFaq,
+  Questions
+} from "../../components/sections/use-cases";
+import { faqStructuredData } from "../../components/sections/faq";
+import { highlightTabs } from "../../components/shared/highlight-tabs";
 import { links } from "../../links";
 import collectionsAndSchemaImage from "../../assets/screenshots/collections-and-schema.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -11,13 +19,19 @@ const title = "Headless CMS — Andesine";
 const description =
   "Manage blogs, changelogs, and in-app content with schemas and properties, and deliver it through the content API.";
 const screenshot = await getScreenshot(collectionsAndSchemaImage);
+const code = await highlightTabs(deliveryCode);
 ---
 
-<SitePage title={title} description={description} path="/use-cases/headless-cms/">
+<SitePage
+  title={title}
+  description={description}
+  path="/use-cases/headless-cms/"
+  jsonLd={faqStructuredData(cmsFaq)}
+>
   <PageHero
     slot="hero"
-    heading="Content for your site and app."
-    highlight="Shaped to your schema."
+    heading="Content shaped to"
+    highlight="your schema."
     subheading="Blogs, changelogs, and in-app content, written in an editor and delivered through the API."
     secondaryLabel="See the content model"
     secondaryLink={links.product.contentModel}
@@ -27,5 +41,6 @@ const screenshot = await getScreenshot(collectionsAndSchemaImage);
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <CmsStructure client:visible />
-  <CmsDelivery />
+  <CmsDelivery client:visible code={code} />
+  <Questions items={cmsFaq} />
 </SitePage>

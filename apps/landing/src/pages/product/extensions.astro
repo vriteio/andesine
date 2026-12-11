@@ -3,7 +3,14 @@ import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { CallToAction } from "../../components/sections/call-to-action";
-import { ExtensionCatalog, ExtensionSurfaces } from "../../components/sections/extensions";
+import {
+  ExtensionCatalog,
+  ExtensionStart,
+  ExtensionSurfaces,
+  extensionsFaq
+} from "../../components/sections/extensions";
+import { faqStructuredData } from "../../components/sections/faq";
+import { Questions } from "../../components/sections/use-cases";
 import { links } from "../../links";
 import githubSyncImage from "../../assets/screenshots/github-sync.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -14,11 +21,16 @@ const description =
 const screenshot = await getScreenshot(githubSyncImage);
 ---
 
-<SitePage title={title} description={description} path="/product/extensions/">
+<SitePage
+  title={title}
+  description={description}
+  path="/product/extensions/"
+  jsonLd={faqStructuredData(extensionsFaq)}
+>
   <PageHero
     slot="hero"
-    heading="A workspace that fits you."
-    highlight="Just add extensions."
+    heading="A workspace that"
+    highlight="fits you."
     subheading="Install what you need, or build your own with panels, views, and actions."
     secondaryLabel="Read the docs"
     secondaryLink={links.extensionsDocs}
@@ -27,13 +39,16 @@ const screenshot = await getScreenshot(githubSyncImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <ExtensionCatalog client:visible />
-  <ExtensionSurfaces client:visible />
+  <ExtensionCatalog />
+  <ExtensionSurfaces />
+  <ExtensionStart />
+  <Questions items={extensionsFaq} />
   <CallToAction
     slot="cta"
     title="Make it yours."
     subtitle="Install an extension, or build your own."
     secondaryTitle="Read the guide"
+    secondaryText="Build an extension for every team."
     secondaryLink={links.buildExtensionsDocs}
     secondaryIcon="i-lucide:book-open"
   />

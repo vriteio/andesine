@@ -1,95 +1,89 @@
-import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
-import { FeatureDescription, type FeatureContentProps } from "../shared/feature-description";
-import { TransformerGraphic } from "../shared/feature-graphics";
-import { SchemaTypesGraphic } from "../shared/feature-graphics/content-model";
-import {
-  ApiKeysGraphic,
-  CodeTabsGraphic,
-  WebhookGraphic
-} from "../shared/feature-graphics/developers";
-import { Section } from "../shared/section";
-import { type Component, For } from "solid-js";
-import clsx from "clsx";
+import { Checklist, CodeTabs, type CodeTab } from "../shared/content-blocks";
+import type { FAQItem } from "./faq";
+import { type Component } from "solid-js";
 
-interface DeveloperTool extends FeatureContentProps {
-  icon: string;
+interface CodeSectionProps {
+  code: CodeTab[];
 }
 
-const tools: DeveloperTool[] = [
+const developersFaq: FAQItem[] = [
   {
-    title: "HTTP API.",
-    text: "JSON in, JSON out, with keys you control.",
-    icon: "i-lucide:globe"
+    question: "Does it work with Next.js, Astro, or Nuxt?",
+    answer:
+      "Yes. The TypeScript SDK runs in Node.js, browsers, and workers, and the HTTP API works from any language."
   },
   {
-    title: "TypeScript SDK.",
-    text: "A method for every operation, in Node, browsers, and workers.",
-    icon: "i-lucide:braces"
+    question: "Is there a GraphQL API?",
+    answer: "No. Andesine has a REST API with an OpenAPI spec, and a typed TypeScript SDK."
   },
   {
-    title: "CLI.",
-    text: "Sign in, call the API, and generate types from your terminal.",
-    icon: "i-lucide:terminal"
+    question: "Is the API on the free plan?",
+    answer:
+      "Yes. Free allows 600 requests a minute, and Pro allows 6,000. Each response has `X-RateLimit-*` headers."
+  },
+  {
+    question: "Am I locked in?",
+    answer:
+      "No. Andesine is open source, the SDK is MIT, and you can export content to Markdown, MDX, or HTML. You can also host it yourself."
   }
 ];
-const stackCards: FeatureCardProps[] = [
+const toolsCode: CodeTab[] = [
   {
-    title: "Webhooks.",
-    text: "Get a request when content changes or goes live.",
-    graphic: WebhookGraphic
+    title: "SDK",
+    language: "typescript",
+    code: `import { createClient } from "@andesine/sdk";
+
+const client = createClient({ apiKey: process.env.ANDESINE_API_KEY });
+const post = await client.content.get({ path: "/Blog/Launch", channel: "published" });`
   },
   {
-    title: "Typed content.",
-    text: "Generate types from your schemas, and keep them fresh in CI.",
-    graphic: SchemaTypesGraphic
+    title: "HTTP",
+    language: "shell",
+    code: `curl "https://api.andesine.app/content/entries/get?path=/Blog/Launch&channel=published" \\
+  -H "Authorization: Bearer $ANDESINE_API_KEY"`
   },
   {
-    title: "Any format.",
-    text: "Convert content to Markdown, MDX, HTML, and more.",
-    graphic: TransformerGraphic
-  },
+    title: "CLI",
+    language: "shell",
+    code: "npx andesine types generate"
+  }
+];
+// Shortened from the SDK's webhook receiver guide, `packages/public/sdk/WEBHOOKS.md`.
+const webhookCode: CodeTab[] = [
   {
-    title: "Keys for every place.",
-    text: "Secret keys for servers, publishable keys for browsers.",
-    graphic: ApiKeysGraphic
+    title: "webhook.ts",
+    language: "typescript",
+    code: `import { verifyWebhook } from "@andesine/sdk/webhooks";
+
+const event = await verifyWebhook({ body, headers, secret });
+
+if (event.type === "entry.content_saved") await rebuildSite();`
   }
 ];
 
-const DeveloperTools: Component = () => (
-  <Section
-    id="developer-tools-title"
-    title="Every way in."
-    subtitle="Pick the tool that fits your stack."
-    class="pt-6"
-  >
-    <CodeTabsGraphic />
-    <div class="mb-8 mt-8 grid gap-6 @3xl:grid-cols-3">
-      <For each={tools}>
-        {(tool, index) => (
-          <div data-entry="up" data-entry-delay={index() * 125}>
-            <FeatureDescription
-              title={tool.title}
-              text={tool.text}
-              marker={<span class={clsx(tool.icon, "h-5 w-5 shrink-0 text-tertiary")} />}
-            />
-          </div>
-        )}
-      </For>
-    </div>
-  </Section>
+const DeveloperTools: Component<CodeSectionProps> = (props) => (
+  <>
+    <h2 id="developer-tools-title">Every way in.</h2>
+    <p>Pick the tool that fits.</p>
+    <CodeTabs tabs={props.code} />
+    <ul>
+      <li>Secret keys for servers, publishable keys for browsers.</li>
+      <li>Convert content to Markdown, MDX, HTML, and more.</li>
+    </ul>
+  </>
 );
-const DeveloperStack: Component = () => (
-  <Section
-    id="developer-stack-title"
-    title="Fits into your stack."
-    subtitle="Stay in sync, automatically."
-  >
-    <div class="my-8 grid gap-4 @3xl:grid-cols-2">
-      <For each={stackCards}>
-        {(card, index) => <FeatureCard {...card} entryDelay={(index() % 2) * 125} />}
-      </For>
-    </div>
-  </Section>
+const DeveloperStack: Component<CodeSectionProps> = (props) => (
+  <>
+    <h2 id="developer-stack-title">Fits into your stack.</h2>
+    <p>Stay in sync, automatically.</p>
+    <CodeTabs tabs={props.code} />
+    <Checklist
+      items={[
+        "Get a request when content changes or goes live.",
+        "Run `andesine types generate` in CI to keep types current."
+      ]}
+    />
+  </>
 );
 
-export { DeveloperTools, DeveloperStack };
+export { developersFaq, DeveloperStack, DeveloperTools, toolsCode, webhookCode };

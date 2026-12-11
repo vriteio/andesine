@@ -12,7 +12,7 @@ interface NavigationCollection {
   links?: NavigationLink[];
 }
 
-const homeLink: NavigationLink = { label: "Home", href: links.pages.home, icon: "i-lucide:house" };
+const homeLink: NavigationLink = { label: "Home", href: links.pages.home, icon: "i-lucide:hexagon" };
 const docsLink: NavigationLink = { label: "Docs", href: links.docs, icon: "i-lucide:book-open" };
 // Explorer tree; top-level collections are view-only, Docs opens the Pages site.
 const collections: NavigationCollection[] = [
@@ -20,7 +20,7 @@ const collections: NavigationCollection[] = [
     label: "Andesine",
     links: [
       homeLink,
-      { label: "Pricing", href: links.pages.pricing, icon: "i-tabler:currency-dollar" }
+      { label: "Pricing", href: links.pages.pricing, icon: "i-lucide:credit-card" }
     ]
   },
   {
@@ -42,7 +42,7 @@ const collections: NavigationCollection[] = [
             href: links.product.aiAgents,
             icon: "i-material-symbols:magic-button-outline"
           },
-          { label: "API & CLI", href: links.product.developers, icon: "i-lucide:code-xml" },
+          { label: "API & CLI", href: links.product.developers, icon: "i-tabler:terminal-2" },
           { label: "Extensions", href: links.product.extensions, icon: "i-tabler:puzzle" }
         ]
       }
@@ -51,10 +51,10 @@ const collections: NavigationCollection[] = [
   {
     label: "Use cases",
     links: [
-      { label: "Product docs", href: links.useCases.documentation, icon: "i-lucide:library" },
+      { label: "Product docs", href: links.useCases.documentation, icon: "i-lucide:book-text" },
       { label: "Headless CMS", href: links.useCases.headlessCms, icon: "i-lucide:database" },
-      { label: "Team knowledge base", href: links.useCases.knowledgeBase, icon: "i-lucide:brain" },
-      { label: "Centralized hub", href: links.useCases.centralHub, icon: "i-lucide:network" }
+      { label: "Knowledge base", href: links.useCases.knowledgeBase, icon: "i-lucide:lightbulb" },
+      { label: "Centralized hub", href: links.useCases.centralHub, icon: "i-lucide:orbit" }
     ]
   },
   {

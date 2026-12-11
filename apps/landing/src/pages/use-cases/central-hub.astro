@@ -2,31 +2,45 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { AgentApps } from "../../components/sections/ai-agents";
-import { HubSync } from "../../components/sections/use-cases";
+import {
+  agentCode,
+  HubAgents,
+  HubSync,
+  hubFaq,
+  Questions
+} from "../../components/sections/use-cases";
+import { faqStructuredData } from "../../components/sections/faq";
+import { highlightTabs } from "../../components/shared/highlight-tabs";
 import { links } from "../../links";
-import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
+import workspaceImage from "../../assets/screenshots/workspace.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Centralized hub — Andesine";
 const description =
   "Keep facts, guides, and rules in one place, and let your apps and AI agents read them through MCP and the API.";
-const screenshot = await getScreenshot(aiAnswersImage);
+const screenshot = await getScreenshot(workspaceImage);
+const code = await highlightTabs(agentCode);
 ---
 
-<SitePage title={title} description={description} path="/use-cases/central-hub/">
+<SitePage
+  title={title}
+  description={description}
+  path="/use-cases/central-hub/"
+  jsonLd={faqStructuredData(hubFaq)}
+>
   <PageHero
     slot="hero"
-    heading="One source of truth."
-    highlight="For people and agents."
+    heading="One source for"
+    highlight="people and agents."
     subheading="Keep facts, guides, and rules in one place. Your apps and agents read them through MCP and the API."
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
     screenshot={screenshot}
-    screenshotLabel="An AI answer with links to its sources"
+    screenshotLabel="Andesine workspace"
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <AgentApps />
-  <HubSync client:visible />
+  <HubAgents client:visible code={code} />
+  <HubSync />
+  <Questions items={hubFaq} />
 </SitePage>

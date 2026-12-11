@@ -1,0 +1,68 @@
+---
+import { Logo } from "@andesine/components/fragments";
+import { links } from "../../links";
+import { footerGroups } from "../../navigation";
+
+const socialLinks = [
+  { label: "Andesine on GitHub", href: links.repository, icon: "i-mdi:github" },
+  { label: "Andesine on X", href: links.social.x, icon: "i-simple-icons:x" },
+  { label: "Andesine on LinkedIn", href: links.social.linkedin, icon: "i-mdi:linkedin" },
+  { label: "Email Andesine", href: links.email, icon: "i-lucide:mail" }
+];
+---
+
+<footer class="bg-[#061924] text-[#b8c8d0]">
+  <div class="mx-auto w-[90%] max-w-[74rem] pb-10 pt-14 md:pt-20">
+    <div class="flex flex-col gap-10 lg:flex-row lg:gap-20">
+      <div
+        class="flex shrink-0 flex-wrap items-center justify-between gap-4 lg:w-1/5 lg:flex-col lg:items-start lg:justify-start"
+      >
+        <a href={links.pages.home} aria-label="Andesine home">
+          <Logo class="text-[28px] tracking-tight text-white" />
+        </a>
+        <nav aria-label="Social links" class="-mx-2 flex">
+          {
+            socialLinks.map((link) => (
+              <a
+                href={link.href}
+                aria-label={link.label}
+                class="grid h-10 w-10 place-items-center hover:text-white"
+              >
+                <span class:list={[link.icon, "h-5 w-5"]} aria-hidden="true" />
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+      <nav aria-label="Footer links" class="grid flex-1 grid-cols-2 gap-8 md:grid-cols-4">
+        {
+          footerGroups.map((group) => (
+            <div>
+              <p class="mb-3 font-bold text-white">{group.label}</p>
+              <ul>
+                {group.links.map((link) => (
+                  <li>
+                    <a class="inline-block py-1.5 hover:text-white" href={link.href}>
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+    </div>
+    <div
+      class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-sm md:mt-16"
+    >
+      <span>© {new Date().getFullYear()} Vrite, Inc. All rights reserved.</span>
+      <span
+        >From the makers of <a
+          href={links.vrite}
+          class="underline underline-offset-4 hover:text-white">Vrite</a
+        >.</span
+      >
+    </div>
+  </div>
+</footer>

@@ -1,102 +1,71 @@
-import { CardStrip } from "../shared/card-strip";
-import { type FeatureCardProps } from "../shared/feature-card";
-import { FeatureDescription, type FeatureContentProps } from "../shared/feature-description";
-import { AnswerSourcesGraphic, ChannelAnswerGraphic } from "../shared/feature-graphics/ai";
-import { SiteSearchGraphic } from "../shared/feature-graphics/site";
-import { Section } from "../shared/section";
-import { type Component, For } from "solid-js";
-import clsx from "clsx";
+import { Checklist, CodeTabs, type CodeTab } from "../shared/content-blocks";
+import type { FAQItem } from "./faq";
+import { FramedScreenshot, type ScreenshotImage } from "../shared/screenshot";
+import { type Component } from "solid-js";
 
-interface AgentPoint extends FeatureContentProps {
-  icon: string;
+interface AgentAnswersProps {
+  screenshot: ScreenshotImage;
 }
 
-const answerCards: FeatureCardProps[] = [
-  {
-    title: "Answers with sources.",
-    text: "Every answer links to the pages it came from.",
-    graphic: AnswerSourcesGraphic
-  },
-  {
-    title: "Search as you type.",
-    text: "Find any page in a few keystrokes.",
-    graphic: SiteSearchGraphic
-  },
-  {
-    title: "Current or published.",
-    text: "Ask about drafts, or only what's live.",
-    graphic: ChannelAnswerGraphic
-  }
-];
-const apps = [
-  ["i-simple-icons:claude", "Claude"],
-  ["i-simple-icons:openai", "ChatGPT"],
-  ["i-simple-icons:cursor", "Cursor"],
-  ["i-simple-icons:visualstudiocode", "VS Code"],
-  ["i-simple-icons:claude", "Claude Code"]
-];
-const agentPoints: AgentPoint[] = [
-  {
-    title: "Read, write, and review.",
-    text: "Agents search, update entries, or suggest edits for you to approve.",
-    icon: "i-lucide:file-pen-line"
-  },
-  {
-    title: "Same rules as people.",
-    text: "An agent sees only what its person can see.",
-    icon: "i-lucide:shield-check"
-  },
-  {
-    title: "For coding agents too.",
-    text: "Run the server locally, or install the Claude Code and Cursor plugin.",
-    icon: "i-lucide:terminal"
-  }
-];
+interface AgentAppsProps {
+  code: CodeTab[];
+}
 
-const AgentAnswers: Component = () => (
-  <Section
-    id="ai-answers-title"
-    title="Ask, and get answers."
-    subtitle="Search that understands your questions."
-  >
-    <CardStrip id="ai-answers-strip" label="Answer features" cards={answerCards} />
-  </Section>
+const agentsFaq: FAQItem[] = [
+  {
+    question: "How do I connect Claude, ChatGPT, or Cursor?",
+    answer: "Add the Andesine MCP server and sign in. Any app with MCP support works."
+  },
+  {
+    question: "What can an agent see?",
+    answer: "Only what its person can see. Agents use the same roles and restrictions as people."
+  },
+  {
+    question: "Can an agent publish without a review?",
+    answer: "Only if its person can publish. Agents can also suggest edits for you to approve."
+  },
+  {
+    question: "Is my content used to train AI models?",
+    answer: "No. AI features use the OpenAI API, which does not train on API data."
+  },
+  {
+    question: "How is this different from building my own RAG pipeline?",
+    answer:
+      "Andesine indexes content as you write and keeps your permissions. Answers come with sources, and you have nothing to sync."
+  },
+  {
+    question: "Do agents need a seat?",
+    answer: "No. Their work counts as API calls and AI credits."
+  }
+];
+const AgentAnswers: Component<AgentAnswersProps> = (props) => (
+  <>
+    <h2 id="ai-answers-title">Ask, and get answers.</h2>
+    <p>Search that understands your questions.</p>
+    <FramedScreenshot image={props.screenshot} label="Workspace search with matching pages" />
+    <Checklist
+      items={[
+        "Every answer links to the pages it came from.",
+        "Find any page in a few keystrokes.",
+        "Ask about drafts, or only what's live."
+      ]}
+    />
+  </>
 );
-const AgentApps: Component = () => (
-  <Section
-    id="ai-apps-title"
-    title="Bring your own agent."
-    subtitle="Connect any AI app through MCP."
-    class="flex flex-col gap-8 pt-6"
-  >
-    <ul
-      class="flex flex-wrap items-center gap-x-8 gap-y-4 text-gray-500"
-      aria-label="Works with"
-      data-entry="up"
-    >
-      <For each={apps}>
-        {([icon, name]) => (
-          <li class="flex items-center gap-2 text-lg font-medium">
-            <span aria-hidden="true" class={clsx(icon, "h-6 w-6 text-gray-400")} />
-            {name}
-          </li>
-        )}
-      </For>
+const AgentApps: Component<AgentAppsProps> = (props) => (
+  <>
+    <h2 id="ai-apps-title">Bring your own agent.</h2>
+    <p>Connect any AI app through MCP.</p>
+    <CodeTabs tabs={props.code} />
+    <ul>
+      <li>Agents search, update entries, or suggest edits for you to approve.</li>
+      <li>An agent sees only what its person can see.</li>
+      <li>
+        Run the server locally with <code>andesine mcp</code>, or install the Claude Code and Cursor
+        plugin.
+      </li>
     </ul>
-    <div class="mb-6 grid gap-6 @3xl:grid-cols-3">
-      <For each={agentPoints}>
-        {(point, index) => (
-          <div data-entry="up" data-entry-delay={index() * 125}>
-            <FeatureDescription
-              title={point.title}
-              text={point.text}
-              marker={<span class={clsx(point.icon, "h-5 w-5 shrink-0 text-tertiary")} />}
-            />
-          </div>
-        )}
-      </For>
-    </div>
-  </Section>
+  </>
 );
 
-export { AgentAnswers, AgentApps };
+export { agentsFaq, AgentAnswers, AgentApps };

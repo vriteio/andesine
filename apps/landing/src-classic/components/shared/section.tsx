@@ -12,18 +12,13 @@ interface SectionProps extends SectionHeadlineProps {
   class?: string;
 }
 
-// Shared gradient title, subtitle, width, spacing, and accessible heading association.
 const SectionHeadline: Component<SectionHeadlineProps> = (props) => (
-  <h2
-    id={props.id}
-    class="relative max-w-xl text-2xl font-medium leading-snug md:max-w-3/5 md:text-3xl z-1"
-    data-entry="left"
-    data-entry-delay="250"
-  >
-    <span class="bg-gradient-to-tr bg-clip-text text-transparent">{props.title}</span>
-    <br />
-    {props.subtitle}
-  </h2>
+  <div class="mx-auto max-w-3xl text-center" data-entry="up">
+    <h2 id={props.id} class="display">
+      {props.title}
+    </h2>
+    <p class="mt-4 text-lg text-gray-600">{props.subtitle}</p>
+  </div>
 );
 
 const Section: ParentComponent<SectionProps> = (props) => (

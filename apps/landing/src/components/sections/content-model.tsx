@@ -1,56 +1,61 @@
-import { CardStrip, type StripCard } from "../shared/card-strip";
-import {
-  ExplorerGraphic,
-  FragmentsGraphic,
-  PropertyTypesGraphic,
-  SchemaGraphic,
-  SchemaTypesGraphic,
-  SearchFilterGraphic
-} from "../shared/feature-graphics/content-model";
-import { Section } from "../shared/section";
-import { type Component } from "solid-js";
+import { Checklist, tableClass } from "../shared/content-blocks";
+import { links } from "../../links";
+import { type Component, For } from "solid-js";
+import clsx from "clsx";
 
-const cards: StripCard[] = [
-  {
-    title: "Folders that make sense.",
-    text: "Nest collections as deep as you need.",
-    graphic: ExplorerGraphic
-  },
-  {
-    title: "Fields for anything.",
-    text: "Text, numbers, dates, tags, and more.",
-    graphic: PropertyTypesGraphic
-  },
-  {
-    title: "More than one body.",
-    text: "Split an entry into parts, like a summary and the main text.",
-    graphic: FragmentsGraphic
-  },
-  {
-    title: "One schema, every entry.",
-    text: "Define fields once and apply them to a whole collection.",
-    graphic: SchemaGraphic
-  },
-  {
-    title: "Find by any field.",
-    text: "Filter search by status, date, or any other field.",
-    graphic: SearchFilterGraphic
-  },
-  {
-    title: "Ready for your code.",
-    text: "Generate types from your schemas and use them in your app.",
-    graphic: SchemaTypesGraphic
-  }
+// The editor's property types, in its menu's order.
+const propertyTypes = [
+  ["Text", "Names, summaries, notes"],
+  ["Number", "Prices, order, ratings"],
+  ["Date", "Release and review dates"],
+  ["Checkbox", "Flags like Featured"],
+  ["URL", "Links to other places"],
+  ["Select", "Status, category"],
+  ["Multi-select", "Tags, teams"]
 ];
 
-const ContentModelFeatures: Component = () => (
-  <Section
-    id="content-model-title"
-    title="Organized from the start."
-    subtitle="And consistent by design."
-  >
-    <CardStrip id="content-model-strip" label="Content model features" cards={cards} />
-  </Section>
+const ContentModelOrganized: Component = () => (
+  <>
+    <h2 id="content-model-organized-title">Organized from the start.</h2>
+    <p>And consistent by design.</p>
+    <Checklist
+      items={[
+        "Nest collections as deep as you need.",
+        "Define fields once for a whole collection.",
+        "Split an entry into parts, like a summary and the main text."
+      ]}
+    />
+  </>
+);
+const ContentModelFields: Component = () => (
+  <>
+    <h2 id="content-model-fields-title">Fields for anything.</h2>
+    <p>Seven types, and search by any of them.</p>
+    <div class="not-prose my-2 overflow-x-auto">
+      <table class={clsx("w-full", tableClass)}>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>For</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={propertyTypes}>
+            {([type, use]) => (
+              <tr>
+                <td class="font-medium text-gray-700">{type}</td>
+                <td>{use}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Generate types from your schemas, and use them in your app.{" "}
+      <a href={links.product.developers}>See the developer tools.</a>
+    </p>
+  </>
 );
 
-export { ContentModelFeatures };
+export { ContentModelFields, ContentModelOrganized };

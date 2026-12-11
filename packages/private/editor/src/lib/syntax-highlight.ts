@@ -26,7 +26,7 @@ const syntaxHighlightStyle = HighlightStyle.define([
   { tag: [t.comment, t.bracket], color: "var(--syntax-punctuation)" },
   { tag: [t.className, t.propertyName], color: "var(--syntax-property)" },
   { tag: [t.variableName, t.attributeName, t.number, t.operator], color: "var(--syntax-value)" },
-  { tag: [t.keyword, t.typeName, t.typeOperator], color: "#d73a49" },
+  { tag: [t.keyword, t.typeName, t.typeOperator], color: "var(--syntax-keyword)" },
   { tag: [t.string, t.meta, t.regexp], color: "var(--syntax-string)" },
   { tag: [t.name, t.quote], color: "#22863a" },
   { tag: [t.heading, t.strong], color: "#24292e", fontWeight: "bold" },

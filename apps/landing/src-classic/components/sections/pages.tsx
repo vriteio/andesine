@@ -6,13 +6,8 @@ import {
   BrandGraphic,
   DomainGraphic
 } from "../shared/feature-graphics/site";
-import { Screenshot, type ScreenshotImage } from "../shared/screenshot";
 import { Section } from "../shared/section";
 import { type Component, For } from "solid-js";
-
-interface PagesReferenceProps {
-  screenshot: ScreenshotImage;
-}
 
 const publishOptions: FeatureCardProps[] = [
   {
@@ -70,17 +65,5 @@ const PagesFeatures: Component = () => (
     </div>
   </Section>
 );
-const PagesReference: Component<PagesReferenceProps> = (props) => (
-  <Section
-    id="pages-reference-title"
-    title="API docs, side by side."
-    subtitle="Your API reference lives right next to your guides."
-  >
-    <Screenshot
-      image={props.screenshot}
-      label="API reference page on an Andesine Pages site"
-      fade
-    />
-  </Section>
-);
-export { PagesOptions, PagesFeatures, PagesReference };
+
+export { PagesOptions, PagesFeatures };

@@ -1,0 +1,190 @@
+---
+import { links } from "../../../links";
+import trail from "../../../assets/trail.webp";
+
+const destinations = [
+  {
+    name: "A docs site",
+    icon: "i-lucide:globe",
+    text: "Turn a collection into a site with search, AI answers, and your own domain.",
+    label: "Discover Andesine Pages",
+    href: links.product.pages
+  },
+  {
+    name: "Your application",
+    icon: "i-lucide:code-xml",
+    text: "Fetch the published guide and its properties with the API or TypeScript SDK.",
+    label: "Explore the API",
+    href: links.product.developers
+  },
+  {
+    name: "A GitHub repo",
+    icon: "i-mdi:github",
+    text: "Publish a guide to commit it as Markdown or MDX. Push changes to update the guide in Andesine.",
+    label: "Set up GitHub Sync",
+    href: links.githubSyncDocs
+  }
+];
+---
+
+<section aria-labelledby="publishing-title" class="publishing">
+  <div class="mx-auto w-[90%] max-w-[70rem]">
+    <h2 class="display text-center" id="publishing-title">One guide. Three destinations.</h2>
+    <p class="mx-auto mt-4 max-w-xl text-center text-lg text-gray-600">
+      Choose the version your readers see. Keep working on the next one.
+    </p>
+    <div class="route" aria-hidden="true">
+      <div
+        class="flex items-center gap-2 rounded-xl border border-orange-100 bg-white px-4 py-2.5 font-bold shadow-sm"
+      >
+        <span class="i-lucide:file-text text-lg text-tertiary"></span>Getting started
+      </div>
+      <svg viewBox="0 0 600 80" fill="none" preserveAspectRatio="none">
+        <path
+          d="M300 0V80 M300 0V16 Q300 40 276 40H24Q1 40 1 64V80 M300 0V16 Q300 40 324 40H576Q599 40 599 64V80"
+          stroke="#ed9160"
+          stroke-dasharray="5 6"
+          stroke-width="1.5"></path>
+      </svg>
+    </div>
+    <div class="destinations">
+      {
+        destinations.map((destination, i) => (
+          <a class="group" href={destination.href} data-entry="up" data-entry-delay={125 * i}>
+            <div class="sample" aria-hidden="true">
+              {i === 0 && (
+                <div class="mx-auto max-w-[16rem]">
+                  <div class="flex items-center gap-1.5 border-b border-gray-100 pb-2 text-sm font-bold">
+                    <span class="i-lucide:mountain-snow text-tertiary" />
+                    Summit
+                    <span class="i-lucide:search ml-auto text-gray-400" />
+                  </div>
+                  <div class="my-3 text-lg font-extrabold tracking-tight">Getting started</div>
+                  <img
+                    alt=""
+                    src={trail.src}
+                    width={trail.width}
+                    height={trail.height}
+                    loading="lazy"
+                    class="w-full rounded-lg"
+                  />
+                </div>
+              )}
+              {i === 1 && (
+                <div class="code">
+                  <div class="mb-4 flex items-center gap-2 text-gray-400">
+                    <span class="i-simple-icons:typescript text-base text-sky-400" />
+                    guide.ts
+                  </div>
+                  <span>const</span> guide = <span>await</span>
+                  <br />
+                  client.content.get({"{"}
+                  <br />
+                  &nbsp; path: <em>"/Docs/Getting started"</em>,<br />
+                  &nbsp; channel: <em>"published"</em>
+                  <br />
+                  {"});"}
+                </div>
+              )}
+              {i === 2 && (
+                <div class="text-sm text-gray-500">
+                  <div class="mb-3 flex items-center gap-2 font-bold text-gray-800">
+                    <span class="i-mdi:github text-xl" />
+                    summit / docs
+                  </div>
+                  <div class="flex items-center gap-2 border-y border-gray-100 py-2">
+                    <span class="i-lucide:git-commit-horizontal text-lg" />
+                    Update trail map
+                    <span class="i-lucide:check ml-auto text-green-600" />
+                  </div>
+                  <div class="mt-3 flex items-center gap-2">
+                    <span class="i-lucide:file-text" />
+                    getting-started.mdx
+                  </div>
+                  <div class="mt-2 flex items-center gap-2">
+                    <span class="i-lucide:file-text" />
+                    offline-maps.mdx
+                  </div>
+                </div>
+              )}
+            </div>
+            <h3 class="mt-6 flex items-center gap-2 text-2xl font-extrabold tracking-tight">
+              <span aria-hidden="true" class:list={[destination.icon, "text-xl"]} />
+              {destination.name}
+            </h3>
+            <p class="mb-4 mt-2 leading-relaxed text-gray-600">{destination.text}</p>
+            <span class="more mt-auto group-hover:underline">
+              {destination.label} <span class="i-lucide:arrow-right" aria-hidden="true" />
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style lang="scss">
+  // Publishing paths
+  .publishing {
+    padding: clamp(4rem, 7vw, 7rem) 0;
+    background: linear-gradient(180deg, #fffbf5, #fff4e8 50%, #fffaf4);
+  }
+
+  .route {
+    @apply mt-10 hidden flex-col items-center lg:flex;
+
+    svg {
+      width: calc(66.67% + 2rem);
+      height: 5rem;
+    }
+  }
+
+  .destinations {
+    @apply grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-12;
+
+    a {
+      @apply mx-auto flex w-full max-w-sm flex-col;
+    }
+  }
+
+  @media (max-width: 63.99rem) {
+    .destinations {
+      @apply mt-10;
+    }
+  }
+
+  // Document outputs
+  .sample {
+    @apply overflow-hidden rounded-2xl bg-white p-5;
+    height: 12.5rem;
+    box-shadow:
+      0 8px 26px rgb(98 58 22 / 7%),
+      0 0 0 1px rgb(98 58 22 / 8%);
+  }
+
+  .code {
+    @apply -m-5 bg-gray-850 p-5 text-white;
+    height: 12.5rem;
+    font:
+      0.8125rem/1.6 "JetBrainsMonoVariable",
+      monospace;
+
+    > span {
+      color: #ff9166;
+    }
+
+    em {
+      @apply text-emerald-200 not-italic;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sample {
+      transition: transform 250ms ease;
+    }
+
+    a:hover .sample {
+      transform: translateY(-0.4rem);
+    }
+  }
+</style>

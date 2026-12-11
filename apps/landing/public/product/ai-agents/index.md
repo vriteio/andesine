@@ -5,21 +5,75 @@ description: Get AI answers with sources, and connect Claude, ChatGPT, Cursor, a
 
 # AI and agents
 
-One source for every agent. And every answer. Connect Claude, ChatGPT, Cursor, and more. They see only what you allow.
+One source for every agent. Connect Claude, ChatGPT, Cursor, and more. They see only what you allow.
 
 ## Ask, and get answers
 
-- Answers with sources: every answer links to the pages it came from.
-- Search as you type: find any page in a few keystrokes.
-- Current or published: ask about drafts, or only what is live.
+Search that understands your questions.
+
+- [x] Every answer links to the pages it came from.
+- [x] Find any page in a few keystrokes.
+- [x] Ask about drafts, or only what's live.
 
 ## Bring your own agent
 
-Connect any AI app through MCP: Claude, ChatGPT, Cursor, VS Code, and Claude Code.
+Connect any AI app through MCP.
 
-- Read, write, and review: agents search, update entries, or suggest edits for you to approve.
-- Same rules as people: an agent sees only what its person can see.
-- For coding agents too: run the server locally, or install the Claude Code and Cursor plugin.
+Claude Code:
+
+```sh
+claude mcp add --transport http andesine https://api.andesine.app/mcp
+```
+
+Cursor:
+
+```json
+{
+  "mcpServers": {
+    "andesine": { "url": "https://api.andesine.app/mcp" }
+  }
+}
+```
+
+VS Code:
+
+```json
+{
+  "servers": {
+    "andesine": { "type": "http", "url": "https://api.andesine.app/mcp" }
+  }
+}
+```
+
+- Agents search, update entries, or suggest edits for you to approve.
+- An agent sees only what its person can see.
+- Run the server locally with `andesine mcp`, or install the Claude Code and Cursor plugin.
+
+## Questions
+
+### How do I connect Claude, ChatGPT, or Cursor?
+
+Add the Andesine MCP server and sign in. Any app with MCP support works.
+
+### What can an agent see?
+
+Only what its person can see. Agents use the same roles and restrictions as people.
+
+### Can an agent publish without a review?
+
+Only if its person can publish. Agents can also suggest edits for you to approve.
+
+### Is my content used to train AI models?
+
+No. AI features use the OpenAI API, which does not train on API data.
+
+### How is this different from building my own RAG pipeline?
+
+Andesine indexes content as you write and keeps your permissions. Answers come with sources, and you have nothing to sync.
+
+### Do agents need a seat?
+
+No. Their work counts as API calls and AI credits.
 
 ## Links
 

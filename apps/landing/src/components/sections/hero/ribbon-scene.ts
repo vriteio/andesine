@@ -25,8 +25,8 @@ const mergeStart = 0.08;
 const mergeEnd = 0.42;
 const splitStart = 0.62;
 const splitEnd = 0.9;
-const splitStrength = 0.6;
-const strandSpread = 0.9;
+const splitStrength = 0.75;
+const strandSpread = 1.3;
 
 // Light follows the mesh normals, so turning folds change the surface shading.
 const vertexShader = `

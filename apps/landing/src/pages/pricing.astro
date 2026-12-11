@@ -1,8 +1,8 @@
 ---
 import SitePage from "../components/shared/site-page/index.astro";
 import { PlanComparison, Pricing } from "../components/sections/pricing";
-import { Section } from "../components/shared/section";
-import { FAQ, pricingFaqItems } from "../components/sections/faq";
+import { Questions } from "../components/sections/use-cases";
+import { faqStructuredData, pricingFaqItems } from "../components/sections/faq";
 
 const title = "Pricing — Andesine";
 const description =
@@ -13,22 +13,15 @@ const description =
   title={title}
   description={description}
   path="/pricing/"
-  jsonLd={{
-    "@type": "FAQPage",
-    "mainEntity": pricingFaqItems.map((item) => ({
-      "@type": "Question",
-      "name": item.question,
-      "acceptedAnswer": { "@type": "Answer", "text": item.answer }
-    }))
-  }}
-  heading="Pricing that grows with you."
-  highlight="Starting at free."
+  jsonLd={faqStructuredData(pricingFaqItems)}
+  heading="Pricing that"
+  highlight="starts free."
   actions={false}
   subheading="Free for small teams, Pro as you grow, or host it yourself."
 >
   <Pricing client:visible />
-  <Section id="compare-plans-title" title="Compare plans." subtitle="What each plan includes.">
-    <PlanComparison />
-  </Section>
-  <FAQ items={pricingFaqItems} />
+  <h2 id="compare-plans-title">Compare plans.</h2>
+  <p>What each plan includes.</p>
+  <PlanComparison />
+  <Questions items={pricingFaqItems} />
 </SitePage>

@@ -130,10 +130,6 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
     <Notifications client:idle transition:persist />
     <SearchDialog client:idle />
     <script>
-      import { initEntryAnimations } from "../../entry-animations";
-
-      document.addEventListener("astro:page-load", initEntryAnimations);
-
       // In dev, a new page's inline styles are unprocessed; keep those Vite already processed.
       if (import.meta.env.DEV) {
         document.addEventListener("astro:before-swap", ({ newDocument }) => {

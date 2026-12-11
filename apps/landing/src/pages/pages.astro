@@ -4,7 +4,14 @@ import { links } from "../links";
 import { PageHero } from "../components/shared/page-hero";
 import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
 import { CallToAction } from "../components/sections/call-to-action";
-import { PagesOptions, PagesFeatures, PagesReference } from "../components/sections/pages";
+import {
+  PagesOptions,
+  PagesFeatures,
+  PagesReference,
+  pagesFaq
+} from "../components/sections/pages";
+import { faqStructuredData } from "../components/sections/faq";
+import { Questions } from "../components/sections/use-cases";
 import pagesDocsImage from "../assets/screenshots/pages-docs.png";
 import pagesApiReferenceImage from "../assets/screenshots/pages-api-reference.png";
 import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
@@ -16,11 +23,16 @@ const screenshot = await getScreenshot(pagesDocsImage);
 const apiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
 ---
 
-<SitePage title={title} description={description} path="/pages/">
+<SitePage
+  title={title}
+  description={description}
+  path="/pages/"
+  jsonLd={faqStructuredData(pagesFaq)}
+>
   <PageHero
     slot="hero"
-    heading="Your docs, ready to share."
-    highlight="Published in a click."
+    heading="Docs"
+    highlight="published in a click."
     subheading="Host it with us, or yourself. Search and AI answers built in."
     secondaryLabel="Read the docs"
     secondaryLink={links.hostedSites}
@@ -30,13 +42,15 @@ const apiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
   <PagesOptions />
-  <PagesFeatures client:visible />
+  <PagesFeatures />
   <PagesReference screenshot={apiReferenceScreenshot} />
+  <Questions items={pagesFaq} />
   <CallToAction
     slot="cta"
     title="Share your docs today."
     subtitle="Start free, or build your own site from the template."
     secondaryTitle="Read the guide"
+    secondaryText="Build your own docs site from the template."
     secondaryLink={links.pagesFramework}
     secondaryIcon="i-lucide:book-open"
   />

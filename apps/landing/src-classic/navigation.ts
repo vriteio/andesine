@@ -69,7 +69,7 @@ const menuGroups: NavigationGroup[] = [
 ];
 const menuLinks: NavigationLink[] = [
   { label: "Pricing", href: links.pages.pricing },
-  { label: "Documentation", href: links.docs }
+  { label: "Docs", href: links.docs }
 ];
 const footerGroups: NavigationGroup[] = [
   { label: "Product", links: [...productLinks, { label: "Pricing", href: links.pages.pricing }] },

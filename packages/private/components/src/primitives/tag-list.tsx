@@ -65,8 +65,10 @@ const TagList: ParentComponent<TagListProps> = (props) => {
               >
                 <span
                   class={clsx(
-                    ":base: i-lucide:x h-4 w-4 text-gray-400",
-                    !valueDisabled() && ":base: media-mouse:group-hover/tag:text-red-500"
+                    ":base: i-lucide:x h-4 w-4",
+                    valueDisabled()
+                      ? ":base: text-gray-300"
+                      : ":base: text-gray-400 media-mouse:group-hover/tag:text-red-500"
                   )}
                 />
               </span>

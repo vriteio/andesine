@@ -5,17 +5,31 @@ description: Give every entry the same shape with collections, properties, conte
 
 # Content model
 
-Structure that writers love. And apps rely on. Add fields to your content and keep every entry consistent.
+Structure apps can rely on. Add fields to your content and keep every entry consistent.
 
-## Organized from the start, and consistent by design
+## Organized from the start
 
-- Folders that make sense: nest collections as deep as you need.
-- Fields for anything: text, numbers, dates, tags, and more.
-- More than one body: split an entry into parts, like a summary and the main text.
-- One schema, every entry: define fields once and apply them to a whole collection.
-- Find by any field: filter search by status, date, or any other field.
-- Ready for your code: generate types from your schemas and use them in your app.
+And consistent by design.
 
+- [x] Nest collections as deep as you need.
+- [x] Define fields once for a whole collection.
+- [x] Split an entry into parts, like a summary and the main text.
+
+## Fields for anything
+
+Seven types, and search by any of them.
+
+| Type | For |
+| --- | --- |
+| Text | Names, summaries, notes |
+| Number | Prices, order, ratings |
+| Date | Release and review dates |
+| Checkbox | Flags like Featured |
+| URL | Links to other places |
+| Select | Status, category |
+| Multi-select | Tags, teams |
+
+Generate types from your schemas, and use them in your app. [See the developer tools.](https://andesine.app/product/developers/index.md)
 
 ## Links
 

@@ -10,6 +10,12 @@ interface ScreenshotImage {
   height: number;
 }
 
+interface FramedScreenshotProps {
+  image: ScreenshotImage;
+  label: string;
+  eager?: boolean;
+}
+
 interface ScreenshotProps {
   image: ScreenshotImage;
   label: string;
@@ -17,16 +23,10 @@ interface ScreenshotProps {
   imageClass?: string;
   eager?: boolean;
   fade?: boolean;
-  entry?: "screenshot" | "hero";
-  entryDelay?: number;
 }
 
 const Screenshot: Component<ScreenshotProps> = (props) => (
-  <div
-    class={clsx("bg-gray-50 relative rounded-xl! md:rounded-2xl!", props.class)}
-    data-entry={props.entry || "screenshot"}
-    data-entry-delay={props.entryDelay}
-  >
+  <div class={clsx("bg-gray-50 relative rounded-xl! md:rounded-2xl!", props.class)}>
     <Card
       shade
       class={clsx(
@@ -49,4 +49,14 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
   </div>
 );
 
-export { Screenshot, type ScreenshotImage };
+// A framed image block, with the editor's caption.
+const FramedScreenshot: Component<FramedScreenshotProps> = (props) => (
+  <figure class="not-prose my-2">
+    <div class="rounded-[1.125rem] border border-gray-200 bg-gray-50 p-1.5 md:rounded-[1.625rem] md:p-2.5">
+      <Screenshot image={props.image} label={props.label} eager={props.eager} />
+    </div>
+    <figcaption class="mt-2 text-center text-sm text-gray-400">{props.label}</figcaption>
+  </figure>
+);
+
+export { FramedScreenshot, Screenshot, type ScreenshotImage };

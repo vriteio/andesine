@@ -134,77 +134,9 @@ body a:focus-visible {
   outline: none;
 }
 
-// One-time entry animations
-[data-entry-state="pending"] {
-  opacity: 0;
-}
-
-[data-entry-state="visible"] {
-  animation: content-enter 500ms ease-out both;
-}
-
-[data-entry="left"] {
-  --entry-x: -1rem;
-  --entry-y: 0;
-}
-
-[data-entry="right"] {
-  --entry-x: 1rem;
-  --entry-y: 0;
-}
-
-[data-entry="screenshot"] {
-  --entry-y: 4rem;
-}
-
-[data-entry-delay="125"] {
-  animation-delay: 125ms;
-}
-
-[data-entry-delay="250"] {
-  animation-delay: 250ms;
-}
-
-[data-entry="hero"][data-entry-state="visible"] {
-  animation: hero-enter 1s ease-out both;
-}
-
-@keyframes content-enter {
-  from {
-    opacity: 0;
-    // Keep the detail screenshot's layout transform intact.
-    translate: var(--entry-x, 0) var(--entry-y, 1rem);
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes hero-enter {
-  from {
-    opacity: 0;
-    transform: perspective(100rem) rotateX(30deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: perspective(100rem) rotateX(0);
-  }
-}
-
 // Reduced motion
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  [data-entry] {
-    animation: none !important;
-  }
-
-  [data-entry-state] {
-    opacity: 1;
   }
 }

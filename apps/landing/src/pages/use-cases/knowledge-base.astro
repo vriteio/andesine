@@ -2,22 +2,35 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { KnowledgeSearch, KnowledgeAccess } from "../../components/sections/use-cases";
+import {
+  KnowledgeSearch,
+  KnowledgeAccess,
+  knowledgeFaq,
+  Questions
+} from "../../components/sections/use-cases";
+import { faqStructuredData } from "../../components/sections/faq";
 import { links } from "../../links";
 import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
+import searchFiltersImage from "../../assets/screenshots/search-filters.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
-const title = "Team knowledge base — Andesine";
+const title = "Knowledge base — Andesine";
 const description =
   "Keep team knowledge in one place with search, AI answers with sources, roles, groups, and restricted collections.";
 const screenshot = await getScreenshot(workspaceSearchImage);
+const filtersScreenshot = await getScreenshot(searchFiltersImage);
 ---
 
-<SitePage title={title} description={description} path="/use-cases/knowledge-base/">
+<SitePage
+  title={title}
+  description={description}
+  path="/use-cases/knowledge-base/"
+  jsonLd={faqStructuredData(knowledgeFaq)}
+>
   <PageHero
     slot="hero"
-    heading="Knowledge your team can find."
-    highlight="And keep safe."
+    heading="Knowledge your team"
+    highlight="can find."
     subheading="Write together, find answers fast, and decide who sees what."
     secondaryLabel="See AI and agents"
     secondaryLink={links.product.aiAgents}
@@ -26,6 +39,7 @@ const screenshot = await getScreenshot(workspaceSearchImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <KnowledgeSearch client:visible />
-  <KnowledgeAccess client:visible />
+  <KnowledgeSearch screenshot={filtersScreenshot} />
+  <KnowledgeAccess />
+  <Questions items={knowledgeFaq} />
 </SitePage>

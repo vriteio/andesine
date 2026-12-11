@@ -1,7 +1,7 @@
 import { links } from "../../links";
-import { AnimatedGradientCard } from "@andesine/components/fragments";
-import { Button, Card } from "@andesine/components/primitives";
+import { Button } from "@andesine/components/primitives";
 import { type Component, For } from "solid-js";
+import { tableClass } from "../shared/content-blocks";
 import styles from "../shell/styles.module.scss";
 import clsx from "clsx";
 
@@ -115,12 +115,12 @@ const ComparisonValue: Component<ComparisonValueProps> = (props) => (
 // As a table in the editor (`.ProseMirror table`), wider than the column, so it scrolls; section rows have only a label.
 const PlanComparison: Component = () => (
   <div
-    class={clsx(styles.wide, "overflow-x-auto py-2")}
+    class={clsx(styles.wide, "my-2 overflow-x-auto")}
     role="region"
     aria-label="Plan comparison"
     tabIndex={0}
   >
-    <table class="w-[54rem] table-fixed border-separate border-spacing-0 overflow-hidden rounded-lg border border-gray-300 text-left text-base [&_:is(td,th)]:border-t [&_:is(td,th)]:border-gray-300 [&_:is(td,th)]:p-2 [&_:is(td,th)]:align-top [&_tr>:is(td,th)~:is(td,th)]:border-l [&_th]:border-t-0 [&_th]:bg-gray-100/80 [&_th]:font-semibold">
+    <table class={clsx("w-[54rem] table-fixed", tableClass)}>
       <colgroup>
         <col class="w-[18rem]" />
         <col class="w-[18rem]" />
@@ -175,14 +175,10 @@ const PlanComparison: Component = () => (
 
 const Pricing: Component = () => {
   return (
-    <section
-      id="pricing"
-      aria-label="Plans"
-      class="not-prose relative flex w-full flex-col gap-6 pb-6"
-    >
+    <section id="pricing" aria-label="Plans" class="not-prose relative flex w-full flex-col gap-6">
       <div class="grid gap-4 @3xl:grid-cols-2">
-        <Card shade class="flex flex-col bg-white! p-5 md:px-6" data-entry="up">
-          <h2 class="flex items-center text-2xl font-semibold">Free</h2>
+        <div class="flex flex-col rounded-xl border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8 p-5 md:px-6">
+          <p class="text-2xl font-semibold">Free</p>
           <span class="mt-1 text-gray-500">For small teams getting started.</span>
           <div class="align-start mb-4 mt-3 flex items-center gap-3">
             <span class="text-5xl font-bold">
@@ -202,18 +198,11 @@ const Pricing: Component = () => {
             Get started
           </Button>
           <PlanFeatures label="Includes:" features={freeFeatures} />
-        </Card>
-        <div
-          class="relative isolate overflow-hidden rounded-2xl shadow-md shadow-tertiary/25"
-          data-entry="up"
-          data-entry-delay="125"
-        >
-          <AnimatedGradientCard
-            aria-hidden="true"
-            class="absolute! inset-0 h-full w-full rounded-2xl"
-          />
-          <div class="relative flex h-full flex-col p-5 text-white md:px-6">
-            <h2 class="flex items-center text-2xl font-semibold">Pro</h2>
+        </div>
+        <div>
+          {/* The primary button's gradient, outline, and hover shift, as the primary link card. */}
+          <div class="flex h-full flex-col rounded-xl bg-gradient-to-tr from-secondary via-primary to-secondary bg-[length:125%_auto] p-5 text-white shadow-md shadow-tertiary/25 outline outline-1 -outline-offset-1 outline-tertiary transition-[background-position] duration-200 ease-out @hover:bg-right md:px-6">
+            <p class="text-2xl font-semibold">Pro</p>
             <span class="mt-1 text-white/80">For growing teams and products.</span>
             <div class="align-start mb-4 mt-3 flex items-center gap-3">
               <span class="text-5xl font-bold">
@@ -233,29 +222,23 @@ const Pricing: Component = () => {
             <PlanFeatures label="Everything in Free, plus:" features={proFeatures} inverted />
           </div>
         </div>
-        <Card
-          shade
-          class="flex flex-col gap-3 bg-white! p-5 @3xl:col-span-2 @3xl:flex-row @3xl:items-center md:px-6"
-          data-entry="up"
-          data-entry-delay="250"
-        >
+        <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8 p-5 @3xl:col-span-2 @3xl:flex-row @3xl:items-center md:px-6">
           <div class="flex flex-1 flex-col">
-            <h2 class="text-lg font-semibold">Self-hosted</h2>
+            <p class="text-lg font-semibold">Self-hosted</p>
             <span class="text-gray-500">
               Open source and free. All Pro features on your own servers.
             </span>
           </div>
           <Button
-            link={links.repository}
-            target="_blank"
+            link={links.selfHosting}
             variant="secondary"
             size="medium"
             class="flex items-center justify-center gap-1.5 bg-gray-50"
           >
-            <span aria-hidden="true" class="i-mdi:github h-4 w-4" />
-            View on GitHub
+            <span aria-hidden="true" class="i-lucide:server h-4 w-4" />
+            Host it yourself
           </Button>
-        </Card>
+        </div>
       </div>
     </section>
   );

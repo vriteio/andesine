@@ -370,44 +370,47 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
   });
   onMount(() => createSubtreeDnD(content, null));
 
+  // As the app, a right-click outside the items opens the header's menu.
   return (
-    <nav
-      aria-label="Explorer"
-      data-tree-marquee
-      class="flex min-h-0 w-full flex-1 select-none flex-col items-start justify-center"
-      onPointerDown={marquee.onPointerDown}
-    >
-      <PanelLayout
-        title="Explorer"
-        titleClass="flex-1"
-        headerClass="group/explorer-header gap-2"
-        class="flex-1"
-        contentClass="overscroll-y-none"
-        scrollRef={(element) => {
-          scroller = element;
-          props.scrollRef(element);
-        }}
-        headerActions={<HeaderMenu draft={explorer.current().startsWith("/try/")} />}
+    <DropdownArea {...EXPLORER_GESTURE_PROPS}>
+      <nav
+        aria-label="Explorer"
+        data-tree-marquee
+        class="flex min-h-0 w-full flex-1 select-none flex-col items-start justify-center"
+        onPointerDown={marquee.onPointerDown}
       >
-        <div ref={content} class="relative isolate flex min-h-full flex-1 flex-col">
-          <TreeSelection />
-          {props.children}
-        </div>
-      </PanelLayout>
-      <Show when={marquee.boxSelection().active}>
-        <Portal>
-          <div
-            class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10"
-            style={{
-              top: `${Math.min(marquee.boxSelection().y, marquee.boxSelection().currentY)}px`,
-              left: `${Math.min(marquee.boxSelection().x, marquee.boxSelection().currentX)}px`,
-              width: `${marquee.boxSelection().width}px`,
-              height: `${marquee.boxSelection().height}px`
-            }}
-          />
-        </Portal>
-      </Show>
-    </nav>
+        <PanelLayout
+          title="Explorer"
+          titleClass="flex-1"
+          headerClass="group/explorer-header gap-2"
+          class="flex-1"
+          contentClass="overscroll-y-none"
+          scrollRef={(element) => {
+            scroller = element;
+            props.scrollRef(element);
+          }}
+          headerActions={<HeaderMenu draft={explorer.current().startsWith("/try/")} />}
+        >
+          <div ref={content} class="relative isolate flex min-h-full flex-1 flex-col">
+            <TreeSelection />
+            {props.children}
+          </div>
+        </PanelLayout>
+        <Show when={marquee.boxSelection().active}>
+          <Portal>
+            <div
+              class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10"
+              style={{
+                top: `${Math.min(marquee.boxSelection().y, marquee.boxSelection().currentY)}px`,
+                left: `${Math.min(marquee.boxSelection().x, marquee.boxSelection().currentX)}px`,
+                width: `${marquee.boxSelection().width}px`,
+                height: `${marquee.boxSelection().height}px`
+              }}
+            />
+          </Portal>
+        </Show>
+      </nav>
+    </DropdownArea>
   );
 };
 // As the app's explorer panel, `side-panel/explorer/index.tsx`, on the drafts and site pages.

@@ -5,19 +5,21 @@ import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { EditorWriting, EditorTeam, EditorReview } from "../../components/sections/editor";
 import { links } from "../../links";
 import workspaceEditorImage from "../../assets/screenshots/workspace-editor.png";
+import collaborationImage from "../../assets/screenshots/editor-collaboration.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Editor — Andesine";
 const description =
   "Write and review docs together in a real-time editor, with blocks, Markdown shortcuts, offline editing, and version history.";
 const screenshot = await getScreenshot(workspaceEditorImage);
+const collaborationScreenshot = await getScreenshot(collaborationImage);
 ---
 
 <SitePage title={title} description={description} path="/product/editor/">
   <PageHero
     slot="hero"
-    heading="Write with your whole team."
-    highlight="In real time."
+    heading="Write together,"
+    highlight="in real time."
     subheading="Blocks, shortcuts, and live editing. Even when you're offline."
     secondaryLabel="Read the docs"
     secondaryLink={links.editorDocs}
@@ -26,7 +28,7 @@ const screenshot = await getScreenshot(workspaceEditorImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <EditorWriting client:visible />
-  <EditorTeam client:visible />
-  <EditorReview client:visible />
+  <EditorWriting />
+  <EditorTeam screenshot={collaborationScreenshot} />
+  <EditorReview />
 </SitePage>

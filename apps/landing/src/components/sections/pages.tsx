@@ -1,83 +1,93 @@
-import { CardStrip } from "../shared/card-strip";
-import { FeatureCard, type FeatureCardProps } from "../shared/feature-card";
-import { HostedSiteGraphic } from "../shared/feature-graphics";
-import {
-  TemplateGraphic,
-  SiteSearchGraphic,
-  BrandGraphic,
-  DomainGraphic
-} from "../shared/feature-graphics/site";
-import { Screenshot, type ScreenshotImage } from "../shared/screenshot";
-import { Section } from "../shared/section";
+import { Checklist, tableClass, withCode } from "../shared/content-blocks";
+import type { FAQItem } from "./faq";
+import { FramedScreenshot, type ScreenshotImage } from "../shared/screenshot";
 import { type Component, For } from "solid-js";
+import clsx from "clsx";
 
 interface PagesReferenceProps {
   screenshot: ScreenshotImage;
 }
 
-const publishOptions: FeatureCardProps[] = [
+const pagesFaq: FAQItem[] = [
   {
-    title: "Live in a click.",
-    text: "Turn your docs into a site in one click. Every update goes live when you publish.",
-    graphic: HostedSiteGraphic
+    question: "Can I use my own domain?",
+    answer: "Yes. On Pro for Hosted, and always with the template."
   },
   {
-    title: "Make it your own.",
-    text: "Start from our open-source template and shape every page to fit your product.",
-    graphic: TemplateGraphic
+    question: "Is the site ready for AI agents?",
+    answer:
+      "Yes, with the template. Each site has `llms.txt`, `llms-full.txt`, a Markdown version of each page, and WebMCP tools for browser agents."
+  },
+  {
+    question: "Can I add an API reference?",
+    answer: "Yes, from an OpenAPI 3.0 or 3.1 spec."
+  },
+  {
+    question: "Where can I host the template?",
+    answer: "On any static host, or on Node.js, Vercel, Netlify, or Cloudflare."
+  },
+  {
+    question: "Does it support versioned or translated docs?",
+    answer: "Not yet. Each site has one version in one language."
   }
 ];
-const siteFeatures: FeatureCardProps[] = [
-  {
-    title: "Answers, not just results.",
-    text: "Readers and their browser agents ask questions and get answers with sources.",
-    graphic: SiteSearchGraphic
-  },
-  {
-    title: "Looks like you.",
-    text: "Your logo, colors, and links on every page.",
-    graphic: BrandGraphic
-  },
-  {
-    title: "On your domain.",
-    text: "Serve your docs from your own address.",
-    graphic: DomainGraphic
-  }
+const publishOptions = [
+  ["Start", "One click", "`npx andesine pages init`"],
+  ["Runs on", "Our cloud", "Anywhere"],
+  ["Your domain", "On Pro", "Yes"],
+  ["Change", "Logo, colors, links", "Every page"]
 ];
 
 const PagesOptions: Component = () => (
-  <Section
-    id="pages-options-title"
-    title="Two ways to go live."
-    subtitle="Let us run it, or make it your own."
-  >
-    <div class="my-8 grid gap-4 @3xl:grid-cols-2">
-      <For each={publishOptions}>
-        {(option, index) => <FeatureCard {...option} entryDelay={index() * 125} />}
-      </For>
+  <>
+    <h2 id="pages-options-title">Two ways to go live.</h2>
+    <p>Let us run it, or make it your own.</p>
+    <div class="not-prose my-2 overflow-x-auto">
+      <table class={clsx("w-full", tableClass)}>
+        <thead>
+          <tr>
+            <th>Option</th>
+            <th>Hosted</th>
+            <th>Template</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={publishOptions}>
+            {([label, hosted, template]) => (
+              <tr>
+                <td class="font-medium text-gray-700">{label}</td>
+                <td>{hosted}</td>
+                <td>{withCode(template)}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
     </div>
-  </Section>
+  </>
 );
 const PagesFeatures: Component = () => (
-  <Section
-    id="pages-features-title"
-    title="Everything readers need."
-    subtitle="Without the extra work."
-  >
-    <CardStrip id="pages-features-strip" label="Site features" cards={siteFeatures} />
-  </Section>
+  <>
+    <h2 id="pages-features-title">Everything readers need.</h2>
+    <p>Without the extra work.</p>
+    <Checklist
+      items={[
+        "Answers with sources, for readers and the AI tools they use.",
+        "Your logo, colors, and links on every page.",
+        "Your docs on your own domain."
+      ]}
+    />
+  </>
 );
 const PagesReference: Component<PagesReferenceProps> = (props) => (
-  <Section
-    id="pages-reference-title"
-    title="API docs, side by side."
-    subtitle="Your API reference lives right next to your guides."
-  >
-    <Screenshot
+  <>
+    <h2 id="pages-reference-title">API docs, side by side.</h2>
+    <p>Your API reference lives right next to your guides.</p>
+    <FramedScreenshot
       image={props.screenshot}
       label="API reference page on an Andesine Pages site"
-      fade
     />
-  </Section>
+  </>
 );
-export { PagesOptions, PagesFeatures, PagesReference };
+
+export { pagesFaq, PagesFeatures, PagesOptions, PagesReference };

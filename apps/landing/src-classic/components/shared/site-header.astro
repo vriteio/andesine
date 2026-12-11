@@ -1,0 +1,172 @@
+---
+import { Logo } from "@andesine/components/fragments";
+import { links } from "../../links";
+import { menuGroups, menuLinks } from "../../navigation";
+---
+
+<header
+  data-site-header
+  class="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] text-[#182230] font-semibold motion-safe:transition-colors"
+>
+  <div
+    class="relative mx-auto flex h-16 w-[90%] max-w-[74rem] items-center justify-between lg:grid lg:h-21 lg:grid-cols-[1fr_auto_1fr]"
+  >
+    <a class="w-fit" href={links.pages.home} aria-label="Andesine home">
+      <Logo class="text-[25px] tracking-tight sm:text-[28px]" />
+    </a>
+    <nav aria-label="Main navigation" class="hidden items-center gap-8 lg:flex">
+      {
+        menuGroups.map((group) => (
+          <details name="navigation" class="relative">
+            <summary class="flex items-center gap-1 py-3">
+              {group.label}
+              <span
+                aria-hidden="true"
+                class="chevron i-lucide:chevron-down h-4 w-4 motion-safe:transition-transform"
+              />
+            </summary>
+            <div class="panel absolute left-1/2 top-full flex w-max -translate-x-1/2 gap-3 rounded-2xl bg-white p-2">
+              {(group.sections ?? [group]).map((section) => (
+                <div class={group.sections ? "w-46" : "w-78"}>
+                  {group.sections && <p class="px-3 py-2 text-sm text-gray-500">{section.label}</p>}
+                  {section.links.map((link) => (
+                    <a
+                      href={link.href}
+                      class="block rounded-xl px-3 py-2 hover:bg-gray-50 focus-visible:bg-gray-50"
+                    >
+                      <span class="flex items-center gap-2">
+                        {link.icon && (
+                          <span
+                            aria-hidden="true"
+                            class:list={[link.icon, "h-5 w-5 text-tertiary"]}
+                          />
+                        )}
+                        {link.label}
+                      </span>
+                      {link.description && (
+                        <span class="block text-sm font-normal text-gray-500">
+                          {link.description}
+                        </span>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+        ))
+      }
+      {
+        menuLinks.map((link) => (
+          <a class="flex items-center gap-1 py-3 hover:text-[#ce3b1b]" href={link.href}>
+            {link.label}
+            {link.href === links.docs && (
+              <span aria-hidden="true" class="i-lucide:arrow-up-right h-4 w-4" />
+            )}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="flex items-center gap-2 justify-self-end sm:gap-6">
+      <a class="hidden hover:text-[#ce3b1b] sm:block" href={links.cloudApp}>Sign in</a>
+      <a
+        class="flex h-10 items-center gap-2 rounded-[11px] bg-[#1c2633] px-3 text-sm text-white hover:bg-[#344254] motion-safe:transition-colors sm:px-4 sm:text-base"
+        href={links.cloudSignUp}
+      >
+        Get started <span aria-hidden="true" class="i-lucide:arrow-right h-4 w-4"></span>
+      </a>
+      <details class="group lg:hidden" name="navigation">
+        <summary class="-mr-2 flex h-10 w-10 items-center justify-center">
+          <span class="sr-only">Navigation menu</span>
+          <span aria-hidden="true" class="i-lucide:menu h-6 w-6 group-open:hidden"></span>
+          <span aria-hidden="true" class="i-lucide:x hidden h-6 w-6 group-open:block"></span>
+        </summary>
+        <nav
+          aria-label="Mobile navigation"
+          class="panel absolute right-0 top-full w-full max-w-sm overscroll-contain rounded-2xl bg-white p-4"
+        >
+          <div class="flex items-center gap-6 border-b border-gray-100 pb-3">
+            {
+              menuLinks.map((link) => (
+                <a class="py-2" href={link.href}>
+                  {link.label}
+                </a>
+              ))
+            }
+            <a class="ml-auto py-2 sm:hidden" href={links.cloudApp}>Sign in</a>
+          </div>
+          {
+            menuGroups.map((group) => (
+              <div class="mt-4">
+                <p class="mb-1 text-sm text-gray-500">{group.label}</p>
+                <div class="grid grid-cols-2 gap-x-3">
+                  {group.links.map((link) => (
+                    <a href={link.href} class="py-2">
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style lang="scss">
+  // Navigation surface
+  header:not([data-at-top]) {
+    background: rgb(255 255 255 / 90%);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 1px 0 rgb(24 34 48 / 6%);
+  }
+
+  // Disclosure menus
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  details[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .panel {
+    max-height: calc(100dvh - 6rem - env(safe-area-inset-top));
+    overflow-y: auto;
+    box-shadow:
+      0 0 0 1px rgb(24 34 48 / 7%),
+      0 16px 48px rgb(24 34 48 / 12%);
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>("[data-site-header]")!;
+  const updateSurface = () => header.toggleAttribute("data-at-top", window.scrollY <= 8);
+  const closeOutside = (event: Event) => {
+    const menu = header.querySelector<HTMLDetailsElement>("details[open]");
+
+    if (menu && !menu.contains(event.target as Node)) menu.open = false;
+  };
+
+  updateSurface();
+  window.addEventListener("scroll", updateSurface, { passive: true });
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    const menu = header.querySelector<HTMLDetailsElement>("details[open]");
+
+    if (!menu) return;
+
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  });
+</script>

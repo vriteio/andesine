@@ -1,6 +1,17 @@
 import styles from "./styles.module.scss";
-import { type Component, type ParentComponent } from "solid-js";
+import { Checkbox, TagList } from "@andesine/components";
+import { type Component, For, type ParentComponent, Match, Switch } from "solid-js";
 import clsx from "clsx";
+
+interface Property {
+  type: "text" | "date" | "select" | "multi-select" | "checkbox";
+  label: string;
+  value: string | boolean | string[];
+}
+
+interface PropertiesProps {
+  properties: Property[];
+}
 
 interface FragmentLabelProps {
   label: string;
@@ -16,6 +27,67 @@ const entryClass = clsx(
   "prose prose-headings:font-semibold prose-headings:text-gray-700 prose-bold:text-gray-700 relative mx-auto w-full max-w-[44rem]"
 );
 
+// Icons from `propertyTypeDetails` in `packages/private/editor/src/ui/views/property-view/menu.tsx`.
+const propertyIcons: Record<Property["type"], string> = {
+  "text": "i-lucide:text",
+  "date": "i-lucide:calendar",
+  "select": "i-lucide:circle-chevron-down",
+  "multi-select": "i-lucide:list-collapse",
+  "checkbox": "i-lucide:toggle-right"
+};
+
+// As the date picker's `MMM d, yyyy`; ISO dates are UTC midnight.
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC"
+});
+
+// Read-only properties, as `packages/private/editor/src/ui/views/property-view` renders them.
+// On mobile, a value wraps below its label only when both do not fit in one row.
+const Properties: Component<PropertiesProps> = (props) => (
+  <div class="not-prose flex flex-col">
+    <div class="mt-3 hidden h-4 w-full items-center gap-2 md:flex">
+      <span class="text-xs text-gray-300">Properties</span>
+      <div class="h-px flex-1 rounded-full bg-gray-200" />
+    </div>
+    <For each={props.properties}>
+      {(property) => (
+        <div class="relative flex min-h-9 w-full flex-wrap items-start gap-x-4 md:flex-nowrap">
+          <div class="flex h-9 min-w-0 max-w-full items-center gap-1 text-sm font-medium md:w-48 md:shrink-0">
+            <div class={clsx("h-4.5 w-4.5 shrink-0 text-gray-300", propertyIcons[property.type])} />
+            <span class="min-w-0 truncate text-gray-500">{property.label}</span>
+          </div>
+          {/* Disabled for interactions, but at full opacity as the page's content. */}
+          <div class="pointer-events-none flex min-h-9 min-w-0 flex-[1_1_auto] items-center py-0.5 md:flex-1 [&_[data-disabled]]:!opacity-100 [&_button]:!opacity-100">
+            <Switch
+              fallback={<span class="px-1.5 py-1.25 text-sm">{property.value as string}</span>}
+            >
+              <Match when={property.type === "date"}>
+                <span class="px-1.5 py-1.25 text-sm">
+                  {dateFormat.format(new Date(property.value as string))}
+                </span>
+              </Match>
+              <Match when={property.type === "checkbox"}>
+                <span class="px-1.5 py-1.25">
+                  <Checkbox checked={property.value === true} label={property.label} disabled />
+                </span>
+              </Match>
+              <Match when={Array.isArray(property.value) || property.type === "select"}>
+                <TagList
+                  class="px-1.5 py-1.25"
+                  values={([] as string[]).concat(property.value as string)}
+                  disabled
+                />
+              </Match>
+            </Switch>
+          </div>
+        </div>
+      )}
+    </For>
+  </div>
+);
 // A named fragment's label, as schema fragments show in the editor.
 const FragmentLabel: Component<FragmentLabelProps> = (props) => (
   <div class="not-prose flex h-9 w-full items-center gap-1 text-sm font-medium">
@@ -29,4 +101,4 @@ const ElementView: ParentComponent<ElementViewProps> = (props) => (
   <div class={clsx("not-prose relative my-2", props.class)}>{props.children}</div>
 );
 
-export { ElementView, entryClass, FragmentLabel };
+export { ElementView, entryClass, FragmentLabel, Properties, type Property };

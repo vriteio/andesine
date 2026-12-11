@@ -1,0 +1,212 @@
+---
+import { Image } from "astro:assets";
+import Screenshot from "../../shared/screenshot/index.astro";
+import sunrise from "../../../assets/sunrise.webp";
+import { links } from "../../../links";
+
+interface Props {
+  heading: string;
+  highlight: string;
+  subheading: string;
+  secondaryLabel?: string;
+  secondaryLink?: string;
+  screenshot?: ImageMetadata;
+  screenshotLabel?: string;
+}
+
+const {
+  heading,
+  highlight,
+  subheading,
+  secondaryLabel,
+  secondaryLink,
+  screenshot,
+  screenshotLabel
+} = Astro.props;
+const home = Astro.url.pathname === "/";
+---
+
+<section aria-labelledby="hero-title" class:list={["hero", { home }]}>
+  <div class="intro">
+    <Image
+      alt=""
+      class="landscape"
+      src={sunrise}
+      widths={[768, 1280, sunrise.width]}
+      sizes="100vw"
+      format="webp"
+      quality={91}
+      priority
+    />
+    <h1 id="hero-title">
+      {heading}
+      <span>{highlight}</span>
+    </h1>
+    <p>{subheading}</p>
+    {
+      secondaryLink && (
+        <div class="actions">
+          <a class="action action-primary" href={links.cloudSignUp}>
+            Start for free <span aria-hidden="true" class="i-lucide:arrow-right" />
+          </a>
+          <a class="action action-light" href={secondaryLink}>
+            {home && <span aria-hidden="true" class="i-mdi:github text-xl" />}
+            {secondaryLabel}
+          </a>
+        </div>
+      )
+    }
+  </div>
+  <div class="preview">
+    {
+      screenshot && screenshotLabel ? (
+        <Screenshot
+          src={screenshot}
+          alt={screenshotLabel}
+          sizes="(min-width: 1200px) 1080px, 92vw"
+          eager
+        />
+      ) : (
+        <slot />
+      )
+    }
+  </div>
+</section>
+
+<style lang="scss">
+  // The valley meets the top of the preview, independent of the amount of copy.
+  .hero {
+    --sky: #fffcf6;
+    --height: clamp(29rem, 42.5vw, 46rem);
+    --overlap: calc(var(--height) * 0.27);
+    @apply relative isolate;
+  }
+
+  .intro {
+    @apply relative flex flex-col items-center text-center;
+    padding: calc(clamp(7.5rem, 9.5vw, 9.5rem) + env(safe-area-inset-top)) 1rem
+      clamp(4.5rem, 5.5vw, 6rem);
+    background-color: var(--sky);
+  }
+
+  .landscape {
+    @apply absolute left-0 w-full pointer-events-none;
+    bottom: calc(-1 * var(--overlap));
+    height: var(--height);
+    max-height: calc(100% + var(--overlap));
+    mask-image: linear-gradient(transparent, black 18%);
+  }
+
+  // Type
+  h1 {
+    @apply relative;
+    max-width: 94%;
+    font-size: clamp(2.6rem, 4.7vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+
+    span {
+      @apply block;
+      color: #fa481d;
+      background: linear-gradient(105deg, #f55219, #ff3c18 56%, #f55219);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      padding: 0.05em 0.08em 0.13em;
+      margin: -0.05em -0.08em -0.13em;
+    }
+  }
+
+  .home h1 {
+    font-size: clamp(3.75rem, 5.85vw, 5.75rem);
+    line-height: 1.02;
+  }
+
+  p {
+    @apply relative font-medium;
+    max-width: min(57vw, 37rem);
+    margin-top: 1.375rem;
+    color: #4c5360;
+    font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  // Workspace frame
+  .preview {
+    @apply relative mx-auto;
+    width: min(90%, 67.5rem);
+    padding: clamp(0.3rem, 0.65vw, 0.625rem);
+    border-radius: 1.5rem;
+    background: rgb(255 255 255 / 54%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 75%),
+      0 0 0 1px rgb(26 33 49 / 6%),
+      0 24px 64px -16px rgb(19 34 52 / 18%),
+      0 4px 12px rgb(19 34 52 / 5%);
+    backdrop-filter: blur(12px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .preview {
+      animation: arrive 800ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes arrive {
+      from {
+        transform: translateY(1.5rem);
+      }
+    }
+  }
+
+  // Give the peaks their own space on narrow screens.
+  @media (max-width: 60rem) {
+    .hero {
+      --height: 44vw;
+      --overlap: 10vw;
+    }
+
+    .intro {
+      padding-bottom: clamp(5rem, calc(20rem - 25vw), 9rem);
+    }
+
+    p {
+      max-width: 60vw;
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .intro {
+      padding-top: calc(6.75rem + env(safe-area-inset-top));
+      padding-bottom: min(30vw, 9rem);
+    }
+
+    h1,
+    .home h1 {
+      font-size: clamp(2.1rem, 10.1vw, 3.75rem);
+      max-width: 100%;
+    }
+
+    .home h1 {
+      font-size: min(10.75vw, 3.75rem);
+    }
+
+    p {
+      max-width: 29rem;
+      margin-top: 1.125rem;
+      font-size: 1.0625rem;
+    }
+
+    .preview {
+      width: calc(100% - 2rem);
+      border-radius: 1.125rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    h1 span {
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+</style>

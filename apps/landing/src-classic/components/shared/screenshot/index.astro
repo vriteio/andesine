@@ -1,0 +1,108 @@
+---
+import { Image } from "astro:assets";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+}
+
+const { src, alt, sizes, eager } = Astro.props;
+---
+
+<div data-screenshot class="w-full">
+  <a class="shot" href={src.src} aria-label={`Enlarge image. ${alt}`} aria-haspopup="dialog">
+    <Image
+      src={src}
+      alt={alt}
+      format="webp"
+      widths={[768, 1280, 2160]}
+      sizes={sizes}
+      loading={eager ? "eager" : "lazy"}
+      class="w-full"
+    />
+    <span class="expand" aria-hidden="true"><span class="i-lucide:expand"></span></span>
+  </a>
+  <dialog aria-label={alt} class="m-auto overflow-hidden rounded-2xl bg-white text-gray-800">
+    <form method="dialog" class="flex items-center gap-2 border-b border-gray-200 p-2 pl-4">
+      <span class="truncate text-sm font-bold">{alt}</span>
+      <button type="button" aria-label="Zoom" aria-pressed="false" class="ml-auto">
+        <span aria-hidden="true" class="i-lucide:zoom-in"></span>
+      </button>
+      <button aria-label="Close image"><span aria-hidden="true" class="i-lucide:x"></span></button>
+    </form>
+    <div class="viewport">
+      <img src={src.src} alt={alt} width={src.width} height={src.height} loading="lazy" />
+    </div>
+  </dialog>
+</div>
+
+<style lang="scss">
+  // Preview
+  .shot {
+    @apply relative block overflow-hidden rounded-xl;
+    box-shadow: 0 0 0 1px rgb(26 33 49 / 8%);
+    cursor: zoom-in;
+
+    &:hover .expand {
+      @apply text-tertiary;
+    }
+  }
+
+  .expand {
+    @apply absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-gray-700 shadow;
+  }
+
+  // Full image
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+
+  dialog {
+    width: min(94vw, 125dvh, 95rem);
+
+    &::backdrop {
+      background: rgb(9 20 32 / 70%);
+      backdrop-filter: blur(6px);
+    }
+  }
+
+  button {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl hover:bg-gray-100;
+  }
+
+  .viewport {
+    @apply overflow-auto overscroll-contain;
+    max-height: calc(90dvh - 3.625rem);
+  }
+
+  dialog:has([aria-pressed="true"]) img {
+    width: max(150%, 70rem);
+    max-width: none;
+  }
+</style>
+
+<script>
+  for (const preview of document.querySelectorAll("[data-screenshot]")) {
+    const link = preview.querySelector("a")!;
+    const dialog = preview.querySelector("dialog")!;
+    const zoom = dialog.querySelector<HTMLButtonElement>("[aria-pressed]")!;
+    const setZoom = (active: boolean) => {
+      zoom.setAttribute("aria-pressed", String(active));
+      zoom.querySelector("span")!.className = active ? "i-lucide:zoom-out" : "i-lucide:zoom-in";
+    };
+
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || !dialog.showModal) return;
+
+      event.preventDefault();
+      dialog.showModal();
+    });
+    zoom.addEventListener("click", () => setZoom(zoom.getAttribute("aria-pressed") !== "true"));
+    dialog.addEventListener("close", () => setZoom(false));
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+</script>

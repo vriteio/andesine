@@ -1,24 +1,41 @@
 ---
-import { LandingPage } from "../components/landing-page";
-import { HeroRibbon } from "../components/sections/hero/hero-ribbon";
-import { SiteHeader } from "../components/shared/site-header";
-import { Publishing } from "../components/sections/publishing";
-import DocumentHead from "../components/shared/document-head/index.astro";
-import { PageScrollShadows } from "../components/shared/page-scroll-shadows";
-import { Analytics } from "../components/shared/analytics";
+import SitePage from "../components/shared/site-page/index.astro";
+import Hero from "../components/sections/hero/index.astro";
+import Workspace from "../components/sections/workspace/index.astro";
+import Tour from "../components/sections/tour.astro";
+import Publishing from "../components/sections/publishing/index.astro";
 import { links } from "../links";
-import "../styles.scss";
-import workspaceImage from "../../src/assets/screenshots/workspace.png";
-import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
 
-// Fetched once per build; the count is hidden when GitHub can't be reached.
-const stars = await fetch("https://api.github.com/repos/vriteio/andesine")
-  .then((response) => (response.ok ? response.json() : undefined))
-  .then((repository) => repository?.stargazers_count as number | undefined)
-  .catch(() => undefined);
-const title = "Andesine — Bring your content together";
+const title = "Andesine — Write together. Publish anywhere.";
 const description =
-  "Docs, knowledge, and structured content in one open-source workspace. Write with your team and AI agents, and publish anywhere.";
+  "One open-source workspace for docs, team knowledge, and structured content. Built for people and AI agents.";
+const questions = [
+  {
+    question: "Can I bring in my existing docs?",
+    answer:
+      "Yes. Connect a GitHub repository to import Markdown or MDX files. GitHub Sync keeps the files and your workspace in sync as you edit either one."
+  },
+  {
+    question: "What happens when I go offline?",
+    answer:
+      "You can keep writing. Andesine stores a copy of the workspace in your browser and syncs your changes when you reconnect."
+  },
+  {
+    question: "Can I get my content back out?",
+    answer:
+      "Export any entry as Markdown, MDX, or HTML with the API. You can also keep a copy in your own repository with GitHub Sync."
+  },
+  {
+    question: "How much does the cloud version cost?",
+    answer:
+      "Free includes up to three members, a hosted docs site, 50,000 API calls, and 5,000 AI credits a month. Pro costs $12 per seat per month and adds custom domains, private repositories, and access controls."
+  },
+  {
+    question: "What’s included when I self-host?",
+    answer:
+      "You get all Pro features by default. You control where your content lives and which search and AI services you connect."
+  }
+];
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -48,37 +65,75 @@ const jsonLd = {
         { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
         { "@type": "Offer", "name": "Pro", "price": "12", "priceCurrency": "USD" }
       ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": questions.map(({ question, answer }) => ({
+        "@type": "Question",
+        "name": question,
+        "acceptedAnswer": { "@type": "Answer", "text": answer }
+      }))
     }
   ]
 };
-const workspaceScreenshot = await getScreenshot(workspaceImage);
 ---
 
-<!doctype html>
-<html lang="en" class="scrollbar-contrast" style="background-color: #f9fafb">
-  <head>
-    <DocumentHead
-      title={title}
-      description={description}
-      path="/"
-      jsonLd={jsonLd}
-      markdownPath="/index.md"
-    />
-  </head>
-  <body style="background-color: #f9fafb">
-    <PageScrollShadows client:load />
-    <Analytics client:only="solid-js" />
-    <LandingPage stars={stars} screenshot={workspaceScreenshot}>
-      <SiteHeader slot="header" client:load />
-      <HeroRibbon slot="ribbon" client:load />
-      <Publishing slot="publishing" client:visible />
-    </LandingPage>
-    <script>
-      import { initEntryAnimations } from "../entry-animations";
-      import { loadWebMCPTools } from "@andesine/pages/webmcp";
+<SitePage title={title} description={description} path="/" jsonLd={jsonLd}>
+  <Hero
+    heading="Write together."
+    highlight="Publish anywhere."
+    subheading={description}
+    secondaryLabel="View on GitHub"
+    secondaryLink={links.repository}
+  >
+    <Workspace />
+  </Hero>
+  <Tour />
+  <Publishing />
+  <section
+    id="pricing"
+    class="mx-auto grid w-[90%] max-w-[70rem] gap-10 lg:grid-cols-[2fr_3fr] lg:gap-24"
+    aria-labelledby="open-title"
+  >
+    <div>
+      <h2 id="open-title" class="display">Open source.<br />Yours to run.</h2>
+      <p class="mt-5 max-w-sm text-lg leading-relaxed text-gray-600">
+        Start free in the cloud or host Andesine on your own servers. You can read the <a
+          class="underline underline-offset-4"
+          href={links.repository}>source code</a
+        > and build your own <a class="underline underline-offset-4" href={links.product.extensions}
+          >extensions</a
+        >.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-6">
+        <a class="more" href={links.pages.pricing}
+          >Compare plans <span class="i-lucide:arrow-right" aria-hidden="true"></span></a
+        >
+        <a class="more" href={links.selfHosting}
+          >Self-hosting guide <span class="i-lucide:arrow-right" aria-hidden="true"></span></a
+        >
+      </div>
+    </div>
+    <div>
+      {
+        questions.map(({ question, answer }) => (
+          <details name="question" class="group border-t border-gray-200 last:border-b">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-bold tracking-tight hover:text-[#ce3b1b] sm:text-xl [&::-webkit-details-marker]:hidden">
+              {question}
+              <span
+                class="i-lucide:plus shrink-0 text-gray-400 group-open:rotate-45 motion-safe:transition-transform"
+                aria-hidden="true"
+              />
+            </summary>
+            <p class="pb-6 pr-6 leading-relaxed text-gray-600">{answer}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+  <script>
+    import { loadWebMCPTools } from "@andesine/pages/webmcp";
 
-      initEntryAnimations();
-      loadWebMCPTools("/docs/").catch((error: unknown) => console.warn(error));
-    </script>
-  </body>
-</html>
+    loadWebMCPTools("/docs/").catch((error: unknown) => console.warn(error));
+  </script>
+</SitePage>

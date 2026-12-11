@@ -1,0 +1,276 @@
+---
+import trail from "../../../assets/trail.webp";
+
+const entries = ["Getting started", "Creating a route", "Offline maps", "Sharing a trail"];
+const collections = ["API reference", "Team handbook", "Blog", "Changelog"];
+---
+
+<div
+  role="img"
+  aria-label="Two teammates writing a Getting started guide in Andesine. The guide includes a trail map, a review status, and a comment."
+  class="workspace"
+>
+  <div class="explorer" aria-hidden="true">
+    <div class="flex items-center gap-2.5 px-2 text-base font-extrabold text-gray-800">
+      <span class="mark"><span class="i-lucide:mountain-snow"></span></span>
+      Summit
+      <span class="i-lucide:chevrons-up-down text-sm text-gray-400"></span>
+      <span class="i-lucide:panel-left ml-auto text-gray-400"></span>
+    </div>
+    <div class="row mt-6">
+      <span class="i-lucide:search"></span>Search
+      <span class="ml-auto rounded border bg-white px-1 text-xs text-gray-400">⌘ K</span>
+    </div>
+    <div class="row"><span class="i-lucide:sparkles"></span>Ask AI</div>
+    <div class="mt-7 mb-2 flex items-center justify-between px-2 font-bold text-gray-500">
+      Explorer <span class="i-lucide:plus text-base"></span>
+    </div>
+    <div class="row text-gray-800">
+      <span class="i-lucide:folder-open"></span>Documentation
+      <span class="i-lucide:chevron-down ml-auto text-gray-400"></span>
+    </div>
+    <div class="ml-4 border-l border-gray-200 pl-2">
+      {
+        entries.map((name, i) => (
+          <div class:list={["row", { current: i === 0 }]}>
+            <span class="i-lucide:file-text" />
+            {name}
+          </div>
+        ))
+      }
+    </div>
+    {
+      collections.map((name) => (
+        <div class="row">
+          <span class="i-lucide:folder" />
+          {name}
+        </div>
+      ))
+    }
+  </div>
+  <div aria-hidden="true" class="min-w-0 flex-1">
+    <div class="toolbar">
+      <span class="i-lucide:book-open text-base text-gray-400"></span>
+      <span class="hidden sm:inline">Documentation</span>
+      <span class="i-lucide:chevron-right hidden text-gray-400 sm:inline-block"></span>
+      <span class="truncate text-gray-700">Getting started</span>
+      <div class="ml-auto flex shrink-0 -space-x-2">
+        <span class="avatar"></span>
+        <span class="avatar second"></span>
+        <span class="avatar last"></span>
+      </div>
+      <span class="i-lucide:message-square-text mx-2 hidden text-lg sm:inline-block"></span>
+      <span class="publish">Publish <span class="i-lucide:chevron-down"></span></span>
+      <span class="i-lucide:ellipsis ml-1 hidden text-lg sm:inline-block"></span>
+    </div>
+    <div class="document">
+      <div class="title">Getting started</div>
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+        <span class="i-lucide:circle-dashed text-base"></span>
+        Status
+        <span class="status">
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+          In review
+        </span>
+        <span class="i-lucide:tags ml-4 hidden text-base sm:inline-block"></span>
+        <span class="hidden sm:inline">Tags</span>
+        <span class="hidden rounded-md bg-blue-50 px-2 py-0.5 text-blue-700 sm:inline">Guides</span>
+        <span class="hidden rounded-md bg-violet-50 px-2 py-0.5 text-violet-700 sm:inline"
+          >Maps</span
+        >
+      </div>
+      <p class="mt-7">
+        Welcome to <strong>Summit</strong>! Let’s <span class="selection"
+          >plan your first hike<span class="caret">Maya</span></span
+        >, mark a few stops along the way, and share the route with friends.
+      </p>
+      <img
+        class="mt-5 w-full rounded-xl"
+        alt=""
+        src={trail.src}
+        width={trail.width}
+        height={trail.height}
+        loading="lazy"
+        decoding="async"
+      />
+      <div class="mt-6 flex items-center gap-2 text-xl font-bold tracking-tight text-gray-800">
+        <span class="i-lucide:map-pin text-tertiary"></span>Choose a starting point
+      </div>
+      <p class="mt-2">Open the map and drop a pin where you want to start.</p>
+      <div class="note" data-entry="up">
+        <div class="flex items-center gap-2">
+          <span class="avatar second"></span>
+          <strong>Noah</strong>
+          <span class="text-xs text-gray-500">Just now</span>
+          <span class="i-lucide:circle-check ml-auto text-base text-gray-400"></span>
+        </div>
+        <p class="mt-2">
+          Can we link to the <span class="text-blue-600">offline maps</span> guide here too?
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style lang="scss">
+  // App frame
+  .workspace {
+    @apply flex select-none bg-white text-gray-600;
+    border-radius: 1rem;
+    box-shadow:
+      0 0 0 1px rgb(26 33 49 / 8%),
+      0 2px 6px rgb(26 33 49 / 5%);
+  }
+
+  .explorer {
+    @apply hidden shrink-0 rounded-l-2xl border-r border-gray-200 px-3 py-5 text-sm font-semibold md:block;
+    background: #f7f8fa;
+    width: clamp(12.5rem, 21vw, 14.5rem);
+  }
+
+  .mark {
+    @apply flex h-7 w-7 items-center justify-center rounded-lg text-lg text-white;
+    background: linear-gradient(145deg, #ff954b, #ff421b);
+  }
+
+  .row {
+    @apply flex items-center gap-2.5 px-2;
+    height: 2.125rem;
+
+    > :first-child {
+      @apply text-base text-gray-400;
+    }
+
+    &.current {
+      @apply rounded-lg font-bold;
+      color: #da4218;
+      background: #ffebe2;
+
+      > :first-child {
+        color: inherit;
+      }
+    }
+  }
+
+  // Document controls
+  .toolbar {
+    @apply flex items-center gap-2 border-b border-gray-100 px-5 text-sm font-semibold text-gray-500;
+    height: 4.25rem;
+  }
+
+  .avatar {
+    @apply h-7 w-7 rounded-full border-2 border-white;
+    background: url("../../../assets/team.webp") left / 300% 100%;
+
+    &.second {
+      background-position: center;
+    }
+
+    &.last {
+      background-position: right;
+    }
+  }
+
+  .publish {
+    @apply flex items-center gap-2 rounded-lg px-3 py-1.5 font-bold text-white;
+    background: linear-gradient(#ff743c, #ff461b);
+    box-shadow:
+      0 2px 4px #ff431731,
+      inset 0 0 0 1px #dc441c44;
+  }
+
+  // Collaborative editing
+  .document {
+    @apply relative mx-auto text-gray-700;
+    width: min(81%, 40rem);
+    padding: 2.25rem 0 3rem;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+
+  .title {
+    @apply text-gray-800 font-extrabold;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    letter-spacing: -0.045em;
+    line-height: 1.15;
+  }
+
+  .status {
+    @apply flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-0.5 text-amber-800;
+  }
+
+  .selection {
+    @apply relative whitespace-nowrap;
+    background: #dce9ff;
+    border-right: 2px solid #3475ee;
+  }
+
+  .caret {
+    @apply absolute bottom-full rounded-t-md rounded-br-md px-1.5 text-xs font-bold leading-5 text-white;
+    left: 100%;
+    background: #3475ee;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .selection {
+      animation: select-words 500ms 600ms ease-out backwards;
+    }
+
+    @keyframes select-words {
+      from {
+        background-color: transparent;
+      }
+    }
+  }
+
+  .note {
+    @apply absolute rounded-2xl border border-gray-100 bg-white p-4 text-sm;
+    width: 14.5rem;
+    top: 50%;
+    right: -22%;
+    box-shadow:
+      0 16px 48px -12px #17243635,
+      0 3px 8px #1724360f;
+    transform: rotate(2deg);
+  }
+
+  @media (max-width: 76rem) {
+    .note {
+      right: -12%;
+    }
+  }
+
+  @media (max-width: 60rem) {
+    .note {
+      @apply hidden;
+    }
+  }
+
+  @media (max-width: 39.99rem) {
+    .toolbar {
+      @apply h-14 gap-1.5 px-3 text-xs;
+    }
+
+    .publish {
+      @apply gap-1 px-2;
+    }
+
+    .avatar {
+      @apply h-6 w-6;
+    }
+
+    .document {
+      @apply p-5 text-base;
+      width: 100%;
+    }
+
+    .selection {
+      @apply whitespace-normal;
+      border: none;
+    }
+
+    .caret {
+      @apply hidden;
+    }
+  }
+</style>

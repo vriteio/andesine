@@ -1,4 +1,6 @@
 ---
+import { socialImagePath } from "../../../social-image";
+
 interface Props {
   title: string;
   description: string;
@@ -10,7 +12,11 @@ interface Props {
 
 const { title, description, path, jsonLd, markdownPath, noindex } = Astro.props;
 const canonicalUrl = new URL(path, Astro.site).toString();
-const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
+// Pages left out of search have no own image.
+const imageUrl = new URL(
+  noindex ? "/_landing/social.jpg" : socialImagePath(path),
+  Astro.site
+).toString();
 ---
 
 <meta charset="UTF-8" />
@@ -33,16 +39,16 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={imageUrl} />
-<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:type" content={noindex ? "image/jpeg" : "image/png"} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Andesine" />
+<meta property="og:image:alt" content={title} />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={imageUrl} />
-<meta name="twitter:image:alt" content="Andesine" />
+<meta name="twitter:image:alt" content={title} />
 
 <link rel="canonical" href={canonicalUrl} />
 {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}

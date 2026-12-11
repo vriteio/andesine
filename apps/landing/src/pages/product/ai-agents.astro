@@ -2,22 +2,33 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { AgentAnswers, AgentApps } from "../../components/sections/ai-agents";
+import { AgentAnswers, AgentApps, agentsFaq } from "../../components/sections/ai-agents";
+import { agentCode, Questions } from "../../components/sections/use-cases";
+import { faqStructuredData } from "../../components/sections/faq";
+import { highlightTabs } from "../../components/shared/highlight-tabs";
 import { links } from "../../links";
 import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
+import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "AI and agents — Andesine";
 const description =
   "Get AI answers with sources, and connect Claude, ChatGPT, Cursor, and other AI apps through MCP, with the same access rules as people.";
 const screenshot = await getScreenshot(aiAnswersImage);
+const searchScreenshot = await getScreenshot(workspaceSearchImage);
+const code = await highlightTabs(agentCode);
 ---
 
-<SitePage title={title} description={description} path="/product/ai-agents/">
+<SitePage
+  title={title}
+  description={description}
+  path="/product/ai-agents/"
+  jsonLd={faqStructuredData(agentsFaq)}
+>
   <PageHero
     slot="hero"
-    heading="One source for every agent."
-    highlight="And every answer."
+    heading="One source for"
+    highlight="every agent."
     subheading="Connect Claude, ChatGPT, Cursor, and more. They see only what you allow."
     secondaryLabel="Read the docs"
     secondaryLink={links.aiAppsDocs}
@@ -26,6 +37,7 @@ const screenshot = await getScreenshot(aiAnswersImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <AgentAnswers client:visible />
-  <AgentApps />
+  <AgentAnswers screenshot={searchScreenshot} />
+  <AgentApps client:visible code={code} />
+  <Questions items={agentsFaq} />
 </SitePage>

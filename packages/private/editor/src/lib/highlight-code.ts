@@ -8,6 +8,7 @@ interface CodeToken {
 
 const tokenHighlighter = tagHighlighter([
   { tag: [t.standard(t.tagName), t.tagName], class: "tag" },
+  { tag: [t.keyword, t.typeName, t.typeOperator], class: "keyword" },
   { tag: [t.className, t.propertyName], class: "property" },
   { tag: [t.variableName, t.attributeName, t.number, t.operator], class: "value" },
   { tag: [t.string, t.url, t.escape, t.regexp], class: "string" },

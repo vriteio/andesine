@@ -9,39 +9,68 @@ Your content is everywhere. Bring it together.
 
 Docs, knowledge, and structured content in one open-source workspace. Write with your team and AI agents, and publish anywhere. Use the cloud app or self-host it.
 
-## Use cases
+## No more workarounds
 
-- Product docs: an editor for everyone. Publish a site, sync with Git, or deliver to your app in a click.
-- Structured content: content and data side by side, built on your schema. Use it for blogs, changelogs, and in-app content.
-- Team knowledge base: decide who sees what, with roles, groups, and restricted collections.
-- Centralized hub: one source for your agents and apps, through MCP, the API, and AI answers with sources.
+One place for all of it.
 
-## Workspace
+- [Product docs](https://andesine.app/use-cases/documentation/index.md): write together, and publish a site, sync with Git, or send it to your app.
+- [Headless CMS](https://andesine.app/use-cases/headless-cms/index.md): content and data side by side, shaped to your schema.
+- [Knowledge base](https://andesine.app/use-cases/knowledge-base/index.md): you decide who sees what, in groups or one by one.
+- [Centralized hub](https://andesine.app/use-cases/central-hub/index.md): one source for your team and your agents.
 
-Write like a doc. Structure like a database.
+## Write like a doc. Structure like a database
 
-- Properties and schemas: manage content like a database, with flexible data fields and strict schemas.
-- Custom elements: view and edit any content block, from tabs to API references.
-- Extensions: add panels, integrations, and tools for anything you need.
+Editor shaped to your content, not the other way around.
 
-## Publishing
+- Status (select): Ready
+- Last reviewed (date): 2026-11-12
+- Audience (multi-select): Writers, Developers
 
-From editor to product: a docs site, your app, or your repo.
+Fields on top, rich content below. Schemas keep them consistent.
 
-- Hosted docs sites: turn any collection into a docs site, with search and AI answers built in.
-- Content API: fetch documents and properties into any website or app.
-- Custom channels: serve different versions to previews, releases, or apps.
-- Versions: choose what's published and track every step of what's in the works.
-- Formats: export documents and custom blocks as Markdown, MDX, or your own format.
-- GitHub Sync: Markdown or MDX in your repo. Publishes become commits, and pushes update your content.
+> Make it fit. Add your own blocks, panels, and tools with [extensions](https://andesine.app/product/extensions/index.md).
 
-## Open source
+## From editor to product
 
-Built in the open. Yours to run and shape.
+A docs site, your app, or your repo.
 
-- No lock-in: the source is on GitHub.
-- Run it anywhere: use our cloud or host it yourself.
-- Extensions: an open extension ecosystem that makes Andesine fit the way your team works.
+- [Docs sites](https://andesine.app/pages/index.md): turn any collection into a docs site, with search and AI answers.
+- [Content API](https://andesine.app/product/developers/index.md): fetch entries and properties into any website or app.
+- [GitHub Sync](https://andesine.app/product/extensions/index.md): Markdown or MDX in your repo, synced both ways.
+
+Preview and release through channels, publish any saved version, and export to Markdown or MDX.
+
+## Open by default
+
+Built in the open, with no lock-in. Use our cloud, or host it yourself.
+
+[Star on GitHub](https://github.com/vriteio/andesine) or [host it yourself](https://andesine.app/docs/self-hosting/).
+
+- Self-hosting includes all Pro features.
+- Bring your own search and AI services.
+- Shape it with [open extensions](https://andesine.app/product/extensions/index.md).
+
+## Questions
+
+### Can I move my existing docs in?
+
+Yes, for Markdown and MDX: GitHub Sync brings in a repository and keeps it in sync. Content from other tools, such as Notion, needs a short script with the SDK.
+
+### Can I get my content out?
+
+Yes. GitHub Sync writes Markdown or MDX to your repository, and the API exports any entry as Markdown, MDX, or HTML.
+
+### Where is my data stored?
+
+In the United States. The database runs on Render, and files are on Cloudflare. Host Andesine yourself to choose the location.
+
+### Does it work offline?
+
+Yes. The app keeps a copy of your workspace in the browser, so you can keep writing offline. Changes sync when you're back.
+
+### Can I try it without an account?
+
+Yes. Write a draft in your browser, with no sign-up.
 
 ## Pricing
 
@@ -60,7 +89,7 @@ Built in the open. Yours to run and shape.
 - [Extensions](https://andesine.app/product/extensions/index.md)
 - [Product docs](https://andesine.app/use-cases/documentation/index.md)
 - [Headless CMS](https://andesine.app/use-cases/headless-cms/index.md)
-- [Team knowledge base](https://andesine.app/use-cases/knowledge-base/index.md)
+- [Knowledge base](https://andesine.app/use-cases/knowledge-base/index.md)
 - [Centralized hub](https://andesine.app/use-cases/central-hub/index.md)
 - [Documentation](https://andesine.app/docs/)
 - [Self-hosting](https://andesine.app/docs/self-hosting/)

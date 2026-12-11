@@ -1,4 +1,6 @@
 ---
+import social from "../../../assets/social.jpg";
+
 interface Props {
   title: string;
   description: string;
@@ -9,7 +11,8 @@ interface Props {
 
 const { title, description, path, jsonLd, markdownPath } = Astro.props;
 const canonicalUrl = new URL(path, Astro.site).toString();
-const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
+const imageUrl = new URL(social.src, Astro.site).toString();
+const imageAlt = "Andesine — Write together. Publish anywhere.";
 ---
 
 <meta charset="UTF-8" />
@@ -21,9 +24,7 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="format-detection" content="telephone=no" />
 <meta name="color-scheme" content="light" />
-<meta name="theme-color" content="#f9fafb" />
-<meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fffcf6" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Andesine" />
@@ -33,15 +34,15 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
 <meta property="og:description" content={description} />
 <meta property="og:image" content={imageUrl} />
 <meta property="og:image:type" content="image/jpeg" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Andesine" />
+<meta property="og:image:width" content={String(social.width)} />
+<meta property="og:image:height" content={String(social.height)} />
+<meta property="og:image:alt" content={imageAlt} />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={imageUrl} />
-<meta name="twitter:image:alt" content="Andesine" />
+<meta name="twitter:image:alt" content={imageAlt} />
 
 <link rel="canonical" href={canonicalUrl} />
 {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
@@ -54,4 +55,4 @@ const imageUrl = new URL("/_landing/social.jpg", Astro.site).toString();
   crossorigin
 />
 <title>{title}</title>
-{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+{jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}

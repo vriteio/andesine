@@ -50,7 +50,7 @@ const buildTree = (workspace: DraftWorkspace): TreeMap => {
     ...staticTree,
     ...localTree,
     [TREE_ROOT_ID]: {
-      levels: [...staticTree[TREE_ROOT_ID].levels, ...localTree[TREE_ROOT_ID].levels],
+      levels: [...localTree[TREE_ROOT_ID].levels, ...staticTree[TREE_ROOT_ID].levels],
       items: [...localTree[TREE_ROOT_ID].items, docsLink.href]
     }
   };

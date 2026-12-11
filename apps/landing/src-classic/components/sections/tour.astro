@@ -1,0 +1,209 @@
+---
+import Screenshot from "../shared/screenshot/index.astro";
+import { links } from "../../links";
+import editor from "../../../src/assets/screenshots/workspace-editor.png";
+import schema from "../../../src/assets/screenshots/collections-and-schema.png";
+import answers from "../../../src/assets/screenshots/ai-answers.png";
+
+const tools = [
+  ["GitHub", "i-mdi:github", links.githubSyncDocs],
+  ["Markdown", "i-simple-icons:markdown", links.editorDocs],
+  ["TypeScript", "i-simple-icons:typescript", links.apiDocs],
+  ["Claude", "i-simple-icons:claude", links.aiAppsDocs],
+  ["ChatGPT", "i-simple-icons:openai", links.aiAppsDocs],
+  ["Cursor", "i-simple-icons:cursor", links.aiAppsDocs]
+];
+
+const views = [
+  {
+    icon: "i-lucide:pen-line",
+    title: "Write and review together",
+    text: "Use Markdown shortcuts or the slash menu to add code, tables, and callouts. Invite a teammate to suggest changes right in the document.",
+    link: links.product.editor,
+    label: "Explore the editor",
+    image: editor,
+    alt: "The slash menu for adding blocks in the Andesine editor"
+  },
+  {
+    icon: "i-lucide:layers",
+    title: "Give every page structure",
+    text: "Set a review date, status, and audience for a guide. Save those fields in a schema so every new guide has the same structure.",
+    link: links.product.contentModel,
+    label: "Explore the content model",
+    image: schema,
+    alt: "A collection schema with fields for category, status, and summary"
+  },
+  {
+    icon: "i-lucide:sparkles",
+    title: "Ask your workspace",
+    text: "Get an answer with links to the original pages. Connect your AI agent through MCP to search and suggest edits with the same permissions you have.",
+    link: links.product.aiAgents,
+    label: "Connect an AI agent",
+    image: answers,
+    alt: "An AI answer to a self-hosting question with references to three docs"
+  }
+];
+---
+
+<section id="workspace" class="mx-auto w-[90%] max-w-[70rem]" aria-labelledby="workspace-title">
+  <div class="-mt-5 mb-20 text-center md:-mt-10 md:mb-30">
+    <p class="font-semibold text-gray-500">Works with the tools you already use</p>
+    <ul class="tools">
+      {
+        tools.map(([name, icon, href]) => (
+          <li>
+            <a class="flex items-center gap-2 hover:text-[#ce3b1b]" href={href}>
+              <span class:list={[icon, "text-[1.4em]"]} aria-hidden="true" />
+              {name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <div class="tour" data-entry="up">
+    <h2 id="workspace-title" class="display mb-6">One workspace for your whole team.</h2>
+    <fieldset>
+      <legend class="sr-only">Explore the workspace</legend>
+      {
+        views.map((view, index) => (
+          <div class="feature">
+            <input
+              type="radio"
+              name="feature"
+              aria-describedby={`view-${index}`}
+              id={`feature-${index}`}
+              class="sr-only"
+              checked={index === 0}
+            />
+            <label for={`feature-${index}`}>
+              <span aria-hidden="true" class={view.icon} />
+              {view.title}
+              <span aria-hidden="true" class="i-lucide:chevron-down ml-auto" />
+            </label>
+            <div class="description">
+              <p id={`view-${index}`}>{view.text}</p>
+              <a class="more mt-3" href={view.link}>
+                {view.label} <span aria-hidden="true" class="i-lucide:arrow-right" />
+              </a>
+            </div>
+            <div class="example">
+              <div class="sample-image">
+                <Screenshot
+                  src={view.image}
+                  alt={view.alt}
+                  sizes="(min-width: 1244px) 582px, (min-width: 960px) 48vw, 82vw"
+                />
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </fieldset>
+  </div>
+</section>
+
+<style lang="scss">
+  // Integrations
+  .tools {
+    @apply mt-7 grid grid-cols-2 justify-items-center gap-x-4 gap-y-7 font-bold tracking-tight text-gray-700 sm:grid-cols-3 sm:text-xl lg:flex lg:justify-around;
+  }
+
+  // Feature selector
+  .tour {
+    @apply relative;
+  }
+
+  .feature {
+    @apply border-t border-gray-200 last:border-b;
+  }
+
+  label {
+    @apply flex cursor-pointer items-center gap-3 py-5 text-lg font-bold tracking-tight sm:text-xl;
+
+    span:first-child {
+      @apply text-gray-500;
+    }
+
+    span:last-child {
+      @apply text-base text-gray-400;
+    }
+
+    &:hover,
+    &:hover span {
+      color: #ce3b1b;
+    }
+  }
+
+  input:focus-visible + label {
+    outline: 3px solid #3270cc;
+    outline-offset: 3px;
+  }
+
+  input:checked + label {
+    cursor: default;
+    span:first-child {
+      @apply text-tertiary;
+    }
+
+    span:last-child {
+      transform: rotate(180deg);
+    }
+  }
+
+  .description {
+    @apply pb-6 leading-relaxed text-gray-600;
+  }
+
+  input:not(:checked) ~ :is(.description, .example) {
+    display: none;
+  }
+
+  // Product views
+  .example {
+    @apply flex items-center justify-center overflow-hidden rounded-3xl;
+    background:
+      radial-gradient(#ecbe993d 1px, transparent 1.5px) 0 0 / 14px 14px,
+      linear-gradient(150deg, #fff5e3, #ffd1b6);
+    padding: 5%;
+  }
+
+  .feature:nth-of-type(2) .example {
+    background-color: #e4efd7;
+    background-blend-mode: multiply, luminosity;
+  }
+
+  .feature:nth-of-type(3) .example {
+    background-color: #d3e6fc;
+    background-blend-mode: multiply, luminosity;
+  }
+
+  .sample-image {
+    @apply w-full rounded-xl;
+    box-shadow: 0 12px 32px rgb(26 33 49 / 12%);
+  }
+
+  @media (min-width: 60rem) {
+    .tour {
+      padding-right: 63%;
+    }
+
+    .example {
+      @apply absolute inset-y-0 right-0;
+      width: 57%;
+      padding: 2.5%;
+    }
+  }
+
+  @media (max-width: 59.999rem) {
+    .example {
+      @apply mb-5;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sample-image {
+      animation: content-enter 360ms ease-out;
+    }
+  }
+</style>

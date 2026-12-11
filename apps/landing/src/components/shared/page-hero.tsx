@@ -1,4 +1,4 @@
-import { Screenshot, type ScreenshotImage } from "./screenshot";
+import { FramedScreenshot, type ScreenshotImage } from "./screenshot";
 import { ElementView, FragmentLabel } from "../shell/entry-blocks";
 import shellStyles from "../shell/styles.module.scss";
 import { links } from "../../links";
@@ -22,23 +22,14 @@ interface PageHeroProps {
 // The page's title, summary, and actions as the top blocks of an entry.
 const PageHero: Component<PageHeroProps> = (props) => (
   <>
-    <Show when={props.ribbon}>
-      {/* Decoration behind the hero, shown only in the pane's margins beside the column. */}
-      <div
-        class={clsx(
-          shellStyles.ribbon,
-          "not-prose pointer-events-none absolute left-1/2 top-0 -z-1 h-[30rem] w-[calc(100cqw+5rem)] -translate-x-1/2"
-        )}
-      >
-        {props.ribbon}
-      </div>
-    </Show>
     <header class="not-prose relative mb-3">
-      <h1 id="entry-title" class="text-4xl font-semibold leading-tight md:text-[3.25rem]">
+      <h1
+        id="entry-title"
+        class="text-4xl font-semibold leading-tight [text-wrap:balance] md:text-[3.25rem]"
+      >
         {props.heading}
         <Show when={props.highlight}>
-          {/* One title that wraps, as in the editor. */}
-          {" "}
+          {/* One title that wraps, as in the editor. */}{" "}
           <span class="bg-gradient-to-tr bg-clip-text font-bold text-transparent">
             {props.highlight}
           </span>
@@ -74,7 +65,18 @@ const PageHero: Component<PageHeroProps> = (props) => (
     <Show when={props.screenshot}>
       {(screenshot) => (
         <ElementView class="pb-6">
-          <Screenshot image={screenshot()} label={props.screenshotLabel ?? ""} eager entry="hero" />
+          <Show when={props.ribbon}>
+            {/* Decoration behind the screenshot's middle, shown only in the pane's margins beside the column. */}
+            <div
+              class={clsx(
+                shellStyles.ribbon,
+                "not-prose pointer-events-none absolute left-1/2 top-1/2 -z-1 h-[90rem] w-[calc(100cqw+5rem)] -translate-x-1/2 -translate-y-1/2"
+              )}
+            >
+              {props.ribbon}
+            </div>
+          </Show>
+          <FramedScreenshot image={screenshot()} label={props.screenshotLabel ?? ""} eager />
         </ElementView>
       )}
     </Show>

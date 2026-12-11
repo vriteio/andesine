@@ -2,7 +2,17 @@
 import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
-import { DeveloperTools, DeveloperStack } from "../../components/sections/developers";
+import {
+  DeveloperStack,
+  DeveloperTools,
+  toolsCode,
+  webhookCode,
+  developersFaq
+} from "../../components/sections/developers";
+import { faqStructuredData } from "../../components/sections/faq";
+import { Questions } from "../../components/sections/use-cases";
+
+import { highlightTabs } from "../../components/shared/highlight-tabs";
 import { links } from "../../links";
 import pagesApiReferenceImage from "../../assets/screenshots/pages-api-reference.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -11,13 +21,20 @@ const title = "API & CLI — Andesine";
 const description =
   "Read, write, and publish Andesine content from code with the API, the TypeScript SDK, the CLI, and webhooks.";
 const screenshot = await getScreenshot(pagesApiReferenceImage);
+const tools = await highlightTabs(toolsCode);
+const webhook = await highlightTabs(webhookCode);
 ---
 
-<SitePage title={title} description={description} path="/product/developers/">
+<SitePage
+  title={title}
+  description={description}
+  path="/product/developers/"
+  jsonLd={faqStructuredData(developersFaq)}
+>
   <PageHero
     slot="hero"
-    heading="Your content, in your code."
-    highlight="Any way you like."
+    heading="Your content,"
+    highlight="in your code."
     subheading="An API, a TypeScript SDK, and a CLI, with types from your schemas."
     secondaryLabel="Read the docs"
     secondaryLink={links.apiDocs}
@@ -26,6 +43,7 @@ const screenshot = await getScreenshot(pagesApiReferenceImage);
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>
-  <DeveloperTools />
-  <DeveloperStack />
+  <DeveloperTools client:visible code={tools} />
+  <DeveloperStack client:visible code={webhook} />
+  <Questions items={developersFaq} />
 </SitePage>

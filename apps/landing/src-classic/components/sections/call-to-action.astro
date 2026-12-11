@@ -1,0 +1,73 @@
+---
+import { Image } from "astro:assets";
+import night from "../../assets/night.webp";
+import { links } from "../../links";
+
+interface Props {
+  title?: string;
+  subtitle?: string;
+  secondaryTitle?: string;
+  secondaryLink?: string;
+  secondaryIcon?: string;
+}
+
+const {
+  title = "Start with a blank page.",
+  subtitle = "Free for up to three people. Self-host with all Pro features.",
+  secondaryTitle = "Self-host Andesine",
+  secondaryLink = links.selfHosting,
+  secondaryIcon = "i-lucide:server"
+} = Astro.props;
+---
+
+<section aria-labelledby="cta-title" class="camp">
+  <Image
+    alt=""
+    src={night}
+    widths={[768, 1280, night.width]}
+    sizes="100vw"
+    class="sky"
+    format="webp"
+    quality={86}
+  />
+  <h2 id="cta-title" class="display">{title}</h2>
+  <p class="mt-4 text-lg text-white/80">{subtitle}</p>
+  <div class="actions">
+    <a class="action action-primary" href={links.cloudSignUp}>
+      Start for free <span class="i-lucide:arrow-right" aria-hidden="true"></span>
+    </a>
+    <a class="action" href={secondaryLink}>
+      <span class={secondaryIcon} aria-hidden="true"></span>
+      {secondaryTitle}
+    </a>
+  </div>
+</section>
+
+<style lang="scss">
+  // Keep the campsite visible below the actions on small screens.
+  .camp {
+    @apply relative isolate flex flex-col items-center text-center text-white;
+    background: #041826;
+    padding: clamp(5rem, 8vw, 10rem) 1rem clamp(12rem, 18vw, 20rem);
+  }
+
+  .sky {
+    @apply absolute inset-x-0 bottom-0 -z-1 w-full;
+    height: min(100%, 55vw);
+    mask-image: linear-gradient(transparent, black 12%);
+  }
+
+  .action:last-child {
+    @apply border border-white/30 bg-white/10 hover:bg-white/20;
+  }
+
+  @media (max-width: 38rem) {
+    .actions {
+      @apply flex-col items-stretch;
+    }
+
+    .sky {
+      height: 65vw;
+    }
+  }
+</style>

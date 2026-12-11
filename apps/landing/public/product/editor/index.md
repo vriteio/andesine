@@ -5,27 +5,36 @@ description: Write and review docs together in a real-time editor, with blocks, 
 
 # Editor
 
-Write with your whole team. In real time. Blocks, shortcuts, and live editing. Even when you are offline.
+Write together, in real time. Blocks, shortcuts, and live editing. Even when you are offline.
 
 ## Write without friction
 
-- Type, don't click: Markdown shortcuts and a slash menu for every block.
-- Rich blocks: tables, code, images, callouts, tabs, and more.
-- Connected docs: link to other entries as you type.
+Everything you expect from a modern editor.
+
+- [x] Markdown shortcuts and a `/` menu for every block.
+- [x] Tables, code, images, callouts, tabs, and more.
+- [x] Link to other entries as you type.
+
+> You're reading it. Every block on this page is an editor block. [Try them in a draft.](https://andesine.app/try/)
 
 ## Better together
 
-- Live editing: see every change as it happens.
-- Work offline: keep writing without a connection. Changes sync when you are back.
-- Every version saved: compare, restore, or publish any earlier version.
+Your team and your agents, in one document.
+
+- [x] See every change as it happens.
+- [x] Keep writing offline. Changes sync when you're back.
+- [x] Compare, restore, or publish any earlier version.
+- [x] Agents suggest edits for you to approve.
 
 ## Review with anyone
 
 Comments, suggestions, and sharing.
 
-- Comment and suggest: comment on any text or block, propose edits, and apply them in one click.
-- Share a page: send one entry by link or email, to read or comment.
-- Bring in guests: give clients and freelancers access to only the collections they need.
+| Who | Gets in by | Can |
+| --- | --- | --- |
+| Members | A workspace invite | Write, comment, and suggest, by role |
+| Guests | Pro, per collection | Read, comment, or edit, by role |
+| Visitors | A link or email for one entry | Read or comment |
 
 ## Links
 

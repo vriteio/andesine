@@ -36,7 +36,8 @@
   }
 
   // Lists after headings keep the prose margins, as `.prose` spaces only blocks after blocks.
-  @include blocks(":where(h2, h3, h4) + :where(ul, ol)") {
+  // Element blocks, e.g. steps, keep their own margins, as in the editor.
+  @include blocks(":where(h2, h3, h4) + :where(ul, ol):not([data-element])") {
     @apply mb-5 mt-0;
   }
 

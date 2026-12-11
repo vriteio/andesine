@@ -16,7 +16,7 @@
   }
 
   &:focus-visible {
-    outline: none;
+    outline-offset: -3px;
   }
 
   @screen xl {

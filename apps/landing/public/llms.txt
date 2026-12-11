@@ -4,8 +4,8 @@
 
 ## Product
 
-- [Home](https://andesine.app/index.md): Use cases, workspace, publishing, open source, and pricing.
-- [Pricing](https://andesine.app/pricing/index.md): Plans, limits, and a plan comparison.
+- [Home](https://andesine.app/index.md): Overview, use cases, publishing, open source, and answers on import, export, data storage, and offline use.
+- [Pricing](https://andesine.app/pricing/index.md): Plans, limits, a plan comparison, and answers on seats, guests, AI credits, and billing.
 - [Editor](https://andesine.app/product/editor/index.md): Real-time editing, blocks, Markdown shortcuts, offline work, versions, comments, suggestions, and sharing.
 - [Content model](https://andesine.app/product/content-model/index.md): Collections, properties, content areas, schemas, and generated types.
 - [Andesine Pages](https://andesine.app/pages/index.md): Docs sites, hosted or built from the open-source template.
@@ -17,8 +17,11 @@
 
 - [Product docs](https://andesine.app/use-cases/documentation/index.md): Write docs together, then publish a site, sync with GitHub, or use the API.
 - [Headless CMS](https://andesine.app/use-cases/headless-cms/index.md): Blogs, changelogs, and in-app content, delivered through the API.
-- [Team knowledge base](https://andesine.app/use-cases/knowledge-base/index.md): Search, AI answers, and access control for team knowledge.
+- [Knowledge base](https://andesine.app/use-cases/knowledge-base/index.md): Search, AI answers, and access control for team knowledge.
 - [Centralized hub](https://andesine.app/use-cases/central-hub/index.md): One source of facts and guides for people, apps, and agents.
+
+## Docs
+
 - [Documentation](https://andesine.app/docs): Setup, editor, collections, publishing, API, MCP, and self-hosting.
 - [Documentation for LLMs](https://andesine.app/docs/llms.txt): Index of the docs as Markdown pages.
 

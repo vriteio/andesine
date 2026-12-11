@@ -1,55 +1,53 @@
 ---
 import DocumentHead from "../document-head/index.astro";
-import { SiteHeader } from "../site-header";
-import { SiteFooter } from "../site-footer";
-import { PageScrollShadows } from "../page-scroll-shadows";
+import SiteHeader from "../site-header.astro";
+import SiteFooter from "../site-footer.astro";
 import { Analytics } from "../analytics";
-import { CallToAction } from "../../sections/call-to-action";
-import { PageHero } from "../page-hero";
+import CallToAction from "../../sections/call-to-action.astro";
 import "../../../styles.scss";
 
 interface Props {
   title: string;
   description: string;
   path: string;
-  heading?: string;
-  highlight?: string;
-  subheading?: string;
-  secondaryLabel?: string;
-  secondaryLink?: string;
-  large?: boolean;
-  actions?: boolean;
   jsonLd?: object;
 }
 
-const { title, description, path, jsonLd, ...hero } = Astro.props;
+const { title, description, path, jsonLd } = Astro.props;
 const pageUrl = new URL(path, Astro.site).toString();
-// Every page gets WebPage and BreadcrumbList data; a page can add one more node, e.g. its FAQ.
-const structuredData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebPage",
-      "@id": pageUrl,
-      "url": pageUrl,
-      "name": title,
-      description,
-      "isPartOf": { "@type": "WebSite", "name": "Andesine", "url": "https://andesine.app/" }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Andesine", "item": "https://andesine.app/" },
-        { "@type": "ListItem", "position": 2, "name": title.split(" — ")[0], "item": pageUrl }
-      ]
-    },
-    ...(jsonLd ? [jsonLd] : [])
-  ]
-};
+const structuredData =
+  path === "/"
+    ? jsonLd
+    : {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": pageUrl,
+            "url": pageUrl,
+            "name": title,
+            description,
+            "isPartOf": { "@type": "WebSite", "name": "Andesine", "url": "https://andesine.app/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Andesine",
+                "item": "https://andesine.app/"
+              },
+              { "@type": "ListItem", "position": 2, "name": title.split(" — ")[0], "item": pageUrl }
+            ]
+          },
+          ...(jsonLd ? [jsonLd] : [])
+        ]
+      };
 ---
 
 <!doctype html>
-<html lang="en" class="scrollbar-contrast" style="background-color: #f9fafb">
+<html lang="en" class="scrollbar-contrast">
   <head>
     <DocumentHead
       title={title}
@@ -59,24 +57,14 @@ const structuredData = {
       markdownPath={`${path}index.md`}
     />
   </head>
-  <body style="background-color: #f9fafb">
-    <PageScrollShadows client:load />
+  <body id="top">
     <Analytics client:only="solid-js" />
-    <div id="top" class="overflow-clip">
-      <SiteHeader client:load />
-      <main id="main" class="flex flex-col gap-16 md:gap-24">
-        {
-          Astro.slots.has("hero") ? (
-            <slot name="hero" />
-          ) : (
-            <PageHero heading={hero.heading!} subheading={hero.subheading!} {...hero} />
-          )
-        }
-        <slot />
-        {Astro.slots.has("cta") ? <slot name="cta" /> : <CallToAction />}
-      </main>
-      <SiteFooter />
-    </div>
+    <SiteHeader />
+    <main id="main" class="flex flex-col gap-20 overflow-clip md:gap-30">
+      <slot />
+      <slot name="cta"><CallToAction /></slot>
+    </main>
+    <SiteFooter />
     <script>
       import { initEntryAnimations } from "../../../entry-animations";
 

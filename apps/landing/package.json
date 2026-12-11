@@ -29,11 +29,14 @@
   "devDependencies": {
     "@andesine/uno-preset": "workspace:*",
     "@astrojs/check": "^0.9.10",
+    "@fontsource/nunito": "^5.3.0",
     "@iconify/json": "^2.2.562",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/three": "^0.185.4",
     "@unocss/astro": "66.13.0",
     "@unocss/reset": "^66.13.0",
     "sass-embedded": "^1.100.0",
+    "satori": "^0.33.5",
     "sharp": "^0.35.5",
     "unocss": "^66.13.0"
   }
