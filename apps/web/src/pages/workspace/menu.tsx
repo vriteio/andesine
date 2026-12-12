@@ -17,8 +17,8 @@ type MenuItem =
       /** The extension whose icon CSS styles `icon`. */
       extension?: string;
       active?: boolean;
-      /** Shows a dot, e.g. for unread notifications. */
-      badge?: boolean;
+      /** Shows a count, e.g. of unread notifications. */
+      count?: number;
       onlineOnly?: boolean;
       link?: string;
       shortcut?: string;
@@ -92,20 +92,6 @@ const Menu: Component<MenuProps> = (props) => {
       }
     },
     {
-      label: "Notifications",
-      icon: "i-lucide:bell",
-      onlineOnly: true,
-      get badge() {
-        return Boolean(notifications.latest?.unreadCount);
-      },
-      get active() {
-        return props.activePanel === "notifications" && (!md() || layout.leftSidePanelWidth > 0);
-      },
-      onClick() {
-        props.openPanel("notifications");
-      }
-    },
-    {
       label: "Search",
       onlineOnly: true,
       shortcut: "$mod+k",
@@ -121,6 +107,20 @@ const Menu: Component<MenuProps> = (props) => {
       },
       onClick() {
         props.openPanel("help");
+      }
+    },
+    {
+      label: "Notifications",
+      icon: "i-lucide:inbox",
+      onlineOnly: true,
+      get count() {
+        return notifications.latest?.unreadCount;
+      },
+      get active() {
+        return props.activePanel === "notifications" && (!md() || layout.leftSidePanelWidth > 0);
+      },
+      onClick() {
+        props.openPanel("notifications");
       }
     },
     {
@@ -160,10 +160,10 @@ const Menu: Component<MenuProps> = (props) => {
     });
   };
   const menu = (): MenuItem[] => [
-    ...baseMenu.slice(0, 2),
+    ...baseMenu.slice(0, 1),
     ...extensionItems(),
     ...pageItems(),
-    ...baseMenu.slice(2)
+    ...baseMenu.slice(1)
   ];
 
   onCleanup(
@@ -221,11 +221,18 @@ const Menu: Component<MenuProps> = (props) => {
                   <Show when={item().active && !props.bottomNavigation}>
                     <div class="bg-gradient-to-tr opacity-10 dark:opacity-20 h-full w-full absolute top-0 left-0 rounded-lg" />
                   </Show>
-                  <Show when={item().badge}>
-                    <div
-                      class="pointer-events-none absolute top-1 right-1 z-2 h-2 w-2 rounded-full bg-gradient-to-tr"
-                      aria-label="Unread"
-                    />
+                  <Show when={!item().active && item().count}>
+                    {(count) => (
+                      // On the menu's gray, so the icon doesn't show through the tint.
+                      <span class="pointer-events-none absolute right-0 top-0 z-2 rounded bg-gray-50">
+                        <span class="relative flex h-3.5 min-w-3.5 items-center justify-center overflow-hidden rounded px-0.5 font-mono text-[0.625rem] font-semibold leading-none">
+                          <span class="absolute inset-0 bg-gradient-to-tr opacity-10" />
+                          <span class="relative bg-gradient-to-tr bg-clip-text text-transparent">
+                            {count() > 9 ? "9+" : count()}
+                          </span>
+                        </span>
+                      </span>
+                    )}
                   </Show>
                   <Show
                     when={props.bottomNavigation}
@@ -235,6 +242,8 @@ const Menu: Component<MenuProps> = (props) => {
                           // The active item shows a gradient icon on its highlight.
                           variant={item().active ? "link" : "ghost"}
                           hover={!item().active}
+                          // The ghost hover matches the side panel's gray.
+                          class="@hover:bg-gray-200 focus-visible:bg-gray-200"
                           iconProps={{ class: "h-5 w-5" }}
                           onClick={item().onClick}
                           icon={item().icon}

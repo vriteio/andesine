@@ -1325,9 +1325,9 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     list: Operation<"notifications.list", Workspace>;
     /**
-     * Mark notifications as read
+     * Mark notifications as read or unread
      *
-     * Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.
+     * Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.
      *
      * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
      */

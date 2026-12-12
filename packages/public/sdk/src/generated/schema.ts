@@ -2053,8 +2053,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Mark notifications as read
-     * @description Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.
+     * Mark notifications as read or unread
+     * @description Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.
      *
      *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
      */
@@ -36823,6 +36823,8 @@ export interface operations {
           ids?: string[];
           /** @description ID of a comment thread */
           threadID?: string;
+          /** @description False to mark as unread; true by default */
+          read?: boolean;
         };
       };
     };

@@ -4595,9 +4595,9 @@ const commands: APICommand[] = [
     command: "mark-read",
     method: "post",
     path: "/notifications/read",
-    summary: "Mark notifications as read",
+    summary: "Mark notifications as read or unread",
     description:
-      "Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+      "Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
     security: [
       {
         apiKey: []
@@ -4645,6 +4645,18 @@ const commands: APICommand[] = [
         },
         flag: "thread-id",
         kind: "string",
+        nullable: false
+      },
+      {
+        name: "read",
+        location: "body",
+        required: false,
+        schema: {
+          type: "boolean",
+          description: "False to mark as unread; true by default"
+        },
+        flag: "read",
+        kind: "boolean",
         nullable: false
       }
     ],

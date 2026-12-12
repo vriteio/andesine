@@ -45767,8 +45767,8 @@
     "/notifications/read": {
       "post": {
         "operationId": "notifications.markRead",
-        "summary": "Mark notifications as read",
-        "description": "Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+        "summary": "Mark notifications as read or unread",
+        "description": "Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
         "tags": ["notifications"],
         "requestBody": {
           "required": true,
@@ -45782,7 +45782,11 @@
                     "items": { "type": "string" },
                     "description": "IDs of the notifications"
                   },
-                  "threadID": { "type": "string", "description": "ID of a comment thread" }
+                  "threadID": { "type": "string", "description": "ID of a comment thread" },
+                  "read": {
+                    "type": "boolean",
+                    "description": "False to mark as unread; true by default"
+                  }
                 }
               }
             }

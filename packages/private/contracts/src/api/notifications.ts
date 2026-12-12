@@ -33,9 +33,9 @@ const notificationsContract = baseContract.router({
     ),
   markRead: authenticatedContract
     .route({
-      summary: "Mark notifications as read",
+      summary: "Mark notifications as read or unread",
       description:
-        "Marks your notifications as read: the given ones, those of a comment thread, or all when neither is set.",
+        "Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.",
       tags: ["notifications"],
       method: "POST",
       path: "/notifications/read"
@@ -44,7 +44,8 @@ const notificationsContract = baseContract.router({
     .input(
       z.object({
         ids: z.array(id()).max(100).optional().describe("IDs of the notifications"),
-        threadID: id().optional().describe("ID of a comment thread")
+        threadID: id().optional().describe("ID of a comment thread"),
+        read: z.boolean().optional().describe("False to mark as unread; true by default")
       })
     )
     .output(z.void()),
