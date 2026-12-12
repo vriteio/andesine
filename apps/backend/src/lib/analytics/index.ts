@@ -6,6 +6,7 @@ interface CaptureInput {
   userID?: string;
   workspaceID?: string;
   properties?: AnalyticsProperties;
+  personProperties?: AnalyticsProperties;
 }
 
 type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
@@ -27,7 +28,11 @@ const capture = (event: string, input: CaptureInput): void => {
   client.capture({
     distinctId: distinctID,
     event,
-    properties: { ...input.properties, ...(!input.userID && { $process_person_profile: false }) },
+    properties: {
+      ...input.properties,
+      ...(input.personProperties && { $set: input.personProperties }),
+      ...(!input.userID && { $process_person_profile: false })
+    },
     ...(input.workspaceID && { groups: { workspace: input.workspaceID } })
   });
 };

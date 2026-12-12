@@ -184,7 +184,8 @@ const auth = betterAuth({
 
           capture("user_signed_up", {
             userID: toUserID(user.id),
-            properties: { method: getAuthMethod(context) }
+            properties: { method: getAuthMethod(context) },
+            personProperties: { email: user.email }
           });
 
           try {

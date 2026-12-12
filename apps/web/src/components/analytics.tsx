@@ -52,6 +52,7 @@ const WorkspaceAnalytics: Component = () => {
   const userID = createMemo(() => currentSession()?.user.id);
   const userName = createMemo(() => currentSession()?.user.name ?? "");
   const userEmail = createMemo(() => currentSession()?.user.email ?? "");
+  const userCreatedAt = createMemo(() => currentSession()?.user.createdAt);
   const workspaceID = createMemo(() => currentWorkspace()?.id);
   const workspaceName = createMemo(() => currentWorkspace()?.name ?? "");
 
@@ -62,7 +63,7 @@ const WorkspaceAnalytics: Component = () => {
     if (!id || !currentWorkspaceID) return;
 
     identifyAnalytics(
-      { id, name: userName(), email: userEmail() },
+      { id, name: userName(), email: userEmail(), createdAt: userCreatedAt() },
       { id: currentWorkspaceID, name: workspaceName() }
     );
   });

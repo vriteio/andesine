@@ -44,6 +44,7 @@ interface SessionInfo {
     name: string;
     email: string;
     image?: string | null;
+    createdAt?: Date;
   };
   sessionToken: string;
 }
@@ -79,14 +80,15 @@ const listSessionsQuery = query(async () => {
   return data.map(
     (entry: {
       session: { token: string };
-      user: { id: string; name: string; email: string; image?: string | null };
+      user: { id: string; name: string; email: string; image?: string | null; createdAt: Date };
     }) => ({
       user: {
         // entry.user.id returned from authClient is a UUID, convert it to the API user ID format
         id: toUserID(entry.user.id),
         name: entry.user.name,
         email: entry.user.email,
-        image: entry.user.image
+        image: entry.user.image,
+        createdAt: entry.user.createdAt
       },
       sessionToken: entry.session.token
     })

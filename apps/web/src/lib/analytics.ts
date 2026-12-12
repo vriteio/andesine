@@ -6,6 +6,7 @@ interface AnalyticsUser {
   id: string;
   name: string;
   email: string;
+  createdAt?: Date;
 }
 interface AnalyticsWorkspace {
   id: string;
@@ -15,6 +16,7 @@ interface AnalyticsWorkspace {
 const ANALYTICS_ENABLED = Boolean(config.PUBLIC_POSTHOG_KEY && config.PUBLIC_POSTHOG_HOST);
 // Page titles hold entry names; events keep IDs only.
 const CONTENT_PROPERTIES = ["title", "$title"];
+const NEW_USER_WINDOW_MS = 60 * 60 * 1000;
 
 const [identifiedWorkspaceID, setIdentifiedWorkspaceID] = createSignal<string | null>(null);
 
@@ -33,6 +35,7 @@ const loadClient = (): PostHog | null => {
       capture_heatmaps: true,
       advanced_disable_feature_flags: true,
       cross_subdomain_cookie: true,
+      opt_in_site_apps: true,
       mask_personal_data_properties: true,
       custom_personal_data_properties: ["signature", "sig", "user_code"],
       session_recording: {
@@ -74,7 +77,16 @@ const identifyAnalytics = (user: AnalyticsUser, workspace: AnalyticsWorkspace): 
   if (switchedAccount) client.reset();
   if (!client.has_opted_in_capturing()) client.opt_in_capturing();
 
+  const firstIdentify = client.get_property("$user_state") !== "identified";
+  const newUser = Boolean(
+    user.createdAt && Date.now() - new Date(user.createdAt).getTime() < NEW_USER_WINDOW_MS
+  );
+
   client.identify(user.id, { name: user.name, email: user.email });
+
+  // Client-side sign-up for ad pixels (e.g. X); sign-ins on a new browser also send `$identify`.
+  if (firstIdentify && newUser) client.capture("sign_up_converted");
+
   client.group("workspace", workspace.id, { name: workspace.name });
   setIdentifiedWorkspaceID(workspace.id);
 };

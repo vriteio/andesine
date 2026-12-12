@@ -39,6 +39,7 @@ const Analytics: Component = () => {
       // View transitions change pages through the History API.
       capture_pageview: "history_change",
       cross_subdomain_cookie: true,
+      opt_in_site_apps: true,
       capture_heatmaps: identified,
       session_recording: {
         maskAllInputs: true,
