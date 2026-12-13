@@ -334,7 +334,7 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
               </div>
             </Show>
           </div>
-          <span class="ml-1 truncate text-gray-400 text-xs leading-normal">
+          <span class="ml-1 truncate text-base-400 text-xs leading-normal">
             {publishingCollection()?.name}
           </span>
         </div>
@@ -362,11 +362,11 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
                     }}
                   >
                     <div class="flex h-6 w-6 items-center justify-center">
-                      <div class="i-lucide:refresh-cw h-4.5 w-4.5 text-gray-400" />
+                      <div class="i-lucide:refresh-cw h-4.5 w-4.5 text-base-400" />
                     </div>
                     <span class="min-w-0 flex-1 text-left truncate">Try again</span>
                   </Button>
-                  <p class="mx-1 mt-1 text-xs text-gray-400">
+                  <p class="mx-1 mt-1 text-xs text-base-400">
                     Publishing status could not be loaded. Check your connection and try again.
                   </p>
                 </div>

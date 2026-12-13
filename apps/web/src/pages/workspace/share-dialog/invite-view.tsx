@@ -62,7 +62,7 @@ const InviteView: Component<InviteViewProps> = (props) => {
     <>
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Invite people</h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           Allow signed in users with specific email address to view or comment on this entry.
         </p>
       </div>
@@ -102,9 +102,9 @@ const InviteView: Component<InviteViewProps> = (props) => {
           trigger={() => (
             <Button class="flex w-full items-center gap-1 text-sm" variant="secondary">
               <span class="px-1">{ACCESS_LABELS[access()]}</span>
-              <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+              <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
               <span class="px-1">{expiryLabel()}</span>
-              <div class="i-lucide:chevrons-up-down ml-auto h-4 w-4 shrink-0 text-gray-400" />
+              <div class="i-lucide:chevrons-up-down ml-auto h-4 w-4 shrink-0 text-base-400" />
             </Button>
           )}
         />

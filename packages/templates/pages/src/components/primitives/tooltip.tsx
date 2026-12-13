@@ -23,7 +23,7 @@ const Tooltip: ParentComponent<TooltipProps> = (props) => (
       <ArkTooltip.Positioner>
         <ArkTooltip.Content
           class={clsx(
-            ":base: relative z-80 flex whitespace-nowrap rounded-md bg-gray-800 px-1.5 py-1 text-xs leading-none text-gray-50 shadow-inner shadow-gray-900 ring-1 ring-gray-900 pointer-events-none",
+            ":base: relative z-80 flex whitespace-nowrap rounded-md bg-base-800 px-1.5 py-1 text-xs leading-none text-base-50 shadow-inner shadow-gray-900 ring-1 ring-base-900 pointer-events-none",
             ":base: data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out",
             props.class
           )}

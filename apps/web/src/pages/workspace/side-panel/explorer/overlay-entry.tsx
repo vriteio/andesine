@@ -148,7 +148,7 @@ const OverlayEntry: Component<OverlayEntryProps> = (props) => {
             <div class="relative flex h-full w-full items-center justify-center">
               <div
                 class={clsx(
-                  "h-5 w-5 text-gray-400 i-lucide:file-text",
+                  "h-5 w-5 text-base-400 i-lucide:file-text",
                   isSelected(overlayID()) && "bg-gradient-to-tr"
                 )}
               />
@@ -160,7 +160,7 @@ const OverlayEntry: Component<OverlayEntryProps> = (props) => {
                 fixed
                 wrapperClass="absolute -top-0.5 -left-0.5 h-3 w-3"
               >
-                <div class="flex h-3 w-3 items-center justify-center rounded-lg bg-gray-100/80">
+                <div class="flex h-3 w-3 items-center justify-center rounded-lg bg-base-100/80">
                   <div
                     class={clsx(
                       "flex h-2.5 w-2.5 items-center justify-center i-lucide:radio",

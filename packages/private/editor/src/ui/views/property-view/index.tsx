@@ -80,9 +80,9 @@ const PropertyView: Component<PropertyViewProps> = (props) => {
           fallback={
             <div class="flex h-9 w-full min-w-0 items-center gap-1 text-sm font-medium md:w-48">
               <div
-                class={`h-4.5 w-4.5 shrink-0 text-gray-300 ${propertyTypeDetails[type()].icon}`}
+                class={`h-4.5 w-4.5 shrink-0 text-base-300 ${propertyTypeDetails[type()].icon}`}
               />
-              <span class="min-w-0 truncate text-gray-500">{attrs().label || "Property"}</span>
+              <span class="min-w-0 truncate text-base-500">{attrs().label || "Property"}</span>
             </div>
           }
         >

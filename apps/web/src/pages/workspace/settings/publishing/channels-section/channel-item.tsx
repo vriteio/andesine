@@ -81,19 +81,19 @@ const ChannelItem: Component<ChannelItemProps> = (props) => {
         checkbox={editable()}
         selectable={editable()}
         class={clsx("min-h-8 px-1 py-0.5", props.loading && "animate-pulse")}
-        icon={<div class="i-lucide:radio h-5.5 w-5.5 text-gray-400" />}
+        icon={<div class="i-lucide:radio h-5.5 w-5.5 text-base-400" />}
         renderLabel={(label) => (
           <div class="flex min-w-0 flex-1 items-center gap-1.5">
             <div class="flex min-w-0 flex-1 items-center gap-1.5" title={props.channel.name}>
               <div class="min-w-0 truncate">{label}</div>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden shrink-0 font-mono text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden shrink-0 font-mono text-xs text-base-400 md:inline">
                 {props.channel.code}
               </span>
               <div class="flex-1" />
             </div>
             <Show when={props.assignmentCount !== undefined}>
-              <span class="shrink-0 text-xs text-gray-400">
+              <span class="shrink-0 text-xs text-base-400">
                 {props.assignmentCount}{" "}
                 {props.assignmentCount === 1 ? "entry assignment" : "entry assignments"}
               </span>

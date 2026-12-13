@@ -27,14 +27,14 @@ const formatHosts = (urls: string[]) => [...new Set(urls.map(getURLHost))].join(
 const AccessLine: Component<AccessLineProps> = (props) => (
   <div class="flex min-w-0 items-start gap-1 px-1 py-1 leading-6">
     <div class="flex h-6 w-6 shrink-0 items-center justify-center">
-      <div class={clsx("h-5 w-5 text-gray-400", props.icon)} />
+      <div class={clsx("h-5 w-5 text-base-400", props.icon)} />
     </div>
     <div class="flex min-w-0 flex-1 items-start gap-1.5">
-      <span class="shrink-0 text-gray-500">{props.label}</span>
+      <span class="shrink-0 text-base-500">{props.label}</span>
       <div class="h-6 w-px flex items-center justify-center">
-        <div class="h-4 w-px shrink-0 rounded-full bg-gray-200" />
+        <div class="h-4 w-px shrink-0 rounded-full bg-base-200" />
       </div>
-      <span class="min-w-0 flex-1 font-medium text-gray-700">{props.children}</span>
+      <span class="min-w-0 flex-1 font-medium text-base-700">{props.children}</span>
     </div>
   </div>
 );

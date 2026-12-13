@@ -47,9 +47,9 @@
 
 // Mobile sheet morph (view transition); a closing sheet turns into `data-mobile-sheet-anchor` elements
 @mixin mobile-sheet-surface {
-  border: 1px solid theme("colors.gray.200");
+  border: 1px solid theme("colors.base.200");
   border-radius: 1rem;
-  background-color: theme("colors.white");
+  background-color: theme("colors.base.0");
   box-shadow: 0 1px 6px 0 rgb(17 24 39 / 0.08);
 }
 [data-mobile-sheet-surface],
@@ -114,8 +114,9 @@ body:has([data-dropdown-mobile-sheet]) [data-mobile-sheet-anchor] {
   animation-duration: 180ms;
 }
 
-// Shared GitHub Light syntax colors
+// Shared GitHub Light and Dark syntax colors
 :root {
+  --syntax-text: #24292e;
   --syntax-tag: #116329;
   --syntax-keyword: #d73a49;
   --syntax-punctuation: #6a737d;
@@ -123,4 +124,25 @@ body:has([data-dropdown-mobile-sheet]) [data-mobile-sheet-anchor] {
   --syntax-value: #005cc5;
   --syntax-string: #032f62;
   --syntax-literal: #e36209;
+  --syntax-name: #22863a;
+  --syntax-heading: #24292e;
+  --syntax-deleted: #b31d28;
+  --syntax-deleted-bg: #ffeef0;
+  --syntax-invalid: #cb2431;
+
+  @media (prefers-color-scheme: dark) {
+    --syntax-text: #c9d1d9;
+    --syntax-tag: #7ee787;
+    --syntax-keyword: #ff7b72;
+    --syntax-punctuation: #8b949e;
+    --syntax-property: #d2a8ff;
+    --syntax-value: #79c0ff;
+    --syntax-string: #a5d6ff;
+    --syntax-literal: #ffab70;
+    --syntax-name: #7ee787;
+    --syntax-heading: #d2a8ff;
+    --syntax-deleted: #ffdcd7;
+    --syntax-deleted-bg: transparent;
+    --syntax-invalid: #f97583;
+  }
 }

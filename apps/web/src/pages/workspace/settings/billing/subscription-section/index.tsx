@@ -40,7 +40,7 @@ const SubscriptionSection: Component = () => {
 
       return [
         <>
-          <span class="font-medium text-gray-700">
+          <span class="font-medium text-base-700">
             {formatUSD(
               details.seats * config.PRICE_PER_SEAT_USD +
                 details.guestSeats * config.PRICE_PER_GUEST_SEAT_USD
@@ -51,7 +51,7 @@ const SubscriptionSection: Component = () => {
           base price
         </>,
         <>
-          <span class="font-medium text-gray-700">
+          <span class="font-medium text-base-700">
             {details.seats} member {details.seats === 1 ? "seat" : "seats"}
           </span>{" "}
           active
@@ -59,7 +59,7 @@ const SubscriptionSection: Component = () => {
         ...(details.guestSeats > 0
           ? [
               <>
-                <span class="font-medium text-gray-700">
+                <span class="font-medium text-base-700">
                   {details.guestSeats} guest {details.guestSeats === 1 ? "seat" : "seats"}
                 </span>{" "}
                 active
@@ -67,14 +67,14 @@ const SubscriptionSection: Component = () => {
             ]
           : []),
         <>
-          <span class="font-medium text-gray-700">
+          <span class="font-medium text-base-700">
             {formatNumber(currentUsage.apiCalls.total)} of{" "}
             {formatNumber(currentUsage.apiCalls.limit)} API calls
           </span>{" "}
           this month
         </>,
         <>
-          <span class="font-medium text-gray-700">
+          <span class="font-medium text-base-700">
             {formatNumber(currentUsage.aiCredits.total)} of{" "}
             {formatNumber(currentUsage.aiCredits.limit)} AI credits
           </span>{" "}
@@ -84,7 +84,7 @@ const SubscriptionSection: Component = () => {
           ? [
               <>
                 Moving to Free needs{" "}
-                <span class="font-medium text-gray-700">{FREE_MEMBER_LIMIT} members</span> or fewer
+                <span class="font-medium text-base-700">{FREE_MEMBER_LIMIT} members</span> or fewer
               </>
             ]
           : [])
@@ -94,12 +94,12 @@ const SubscriptionSection: Component = () => {
     return [
       "Unlimited members, roles, and groups",
       <>
-        Additional <span class="font-medium text-gray-700">150K API calls</span> and{" "}
-        <span class="font-medium text-gray-700">15K AI credits</span> included per seat
+        Additional <span class="font-medium text-base-700">150K API calls</span> and{" "}
+        <span class="font-medium text-base-700">15K AI credits</span> included per seat
       </>,
       <>
-        <span class="font-medium text-gray-700">30-day</span> version history,{" "}
-        <span class="font-medium text-gray-700">50 GiB</span> storage
+        <span class="font-medium text-base-700">30-day</span> version history,{" "}
+        <span class="font-medium text-base-700">50 GiB</span> storage
       </>,
       "Custom domains for hosted sites"
     ];
@@ -118,7 +118,7 @@ const SubscriptionSection: Component = () => {
               <div class="h-4.5 w-4.5 i-andesine:logo bg-gradient-to-tr" />
               ndesine
             </div>
-            <div class="w-px h-4 rounded-full bg-gray-300" />
+            <div class="w-px h-4 rounded-full bg-base-300" />
             <div class="bg-gradient-to-tr text-transparent bg-clip-text">Pro</div>
           </div>
         }

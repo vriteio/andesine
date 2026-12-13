@@ -48,13 +48,13 @@ const SettingsMenuItemRow: Component<SettingsMenuItemRowProps> = (props) => (
       ":base: group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-r-lg pl-0.75 text-left font-medium text-row focus:outline-none",
       !props.nested && ":base: rounded-l-lg",
       !props.item.active &&
-        ":base: @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
+        ":base: @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
     )}
   >
     <Show when={props.item.active && (props.activeBackground ?? true)}>
       <div
         class={clsx(
-          "pointer-events-none absolute inset-0 rounded-r-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10",
+          "pointer-events-none absolute inset-0 rounded-r-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 dark:opacity-20",
           !props.nested && "rounded-l-lg"
         )}
       />
@@ -65,7 +65,7 @@ const SettingsMenuItemRow: Component<SettingsMenuItemRowProps> = (props) => (
         fallback={
           <div
             class={clsx(
-              "h-5 w-5 text-gray-400",
+              "h-5 w-5 text-base-400",
               props.item.icon,
               props.item.active && "bg-gradient-to-tr"
             )}
@@ -77,7 +77,7 @@ const SettingsMenuItemRow: Component<SettingsMenuItemRowProps> = (props) => (
             name={source().name}
             icon={source().icon}
             iconStyles={source().iconStyles}
-            class={clsx("h-5 w-5 text-gray-400", props.item.active && "bg-gradient-to-tr")}
+            class={clsx("h-5 w-5 text-base-400", props.item.active && "bg-gradient-to-tr")}
           />
         )}
       </Show>
@@ -372,7 +372,7 @@ const SettingsMenu: Component = () => {
                       <Show when={activeChild()}>
                         {(child) => (
                           <div class="relative flex">
-                            <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10" />
+                            <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 dark:opacity-20" />
                             <div class="relative flex min-w-3.75 items-center justify-end pl-0.75">
                               <div class="h-full w-px rounded-full bg-gradient-to-b" />
                             </div>

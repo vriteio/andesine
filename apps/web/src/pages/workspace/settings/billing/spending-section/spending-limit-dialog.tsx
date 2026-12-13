@@ -58,7 +58,7 @@ const SpendingLimitDialog: Component<SpendingLimitDialogProps> = (props) => {
         <h3 class="text-lg font-semibold leading-tight">
           {props.limit === null ? "Set spending limit" : "Change spending limit"}
         </h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           API and AI features stop until the next month when usage charges reach the limit. Admins
           get an email at 80% and 100%.
         </p>
@@ -74,7 +74,7 @@ const SpendingLimitDialog: Component<SpendingLimitDialogProps> = (props) => {
         slotWrapperClass="w-full"
         slot={() => (
           <>
-            <span class="pointer-events-none absolute left-2 text-sm text-gray-400">
+            <span class="pointer-events-none absolute left-2 text-sm text-base-400">
               {getCurrencySymbol(props.currency)}
             </span>
             <div class="pointer-events-none absolute right-2 flex items-center gap-1.5">
@@ -88,7 +88,7 @@ const SpendingLimitDialog: Component<SpendingLimitDialogProps> = (props) => {
                   />
                 </Tooltip>
               </Show>
-              <span class="text-sm text-gray-400">{props.currency.toUpperCase()} / mo.</span>
+              <span class="text-sm text-base-400">{props.currency.toUpperCase()} / mo.</span>
             </div>
           </>
         )}
@@ -132,14 +132,14 @@ const SpendingLimitDialog: Component<SpendingLimitDialogProps> = (props) => {
           >
             Save limit
           </Button>
-          <div class="flex items-center gap-2 text-xs text-gray-400">
-            <div class="h-px flex-1 bg-gray-200" />
+          <div class="flex items-center gap-2 text-xs text-base-400">
+            <div class="h-px flex-1 bg-base-200" />
             or
-            <div class="h-px flex-1 bg-gray-200" />
+            <div class="h-px flex-1 bg-base-200" />
           </div>
           <IconButton
             icon="i-lucide:x"
-            iconProps={{ class: "h-4 w-4 text-gray-400" }}
+            iconProps={{ class: "h-4 w-4 text-base-400" }}
             label="Remove limit"
             text="base"
             class="w-full"

@@ -67,10 +67,10 @@ const PasskeyList: Component<PasskeyListProps> = (props) => {
       when={optimisticPasskeys().length}
       fallback={
         <Card
-          class="rounded-lg text-gray-400 bg-white text-sm px-2 h-16 flex items-center justify-center gap-1"
+          class="rounded-lg text-base-400 bg-base-0 text-sm px-2 h-16 flex items-center justify-center gap-1"
           shade
         >
-          <div class="i-fluent:person-passkey-16-regular h-5.5 w-5.5 text-gray-300" /> No registered
+          <div class="i-fluent:person-passkey-16-regular h-5.5 w-5.5 text-base-300" /> No registered
           passkeys
         </Card>
       }

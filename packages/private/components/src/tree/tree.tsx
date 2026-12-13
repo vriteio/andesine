@@ -74,7 +74,7 @@ const TreeContent: ParentComponent<TreeProps> = (props) => {
         <Show when={marquee?.boxSelection().active}>
           <Portal>
             <div
-              class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10"
+              class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20"
               style={{
                 top: `${Math.min(marquee!.boxSelection().y, marquee!.boxSelection().currentY)}px`,
                 left: `${Math.min(marquee!.boxSelection().x, marquee!.boxSelection().currentX)}px`,

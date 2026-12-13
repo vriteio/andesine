@@ -12,7 +12,7 @@ export default defineConfig({
     ? node({ mode: "standalone" })
     : undefined,
   server: { host: true, allowedHosts: [".local"] },
-  markdown: { shikiConfig: { theme: "github-light" } },
+  markdown: { shikiConfig: { themes: { light: "github-light", dark: "github-dark" } } },
   integrations: [
     mdx(),
     solid(),

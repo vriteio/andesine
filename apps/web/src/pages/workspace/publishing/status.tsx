@@ -25,7 +25,7 @@ const STATUS_DETAILS: Record<PublishingStatus, PublishingStatusDetails> = {
     label: "Pending changes"
   },
   "pending-publish": {
-    icon: "i-material-symbols:publish-rounded text-gray-500",
+    icon: "i-material-symbols:publish-rounded text-base-500",
     label: "Not published"
   },
   "pending-removal": {

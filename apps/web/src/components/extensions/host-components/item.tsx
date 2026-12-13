@@ -45,7 +45,7 @@ const ExtensionItem: Component<HostComponentProps<"Item">> = (props) => {
           // As tall as a version row with details, or a menu row without.
           hasDetails() ? "min-h-11" : "min-h-7.5",
           isClickable() &&
-            "cursor-pointer @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent focus-visible:bg-gradient-to-r focus-visible:from-gray-500/10 focus-visible:to-transparent",
+            "cursor-pointer @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent focus-visible:bg-gradient-to-r focus-visible:from-base-500/10 focus-visible:to-transparent",
           props.props.disabled && "opacity-50"
         )}
         onClick={click}
@@ -80,7 +80,7 @@ const ExtensionItem: Component<HostComponentProps<"Item">> = (props) => {
             <Show when={detailsNode() && props.props.date}>
               {(date) => (
                 <TimeAgo
-                  class="shrink-0 text-xs font-normal text-gray-400"
+                  class="shrink-0 text-xs font-normal text-base-400"
                   date={date()}
                   offset={{ mainAxis: 8 }}
                   placement="bottom-end"
@@ -89,7 +89,7 @@ const ExtensionItem: Component<HostComponentProps<"Item">> = (props) => {
             </Show>
           </div>
           <Show when={hasDetails()}>
-            <div class="flex w-full min-w-0 items-center gap-1 text-left text-xs font-normal text-gray-400">
+            <div class="flex w-full min-w-0 items-center gap-1 text-left text-xs font-normal text-base-400">
               <Show when={!detailsNode() && props.props.date}>
                 {(date) => (
                   <TimeAgo
@@ -104,7 +104,7 @@ const ExtensionItem: Component<HostComponentProps<"Item">> = (props) => {
                 {(detail, index) => (
                   <>
                     <Show when={(!detailsNode() && props.props.date) || index() > 0}>
-                      <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+                      <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
                     </Show>
                     <span class="min-w-0 truncate" title={detail}>
                       {detail}
@@ -137,7 +137,7 @@ const ExtensionItem: Component<HostComponentProps<"Item">> = (props) => {
 const ExtensionItemDetails: Component<HostComponentProps<"ItemDetails">> = (props) => (
   <div class="flex">
     <div class="flex min-w-3.75 justify-end pl-0.75">
-      <div class="-mt-4 h-[calc(100%+1rem)] w-px rounded-full bg-gray-300" />
+      <div class="-mt-4 h-[calc(100%+1rem)] w-px rounded-full bg-base-300" />
     </div>
     <div class="my-1 flex min-w-0 flex-1 flex-col gap-2 pl-3 [overflow-wrap:anywhere] [&>*]:min-w-0">
       {props.children}

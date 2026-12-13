@@ -33,8 +33,9 @@ const stickyClass = hasTabs ? "top-26 h-[calc(100dvh-6.5rem)]" : "top-16 h-[calc
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#f9fafb" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
     <title>{page.meta.title}</title>
     <!-- Ready for the first frame, so pages do not show the fallback font. -->
     <link rel="preload" href={nunito} as="font" type="font/woff2" crossorigin />
@@ -86,7 +87,7 @@ const stickyClass = hasTabs ? "top-26 h-[calc(100dvh-6.5rem)]" : "top-16 h-[calc
   <body>
     <a
       href="#main-content"
-      class="sr-only focus:(not-sr-only fixed left-4 top-4 z-90 rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-900 shadow-md outline outline-2 outline-tertiary)"
+      class="sr-only focus:(not-sr-only fixed left-4 top-4 z-90 rounded-lg bg-base-0 px-3 py-2 text-sm font-medium text-base-900 shadow-md outline outline-2 outline-tertiary)"
     >
       Skip to content
     </a>
@@ -137,7 +138,7 @@ const stickyClass = hasTabs ? "top-26 h-[calc(100dvh-6.5rem)]" : "top-16 h-[calc
             )
           }
           <div class="flex items-start justify-between gap-4">
-            <h1 class="min-w-0 text-3xl font-semibold text-gray-900">{page.title}</h1>
+            <h1 class="min-w-0 text-3xl font-semibold text-base-900">{page.title}</h1>
             {/* Without a group label, the actions sit centered on the title's first line. */}
             {
               !group && page.actions && page.markdown && (
@@ -147,10 +148,10 @@ const stickyClass = hasTabs ? "top-26 h-[calc(100dvh-6.5rem)]" : "top-16 h-[calc
               )
             }
           </div>
-          {page.description && <p class="text-lg text-gray-500">{page.description}</p>}
+          {page.description && <p class="text-lg text-base-500">{page.description}</p>}
           {
             page.fragments.summary && (
-              <div class="prose mt-4 max-w-none border-b border-gray-200 pb-6 text-gray-600 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+              <div class="prose mt-4 max-w-none border-b border-base-200 pb-6 text-base-600 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
                 <slot name="summary" />
               </div>
             )
@@ -162,7 +163,7 @@ const stickyClass = hasTabs ? "top-26 h-[calc(100dvh-6.5rem)]" : "top-16 h-[calc
             page.fragments.aside && (
               <aside
                 aria-label="More information"
-                class="prose prose-sm mt-10 max-w-none border-t border-gray-200 pt-6 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                class="prose prose-sm mt-10 max-w-none border-t border-base-200 pt-6 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               >
                 <slot name="aside" />
               </aside>

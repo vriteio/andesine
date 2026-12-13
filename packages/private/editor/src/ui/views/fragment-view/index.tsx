@@ -35,8 +35,8 @@ const FragmentView: Component<FragmentViewProps> = (props) => {
             data-block-control-anchor
             contentEditable={false}
           >
-            <span class="i-lucide:letter-text h-4.5 w-4.5 shrink-0 text-gray-300" />
-            <span class="min-w-0 truncate text-gray-500 mr-1">{attrs().name || "Content"}</span>
+            <span class="i-lucide:letter-text h-4.5 w-4.5 shrink-0 text-base-300" />
+            <span class="min-w-0 truncate text-base-500 mr-1">{attrs().name || "Content"}</span>
             <Show when={props.schemaMode && !attrs().optional}>
               <span
                 class="-ml-2 mr-1 mb-1 shrink-0 font-mono text-xs text-red-500"
@@ -45,7 +45,7 @@ const FragmentView: Component<FragmentViewProps> = (props) => {
                 *
               </span>
             </Show>
-            <span class="h-px flex-1 rounded-full bg-gray-200" />
+            <span class="h-px flex-1 rounded-full bg-base-200" />
           </div>
         }
       >

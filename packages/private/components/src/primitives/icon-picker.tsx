@@ -167,23 +167,23 @@ const IconPicker: Component<IconPickerProps> = (props) => {
             >
               <Show
                 when={props.value}
-                fallback={<span class=":base: i-lucide:shapes h-4 w-4 shrink-0 text-gray-400" />}
+                fallback={<span class=":base: i-lucide:shapes h-4 w-4 shrink-0 text-base-400" />}
               >
                 <MaskIcon
                   mask={loadedSets()[selected().prefix]?.getMask(selected().name) ?? null}
-                  class=":base: h-4 w-4 text-gray-700"
+                  class=":base: h-4 w-4 text-base-700"
                 />
               </Show>
               <Show when={!props.compact}>
                 <span
                   class={clsx(
                     ":base: min-w-0 flex-1 truncate text-start text-sm",
-                    !props.value && ":base: text-gray-400"
+                    !props.value && ":base: text-base-400"
                   )}
                 >
                   {props.value ? selected().name : props.placeholder || "Select icon"}
                 </span>
-                <span class=":base: i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+                <span class=":base: i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
               </Show>
             </Button>
           )}
@@ -196,7 +196,7 @@ const IconPicker: Component<IconPickerProps> = (props) => {
               <Card
                 {...contentProps()}
                 shade
-                class=":base-2: z-50 m-0 rounded-[0.625rem] bg-white p-0 pointer-events-auto"
+                class=":base-2: z-50 m-0 rounded-[0.625rem] bg-base-0 p-0 pointer-events-auto"
                 style={{ "transform-origin": "var(--transform-origin)" }}
               >
                 {/* Keys stay in the picker, e.g. Enter on an icon, inside a menu without a portal. */}
@@ -211,7 +211,7 @@ const IconPicker: Component<IconPickerProps> = (props) => {
                           if (opened()) input.focus();
                         });
                       }}
-                      class=":base-2: w-full min-w-0 rounded-md bg-gray-50"
+                      class=":base-2: w-full min-w-0 rounded-md bg-base-50"
                       placeholder="Search icons"
                       value={query()}
                       setValue={setQuery}
@@ -243,7 +243,7 @@ const IconPicker: Component<IconPickerProps> = (props) => {
                       <Index
                         each={matches().icons}
                         fallback={
-                          <span class=":base: col-span-7 px-1 py-2 text-sm text-gray-400">
+                          <span class=":base: col-span-7 px-1 py-2 text-sm text-base-400">
                             {loading() ? "Loading icons..." : "No icons found"}
                           </span>
                         }
@@ -270,7 +270,7 @@ const IconPicker: Component<IconPickerProps> = (props) => {
                                 mask={loadedSets()[icon().prefix]?.getMask(icon().name) ?? null}
                                 class={clsx(
                                   ":base: h-5 w-5",
-                                  !isSelected() && ":base: text-gray-700"
+                                  !isSelected() && ":base: text-base-700"
                                 )}
                               />
                             </Button>
@@ -278,7 +278,7 @@ const IconPicker: Component<IconPickerProps> = (props) => {
                         }}
                       </Index>
                       <Show when={matches().total > MAX_ICONS}>
-                        <span class=":base: col-span-7 px-1 py-2 text-xs text-gray-400">
+                        <span class=":base: col-span-7 px-1 py-2 text-xs text-base-400">
                           {MAX_ICONS} of {matches().total} icons. Search to find others.
                         </span>
                       </Show>

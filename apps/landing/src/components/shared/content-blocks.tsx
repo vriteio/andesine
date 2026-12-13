@@ -44,14 +44,14 @@ interface StepsProps {
 
 // The card of the Pages template's content blocks.
 const cardClass =
-  "not-prose my-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8";
+  "not-prose my-2 overflow-hidden rounded-xl border border-base-200 bg-base-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40";
 // Text with `backtick` spans as the editor's inline code.
 const withCode = (text: string): JSX.Element =>
   text
     .split("`")
     .map((part, index) =>
       index % 2 ? (
-        <code class="rounded-md bg-gray-100 px-1 py-0.5 font-mono text-[0.875em] text-gray-700">
+        <code class="rounded-md bg-base-100 px-1 py-0.5 font-mono text-[0.875em] text-base-700">
           {part}
         </code>
       ) : (
@@ -60,7 +60,7 @@ const withCode = (text: string): JSX.Element =>
     );
 // The editor's table block.
 const tableClass =
-  "border-separate border-spacing-0 overflow-hidden rounded-lg border border-gray-300 text-left text-base [&_:is(td,th)]:border-t [&_:is(td,th)]:border-gray-300 [&_:is(td,th)]:p-2 [&_:is(td,th)]:align-top [&_tr>:is(td,th)~:is(td,th)]:border-l [&_th]:border-t-0 [&_th]:bg-gray-100/80 [&_th]:font-semibold";
+  "border-separate border-spacing-0 overflow-hidden rounded-lg border border-base-300 text-left text-base [&_:is(td,th)]:border-t [&_:is(td,th)]:border-base-300 [&_:is(td,th)]:p-2 [&_:is(td,th)]:align-top [&_tr>:is(td,th)~:is(td,th)]:border-l [&_th]:border-t-0 [&_th]:bg-base-100/80 [&_th]:font-semibold";
 // The editor's syntax colors, by `highlightCode` token kind.
 const tokenColors: Record<string, string> = {
   tag: "text-[var(--syntax-tag)]",
@@ -88,13 +88,13 @@ const CodeTabs: Component<CodeTabsProps> = (props) => {
       class={cardClass}
     >
       {/* The line sits 1px up, so the 3px indicator is centered on it. */}
-      <div class="relative flex h-9 items-center gap-2 pl-1.5 pr-1 after:(pointer-events-none absolute inset-x-0 bottom-px h-px bg-gray-200 content-[''])">
-        <Tabs.List class="relative z-1 flex h-full min-w-0 flex-1 gap-1 overflow-x-auto text-xs text-gray-500 [scrollbar-width:none]">
+      <div class="relative flex h-9 items-center gap-2 pl-1.5 pr-1 after:(pointer-events-none absolute inset-x-0 bottom-px h-px bg-base-200 content-[''])">
+        <Tabs.List class="relative z-1 flex h-full min-w-0 flex-1 gap-1 overflow-x-auto text-xs text-base-500 [scrollbar-width:none]">
           <For each={props.tabs}>
             {(tab) => (
               <Tabs.Trigger
                 value={tab.title}
-                class="relative flex h-full shrink-0 cursor-pointer items-center px-1.5 font-mono transition duration-200 ease-out @hover:text-gray-700 focus-visible:text-gray-700 data-[selected]:(bg-gradient-to-tr bg-[length:125%_auto] bg-clip-text text-transparent!)"
+                class="relative flex h-full shrink-0 cursor-pointer items-center px-1.5 font-mono transition duration-200 ease-out @hover:text-base-700 focus-visible:text-base-700 data-[selected]:(bg-gradient-to-tr bg-[length:125%_auto] bg-clip-text text-transparent!)"
               >
                 {tab.title}
               </Tabs.Trigger>
@@ -114,7 +114,7 @@ const CodeTabs: Component<CodeTabsProps> = (props) => {
       <For each={props.tabs}>
         {(tab) => (
           <Tabs.Content value={tab.title}>
-            <pre class="overflow-x-auto p-4 [scrollbar-color:#e5e7eb_transparent] [scrollbar-width:thin] font-mono text-sm leading-6 text-gray-700">
+            <pre class="overflow-x-auto p-4 [scrollbar-color:rgb(var(--base-200))_transparent] [scrollbar-width:thin] font-mono text-sm leading-6 text-base-700">
               <For each={tab.tokens} fallback={tab.code}>
                 {(token) => <span class={tokenColors[token.kind]}>{token.text}</span>}
               </For>
@@ -129,11 +129,11 @@ const CodeTabs: Component<CodeTabsProps> = (props) => {
 const BlockLink: ParentComponent<BlockLinkProps> = (props) => (
   <a
     href={props.href}
-    class="group underline decoration-gray-300 transition-colors @hover:decoration-gray-400"
+    class="group underline decoration-base-300 transition-colors @hover:decoration-base-400"
   >
     <span
       aria-hidden="true"
-      class="i-lucide:globe mr-0.5 inline-block h-[0.875em] w-[0.875em] align-[-0.0625em] text-gray-400 group-hover:text-gray-500"
+      class="i-lucide:globe mr-0.5 inline-block h-[0.875em] w-[0.875em] align-[-0.0625em] text-base-400 group-hover:text-base-500"
     />
     {props.children}
   </a>
@@ -142,8 +142,8 @@ const BlockLink: ParentComponent<BlockLinkProps> = (props) => (
 const Callout: ParentComponent<CalloutProps> = (props) => (
   <aside role="note" class={clsx(cardClass, "flex gap-3 px-4 py-3")}>
     <span aria-hidden="true" class="i-lucide:lightbulb mt-1 h-5 w-5 shrink-0 bg-gradient-to-tr" />
-    <div class="min-w-0 flex-1 text-gray-700">
-      <p class="font-semibold text-gray-900">{props.title}</p>
+    <div class="min-w-0 flex-1 text-base-700">
+      <p class="font-semibold text-base-900">{props.title}</p>
       <p>{props.children}</p>
     </div>
   </aside>
@@ -154,9 +154,9 @@ const Steps: Component<StepsProps> = (props) => (
   <ol data-element class="not-prose my-2 list-none p-0 [counter-reset:step]">
     <For each={props.steps}>
       {(step) => (
-        <li class="relative m-0 pl-11 [counter-increment:step] [&:not(:last-child)]:pb-4 before:(absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-sm font-medium text-gray-700 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200 content-[counter(step)]) [&:not(:last-child)]:after:(absolute bottom-2 left-3.5 top-9 w-px rounded-full bg-gray-200 content-[''])">
-          <p class="mt-0.5 font-semibold text-gray-900">{step.title}</p>
-          <p class="mt-1 text-gray-700">{withCode(step.text)}</p>
+        <li class="relative m-0 pl-11 [counter-increment:step] [&:not(:last-child)]:pb-4 before:(absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-lg bg-base-0 text-sm font-medium text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 content-[counter(step)]) [&:not(:last-child)]:after:(absolute bottom-2 left-3.5 top-9 w-px rounded-full bg-base-200 content-[''])">
+          <p class="mt-0.5 font-semibold text-base-900">{step.title}</p>
+          <p class="mt-1 text-base-700">{withCode(step.text)}</p>
         </li>
       )}
     </For>
@@ -168,14 +168,14 @@ const Accordion: Component<AccordionProps> = (props) => (
   <For each={props.items}>
     {(item) => (
       <details class={cardClass}>
-        <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-4 py-1.5 font-semibold text-gray-900 transition duration-200 ease-out @hover:bg-gray-100 focus-visible:bg-gray-100 [[open]>&]:bg-gray-100 [&::-webkit-details-marker]:hidden">
+        <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-4 py-1.5 font-semibold text-base-900 transition duration-200 ease-out @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150 [[open]>&]:bg-base-100 dark:[[open]>&]:bg-base-150 [&::-webkit-details-marker]:hidden">
           {item.question}
           <span
             aria-hidden="true"
-            class="i-lucide:chevron-right h-4.5 w-4.5 shrink-0 text-gray-400 transition-transform duration-200 [[open]>summary>&]:rotate-90"
+            class="i-lucide:chevron-right h-4.5 w-4.5 shrink-0 text-base-400 transition-transform duration-200 [[open]>summary>&]:rotate-90"
           />
         </summary>
-        <p class="border-t border-gray-200 px-4 py-3 text-gray-700">{withCode(item.answer)}</p>
+        <p class="border-t border-base-200 px-4 py-3 text-base-700">{withCode(item.answer)}</p>
       </details>
     )}
   </For>
@@ -183,7 +183,7 @@ const Accordion: Component<AccordionProps> = (props) => (
 
 // The editor's task list, all checked; disabled, but at full opacity as the page's content.
 const Checklist: Component<ChecklistProps> = (props) => (
-  <ul class="not-prose my-2 flex list-none flex-col gap-2 p-0 text-gray-700 [&_[data-disabled]]:!opacity-100">
+  <ul class="not-prose my-2 flex list-none flex-col gap-2 p-0 text-base-700 [&_[data-disabled]]:!opacity-100">
     <For each={props.items}>
       {(item) => (
         <li class="flex items-start gap-2">
@@ -211,19 +211,19 @@ const CardGrid: Component<CardGridProps> = (props) => (
           component={card.link ? "a" : "div"}
           href={card.link}
           class={clsx(
-            "flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-4 shadow-[0_0_12px_0px] shadow-gray-900/8",
+            "flex flex-col gap-2 rounded-xl border border-base-200 bg-base-0 p-4 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
             card.link &&
-              "transition duration-200 ease-out @hover:bg-gray-100 focus-visible:bg-gray-100"
+              "transition duration-200 ease-out @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150"
           )}
         >
           <span aria-hidden="true" class={clsx("h-6 w-6 bg-gradient-to-tr", card.icon)} />
-          <span class="flex items-center gap-1 font-semibold text-gray-900">
+          <span class="flex items-center gap-1 font-semibold text-base-900">
             {card.title}
             <Show when={card.link}>
-              <span aria-hidden="true" class="i-lucide:arrow-right h-4 w-4 text-gray-400" />
+              <span aria-hidden="true" class="i-lucide:arrow-right h-4 w-4 text-base-400" />
             </Show>
           </span>
-          <span class="text-sm text-gray-500">{card.text}</span>
+          <span class="text-sm text-base-500">{card.text}</span>
         </Dynamic>
       )}
     </For>

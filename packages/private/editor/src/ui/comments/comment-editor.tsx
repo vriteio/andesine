@@ -125,7 +125,7 @@ const CommentEditor: Component<CommentEditorProps> = (props) => {
         })
       ],
       editorProps: {
-        attributes: { class: "outline-none text-sm text-gray-700 break-words" },
+        attributes: { class: "outline-none text-sm text-base-700 break-words" },
         // Keeps keys from the menus around it.
         handleKeyDown: (_, event) => {
           event.stopPropagation();
@@ -145,14 +145,16 @@ const CommentEditor: Component<CommentEditorProps> = (props) => {
   return (
     <div
       class={clsx(
-        "flex items-end gap-1 rounded-lg outline outline-1 -outline-offset-1 outline-gray-200 shadow-md shadow-gray-900/8 p-0.5 pl-2",
-        props.gray ? "bg-gray-50" : "bg-white",
-        props.onPanel ? "focus-within:bg-gray-50" : "focus-within:bg-gray-100"
+        "flex items-end gap-1 rounded-lg outline outline-1 -outline-offset-1 outline-base-200 shadow-md shadow-gray-900/8 dark:shadow-black/40 p-0.5 pl-2",
+        props.gray ? "bg-base-50" : "bg-base-0",
+        props.onPanel
+          ? "focus-within:bg-base-50 dark:focus-within:bg-base-150"
+          : "focus-within:bg-base-100"
       )}
     >
       <div class="relative min-w-0 flex-1 max-h-48 overflow-y-auto py-0.5">
         <Show when={empty()}>
-          <span class="pointer-events-none absolute top-0.5 left-0 text-sm text-gray-400">
+          <span class="pointer-events-none absolute top-0.5 left-0 text-sm text-base-400">
             {props.placeholder}
           </span>
         </Show>
@@ -170,7 +172,7 @@ const CommentEditor: Component<CommentEditorProps> = (props) => {
       >
         <IconButton
           // Darker than the focused field.
-          class="p-0.75 rounded-md @hover:bg-gray-200"
+          class="p-0.75 rounded-md @hover:bg-base-200"
           icon="i-lucide:arrow-up"
           variant="ghost"
           text="base"

@@ -193,7 +193,7 @@ const PublishingPanelEntry: Component<PublishingPanelEntryProps> = (props) => {
           <div
             class={clsx(
               "h-5 w-5 i-lucide:file-text",
-              isSelected(props.entry.id) ? "bg-gradient-to-tr" : "text-gray-400"
+              isSelected(props.entry.id) ? "bg-gradient-to-tr" : "text-base-400"
             )}
           />
         }
@@ -326,7 +326,7 @@ const PublishingPanelCollection: Component<PublishingPanelCollectionProps> = (pr
         icon={
           <div
             class={clsx(
-              "h-5 w-5 text-gray-400 transition-transform",
+              "h-5 w-5 text-base-400 transition-transform",
               selectionState() === true && "bg-gradient-to-tr",
               isExpanded(props.collection.collectionID)
                 ? "i-material-symbols:folder-open-rounded"

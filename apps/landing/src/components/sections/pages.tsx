@@ -57,7 +57,7 @@ const PagesOptions: Component = () => (
           <For each={publishOptions}>
             {([label, hosted, template]) => (
               <tr>
-                <td class="font-medium text-gray-700">{label}</td>
+                <td class="font-medium text-base-700">{label}</td>
                 <td>{hosted}</td>
                 <td>{withCode(template)}</td>
               </tr>

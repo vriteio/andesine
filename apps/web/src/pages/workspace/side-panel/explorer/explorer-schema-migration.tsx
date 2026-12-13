@@ -22,7 +22,7 @@ const ExplorerSchemaMigrationIndicator: Component<ExplorerSchemaMigrationIndicat
   props
 ) => {
   return (
-    <div class="flex h-7 items-center justify-end gap-1.5 pl-1 pr-1.5 text-[0.625rem] font-medium text-gray-400">
+    <div class="flex h-7 items-center justify-end gap-1.5 pl-1 pr-1.5 text-[0.625rem] font-medium text-base-400">
       <Switch>
         <Match when={props.migration.status === "completed"}>
           <div class="i-lucide:check h-4 w-4 text-green-500" />
@@ -63,10 +63,10 @@ const ExplorerSchemaMigrationMenu: Component<ExplorerSchemaMigrationProps> = (pr
               </Switch>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-gray-700">
+              <p class="truncate text-sm font-medium text-base-700">
                 {getMigrationLabel(currentMigration)}
               </p>
-              <p class="text-xs text-gray-400 leading-none">
+              <p class="text-xs text-base-400 leading-none">
                 {currentMigration.processedEntries} of {currentMigration.totalEntries} entries
               </p>
             </div>
@@ -74,7 +74,7 @@ const ExplorerSchemaMigrationMenu: Component<ExplorerSchemaMigrationProps> = (pr
           <Show
             when={currentMigration.status !== "completed" && currentMigration.status !== "failed"}
           >
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-base-100">
               <div
                 class="h-full rounded-full bg-gradient-to-r transition-[width]"
                 style={{ width: `${getSchemaMigrationProgress(currentMigration)}%` }}

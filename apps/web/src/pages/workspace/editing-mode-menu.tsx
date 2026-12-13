@@ -67,14 +67,14 @@ const EditingModeMenu: Component<EditingModeMenuProps> = (props) => {
             aria-label="Editing mode"
           >
             <div class="flex h-5 w-5 items-center justify-center">
-              <div class={clsx(mode().icon, "h-4.5 w-4.5 shrink-0 text-gray-400")} />
+              <div class={clsx(mode().icon, "h-4.5 w-4.5 shrink-0 text-base-400")} />
             </div>
             <Show when={!props.compact}>
               <span class="hidden min-w-0 truncate px-1 md:inline">{mode().label}</span>
             </Show>
             <div
               class={clsx(
-                "i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400",
+                "i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400",
                 props.compact && "h-3.5 w-3.5"
               )}
             />

@@ -52,8 +52,8 @@ const Sidebar: Component<SidebarProps> = (props) => {
         <Show when={props.poweredBy}>
           <div
             class={clsx(
-              "sticky bottom-0 z-2 bg-gray-50 px-2 py-4",
-              "before:(pointer-events-none absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-gray-50 to-gray-50/0 opacity-0 transition-opacity duration-150 content-[''])",
+              "sticky bottom-0 z-2 bg-base-50 px-2 py-4",
+              "before:(pointer-events-none absolute inset-x-0 -top-12 h-12 bg-gradient-to-t from-base-50 to-base-50/0 opacity-0 transition-opacity duration-150 content-[''])",
               "[[data-part=viewport][data-overflow-y]:not([data-at-bottom])_&]:before:opacity-100"
             )}
           >

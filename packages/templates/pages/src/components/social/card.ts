@@ -32,7 +32,7 @@ const renderLogo = (data: SocialCardData) => {
   return html`
     <div tw="flex items-center" style="gap: 20px;">
       ${data.logo && html`<img src="${data.logo}" tw="${full ? "h-[45px]" : "h-14 w-14"}" />`}
-      ${data.showSiteName && full && html`<div tw="h-[42px] w-1 rounded-sm bg-gray-200"></div>`}
+      ${data.showSiteName && full && html`<div tw="h-[42px] w-1 rounded-sm bg-base-200"></div>`}
       ${
         data.showSiteName &&
         html`<span tw="${full ? "text-[35px] font-semibold" : "text-[42px] font-bold"}">
@@ -48,7 +48,7 @@ const card: SocialCard = {
   fonts: () => [...fonts],
   render: (data) => html`
     <div
-      tw="relative flex h-[630px] w-[1200px] flex-col justify-between bg-gray-50 px-20 py-[72px] text-gray-900"
+      tw="relative flex h-[630px] w-[1200px] flex-col justify-between bg-base-50 px-20 py-[72px] text-base-900"
       style="font-family: Nunito, Nunito Extended;"
     >
       <img
@@ -65,7 +65,7 @@ const card: SocialCard = {
         <span tw="text-[72px] font-bold leading-[1.1]" style="${clamp}">${data.title}</span>
         ${
           data.description &&
-          html`<span tw="text-[32px] leading-[1.4] text-gray-500" style="${clamp}">
+          html`<span tw="text-[32px] leading-[1.4] text-base-500" style="${clamp}">
             ${data.description}
           </span>`
         }

@@ -7,16 +7,80 @@ import {
   transformerDirectives,
   transformerVariantGroup
 } from "unocss";
-import { colors } from "unocss/preset-wind3";
 import config from "./andesine.config";
 import { logoSVG } from "./src/assets/andesine";
 
-const { gray } = colors;
+/** Light RGB of the base scale, after the Andesine app. */
+const baseRGB: Record<number, string> = {
+  0: "255 255 255",
+  50: "249 250 251",
+  100: "243 244 246",
+  150: "236 238 241",
+  200: "229 231 235",
+  300: "209 213 219",
+  400: "156 163 175",
+  500: "107 114 128",
+  600: "75 85 99",
+  700: "55 65 81",
+  800: "31 41 55",
+  850: "27 37 52",
+  900: "17 24 39",
+  950: "14 20 34",
+  1000: "0 0 0"
+};
+/** Neutral dark RGB of the base scale; surfaces (0-100) get lighter as they go up, like in light mode. */
+const baseDarkRGB: Record<number, string> = {
+  0: "26 26 26",
+  50: "20 20 20",
+  100: "14 14 14",
+  150: "32 32 32",
+  200: "38 38 38",
+  300: "56 56 56",
+  400: "120 120 120",
+  500: "150 150 150",
+  600: "175 175 175",
+  700: "212 212 212",
+  800: "229 229 229",
+  850: "236 236 236",
+  900: "242 242 242",
+  950: "247 247 247",
+  1000: "255 255 255"
+};
+const baseLevels = Object.keys(baseRGB).map(Number);
+const base = (level: number, alpha?: number): string => {
+  return alpha === undefined ? `rgb(var(--base-${level}))` : `rgb(var(--base-${level}) / ${alpha})`;
+};
+const getBaseVariables = (rgb: Record<number, string>): string => {
+  return baseLevels.map((level) => `--base-${level}:${rgb[level]};`).join("");
+};
+// The reset colors default borders (e.g. `<hr>`) with this variable.
+const basePreflight = `:root{--un-default-border-color:${base(200)};${getBaseVariables(baseRGB)}}@media (prefers-color-scheme: dark){:root{${getBaseVariables(baseDarkRGB)}}}`;
+// The typography preset's default shades, on the base scale.
+const proseColors = Object.fromEntries(
+  Object.entries({
+    "body": 700,
+    "headings": 900,
+    "lead": 600,
+    "links": 900,
+    "bold": 900,
+    "counters": 500,
+    "bullets": 300,
+    "hr": 200,
+    "quotes": 900,
+    "quote-borders": 200,
+    "captions": 500,
+    "kbd": 900,
+    "kbd-shadows": 900,
+    "code": 900,
+    "th-borders": 300,
+    "td-borders": 200
+  }).map(([key, level]) => [key, base(level)])
+);
 const brandGradient = `linear-gradient(to top right, ${config.brand.secondary}, ${config.brand.primary}, ${config.brand.secondary})`;
 // Page content styles, after the Andesine editor.
 const prose = {
   // Compact spacing, like the Andesine editor: blocks and headings are 0.5rem apart.
-  "h1,h2,h3,h4,h5,h6": { "margin": "0.5rem 0", "font-weight": "600", "color": gray[900] },
+  "h1,h2,h3,h4,h5,h6": { "margin": "0.5rem 0", "font-weight": "600", "color": base(900) },
   "p,ul,ol,blockquote,pre,table,figure,img,video": { margin: "0.5rem 0" },
   "ul p,ol p": { margin: "0" },
   "a": {
@@ -49,20 +113,20 @@ const prose = {
     "inset": "0",
     "z-index": "-1",
     "border-radius": "0.375rem",
-    "background-color": `${gray[950]}0a`,
+    "background-color": base(950, 0.04),
     "pointer-events": "none"
   },
   ":not(pre)>code::after": { content: "none" },
   "pre": {
-    "border": `1px solid ${gray[200]}`,
+    "border": `1px solid ${base(200)}`,
     "border-radius": "0.75rem",
-    "background-color": "white !important"
+    "background-color": `${base(0)} !important`
   },
   "blockquote": {
-    "border-left": `3px solid ${gray[300]}`,
+    "border-left": `3px solid ${base(300)}`,
     "padding-left": "1.375rem",
     "font-style": "normal",
-    "color": gray[500]
+    "color": base(500)
   },
   "blockquote p:first-of-type::before": { content: "none" },
   "blockquote p:last-of-type::after": { content: "none" },
@@ -72,17 +136,17 @@ const prose = {
     "border-collapse": "separate",
     "border-spacing": "0",
     "overflow": "hidden",
-    "border": `1px solid ${gray[300]}`,
+    "border": `1px solid ${base(300)}`,
     "border-radius": "0.5rem"
   },
   "th,td": { "padding": "0.5rem", "vertical-align": "top", "text-align": "left" },
   "th>p:first-child,td>p:first-child": { "margin-top": "0" },
   "th>p:last-child,td>p:last-child": { "margin-bottom": "0" },
-  "th": { "background-color": `${gray[100]}cc`, "font-weight": "600", "color": gray[700] },
-  "tr+tr>td,tbody tr:first-child>td": { "border-top": `1px solid ${gray[300]}` },
-  "td+td,th+th": { "border-left": `1px solid ${gray[300]}` },
+  "th": { "background-color": base(100, 0.8), "font-weight": "600", "color": base(700) },
+  "tr+tr>td,tbody tr:first-child>td": { "border-top": `1px solid ${base(300)}` },
+  "td+td,th+th": { "border-left": `1px solid ${base(300)}` },
   "img": { "border-radius": "0.5rem" },
-  "hr": { "margin": "1.25rem 0", "border-color": gray[200] }
+  "hr": { "margin": "1.25rem 0", "border-color": base(200) }
 };
 
 export default defineConfig({
@@ -115,11 +179,13 @@ export default defineConfig({
   ],
   presets: [
     presetIcons({ collections: { andesine: { logo: logoSVG } } }),
-    presetWind3(),
-    presetTypography({ cssExtend: prose })
+    presetWind3({ dark: "media" }),
+    presetTypography({ colorScheme: proseColors, cssExtend: prose })
   ],
+  preflights: [{ getCSS: () => basePreflight }],
   theme: {
     colors: {
+      base: Object.fromEntries(baseLevels.map((level) => [level, base(level)])),
       primary: config.brand.primary,
       secondary: config.brand.secondary,
       tertiary: config.brand.tertiary

@@ -39,7 +39,7 @@ const OverviewSection: Component<OverviewSectionProps> = (props) => {
               <span class="flex items-center gap-2">
                 Overview
                 <Show when={props.extension.development}>
-                  <span class="text-xs font-normal text-gray-400">Development</span>
+                  <span class="text-xs font-normal text-base-400">Development</span>
                 </Show>
               </span>
             }

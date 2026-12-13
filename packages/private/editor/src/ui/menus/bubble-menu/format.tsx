@@ -110,7 +110,7 @@ const FormatMenu: Component<FormatMenuProps> = (props) => {
     <Card
       data-menu="format"
       class={clsx(
-        "z-10 relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden not-prose bg-white items-center md:w-auto md:max-w-none md:rounded-xl md:overflow-initial",
+        "z-10 relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden not-prose bg-base-0 items-center md:w-auto md:max-w-none md:rounded-xl md:overflow-initial",
         props.class
       )}
       shade
@@ -118,7 +118,7 @@ const FormatMenu: Component<FormatMenuProps> = (props) => {
       <For each={props.readOnly ? [] : activeGroups()}>
         {(group) => (
           <div
-            class="absolute top-1 bottom-1 -z-1 rounded-lg bg-gradient-to-tr opacity-10 pointer-events-none"
+            class="absolute top-1 bottom-1 -z-1 rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20 pointer-events-none"
             style={{ left: `${group.left}rem`, width: `${group.width}rem` }}
           />
         )}
@@ -201,7 +201,7 @@ const FormatMenu: Component<FormatMenuProps> = (props) => {
             }}
           />
         </Tooltip>
-        <div class="w-px h-6 shrink-0 rounded-full bg-gray-200" />
+        <div class="w-px h-6 shrink-0 rounded-full bg-base-200" />
       </Show>
       <Show when={props.onComment}>
         <Tooltip

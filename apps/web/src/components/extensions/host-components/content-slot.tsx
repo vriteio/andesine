@@ -132,12 +132,12 @@ const ContentSlot: Component<HostComponentProps<"ContentSlot">> = (props) => {
           fallback={
             // With the content's classes, e.g. no outer margins, as a first paragraph has.
             <div class={props.props.contentClass} data-content-placeholder="">
-              <p class="pointer-events-none select-none text-gray-400">{props.props.placeholder}</p>
+              <p class="pointer-events-none select-none text-base-400">{props.props.placeholder}</p>
             </div>
           }
         >
           <span
-            class="pointer-events-none absolute select-none text-gray-400"
+            class="pointer-events-none absolute select-none text-base-400"
             style={{
               top: `${placeholderPosition().top}px`,
               left: `${placeholderPosition().left}px`

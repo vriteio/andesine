@@ -47,7 +47,7 @@ const TagList: ParentComponent<TagListProps> = (props) => {
                 {(icon) => (
                   <span
                     class={clsx(
-                      ":base: h-4 w-4 shrink-0 text-gray-400",
+                      ":base: h-4 w-4 shrink-0 text-base-400",
                       typeof icon === "string" && icon
                     )}
                   >
@@ -60,15 +60,16 @@ const TagList: ParentComponent<TagListProps> = (props) => {
                 aria-hidden="true"
                 class={clsx(
                   ":base: inline-flex justify-center items-center h-5 w-5 shrink-0 rounded-md",
-                  !valueDisabled() && ":base: media-mouse:group-hover/tag:bg-red-500/10"
+                  !valueDisabled() &&
+                    ":base: media-mouse:group-hover/tag:bg-red-500/10 dark:media-mouse:group-hover/tag:bg-red-500/20"
                 )}
               >
                 <span
                   class={clsx(
                     ":base: i-lucide:x h-4 w-4",
                     valueDisabled()
-                      ? ":base: text-gray-300"
-                      : ":base: text-gray-400 media-mouse:group-hover/tag:text-red-500"
+                      ? ":base: text-base-300"
+                      : ":base: text-base-400 media-mouse:group-hover/tag:text-red-500"
                   )}
                 />
               </span>

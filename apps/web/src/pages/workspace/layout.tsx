@@ -206,10 +206,10 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
         <CommentsProvider>
           <WorkspaceAnalytics />
           {/* Tint Safari's top and bottom bars; the bottom one stays below the toolbar's shadow */}
-          <div class="pointer-events-none fixed left-0 top-0 z-100 h-1.5 w-full bg-gray-50 md:hidden" />
+          <div class="pointer-events-none fixed left-0 top-0 z-100 h-1.5 w-full bg-base-50 md:hidden" />
           <div
             data-safari-bottom-tint
-            class="pointer-events-none fixed bottom-0 left-0 z-10 h-1.5 w-full bg-gray-50 md:hidden"
+            class="pointer-events-none fixed bottom-0 left-0 z-10 h-1.5 w-full bg-base-50 md:hidden"
           />
           <div class="flex h-full min-h-0 w-full">
             <aside class="hidden h-full shrink-0 py-3 md:flex">
@@ -245,7 +245,7 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
                 <EditorToolbar />
                 <Suspense
                   fallback={
-                    <div class="flex w-full flex-1 items-center justify-center text-gray-200">
+                    <div class="flex w-full flex-1 items-center justify-center text-base-200">
                       <Spinner />
                     </div>
                   }

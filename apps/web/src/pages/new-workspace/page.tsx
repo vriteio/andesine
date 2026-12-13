@@ -74,7 +74,7 @@ const NewWorkspacePage: Component = () => {
       <div class="hidden lg:block flex-1 p-3 max-w-5/12">
         <AnimatedGradientCard class="h-full w-full rounded-2xl shadow-md shadow-tertiary/25">
           <div class="flex flex-col items-center text-center max-w-xl relative p-4">
-            <div class="rounded-md font-medium px-1.5 bg-gray-100 bg-opacity-30 backdrop-blur-md border-white absolute -top-8">
+            <div class="rounded-md font-medium px-1.5 bg-base-100 bg-opacity-30 backdrop-blur-md border-base-0 absolute -top-8">
               Getting started
             </div>
             <div class="text-2xl">
@@ -88,11 +88,11 @@ const NewWorkspacePage: Component = () => {
       </div>
       <div class="flex-1 relative flex justify-center items-center min-w-0">
         <div class="p-4 lg:p-24 relative min-w-0">
-          <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-gray-100 rounded-2xl" />
+          <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-100 rounded-2xl" />
           <div class="relative flex flex-col w-80 max-w-full">
             <div>
               <span class="text-2xl font-semibold">New workspace</span>
-              <div class="text-gray-400 leading-5 text-sm">
+              <div class="text-base-400 leading-5 text-sm">
                 Give your workspace a name to get started.
               </div>
             </div>
@@ -122,7 +122,7 @@ const NewWorkspacePage: Component = () => {
               />
               {error() && <div class="text-red-500 text-sm">{error()}</div>}
             </div>
-            <div class="flex flex-col items-start justify-center w-full transform text-sm text-gray-400">
+            <div class="flex flex-col items-start justify-center w-full transform text-sm text-base-400">
               <Show
                 when={(workspaces() || []).length > 0}
                 fallback={

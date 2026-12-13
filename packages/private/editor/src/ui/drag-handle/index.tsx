@@ -416,8 +416,8 @@ const DragHandleMenu: Component<DragHandleMenuProps> = (props) => {
         />
         {/* The element's gutter warning, which the handle covers, smaller in its corner. */}
         <Show when={warning()}>
-          <div class="pointer-events-none absolute -bottom-1 -right-1 flex rounded bg-white">
-            <div class="flex rounded bg-amber-500/10 p-0.5 text-amber-500">
+          <div class="pointer-events-none absolute -bottom-1 -right-1 flex rounded bg-base-0">
+            <div class="flex rounded bg-amber-500/10 dark:bg-amber-500/20 p-0.5 text-amber-500">
               <div class="i-lucide:triangle-alert h-3 w-3" />
             </div>
           </div>

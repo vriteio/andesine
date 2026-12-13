@@ -66,7 +66,7 @@ const EditorReview: Component = () => (
           <For each={reviewers}>
             {([who, access, can]) => (
               <tr>
-                <td class="font-medium text-gray-700">{who}</td>
+                <td class="font-medium text-base-700">{who}</td>
                 <td>{access}</td>
                 <td>{can}</td>
               </tr>

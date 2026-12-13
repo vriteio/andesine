@@ -6,8 +6,9 @@
 
 // Structure
 html {
-  @apply overflow-hidden overscroll-y-none bg-gray-100 text-gray-700 from-secondary via-primary to-secondary;
+  @apply overflow-hidden overscroll-y-none bg-base-100 text-base-700 from-secondary via-primary to-secondary;
   height: 100dvh;
+  color-scheme: light dark;
   font-family: "NunitoVariable", sans-serif;
   -webkit-overflow-scrolling: touch;
 }
@@ -17,7 +18,7 @@ html {
     // Upscale UI on mobile
     font-size: 18px;
     // Safari paints this color outside the page, e.g. the foldable iPhone's side status bar
-    @apply bg-gray-50;
+    @apply bg-base-50;
   }
 }
 
@@ -38,18 +39,18 @@ body {
 
 // Selection
 ::selection {
-  @apply bg-tertiary/10;
+  @apply bg-tertiary/10 dark:bg-tertiary/20;
 }
 
 // Global scrollbars
 ::-webkit-scrollbar {
-  @apply w-3 h-3 bg-gray-50;
+  @apply w-3 h-3 bg-base-50;
 }
 ::-webkit-scrollbar-track {
   @apply mx-2.5 my-2.5;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-100 shadow-inner border-2 border-solid border-gray-50 rounded-lg;
+  @apply bg-base-100 shadow-inner border-2 border-solid border-base-50 rounded-lg;
 }
 .scrollbar-sm {
   &::-webkit-scrollbar {
@@ -61,37 +62,37 @@ body {
 }
 .scrollbar-white {
   &::-webkit-scrollbar {
-    @apply bg-white;
+    @apply bg-base-0;
   }
   &::-webkit-scrollbar-thumb {
-    @apply bg-gray-100 shadow-inner border-2 border-solid border-white rounded-lg;
+    @apply bg-base-100 shadow-inner border-2 border-solid border-base-0 rounded-lg;
   }
 }
 .scrollbar-base {
   &::-webkit-scrollbar {
-    @apply bg-gray-50;
+    @apply bg-base-50;
   }
   &::-webkit-scrollbar-thumb {
-    @apply bg-gray-100 shadow-inner border-2 border-solid border-gray-50 rounded-lg;
+    @apply bg-base-100 shadow-inner border-2 border-solid border-base-50 rounded-lg;
   }
 }
 .scrollbar-contrast {
   &::-webkit-scrollbar {
-    @apply bg-gray-100;
+    @apply bg-base-100;
   }
   &::-webkit-scrollbar-thumb {
-    @apply bg-gray-200 shadow-inner border-2 border-solid border-gray-100 rounded-lg;
+    @apply bg-base-200 shadow-inner border-2 border-solid border-base-100 rounded-lg;
   }
 }
-// Side panels are `gray-100` on desktop, and white sheets on mobile, as are search dialogs
+// Side panels are `base-100` on desktop, and white sheets on mobile, as are search dialogs
 // `scrollbar-nested` follows the side panel it's in, e.g. in extension views
 .scrollbar-panel,
 .scrollbar-panel .scrollbar-nested {
   &::-webkit-scrollbar {
-    @apply bg-gray-100;
+    @apply bg-base-100;
   }
   &::-webkit-scrollbar-thumb {
-    @apply bg-gray-200 shadow-inner border-2 border-solid border-gray-100 rounded-lg;
+    @apply bg-base-200 shadow-inner border-2 border-solid border-base-100 rounded-lg;
   }
 }
 @screen lt-md {
@@ -99,10 +100,10 @@ body {
   .scrollbar-panel .scrollbar-nested,
   .scrollbar-sheet {
     &::-webkit-scrollbar {
-      @apply bg-white;
+      @apply bg-base-0;
     }
     &::-webkit-scrollbar-thumb {
-      @apply bg-gray-100 shadow-inner border-2 border-solid border-white rounded-lg;
+      @apply bg-base-100 shadow-inner border-2 border-solid border-base-0 rounded-lg;
     }
   }
 }

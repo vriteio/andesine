@@ -144,7 +144,7 @@ const ExtensionItem: Component<ExtensionItemProps> = (props) => {
               />
               {/* The state, as a badge on the icon's corner. */}
               <Show when={hasState()}>
-                <div class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white">
+                <div class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-base-0">
                   <div class={clsx("h-3 w-3", getStateIcon(props.extension))} />
                 </div>
               </Show>
@@ -170,8 +170,8 @@ const ExtensionItem: Component<ExtensionItemProps> = (props) => {
               </div>
             </Tooltip>
             <Show when={props.extension.development}>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden shrink-0 font-mono text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden shrink-0 font-mono text-xs text-base-400 md:inline">
                 Development
               </span>
             </Show>

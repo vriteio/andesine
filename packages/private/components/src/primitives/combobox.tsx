@@ -201,7 +201,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
       unmountOnExit
     >
       <Show when={props.label}>
-        <ArkCombobox.Label class=":base: mb-1 text-xs leading-[1] text-gray-400 group-focus-within:text-gray-500!">
+        <ArkCombobox.Label class=":base: mb-1 text-xs leading-[1] text-base-400 group-focus-within:text-base-500!">
           {props.label}
         </ArkCombobox.Label>
       </Show>
@@ -217,7 +217,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
           inert={mobileTapControl()}
           aria-label={props.label || props.placeholder || "Select"}
           class={clsx(
-            ":base: h-7 max-h-7 w-full min-w-0 flex-1 rounded-lg border border-gray-200 bg-white p-1 px-2 pr-8 text-[16px] shadow-md shadow-gray-900/8 disabled:shadow-none ring-offset-1 outline-none placeholder:opacity-50 focus:bg-gray-100! md:text-sm",
+            ":base: h-7 max-h-7 w-full min-w-0 flex-1 rounded-lg border border-base-200 bg-base-0 p-1 px-2 pr-8 text-[16px] shadow-md shadow-gray-900/8 dark:shadow-black/40 disabled:shadow-none ring-offset-1 outline-none placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150! md:text-sm",
             !opensToSide() &&
               (opensToTop()
                 ? ":base: data-[state=open]:rounded-t-none"
@@ -235,7 +235,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
           {(icon) => (
             <span
               class={clsx(
-                ":base: pointer-events-none absolute left-2 h-4 w-4 shrink-0 text-gray-400",
+                ":base: pointer-events-none absolute left-2 h-4 w-4 shrink-0 text-base-400",
                 icon()
               )}
             />
@@ -263,7 +263,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
         </Show>
         <span
           class={clsx(
-            ":base: pointer-events-none absolute right-2 shrink-0 text-gray-400",
+            ":base: pointer-events-none absolute right-2 shrink-0 text-base-400",
             props.indicator ?? ":base: i-lucide:chevrons-up-down"
           )}
         />
@@ -282,7 +282,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
         >
           <ArkCombobox.Content
             class={clsx(
-              ":base: z-50 flex max-h-none w-full min-w-0 max-w-full flex-col overflow-hidden border-x border-gray-200 bg-white px-1 pointer-events-auto shadow-gray-900/8",
+              ":base: z-50 flex max-h-none w-full min-w-0 max-w-full flex-col overflow-hidden border-x border-base-200 bg-base-0 px-1 pointer-events-auto shadow-gray-900/8 dark:shadow-black/40",
               !optionsInline() && ":base: max-h-[var(--available-height)] min-w-full",
               opensToSide()
                 ? ":base: rounded-lg border-y shadow-[0_0_12px_0px]"
@@ -313,11 +313,11 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
                           ":base: relative flex w-full cursor-pointer items-center justify-start gap-1 rounded-md px-1 py-0.5 outline-none z-1",
                           selected()
                             ? ":base: group/combobox-item"
-                            : ":base: media-mouse:data-[highlighted]:bg-gray-100"
+                            : ":base: media-mouse:data-[highlighted]:bg-base-100 dark:media-mouse:data-[highlighted]:bg-base-150"
                         )}
                       >
                         <Show when={selected()}>
-                          <div class=":base: absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 media-mouse:group-data-[highlighted]/combobox-item:opacity-100 pointer-events-none" />
+                          <div class=":base: absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 dark:opacity-20 media-mouse:group-data-[highlighted]/combobox-item:opacity-100 pointer-events-none" />
                         </Show>
                         <Show when={option.icon} keyed>
                           {(icon) => (
@@ -327,7 +327,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
                                 typeof icon === "string" && icon,
                                 selected()
                                   ? ":base: bg-gradient-to-tr media-mouse:group-data-[highlighted]/combobox-item:bg-none media-mouse:group-data-[highlighted]/combobox-item:bg-white"
-                                  : ":base: text-gray-400"
+                                  : ":base: text-base-400"
                               )}
                             >
                               {typeof icon === "function" && <Dynamic component={icon} />}
@@ -340,7 +340,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
                             ":base: min-w-0 flex-1 pr-1 text-start text-sm truncate",
                             selected()
                               ? ":base: bg-gradient-to-tr bg-clip-text text-transparent media-mouse:group-data-[highlighted]/combobox-item:text-white"
-                              : ":base: text-gray-700"
+                              : ":base: text-base-700"
                           )}
                         >
                           {option.label}
@@ -349,7 +349,7 @@ const Combobox = <O extends ComboboxOption>(props: ComboboxProps<O>): JSX.Elemen
                     );
                   }}
                 </For>
-                <ArkCombobox.Empty class=":base: px-2 py-1 text-sm text-gray-400">
+                <ArkCombobox.Empty class=":base: px-2 py-1 text-sm text-base-400">
                   {props.emptyLabel ?? "No options"}
                 </ArkCombobox.Empty>
               </ArkCombobox.List>

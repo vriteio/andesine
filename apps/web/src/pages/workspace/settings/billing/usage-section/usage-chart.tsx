@@ -40,7 +40,7 @@ const UsageChart: Component<UsageChartProps> = (props) => {
       data={chartData()}
       integerYTicks
       tooltipPlacement="point"
-      tooltipClass="py-1.5 px-2 bg-gray-800 text-gray-50 ring-1 ring-gray-900 shadow-inner shadow-gray-900 rounded-lg"
+      tooltipClass="py-1.5 px-2 bg-base-800 text-base-50 ring-1 ring-base-900 shadow-inner shadow-base-900 rounded-lg"
       tooltipContent={(point) => (
         <div class="flex flex-col gap-0.5">
           <span class="opacity-50 leading-none">{point.x}</span>

@@ -73,7 +73,7 @@ const PublishingStatusIcon: Component<PublishingStatusIconProps> = (props) => {
       <Show
         when={props.status !== "loading"}
         fallback={
-          <Spinner class={clsx("shrink-0 text-gray-400", large() ? "h-5 w-5" : "h-4 w-4")} />
+          <Spinner class={clsx("shrink-0 text-base-400", large() ? "h-5 w-5" : "h-4 w-4")} />
         }
       >
         <div
@@ -83,7 +83,7 @@ const PublishingStatusIcon: Component<PublishingStatusIconProps> = (props) => {
             "i-lucide:triangle-alert text-red-500": props.status === "error",
             "i-material-symbols:published-with-changes-rounded text-amber-500":
               props.status === "changes",
-            "i-material-symbols:publish-rounded text-gray-400": props.status === "not-published"
+            "i-material-symbols:publish-rounded text-base-400": props.status === "not-published"
           })}
         />
       </Show>
@@ -242,21 +242,21 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
         wrapperClass="w-0 min-w-full"
       >
         <div
-          class="flex min-h-10 w-full cursor-pointer items-start gap-1 rounded-md px-1 py-0.5 text-left focus:outline-none @hover:bg-gray-100 md:min-h-0"
+          class="flex min-h-10 w-full cursor-pointer items-start gap-1 rounded-md px-1 py-0.5 text-left focus:outline-none @hover:bg-base-100 dark:@hover:bg-base-150 md:min-h-0"
           onClick={openAssignedVersion}
         >
-          <div class={clsx("h-5 w-5 shrink-0 text-gray-500 md:h-4.5 md:w-4.5", reason().icon)} />
+          <div class={clsx("h-5 w-5 shrink-0 text-base-500 md:h-4.5 md:w-4.5", reason().icon)} />
           <div class="flex min-w-0 flex-1 flex-col px-1 leading-tight">
             <span
               class={clsx(
                 "truncate text-[16px] md:text-sm",
-                version() ? "text-gray-700" : "text-gray-400"
+                version() ? "text-base-700" : "text-base-400"
               )}
             >
               {version()?.name || version()?.entryName || "No version assigned"}
             </span>
             <Show when={version()}>
-              <span class="truncate text-sm font-normal text-gray-400 md:text-xs">
+              <span class="truncate text-sm font-normal text-base-400 md:text-xs">
                 {formatRelativeTime(createdAt())}
               </span>
             </Show>
@@ -377,13 +377,13 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
                     <span class="min-w-0 flex-1 truncate px-1 text-start">
                       {STATUS_LABELS[currentStatus()]}
                     </span>
-                    <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+                    <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
                   </Button>
                 }
               >
                 <button
                   type="button"
-                  class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
+                  class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
                   aria-label="Open publish menu"
                 >
                   <PublishingStatusIcon status={currentStatus()} size="large" />

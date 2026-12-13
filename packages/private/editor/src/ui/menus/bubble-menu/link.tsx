@@ -73,7 +73,7 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
       ref={setCardRef}
       data-menu="link"
       class={clsx(
-        "relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden items-center not-prose bg-white md:w-auto md:max-w-none md:rounded-xl md:overflow-visible",
+        "relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden items-center not-prose bg-base-0 md:w-auto md:max-w-none md:rounded-xl md:overflow-visible",
         props.class
       )}
       shade

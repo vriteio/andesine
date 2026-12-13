@@ -8,7 +8,7 @@ import { type HostComponents } from "./types";
 
 // As the app's notices, e.g. on an extension's settings page: the tone is only the icon's.
 const calloutIcons = {
-  info: "i-lucide:info text-gray-400",
+  info: "i-lucide:info text-base-400",
   warning: "i-lucide:triangle-alert text-amber-500",
   danger: "i-lucide:circle-alert text-red-500",
   success: "i-lucide:circle-check text-green-500"
@@ -37,11 +37,11 @@ const dataComponents: Pick<
         fallback={
           // As the app's empty lists, e.g. "No webhooks".
           <Card
-            class="m-0 flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+            class="m-0 flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
             shade
           >
             <Show when={props.props.emptyIcon}>
-              {(icon) => <div class={clsx("h-5.5 w-5.5 text-gray-300", icon())} />}
+              {(icon) => <div class={clsx("h-5.5 w-5.5 text-base-300", icon())} />}
             </Show>
             {props.props.emptyLabel ?? "No items"}
           </Card>
@@ -103,7 +103,7 @@ const dataComponents: Pick<
 
     return (
       <div class="flex min-w-0 flex-col gap-2">
-        <div role="tablist" class="flex gap-3 border-b border-gray-200">
+        <div role="tablist" class="flex gap-3 border-b border-base-200">
           <For each={tabs()}>
             {(tab) => (
               <button
@@ -114,7 +114,7 @@ const dataComponents: Pick<
                   "-mb-px border-b-2 pb-1 text-sm",
                   tab === activeTab()
                     ? "border-current font-medium"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
+                    : "border-transparent text-base-500 hover:text-base-700"
                 )}
                 onClick={() => {
                   setActive(tab.props.value as string);
@@ -170,7 +170,7 @@ const dataComponents: Pick<
 
     return (
       // One row that wraps by its own width, not the screen's, e.g. in a narrow panel.
-      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-gray-100 p-1 pl-1.5 text-sm">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-base-100 p-1 pl-1.5 text-sm">
         {/* At the top, in line with the title; as far from the top as from the left (6px). */}
         <div
           class={clsx(
@@ -197,7 +197,7 @@ const dataComponents: Pick<
       <For each={props.childNodes()}>
         {(child, index) => (
           <li class="flex min-w-0 gap-2">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-medium">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-base-200 text-xs font-medium">
               {index() + 1}
             </span>
             <div class="min-w-0 flex-1">{props.renderNode(child.id)}</div>
@@ -217,7 +217,7 @@ const dataComponents: Pick<
       <Show
         when={isDeclaredURL(props.props.src, props.sources)}
         fallback={
-          <div class="rounded-lg bg-gray-100 p-4 text-center text-xs text-gray-500">
+          <div class="rounded-lg bg-base-100 p-4 text-center text-xs text-base-500">
             {props.props.alt}
           </div>
         }
@@ -231,7 +231,7 @@ const dataComponents: Pick<
         />
       </Show>
       <Show when={props.props.caption}>
-        <figcaption class="text-xs text-gray-500">{props.props.caption}</figcaption>
+        <figcaption class="text-xs text-base-500">{props.props.caption}</figcaption>
       </Show>
     </figure>
   ),
@@ -247,7 +247,7 @@ const dataComponents: Pick<
             "font-mono text-xs",
             props.props.log
               ? "max-h-[60vh] overflow-auto whitespace-pre scrollbar-sm scrollbar-nested"
-              : "overflow-x-auto rounded-lg bg-gray-100 p-3 scrollbar-contrast"
+              : "overflow-x-auto rounded-lg bg-base-100 p-3 scrollbar-contrast"
           )}
         >
           <code>{props.props.code}</code>
@@ -271,7 +271,7 @@ const dataComponents: Pick<
       </div>
     );
   },
-  TimeAgo: (props) => <TimeAgo date={props.props.date} class="text-sm text-gray-500" />,
+  TimeAgo: (props) => <TimeAgo date={props.props.date} class="text-sm text-base-500" />,
   Spinner: (props) => <Spinner size="small" class={props.props.class} />,
   Skeleton: (props) => <Skeleton class={clsx(":base: h-4 w-full rounded-lg", props.props.class)} />
 };

@@ -63,7 +63,7 @@ const ThreadTitle: Component<ThreadTitleProps> = (props) => {
   };
   const outcome = (): ThreadOutcome | null => {
     const { resolved, suggestion } = props.thread;
-    const gray = "text-gray-400";
+    const gray = "text-base-400";
 
     if (suggestion?.applied) {
       return { label: "Applied", icon: "i-lucide:check", class: "text-green-600" };
@@ -113,9 +113,9 @@ const ThreadTitle: Component<ThreadTitleProps> = (props) => {
       data-comment-thread-title={props.thread.id}
     >
       {/* Guideline to the first comment. */}
-      <div class="pointer-events-none absolute left-3.5 top-7 -bottom-1.5 w-px rounded-full bg-gray-300" />
+      <div class="pointer-events-none absolute left-3.5 top-7 -bottom-1.5 w-px rounded-full bg-base-300" />
       <div class="flex h-6 min-w-0 items-center gap-1">
-        <div class="flex h-6 w-6 shrink-0 items-center justify-center text-gray-400">
+        <div class="flex h-6 w-6 shrink-0 items-center justify-center text-base-400">
           <Show
             when={iconClass()}
             fallback={
@@ -131,7 +131,7 @@ const ThreadTitle: Component<ThreadTitleProps> = (props) => {
         <span
           class={clsx(
             "min-w-0 flex-1 text-base font-medium leading-tight truncate text-row",
-            props.thread.status === "orphaned" ? "text-gray-400 line-through" : "text-gray-900"
+            props.thread.status === "orphaned" ? "text-base-400 line-through" : "text-base-900"
           )}
         >
           {kind().label}
@@ -174,12 +174,12 @@ const ThreadTitle: Component<ThreadTitleProps> = (props) => {
           </div>
         </Show>
       </div>
-      <div class="-mt-1.5 flex min-w-0 items-center gap-1 pl-7 text-xs leading-4 text-gray-400">
+      <div class="-mt-1.5 flex min-w-0 items-center gap-1 pl-7 text-xs leading-4 text-base-400">
         <Show when={status()}>
           {(label) => (
             <>
               <span>{label()}</span>
-              <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+              <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
             </>
           )}
         </Show>

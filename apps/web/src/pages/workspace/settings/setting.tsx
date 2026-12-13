@@ -23,7 +23,7 @@ const Setting: ParentComponent<SettingProps> = (props) => (
     )}
   >
     <Show when={props.hover}>
-      <div class="absolute h-full w-full top-0 left-0 media-mouse:group-hover/setting:bg-gradient-to-r from-gray-500/5 to-transparent -z-1 rounded-lg" />
+      <div class="absolute h-full w-full top-0 left-0 media-mouse:group-hover/setting:bg-gradient-to-r from-base-500/5 to-transparent -z-1 rounded-lg" />
     </Show>
     <div
       class={clsx(
@@ -41,7 +41,7 @@ const Setting: ParentComponent<SettingProps> = (props) => (
         )}
       >
         <span class="flex-1 font-medium leading-tight">{props.label}</span>
-        <span class="text-sm leading-tight text-gray-400">{props.description}</span>
+        <span class="text-sm leading-tight text-base-400">{props.description}</span>
       </div>
       <div
         class={clsx(

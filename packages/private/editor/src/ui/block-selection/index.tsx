@@ -458,7 +458,7 @@ const BlockSelection: ParentComponent<BlockSelectionProps> = (props) => {
       <Show when={boxSelection().active && props.scrollableContainerRef()}>
         <Portal mount={props.scrollableContainerRef()!}>
           <div
-            class="absolute bg-gradient-to-tr opacity-10 rounded-lg z-10"
+            class="absolute bg-gradient-to-tr opacity-10 dark:opacity-20 rounded-lg z-10"
             style={{
               top: `${Math.min(boxSelection().y, boxSelection().currentY)}px`,
               left: `${Math.min(boxSelection().x, boxSelection().currentX)}px`,

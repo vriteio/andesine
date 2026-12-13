@@ -31,13 +31,13 @@ const ConfirmDeletionContent: Component<ConfirmDeletionContentProps> = (props) =
     <>
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">{props.label} permanently?</h3>
-        <p class="text-sm leading-tight text-gray-400">{props.description}</p>
+        <p class="text-sm leading-tight text-base-400">{props.description}</p>
       </div>
       <label class="flex flex-col gap-1 text-xs">
         <span>
           Type{" "}
           <span class="relative">
-            <div class="absolute rounded-md top-0 left-0 h-full w-full bg-gray-950/2.5" />
+            <div class="absolute rounded-md top-0 left-0 h-full w-full bg-base-950/2.5 dark:bg-base-950/5" />
             <span class="font-mono relative font-medium py-0.5 px-1 whitespace-pre-wrap leading-normal">
               {props.confirmation}
             </span>

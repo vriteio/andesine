@@ -30,7 +30,7 @@ const FilterInput: Component<FilterInputProps> = (props) => {
 
   return (
     <Input
-      class="w-full min-w-0 bg-gray-50"
+      class="w-full min-w-0 bg-base-50"
       label={props.label}
       type={props.type}
       value={value()}

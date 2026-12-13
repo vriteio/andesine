@@ -28,9 +28,9 @@ const ItemMenu: Component<ComponentProps<typeof ExplorerItemMenu>> = (props) => 
 };
 // As the app's `explorer-sync-status-indicator.tsx`; drafts stay in this browser until sign-up.
 const DraftsStatus: Component = () => (
-  <div class="flex items-center gap-1 rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs">
-    <div class="i-lucide:hard-drive h-3.5 w-3.5 text-gray-500" />
-    <span class="max-w-28 truncate text-gray-500">Saved locally</span>
+  <div class="flex items-center gap-1 rounded-md border border-base-200 bg-base-50 px-1.5 py-0.5 text-xs">
+    <div class="i-lucide:hard-drive h-3.5 w-3.5 text-base-500" />
+    <span class="max-w-28 truncate text-base-500">Saved locally</span>
   </div>
 );
 // Inside `TreeProvider`, as its actions rename new collections.

@@ -77,7 +77,7 @@ const ConnectedAppItem: Component<ConnectedAppItemProps> = (props) => {
         icon={
           <div
             class={clsx(
-              "h-5.5 w-5.5 text-gray-400",
+              "h-5.5 w-5.5 text-base-400",
               props.type === "cli" ? "i-lucide:square-terminal" : "i-lucide:plug"
             )}
           />
@@ -85,11 +85,11 @@ const ConnectedAppItem: Component<ConnectedAppItemProps> = (props) => {
         renderLabel={(label) => (
           <div class="flex min-w-0 flex-1 items-center gap-1.5" title={props.name}>
             <div class="min-w-0 shrink truncate">{label}</div>
-            <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-            <span class="hidden min-w-0 flex-1 truncate text-xs text-gray-400 md:inline">
+            <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+            <span class="hidden min-w-0 flex-1 truncate text-xs text-base-400 md:inline">
               {access()}
             </span>
-            <span class="ml-auto shrink-0 text-xs text-gray-400">
+            <span class="ml-auto shrink-0 text-xs text-base-400">
               {props.lastUsedAt
                 ? `Used ${formatRelativeTime(props.lastUsedAt)}`
                 : formatDate(props.connectedAt)}

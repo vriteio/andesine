@@ -30,7 +30,7 @@ const Logo: Component<LogoProps> = (props) => {
       </Show>
       <Show when={showName()}>
         <Show when={full()}>
-          <span aria-hidden="true" class="h-6 w-0.5 shrink-0 rounded-full bg-gray-200" />
+          <span aria-hidden="true" class="h-6 w-0.5 shrink-0 rounded-full bg-base-200" />
         </Show>
         <span class={clsx("truncate", full() && "text-xl font-semibold")}>{props.site.name}</span>
       </Show>

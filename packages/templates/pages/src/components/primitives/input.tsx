@@ -11,7 +11,7 @@ const Input: Component<InputProps> = (props) => {
     <input
       {...rest}
       class={clsx(
-        ":base: h-7 w-full rounded-lg bg-gray-200 px-2 text-[16px] text-gray-700 outline-gray-200 placeholder:(text-gray-500 opacity-50) focus:(shadow-inner outline-none) md:text-sm",
+        ":base: h-7 w-full rounded-lg bg-base-200 px-2 text-[16px] text-base-700 outline-base-200 placeholder:(text-base-500 opacity-50) focus:(shadow-inner outline-none) md:text-sm",
         local.class
       )}
     />

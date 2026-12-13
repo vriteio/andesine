@@ -75,7 +75,7 @@ const StatusSection: Component<StatusSectionProps> = (props) => {
         }
         fade={false}
       >
-        <span class="truncate font-mono text-sm text-gray-400" title={props.webhook.url}>
+        <span class="truncate font-mono text-sm text-base-400" title={props.webhook.url}>
           {getWebhookHost(props.webhook.url)}
         </span>
       </Setting>

@@ -49,13 +49,13 @@ const AccountHeader: Component<AccountHeaderProps> = (props) => (
     <div class="flex min-h-10 min-w-0 flex-col justify-center md:min-h-0">
       <span
         class={clsx(
-          "text-[16px] font-medium text-gray-900 truncate md:text-sm",
+          "text-[16px] font-medium text-base-900 truncate md:text-sm",
           props.image ? "leading-tight md:leading-tight" : "leading-5 md:leading-5"
         )}
       >
         {props.name}
       </span>
-      <span class="text-sm leading-4 text-gray-500 truncate md:text-xs md:leading-tight">
+      <span class="text-sm leading-4 text-base-500 truncate md:text-xs md:leading-tight">
         {props.detail}
       </span>
     </div>
@@ -260,12 +260,12 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
                 class={clsx(
                   "flex gap-1 items-center w-full px-1 py-1 transition-colors focus:outline-none",
                   props.compact ? "h-full justify-center" : "rounded-lg",
-                  "@hover:bg-gray-200"
+                  "@hover:bg-base-200"
                 )}
               >
                 <Show
                   when={currentWorkspace()?.logo}
-                  fallback={<div class="i-lucide:hexagon h-5 w-5 text-gray-500" />}
+                  fallback={<div class="i-lucide:hexagon h-5 w-5 text-base-500" />}
                 >
                   {(logo) => (
                     <img
@@ -280,11 +280,11 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
                     {currentWorkspace()?.name || "Workspace"}
                   </span>
                   <Show when={currentWorkspace()?.guest}>
-                    <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
+                    <span class="shrink-0 rounded-md bg-base-100 border border-base-200 px-1 py-px text-xs text-base-500">
                       Guest
                     </span>
                   </Show>
-                  <div class="i-lucide:chevrons-up-down h-4 w-4 text-gray-400" />
+                  <div class="i-lucide:chevrons-up-down h-4 w-4 text-base-400" />
                 </Show>
               </button>
             ))

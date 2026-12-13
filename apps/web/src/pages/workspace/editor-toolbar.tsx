@@ -142,7 +142,7 @@ const EditorToolbar: Component = () => {
     <Show when={!documentMissing() || rightSidePanelOptions().length > 0}>
       <div class="relative z-20 h-11 w-full shrink-0 items-center justify-center gap-1 p-2 flex">
         <Show when={items().length > 0 || isContentTitleLoading()}>
-          <span class="flex-1 inline-flex items-center justify-center text-base font-medium leading-[1] bg-gray-50/2.5 backdrop-blur-sm rounded-lg overflow-hidden mr-4">
+          <span class="flex-1 inline-flex items-center justify-center text-base font-medium leading-[1] bg-base-50/2.5 backdrop-blur-sm rounded-lg overflow-hidden mr-4">
             <Show
               when={currentWorkspace()?.logo}
               fallback={<IconButton icon="i-lucide:hexagon" variant="ghost" badge />}
@@ -165,7 +165,7 @@ const EditorToolbar: Component = () => {
 
                 return (
                   <>
-                    <span class="h-4 text-gray-200 flex justify-center items-center w-2">/</span>
+                    <span class="h-4 text-base-200 flex justify-center items-center w-2">/</span>
                     <Button
                       variant="ghost"
                       hover={false}
@@ -190,14 +190,14 @@ const EditorToolbar: Component = () => {
               }}
             </For>
             <Show when={isContentTitleLoading()}>
-              <span class="h-4 text-gray-200 flex justify-center items-center w-2">/</span>
+              <span class="h-4 text-base-200 flex justify-center items-center w-2">/</span>
               <Skeleton class="m-0.5 h-4 w-20 rounded" />
             </Show>
             <Show when={versionID()}>
               <Suspense
                 fallback={
                   <>
-                    <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+                    <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
                     <Skeleton class="m-0.5 h-4 w-24 rounded" />
                   </>
                 }
@@ -205,7 +205,7 @@ const EditorToolbar: Component = () => {
                 <Show when={version()?.entryID === params.slug ? version() : undefined}>
                   {(currentVersion) => (
                     <>
-                      <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+                      <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
                       <Button
                         badge
                         variant="ghost"
@@ -214,7 +214,7 @@ const EditorToolbar: Component = () => {
                       >
                         <span
                           class={clsx(
-                            "h-3.5 w-3.5 shrink-0 text-gray-400",
+                            "h-3.5 w-3.5 shrink-0 text-base-400",
                             comparing() ? "i-lucide:git-compare-arrows" : "i-lucide:eye"
                           )}
                         />
@@ -230,7 +230,7 @@ const EditorToolbar: Component = () => {
                 >
                   {(currentVersion) => (
                     <>
-                      <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+                      <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
                       <Button
                         badge
                         variant="ghost"
@@ -239,7 +239,7 @@ const EditorToolbar: Component = () => {
                       >
                         <span
                           class={clsx(
-                            "h-3.5 w-3.5 shrink-0 text-gray-400",
+                            "h-3.5 w-3.5 shrink-0 text-base-400",
                             comparing() ? "i-lucide:git-compare-arrows" : "i-lucide:eye"
                           )}
                         />

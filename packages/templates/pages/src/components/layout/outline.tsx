@@ -71,7 +71,7 @@ const OutlineList: Component<OutlineListProps> = (props) => {
           "relative flex flex-col text-sm leading-5",
           // Without scripts, a plain line stands in for the guide.
           !guide.stroke() &&
-            "[@media(scripting:none)]:border-l [@media(scripting:none)]:border-gray-200"
+            "[@media(scripting:none)]:border-l [@media(scripting:none)]:border-base-200"
         )}
       >
         <For each={props.headings}>
@@ -83,8 +83,8 @@ const OutlineList: Component<OutlineListProps> = (props) => {
                 class={clsx(
                   "block py-1 pr-2 transition duration-200 ease-out [overflow-wrap:anywhere]",
                   highlighted().includes(heading.id)
-                    ? "text-gray-700"
-                    : "text-gray-500 @hover:text-gray-800 focus-visible:text-gray-800"
+                    ? "text-base-700"
+                    : "text-base-500 @hover:text-base-800 focus-visible:text-base-800"
                 )}
                 style={{ "padding-inline-start": `${20 + (levels.get(heading.id) ?? 0) * 12}px` }}
               >
@@ -100,7 +100,7 @@ const OutlineList: Component<OutlineListProps> = (props) => {
         class={clsx("pointer-events-none absolute left-0 top-0 h-full w-8 overflow-visible")}
         fill="none"
       >
-        <path ref={guide.pathRef} class="stroke-gray-200" stroke-width="1" />
+        <path ref={guide.pathRef} class="stroke-base-200" stroke-width="1" />
         <Show when={guide.stroke()}>
           {(stroke) => (
             <>
@@ -144,7 +144,7 @@ const Outline: Component<OutlineProps> = (props) => {
       headingIDs={props.headings.map((heading) => heading.id)}
       class="flex min-h-0 flex-col gap-2"
     >
-      <p class="flex shrink-0 items-center gap-1.5 text-sm font-medium text-gray-500">
+      <p class="flex shrink-0 items-center gap-1.5 text-sm font-medium text-base-500">
         <span aria-hidden="true" class="i-lucide:list h-4 w-4" />
         On this page
       </p>

@@ -167,18 +167,18 @@ const AppError = (props: AppErrorProps) => {
       <Title>Something went wrong | Andesine</Title>
       <DotsBackground class="absolute mask-edge-fading-16" />
       <div class="relative p-4 lg:p-24">
-        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-gray-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
+        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
         <div class="relative flex w-72 flex-col gap-4">
           <div>
             <h1 class="text-2xl font-semibold">Something went wrong</h1>
-            <p class="text-sm leading-5 text-gray-400">
+            <p class="text-sm leading-5 text-base-400">
               The page couldn’t be loaded. Check your connection and try again.
             </p>
           </div>
           <IconButton
             icon="i-lucide:rotate-cw"
             class="w-full gap-1"
-            iconProps={{ class: "h-5 w-5 text-gray-400" }}
+            iconProps={{ class: "h-5 w-5 text-base-400" }}
             text="base"
             size="medium"
             label="Retry"

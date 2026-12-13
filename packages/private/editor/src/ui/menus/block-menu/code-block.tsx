@@ -55,7 +55,7 @@ const createCodeBlockMenuItems = (
             options={options}
             value={value}
             placeholder="Select language"
-            surfaceClass="!bg-gray-50"
+            surfaceClass="!bg-base-50"
             scrollableContainerClass="scrollbar-base max-h-56"
             setValue={(language) => {
               const current = findCurrent();

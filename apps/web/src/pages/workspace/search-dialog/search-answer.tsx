@@ -81,7 +81,7 @@ const SearchError: Component<SearchErrorProps> = (props) => (
     <div class="h-6 w-6 text-red-500 i-lucide:triangle-alert" />
     <div class="flex flex-col gap-0.5">
       <p class="text-sm font-medium">{props.title}</p>
-      <p class="max-w-sm text-xs text-gray-400">{props.message}</p>
+      <p class="max-w-sm text-xs text-base-400">{props.message}</p>
     </div>
   </div>
 );
@@ -104,7 +104,7 @@ const SearchAnswer: Component<SearchAnswerProps> = (props) => {
   return (
     <div class="flex flex-col gap-2">
       <div class="flex justify-end">
-        <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-gray-100 px-2 py-1 text-sm leading-relaxed">
+        <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-base-100 px-2 py-1 text-sm leading-relaxed">
           {props.question}
         </p>
       </div>
@@ -158,7 +158,7 @@ const SearchAnswer: Component<SearchAnswerProps> = (props) => {
                           href={`#ask-ai-source-${source.id}`}
                           title={section}
                           aria-label={`Reference ${source.id}: ${source.title || "Untitled"}, ${section}`}
-                          class="font-mono text-xs leading-4.5 text-gray-400 media-mouse:hover:text-gray-600 media-mouse:hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                          class="font-mono text-xs leading-4.5 text-base-400 media-mouse:hover:text-base-600 media-mouse:hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                           onClick={(event) => {
                             event.preventDefault();
                             props.openResult(source);
@@ -181,7 +181,7 @@ const SearchAnswer: Component<SearchAnswerProps> = (props) => {
 const SearchAnswerSkeleton: Component<SearchAnswerSkeletonProps> = (props) => (
   <div class="flex flex-col gap-2">
     <div class="flex justify-end">
-      <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-gray-100 px-2 py-1 text-sm leading-relaxed">
+      <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-base-100 px-2 py-1 text-sm leading-relaxed">
         {props.question}
       </p>
     </div>

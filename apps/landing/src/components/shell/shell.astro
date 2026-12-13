@@ -29,7 +29,7 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
 ---
 
 <!doctype html>
-<html lang="en" class="h-full bg-gray-50 md:bg-gray-100" transition:animate="none">
+<html lang="en" class="h-full bg-base-50 md:bg-base-100" transition:animate="none">
   <head>
     <DocumentHead
       title={title}
@@ -52,10 +52,10 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
       document.addEventListener("astro:after-swap", setSidePanelWidth);
     </script>
   </head>
-  <body class="h-dvh overflow-hidden bg-gray-50 md:bg-gray-100">
+  <body class="h-dvh overflow-hidden bg-base-50 md:bg-base-100">
     <a
       href="#content"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-90 focus:rounded-lg focus:bg-white focus:px-3 focus:py-1.5 focus:font-medium focus:shadow-lg"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-90 focus:rounded-lg focus:bg-base-0 focus:px-3 focus:py-1.5 focus:font-medium focus:shadow-lg"
     >
       Skip to content
     </a>

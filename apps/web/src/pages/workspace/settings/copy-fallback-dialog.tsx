@@ -18,7 +18,7 @@ const CopyFallbackDialog: Component<CopyFallbackDialogProps> = (props) => (
   >
     <div class="flex flex-col gap-0.5">
       <h3 class="text-lg font-semibold leading-tight">{props.title || "Copy manually"}</h3>
-      <p class="text-sm leading-tight text-gray-400">
+      <p class="text-sm leading-tight text-base-400">
         {props.description || "Clipboard access failed. Select and copy the value below."}
       </p>
     </div>

@@ -37,7 +37,7 @@ const ExtensionPanelView: Component<ExtensionPanelViewProps> = (props) => {
     <PanelLayout title={props.item.panel.name} class="flex-1">
       <Show
         when={!unavailable()}
-        fallback={<span class="text-sm text-gray-500">This panel is unavailable.</span>}
+        fallback={<span class="text-sm text-base-500">This panel is unavailable.</span>}
       >
         <div class="w-full" hidden={!rendered()}>
           <ExtensionView host={host} viewID={viewID} class="w-full pb-2" />

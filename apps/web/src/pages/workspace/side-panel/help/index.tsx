@@ -66,13 +66,13 @@ const HelpPanel: Component<HelpPanelProps> = (props) => {
               <For each={section.items}>
                 {(item) => (
                   <a
-                    class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium text-row @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent focus:outline-none"
+                    class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium text-row @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent focus:outline-none"
                     href={item.href}
                     target={item.href.startsWith("http") ? "_blank" : undefined}
                     rel={item.href.startsWith("http") ? "noreferrer" : undefined}
                   >
                     <div class="flex h-6 w-6 items-center justify-center">
-                      <div class={`${item.icon} h-5 w-5 text-gray-400`} />
+                      <div class={`${item.icon} h-5 w-5 text-base-400`} />
                     </div>
                     <span class="min-w-0 flex-1 truncate">{item.label}</span>
                   </a>

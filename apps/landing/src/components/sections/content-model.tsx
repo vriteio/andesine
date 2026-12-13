@@ -43,7 +43,7 @@ const ContentModelFields: Component = () => (
           <For each={propertyTypes}>
             {([type, use]) => (
               <tr>
-                <td class="font-medium text-gray-700">{type}</td>
+                <td class="font-medium text-base-700">{type}</td>
                 <td>{use}</td>
               </tr>
             )}

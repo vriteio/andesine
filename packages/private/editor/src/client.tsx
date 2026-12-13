@@ -584,7 +584,7 @@ const ClientEditor: Component<EditorProps> = (props) => {
           >
             <div class="w-full flex flex-col items-center">
               <div
-                class="w-full prose-editor z-1 max-w-[44rem] prose prose-headings:font-semibold prose-headings:text-gray-700 prose-bold:text-gray-700 flex flex-col relative"
+                class="w-full prose-editor z-1 max-w-[44rem] prose prose-headings:font-semibold prose-headings:text-base-700 prose-bold:text-base-700 flex flex-col relative"
                 id="editor-container"
               >
                 {/* The keyed editor, so menu cleanups don't read the memo while it's disposed */}

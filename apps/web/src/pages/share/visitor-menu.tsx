@@ -62,7 +62,7 @@ const NameDialog: Component<NameDialogProps> = (props) => {
     <Dialog opened={props.opened} onOverlayClick={props.onClose} size="small" aria-label="Name">
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Your name</h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           Shown with your comments and suggestions. Leave it empty to stay anonymous.
         </p>
       </div>
@@ -146,7 +146,7 @@ const VisitorMenu: Component<VisitorMenuProps> = (props) => {
       <div class="flex h-5 w-5 items-center justify-center">
         <Show
           when={props.user?.image}
-          fallback={<div class="i-lucide:circle-user h-4.5 w-4.5 shrink-0 text-gray-400" />}
+          fallback={<div class="i-lucide:circle-user h-4.5 w-4.5 shrink-0 text-base-400" />}
         >
           {(image) => (
             <img
@@ -158,7 +158,7 @@ const VisitorMenu: Component<VisitorMenuProps> = (props) => {
         </Show>
       </div>
       <span class="hidden max-w-32 min-w-0 truncate px-1 md:inline">{displayName()}</span>
-      <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+      <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
     </Button>
   );
 

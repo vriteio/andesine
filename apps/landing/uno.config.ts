@@ -1,7 +1,6 @@
 import { defineConfig } from "unocss";
 import webConfig from "../web/uno.config";
 import { fileURLToPath } from "node:url";
-import { srcDir } from "./variant.config";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const componentsRoot = fileURLToPath(
@@ -18,7 +17,7 @@ export default defineConfig({
       include: [/\.(vue|svelte|[jt]sx|mdx?|astro|html)($|\?)/, /\/navigation\.ts($|\?)/]
     },
     filesystem: [
-      `${projectRoot}${srcDir}/**/*.{astro,ts,tsx,scss}`,
+      `${projectRoot}src/**/*.{astro,ts,tsx,scss}`,
       `${componentsRoot}/**/*.{ts,tsx,scss}`,
       `${editorRoot}/**/*.{ts,tsx,scss}`
     ]

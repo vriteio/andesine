@@ -26,7 +26,7 @@ const TreeLevel: Component<TreeLevelProps> = (props) => {
   };
   const PlaceholderHighlight = () => (
     <Show when={props.highlighted && (props.highlightBackground ?? true)}>
-      <div class="absolute inset-0 -z-10 rounded-r-lg opacity-10 from-secondary via-primary to-transparent bg-gradient-to-r" />
+      <div class="absolute inset-0 -z-10 rounded-r-lg opacity-10 dark:opacity-20 from-secondary via-primary to-transparent bg-gradient-to-r" />
     </Show>
   );
 
@@ -37,7 +37,7 @@ const TreeLevel: Component<TreeLevelProps> = (props) => {
           <div class="min-w-3.75 pl-0.75 flex justify-end items-center">
             <div
               class={clsx(
-                "h-full w-px rounded-full bg-gray-300",
+                "h-full w-px rounded-full bg-base-300",
                 (isSelected(props.levelID) || props.highlighted) && "bg-gradient-to-b"
               )}
             />
@@ -54,7 +54,7 @@ const TreeLevel: Component<TreeLevelProps> = (props) => {
                     "text-xs",
                     isSelected(props.levelID) || props.highlighted
                       ? "bg-gradient-to-tr bg-clip-text text-transparent select-none"
-                      : "text-gray-400"
+                      : "text-base-400"
                   )}
                 >
                   {props.emptyMessage || "Empty"}

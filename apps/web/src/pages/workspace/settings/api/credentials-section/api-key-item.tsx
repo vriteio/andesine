@@ -112,7 +112,7 @@ const APIKeyItem: Component<APIKeyItemProps> = (props) => {
             fallback={
               <div
                 class={clsx(
-                  "h-5.5 w-5.5 text-gray-400",
+                  "h-5.5 w-5.5 text-base-400",
                   props.kind === "publishable" ? "i-tabler:circle-key" : "i-lucide:key-round"
                 )}
               />
@@ -128,15 +128,15 @@ const APIKeyItem: Component<APIKeyItemProps> = (props) => {
           <div class="flex min-w-0 flex-1 items-center gap-1.5">
             <div class="flex min-w-0 flex-1 items-center gap-1.5" title={props.name}>
               <div class={clsx("min-w-0 truncate", props.expiresAt && "line-through")}>{label}</div>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden shrink-0 font-mono text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden shrink-0 font-mono text-xs text-base-400 md:inline">
                 {props.prefix}...
               </span>
               <div class="flex-1" />
               <Show when={props.managed}>
-                <span class="shrink-0 text-xs text-gray-400">Managed by an extension</span>
+                <span class="shrink-0 text-xs text-base-400">Managed by an extension</span>
               </Show>
-              <span class={clsx("text-xs text-gray-400 shrink-0")}>
+              <span class={clsx("text-xs text-base-400 shrink-0")}>
                 {formatDate(props.createdAt)}
               </span>
             </div>

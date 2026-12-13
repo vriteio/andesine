@@ -47,11 +47,11 @@ const SchemaMigrationFailureDialog = () => {
               <div class="i-lucide:triangle-alert mt-0.5 h-5 w-5 shrink-0 text-red-500" />
               <div class="flex min-w-0 flex-col gap-0.5">
                 <h3 class="text-lg font-semibold leading-tight">Schema migration failed</h3>
-                <p class="text-sm leading-tight text-gray-400">
+                <p class="text-sm leading-tight text-base-400">
                   {error() ||
                     "The schema could not be applied. The app tried to restore converted entries."}
                 </p>
-                <p class="mt-1 text-xs text-gray-400">
+                <p class="mt-1 text-xs text-base-400">
                   {failedMigration.processedEntries} of {failedMigration.totalEntries} entries were
                   processed before the migration stopped.
                 </p>

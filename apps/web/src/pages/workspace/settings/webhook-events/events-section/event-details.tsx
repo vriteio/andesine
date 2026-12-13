@@ -72,7 +72,7 @@ const lateOutcomeLabels: Record<LateOutcome, string> = {
 };
 // Matches the outlined tag style of TagList; only the icon is color-coded.
 const badgeClass =
-  "flex h-6 max-w-full items-center gap-1 rounded-lg bg-white px-1.5 text-sm text-gray-500 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200";
+  "flex h-6 max-w-full items-center gap-1 rounded-lg bg-base-0 px-1.5 text-sm text-base-500 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200";
 
 // Separates parts of a tooltip's line.
 const TooltipSeparator: Component = () => <span class="h-3 w-px shrink-0 bg-current opacity-30" />;
@@ -109,7 +109,7 @@ const AttemptBadge: Component<AttemptBadgeProps> = (props) => {
         <span class={clsx("h-4 w-4 shrink-0", attemptOutcomeIcons[props.attempt.outcome])} />
         <span class="truncate">
           {summary() || attemptOutcomeLabels[props.attempt.outcome]}{" "}
-          <span class="text-gray-400 font-mono text-xs">#{props.attempt.number}</span>
+          <span class="text-base-400 font-mono text-xs">#{props.attempt.number}</span>
         </span>
       </span>
     </Tooltip>
@@ -133,9 +133,9 @@ const RunBadge: Component<RunBadgeProps> = (props) => (
     }
     fixed
   >
-    <span class="relative flex h-6 w-6 items-center justify-center rounded-lg text-gray-500">
+    <span class="relative flex h-6 w-6 items-center justify-center rounded-lg text-base-500">
       <span class="i-lucide:play h-4 w-4" />
-      <span class="absolute -bottom-0.5 -right-0.5 font-mono text-[0.5625rem] text-gray-400 leading-none">
+      <span class="absolute -bottom-0.5 -right-0.5 font-mono text-[0.5625rem] text-base-400 leading-none">
         #{props.run.number}
       </span>
     </span>
@@ -152,7 +152,7 @@ const Timeline: Component<TimelineProps> = (props) => {
 
   return (
     <div class="flex flex-col gap-1 pl-3">
-      <For each={runs()} fallback={<span class="text-xs text-gray-400">No attempts yet</span>}>
+      <For each={runs()} fallback={<span class="text-xs text-base-400">No attempts yet</span>}>
         {(entry, index) => (
           <div class="flex min-w-0 flex-col">
             <div class="flex min-w-0 flex-wrap items-center gap-1">
@@ -173,7 +173,7 @@ const Timeline: Component<TimelineProps> = (props) => {
                 each={[...entry.attempts].sort((first, second) => second.number - first.number)}
                 fallback={
                   <Show when={!(index() === 0 && nextAttemptAt())}>
-                    <span class="flex h-6 items-center text-xs text-gray-400">No attempts yet</span>
+                    <span class="flex h-6 items-center text-xs text-base-400">No attempts yet</span>
                   </Show>
                 }
               >
@@ -194,13 +194,13 @@ const EventDetails: Component<EventDetailsProps> = (props) => {
   return (
     <div class="flex">
       <div class="flex min-w-3.5 justify-end pl-0.5">
-        <div class="-mt-4 h-[calc(100%+1rem)] w-px rounded-full bg-gray-300" />
+        <div class="-mt-4 h-[calc(100%+1rem)] w-px rounded-full bg-base-300" />
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-2 my-1">
         <ErrorBoundary
           fallback={
             <div class="flex h-6 items-center gap-1.5 text-xs pl-4">
-              <div class="i-lucide:circle-alert h-4 w-4 shrink-0 text-gray-400" />
+              <div class="i-lucide:circle-alert h-4 w-4 shrink-0 text-base-400" />
               Details could not be loaded. They may have expired
             </div>
           }
@@ -208,7 +208,7 @@ const EventDetails: Component<EventDetailsProps> = (props) => {
           <Suspense
             fallback={
               <div class="flex h-6 items-center gap-1.5 text-xs pl-4">
-                <Spinner size="small" class="text-gray-400" />
+                <Spinner size="small" class="text-base-400" />
                 Loading details
               </div>
             }

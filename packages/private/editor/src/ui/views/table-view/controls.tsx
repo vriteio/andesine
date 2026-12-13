@@ -348,7 +348,7 @@ const TableControls = (props: TableControlsProps) => {
                     <span
                       data-table-grip-marker
                       class={clsx(
-                        "absolute bg-gray-400 border-gray-50 pointer-events-none",
+                        "absolute bg-base-400 border-base-50 pointer-events-none",
                         axis === "column"
                           ? "w-4 h-px border-x-2 -bottom-[0.5px] translate-y-1/2"
                           : "h-4 w-px border-y-2 -right-[0.5px] translate-x-1/2"

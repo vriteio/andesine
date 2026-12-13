@@ -58,7 +58,7 @@ const EventCategory: Component<EventCategoryProps> = (props) => {
         leading={
           <div
             class={clsx(
-              "i-lucide:chevron-right h-4 w-4 text-gray-400 transition-transform",
+              "i-lucide:chevron-right h-4 w-4 text-base-400 transition-transform",
               expanded() && "rotate-90"
             )}
           />
@@ -77,7 +77,7 @@ const EventCategory: Component<EventCategoryProps> = (props) => {
         {/* Guide line under the chevron, like explorer tree levels. */}
         <div class="flex">
           <div class="flex w-4 shrink-0 justify-center py-1">
-            <div class="h-full w-px rounded-full bg-gray-300" />
+            <div class="h-full w-px rounded-full bg-base-300" />
           </div>
           <div class="flex min-w-0 flex-1 flex-col pl-1.5">
             <For each={props.events}>
@@ -154,10 +154,10 @@ const EventsSection: Component<EventsSectionProps> = (props) => {
             each={results()}
             fallback={
               <Card
-                class="my-1 flex h-10 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+                class="my-1 flex h-10 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
                 shade
               >
-                <div class="i-lucide:search-x h-4.5 w-4.5 text-gray-300" />
+                <div class="i-lucide:search-x h-4.5 w-4.5 text-base-300" />
                 No matching events
               </Card>
             }

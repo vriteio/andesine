@@ -31,8 +31,8 @@ const MobileNavigation: Component<MobileNavigationProps> = (props) => (
       </Button>
     </Menu.Trigger>
     {/* The last row lines up with the menu button, so the button never covers menu items. */}
-    <Menu.Content class="fixed inset-0 z-30 flex flex-col gap-6 overflow-y-auto bg-gray-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-      <a href={props.page.site.href} class="text-gray-900">
+    <Menu.Content class="fixed inset-0 z-30 flex flex-col gap-6 overflow-y-auto bg-base-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+      <a href={props.page.site.href} class="text-base-900">
         <Logo site={props.page.site} />
       </a>
       <Show when={props.sections.length || props.page.links.length}>

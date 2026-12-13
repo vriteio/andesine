@@ -178,7 +178,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                       !publishing.statusError() &&
                         (unpublishedCount() > 0 || hasUnpublishedStructure()) &&
                         (publishing.isCollectionNeverPublished(props.collection.id)
-                          ? "text-gray-500"
+                          ? "text-base-500"
                           : "text-amber-500")
                     )}
                   />
@@ -187,7 +187,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                   <ExplorerIconBadge
                     label={restrictionRoot() ? "Restricted access" : "Restricted by parent"}
                     position="bottom-right"
-                    icon="i-material-symbols:lock h-2 w-2 text-gray-500"
+                    icon="i-material-symbols:lock h-2 w-2 text-base-500"
                   />
                 </Show>
                 <Show when={schema()}>
@@ -200,7 +200,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                       }
                       position="bottom-left"
                       icon={clsx(
-                        "i-tabler:pyramid h-2.5 w-2.5 text-gray-500",
+                        "i-tabler:pyramid h-2.5 w-2.5 text-base-500",
                         currentSchema().hasUnappliedChanges && "text-amber-500"
                       )}
                     />
@@ -324,7 +324,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
           <div class="relative h-0">
             <div class="flex bg-gradient-to-tr h-2.5px w-full absolute top-[-1.25px] items-center justify-center rounded-full pointer-events-none shadow-[0_0_8px_0] shadow-tertiary z-10">
               <div class="h-2.25 w-2.25 bg-gradient-to-tr rounded-full -left-1 flex justify-center items-center absolute">
-                <div class="h-1 w-1 bg-gray-50 md:bg-gray-100 rounded-full" />
+                <div class="h-1 w-1 bg-base-50 md:bg-base-100 rounded-full" />
               </div>
             </div>
           </div>

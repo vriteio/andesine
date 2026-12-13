@@ -77,7 +77,7 @@ const AuthorIcon: Component<AuthorIconProps> = (props) => {
     <div class="flex h-6 w-6 shrink-0 items-center justify-center">
       <Show
         when={props.image}
-        fallback={<div class="i-lucide:circle-user h-5 w-5 text-gray-400" />}
+        fallback={<div class="i-lucide:circle-user h-5 w-5 text-base-400" />}
       >
         {(image) => <img src={image()} alt="" class="h-5 w-5 rounded-md object-cover" />}
       </Show>
@@ -136,21 +136,21 @@ const CommentCard: Component<CommentCardProps> = (props) => {
           "comment-item group relative flex flex-col gap-1 py-1 pr-0.5 rounded-lg",
           props.onPanel ? "pl-0.75" : "pl-0.5",
           !editing() &&
-            "media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-gray-500/10 media-mouse:hover:to-transparent",
-          menuOpened() && "bg-gradient-to-r from-gray-500/10 to-transparent",
+            "media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent",
+          menuOpened() && "bg-gradient-to-r from-base-500/10 to-transparent",
           deleting() && "opacity-50"
         )}
       >
         <div
           class={clsx(
-            "pointer-events-none absolute top-7 w-px rounded-full bg-gray-300",
+            "pointer-events-none absolute top-7 w-px rounded-full bg-base-300",
             props.onPanel ? "left-3.5" : "left-3.25",
             props.continues ? "-bottom-1.5" : "bottom-1"
           )}
         />
         <div class="flex h-6 items-center gap-1 min-w-0">
           <AuthorIcon image={props.comment.authorImage} />
-          <span class="min-w-0 flex-1 text-base font-medium leading-tight text-gray-900 truncate text-row">
+          <span class="min-w-0 flex-1 text-base font-medium leading-tight text-base-900 truncate text-row">
             {props.comment.authorName}
           </span>
           <Show when={options().length > 0}>
@@ -176,7 +176,7 @@ const CommentCard: Component<CommentCardProps> = (props) => {
             />
           </Show>
         </div>
-        <span class="-mt-1.5 pl-7 text-xs leading-4 text-gray-400">
+        <span class="-mt-1.5 pl-7 text-xs leading-4 text-base-400">
           {props.comments.formatTime(props.comment.createdAt)}
         </span>
         <Show
@@ -258,7 +258,7 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
         >
           {props.header ?? (
             <Show when={count()}>
-              <span class="pl-2 text-sm text-gray-400">
+              <span class="pl-2 text-sm text-base-400">
                 <span class="font-mono">{count()}</span>
                 {count() === 1 ? " comment" : " comments"}
               </span>
@@ -322,18 +322,18 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
                   <button
                     type="button"
                     class={clsx(
-                      "relative flex items-center gap-1 py-1 rounded-lg text-sm font-medium text-gray-500 media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-gray-500/10 media-mouse:hover:to-transparent",
+                      "relative flex items-center gap-1 py-1 rounded-lg text-sm font-medium text-base-500 media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent",
                       props.onPanel ? "pl-0.75" : "pl-0.5"
                     )}
                   >
                     <div
                       class={clsx(
-                        "pointer-events-none absolute top-7 -bottom-1.5 w-px rounded-full bg-gray-300",
+                        "pointer-events-none absolute top-7 -bottom-1.5 w-px rounded-full bg-base-300",
                         props.onPanel ? "left-3.5" : "left-3.25"
                       )}
                     />
                     <div class="flex h-6 w-6 shrink-0 items-center justify-center">
-                      <div class="i-lucide:chevrons-up-down h-5 w-5 text-gray-400" />
+                      <div class="i-lucide:chevrons-up-down h-5 w-5 text-base-400" />
                     </div>
                     <span class="shrink-0">
                       {hiddenCount() === 1 ? "Show 1 comment" : `Show ${hiddenCount()} comments`}
@@ -353,14 +353,14 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
             >
               <div
                 class={clsx(
-                  "pointer-events-none absolute top-7 w-px rounded-full bg-gray-300",
+                  "pointer-events-none absolute top-7 w-px rounded-full bg-base-300",
                   props.onPanel ? "left-3.5" : "left-3.25",
                   props.scrollable ? "bottom-0" : "bottom-1"
                 )}
               />
               <div class="flex h-6 items-center gap-1 min-w-0">
                 <AuthorIcon image={props.comments.authorImage} />
-                <span class="min-w-0 flex-1 text-base font-medium leading-tight text-gray-900 truncate text-row">
+                <span class="min-w-0 flex-1 text-base font-medium leading-tight text-base-900 truncate text-row">
                   {props.comments.authorName}
                 </span>
               </div>

@@ -46,7 +46,7 @@ const GuestAccessPaused: Component<GuestAccessPausedProps> = (props) => {
       <div class="flex flex-col gap-4">
         <div>
           <span class="text-2xl font-semibold">Your access to {workspaceName()} is paused</span>
-          <div class="text-gray-400 leading-5 text-sm">
+          <div class="text-base-400 leading-5 text-sm">
             <Show
               when={requested()}
               fallback="Your guest access was paused. Request access to have it restored."
@@ -58,7 +58,7 @@ const GuestAccessPaused: Component<GuestAccessPausedProps> = (props) => {
         <IconButton
           icon="i-lucide:send"
           class="w-full gap-1"
-          iconProps={{ class: clsx("h-5 w-5", requested() && "text-gray-300") }}
+          iconProps={{ class: clsx("h-5 w-5", requested() && "text-base-300") }}
           variant={requested() ? "secondary" : "primary"}
           text="base"
           size="medium"
@@ -73,7 +73,7 @@ const GuestAccessPaused: Component<GuestAccessPausedProps> = (props) => {
         <Show when={switchMutation.isError}>
           <div class="text-sm text-red-500">Failed to open the workspace. Try again later.</div>
         </Show>
-        <div class="flex flex-col items-start justify-center w-full text-sm text-gray-400">
+        <div class="flex flex-col items-start justify-center w-full text-sm text-base-400">
           <span>Not right now?</span>
           <IconButton
             icon="i-lucide:arrow-right"

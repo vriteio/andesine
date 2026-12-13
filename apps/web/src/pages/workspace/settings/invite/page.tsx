@@ -331,7 +331,7 @@ const InviteSettingsPage: Component = () => {
               fade={false}
             >
               <textarea
-                class="w-full max-w-md resize-y rounded-lg bg-white scrollbar-white px-2 py-1 text-[16px] text-gray-700 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200 ring-offset-1 placeholder:opacity-50 focus:bg-gray-100 focus:outline-1 disabled:shadow-none md:text-sm"
+                class="w-full max-w-md resize-y rounded-lg bg-base-0 scrollbar-white px-2 py-1 text-[16px] text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 focus:outline-1 disabled:shadow-none md:text-sm"
                 rows={4}
                 autocomplete="email"
                 placeholder={"colleague@example.com\nteammate@example.com"}

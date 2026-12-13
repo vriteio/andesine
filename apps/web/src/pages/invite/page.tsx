@@ -113,20 +113,20 @@ const InvitePage: Component = () => {
       <Title>Workspace invitation | Andesine</Title>
       <DotsBackground class="absolute mask-edge-fading-16" />
       <div class="relative min-w-0 p-4 lg:p-24">
-        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-gray-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
+        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
         <div class="relative flex w-72 max-w-full flex-col gap-4">
           <Switch>
             <Match when={status() === "loading"}>
               <div>
                 <h1 class="text-2xl font-semibold">Checking invitation</h1>
-                <p class="text-sm leading-5 text-gray-400">
+                <p class="text-sm leading-5 text-base-400">
                   Please wait while we verify this invitation and your account.
                 </p>
               </div>
               <IconButton
                 icon="i-lucide:loader-circle"
                 class="w-full gap-1"
-                iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                iconProps={{ class: "h-5 w-5 text-base-400" }}
                 text="base"
                 size="medium"
                 label="Checking invitation..."
@@ -137,7 +137,7 @@ const InvitePage: Component = () => {
             <Match when={status() === "success"}>
               <div>
                 <h1 class="text-2xl font-semibold">Invitation accepted</h1>
-                <p class="text-sm leading-5 text-gray-400">
+                <p class="text-sm leading-5 text-base-400">
                   <Show when={workspaceName()} fallback="Opening your workspace...">
                     {(name) => <>Opening {name()}...</>}
                   </Show>
@@ -146,7 +146,7 @@ const InvitePage: Component = () => {
               <IconButton
                 icon="i-lucide:loader-circle"
                 class="w-full gap-1"
-                iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                iconProps={{ class: "h-5 w-5 text-base-400" }}
                 text="base"
                 size="medium"
                 label="Redirecting..."
@@ -157,14 +157,14 @@ const InvitePage: Component = () => {
             <Match when={status() === "error"}>
               <div>
                 <h1 class="text-2xl font-semibold">Couldn't accept invitation</h1>
-                <p class="text-sm leading-5 text-gray-400">{errorMessage()}</p>
+                <p class="text-sm leading-5 text-base-400">{errorMessage()}</p>
               </div>
               <div class="flex flex-col gap-2">
                 <Show when={errorCode() === "UNAUTHORIZED"}>
                   <IconButton
                     icon="i-lucide:log-in"
                     class="w-full gap-1"
-                    iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                    iconProps={{ class: "h-5 w-5 text-base-400" }}
                     text="base"
                     size="medium"
                     label="Go to sign in"
@@ -175,7 +175,7 @@ const InvitePage: Component = () => {
                   <IconButton
                     icon="i-lucide:arrow-right"
                     class="w-full gap-1"
-                    iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                    iconProps={{ class: "h-5 w-5 text-base-400" }}
                     text="base"
                     size="medium"
                     label="Open workspace"
@@ -186,7 +186,7 @@ const InvitePage: Component = () => {
                   <IconButton
                     icon="i-lucide:rotate-cw"
                     class="w-full gap-1"
-                    iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                    iconProps={{ class: "h-5 w-5 text-base-400" }}
                     text="base"
                     size="medium"
                     label="Try again"
@@ -203,7 +203,7 @@ const InvitePage: Component = () => {
                   <IconButton
                     icon="i-lucide:arrow-left"
                     class="w-full gap-1"
-                    iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                    iconProps={{ class: "h-5 w-5 text-base-400" }}
                     text="base"
                     size="medium"
                     label="Go back"

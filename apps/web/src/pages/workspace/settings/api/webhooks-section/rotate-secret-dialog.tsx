@@ -17,7 +17,7 @@ const rotationOptions: Array<{ value: RotationMode; label: string; description: 
     label: "24 hours",
     description: (
       <span>
-        The current secret keeps working for <span class="font-medium text-gray-700">24 hours</span>
+        The current secret keeps working for <span class="font-medium text-base-700">24 hours</span>
         , so the receiver can switch without rejecting events.
       </span>
     )
@@ -28,7 +28,7 @@ const rotationOptions: Array<{ value: RotationMode; label: string; description: 
     description: (
       <span>
         The current secret and any earlier overlapping secret stop working{" "}
-        <span class="font-medium text-gray-700">immediately</span>. Use this when a secret was
+        <span class="font-medium text-base-700">immediately</span>. Use this when a secret was
         exposed.
       </span>
     )
@@ -64,23 +64,23 @@ const RotateSecretDialog: Component<RotateSecretDialogProps> = (props) => {
     >
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Rotate signing secret?</h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           A new secret is created and shown only once. New event deliveries are signed with it.
         </p>
       </div>
       <Card class="flex h-8 items-center gap-1 rounded-lg border-0 px-1 py-0.5" color="contrast">
         <div class="flex h-6 w-6 items-center justify-center">
-          <div class="i-lucide:webhook h-5 w-5 text-gray-400" />
+          <div class="i-lucide:webhook h-5 w-5 text-base-400" />
         </div>
         <div class="flex min-w-0 flex-1 items-center gap-1.5">
           <span class="truncate font-medium">{visibleWebhook()?.name}</span>
-          <div class="h-4 w-px shrink-0 rounded-full bg-gray-200" />
-          <span class="shrink-0 font-mono text-xs text-gray-400">
+          <div class="h-4 w-px shrink-0 rounded-full bg-base-200" />
+          <span class="shrink-0 font-mono text-xs text-base-400">
             {getWebhookHost(visibleWebhook()?.url || "")}
           </span>
         </div>
       </Card>
-      <p class="text-sm leading-tight text-gray-400">
+      <p class="text-sm leading-tight text-base-400">
         {rotationOptions.find(({ value }) => value === mode())?.description}
       </p>
       <ToggleGroup

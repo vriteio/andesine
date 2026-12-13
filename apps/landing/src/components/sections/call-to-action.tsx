@@ -31,7 +31,7 @@ const LinkCard: Component<LinkCardProps> = (props) => (
         // The primary button's gradient, outline, and hover shift.
         props.primary
           ? "bg-gradient-to-tr from-secondary via-primary to-secondary bg-[length:125%_auto] text-white shadow-md shadow-tertiary/25 outline outline-1 -outline-offset-1 outline-tertiary @hover:bg-right focus-visible:bg-right"
-          : "border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8 @hover:bg-gray-100 focus-visible:bg-gray-100"
+          : "border border-base-200 bg-base-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40 @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150"
       )}
     >
       <span
@@ -41,7 +41,7 @@ const LinkCard: Component<LinkCardProps> = (props) => (
       <span
         class={clsx(
           "flex items-center gap-1 font-semibold",
-          props.primary ? "text-white" : "text-gray-900"
+          props.primary ? "text-white" : "text-base-900"
         )}
       >
         {props.title}
@@ -49,11 +49,11 @@ const LinkCard: Component<LinkCardProps> = (props) => (
           aria-hidden="true"
           class={clsx(
             "i-lucide:arrow-right h-4 w-4",
-            props.primary ? "text-white/60" : "text-gray-400"
+            props.primary ? "text-white/60" : "text-base-400"
           )}
         />
       </span>
-      <span class={clsx("text-sm", props.primary ? "text-white/80" : "text-gray-500")}>
+      <span class={clsx("text-sm", props.primary ? "text-white/80" : "text-base-500")}>
         {props.text}
       </span>
     </a>

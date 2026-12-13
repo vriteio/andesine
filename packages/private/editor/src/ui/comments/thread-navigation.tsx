@@ -39,7 +39,7 @@ const ThreadNavigation: Component<ThreadNavigationProps> = (props) => {
   return (
     <div class="flex items-center gap-0.5">
       {button(STEPS[0])}
-      <span class="font-mono text-xs text-gray-400">{`${props.index + 1}/${props.count}`}</span>
+      <span class="font-mono text-xs text-base-400">{`${props.index + 1}/${props.count}`}</span>
       {button(STEPS[1])}
     </div>
   );

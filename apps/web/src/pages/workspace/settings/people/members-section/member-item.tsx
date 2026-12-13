@@ -144,7 +144,7 @@ const MemberItem: Component<{
         icon={
           <Show
             when={props.member.profile.image}
-            fallback={<div class="i-lucide:id-card h-5.5 w-5.5 text-gray-400" />}
+            fallback={<div class="i-lucide:id-card h-5.5 w-5.5 text-base-400" />}
           >
             {(image) => <img src={image()} alt="" class="h-5.5 w-5.5 rounded-md object-cover" />}
           </Show>
@@ -156,8 +156,8 @@ const MemberItem: Component<{
           >
             <div class="min-w-0 max-w-48 truncate">{label}</div>
             <Show when={memberEmail()}>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden max-w-48 shrink-0 truncate text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden max-w-48 shrink-0 truncate text-xs text-base-400 md:inline">
                 {memberEmail()}
               </span>
             </Show>
@@ -167,13 +167,13 @@ const MemberItem: Component<{
               </span>
             </Show>
             <Show when={props.disabled}>
-              <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
+              <span class="shrink-0 rounded-md bg-base-100 border border-base-200 px-1 py-px text-xs text-base-500">
                 Disabled
               </span>
             </Show>
             <div class="flex-1" />
             <Show when={roleName()}>
-              <span class="shrink-0 text-xs text-gray-400">{roleName()}</span>
+              <span class="shrink-0 text-xs text-base-400">{roleName()}</span>
             </Show>
           </div>
         )}

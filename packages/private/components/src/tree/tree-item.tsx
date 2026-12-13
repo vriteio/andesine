@@ -193,7 +193,7 @@ const TreeItem: Component<TreeItemProps> = (props) => {
           isFocused(props.id) &&
           !selected() &&
           !props.highlighted &&
-          ":base: bg-gradient-to-r from-gray-500/10 to-transparent",
+          ":base: bg-gradient-to-r from-base-500/10 to-transparent",
         props.topLevel && ":base: rounded-l-lg",
         props.class
       )}
@@ -218,7 +218,7 @@ const TreeItem: Component<TreeItemProps> = (props) => {
       <Show when={props.highlighted && !selected()}>
         <div
           class={clsx(
-            "left-0 -z-10 rounded-r-lg absolute h-full w-full opacity-10 from-secondary via-primary to-transparent bg-gradient-to-r",
+            "left-0 -z-10 rounded-r-lg absolute h-full w-full opacity-10 dark:opacity-20 from-secondary via-primary to-transparent bg-gradient-to-r",
             props.topLevel && "rounded-l-lg"
           )}
         />

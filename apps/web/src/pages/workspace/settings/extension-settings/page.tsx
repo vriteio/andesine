@@ -47,15 +47,15 @@ const ExtensionSettingsView: Component<ExtensionSettingsViewProps> = (props) => 
       </Show>
       <Show when={!hasConfiguration(props.extension)}>
         <Card
-          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
           shade
         >
-          <div class="i-lucide:settings-2 h-5.5 w-5.5 text-gray-300" />
+          <div class="i-lucide:settings-2 h-5.5 w-5.5 text-base-300" />
           No settings
         </Card>
       </Show>
       <div class="flex h-4 w-full items-center justify-center">
-        <div class="h-px flex-1 bg-gray-200" />
+        <div class="h-px flex-1 bg-base-200" />
       </div>
       <div class="flex items-center justify-end gap-2">
         <Tooltip content="Go back">

@@ -129,14 +129,14 @@ const ConnectPage: Component = () => {
       <Switch>
         <Match when={!validRequest() || oauthClient() === null}>
           <h1 class="text-2xl font-semibold">Request not valid</h1>
-          <p class="text-sm leading-5 text-gray-400 mt-2">
+          <p class="text-sm leading-5 text-base-400 mt-2">
             This connection request is incomplete or the application is unknown. Start the
             connection again from the application.
           </p>
         </Match>
         <Match when={workspaces() && !workspace()}>
           <h1 class="text-2xl font-semibold">Workspace not available</h1>
-          <p class="text-sm leading-5 text-gray-400 mt-2">
+          <p class="text-sm leading-5 text-base-400 mt-2">
             {session()?.user.email} isn't a member of the workspace that {clientName()} wants to
             access. Sign in with another account, or check the server URL in the application.
           </p>
@@ -148,7 +148,7 @@ const ConnectPage: Component = () => {
           {(target) => (
             <>
               <h1 class="text-2xl font-semibold">Connect {clientName()}</h1>
-              <div class="flex flex-col border-b border-gray-200 pb-3 text-gray-400 leading-5 text-sm">
+              <div class="flex flex-col border-b border-base-200 pb-3 text-base-400 leading-5 text-sm">
                 {clientName()} wants to access the workspace:
                 <Card
                   color="soft"
@@ -167,10 +167,10 @@ const ConnectPage: Component = () => {
                     )}
                   </Show>
                   <div class="flex min-w-0 flex-col justify-center">
-                    <span class="text-sm leading-5 font-medium text-gray-900 truncate">
+                    <span class="text-sm leading-5 font-medium text-base-900 truncate">
                       {target().name}
                     </span>
-                    <span class="text-xs leading-none text-gray-500 truncate">
+                    <span class="text-xs leading-none text-base-500 truncate">
                       {accountLabel()}
                     </span>
                   </div>
@@ -190,7 +190,7 @@ const ConnectPage: Component = () => {
                 </Show>
               </div>
               <Show when={requestsChanges()}>
-                <label class="flex items-start gap-2 mt-3 cursor-pointer text-sm leading-5 text-gray-400">
+                <label class="flex items-start gap-2 mt-3 cursor-pointer text-sm leading-5 text-base-400">
                   <Checkbox
                     size="small"
                     checked={allowChanges()}
@@ -198,7 +198,7 @@ const ConnectPage: Component = () => {
                     disabled={busy()}
                   />
                   <span>
-                    <span class="font-medium text-gray-600">Enable write access:</span> create,
+                    <span class="font-medium text-base-600">Enable write access:</span> create,
                     edit, move, publish, and delete content.
                   </span>
                 </label>
@@ -224,7 +224,7 @@ const ConnectPage: Component = () => {
                   Approve
                 </Button>
               </div>
-              <div class="flex flex-col items-start text-sm text-gray-400 mt-4">
+              <div class="flex flex-col items-start text-sm text-base-400 mt-4">
                 <span>Want to use another account?</span>
                 <div class="inline-flex -mt-1">
                   <IconButton

@@ -86,7 +86,7 @@ const SignInPage: Component = () => {
       <Title>Sign in | Andesine</Title>
       <div>
         <span class="text-2xl font-semibold">Welcome back!</span>
-        <div class="text-gray-400 leading-5 text-sm">
+        <div class="text-base-400 leading-5 text-sm">
           Use one of the methods below, or
           <br />
           <Button
@@ -121,7 +121,7 @@ const SignInPage: Component = () => {
           <IconButton
             icon="i-mdi:github"
             class="w-full"
-            iconProps={{ class: "text-black" }}
+            iconProps={{ class: "text-base-1000" }}
             text="base"
             size="medium"
             label={signingInWithGitHub() ? "Continuing with GitHub..." : "Continue with GitHub"}
@@ -132,16 +132,16 @@ const SignInPage: Component = () => {
           />
         </Show>
         <Show when={config.PUBLIC_GOOGLE_AUTH_ENABLED || config.PUBLIC_GITHUB_AUTH_ENABLED}>
-          <div class="flex items-center justify-start gap-2 text-gray-400 text-xs">
-            <div class="h-px flex-1 bg-gray-200"></div>
+          <div class="flex items-center justify-start gap-2 text-base-400 text-xs">
+            <div class="h-px flex-1 bg-base-200"></div>
             Or sign in with
-            <div class="h-px flex-1 bg-gray-200"></div>
+            <div class="h-px flex-1 bg-base-200"></div>
           </div>
         </Show>
         <IconButton
           icon="i-lucide:fingerprint"
           class="w-full gap-1"
-          iconProps={{ class: "h-5 w-5 text-gray-400" }}
+          iconProps={{ class: "h-5 w-5 text-base-400" }}
           text="base"
           size="medium"
           label="Passkey"
@@ -149,7 +149,7 @@ const SignInPage: Component = () => {
           disabled={signingInWithPasskey() || signingInWithGoogle() || signingInWithGitHub()}
         />
       </div>
-      <div class="flex flex-col items-start justify-center w-full transform -bottom-16 text-sm text-gray-400">
+      <div class="flex flex-col items-start justify-center w-full transform -bottom-16 text-sm text-base-400">
         <span>Don't have an account?</span>
         <IconButton
           icon="i-lucide:arrow-right"

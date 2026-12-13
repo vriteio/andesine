@@ -157,7 +157,7 @@ const TextField = (props: TextFieldProps) => {
   return (
     <div class="flex w-full min-w-0 flex-col gap-0.5 p-1">
       <Input
-        class="w-full min-w-0 bg-gray-50"
+        class="w-full min-w-0 bg-base-50"
         label={props.label}
         type={props.field.type === "string" ? "text" : "number"}
         placeholder={
@@ -170,7 +170,7 @@ const TextField = (props: TextFieldProps) => {
         onKeyDown={stopKeys}
       />
       <Show when={props.field.description}>
-        <span class="px-1 text-xs text-gray-400">{props.field.description}</span>
+        <span class="px-1 text-xs text-base-400">{props.field.description}</span>
       </Show>
     </div>
   );
@@ -256,7 +256,7 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                 <Match when={field.control === "icon" && props.icons}>
                   {(icons) => (
                     <div class="flex w-full min-w-0 flex-col gap-1 p-1">
-                      <span class="text-xs text-gray-500">{label()}</span>
+                      <span class="text-xs text-base-500">{label()}</span>
                       <IconPicker
                         portal={false}
                         positioningStrategy="absolute"
@@ -266,7 +266,7 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                         placeholder="No icon"
                         clearable
                         placement="right"
-                        triggerClass="bg-gray-50"
+                        triggerClass="bg-base-50"
                         setValue={(next) => write(key, next)}
                       />
                     </div>
@@ -274,7 +274,7 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                 </Match>
                 <Match when={field.control === "link"}>
                   <div class="flex w-full min-w-0 flex-col gap-1 p-1">
-                    <span class="text-xs text-gray-500">{label()}</span>
+                    <span class="text-xs text-base-500">{label()}</span>
                     <LinkCombobox
                       value={value() === undefined ? "" : String(value())}
                       entries={props.links?.entries() ?? []}
@@ -282,14 +282,14 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                       placeholder={field.placeholder ?? "Entry, URL, or /path"}
                       emptyLabel="Type a full URL, e.g. https://example.com, or a path, e.g. /guides."
                       optionsPlacement="right"
-                      inputClass="bg-gray-50"
+                      inputClass="bg-base-50"
                       setValue={(href) => write(key, href)}
                     />
                   </div>
                 </Match>
                 <Match when={field.enum && field.control === "toggle"}>
                   <div class="flex w-full min-w-0 flex-col gap-1 p-1">
-                    <span class="text-xs text-gray-500">{label()}</span>
+                    <span class="text-xs text-base-500">{label()}</span>
                     <ToggleGroup
                       value={String(value() ?? NONE)}
                       options={field.enum!.map((option) => ({
@@ -304,7 +304,7 @@ const ElementPropsForm = (props: ElementPropsFormProps) => {
                 <Match when={field.enum}>
                   {(options) => (
                     <div class="flex w-full min-w-0 flex-col gap-1 p-1">
-                      <span class="text-xs text-gray-500">{label()}</span>
+                      <span class="text-xs text-base-500">{label()}</span>
                       <Select
                         portal={false}
                         positioningStrategy="absolute"

@@ -38,11 +38,11 @@ const writeConsent = (consent: Consent | null, options: ConsentCookieOptions = {
 };
 const ConsentBanner: Component<ConsentBannerProps> = (props) => (
   <Card
-    class="fixed bottom-3 left-3 right-3 z-80 flex flex-col gap-3 rounded-xl p-3 shadow-lg md:right-auto md:w-72 bg-white"
+    class="fixed bottom-3 left-3 right-3 z-80 flex flex-col gap-3 rounded-xl p-3 shadow-lg md:right-auto md:w-72 bg-base-0"
     role="dialog"
     aria-label="Cookie preferences"
   >
-    <p class="m-0 text-sm leading-5 text-gray-500">
+    <p class="m-0 text-sm leading-5 text-base-500">
       We use cookies to improve Andesine. <br /> Read the{" "}
       <a class="font-medium underline" href={props.privacyURL} target="_blank" rel="noreferrer">
         privacy policy
@@ -52,7 +52,7 @@ const ConsentBanner: Component<ConsentBannerProps> = (props) => (
     <div class="flex gap-2">
       <IconButton
         variant="secondary"
-        class="bg-gray-50"
+        class="bg-base-50"
         onClick={() => props.onChoice("declined")}
         icon="i-lucide:x"
         aria-label="Decline"

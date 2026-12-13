@@ -218,13 +218,13 @@ const CommentsPanel: Component = () => {
                           onClick={() => start()()}
                         >
                           <div class="flex h-6 w-6 items-center justify-center">
-                            <div class="i-tabler:message-plus h-5 w-5 text-gray-400" />
+                            <div class="i-tabler:message-plus h-5 w-5 text-base-400" />
                           </div>
                           <span class="min-w-0 flex-1 text-left truncate">Add comment</span>
                         </Button>
                       )}
                     </Show>
-                    <p class="mx-1 mt-1 text-left text-xs text-gray-400">
+                    <p class="mx-1 mt-1 text-left text-xs text-base-400">
                       {filter() === "resolved"
                         ? "No resolved comments."
                         : "Select text or a block to comment on it."}
@@ -243,7 +243,7 @@ const CommentsPanel: Component = () => {
                           hasResolved() ? "scroll-mt-20.5" : "scroll-mt-11.5",
                           shownActive() && shownActive() !== threadID && "opacity-60",
                           selectedThread() === threadID &&
-                            "bg-gradient-to-r from-gray-500/10 to-transparent"
+                            "bg-gradient-to-r from-base-500/10 to-transparent"
                         )}
                         data-comment-panel-thread={threadID}
                         // Title presses count as on the card, so a draft isn't dropped.

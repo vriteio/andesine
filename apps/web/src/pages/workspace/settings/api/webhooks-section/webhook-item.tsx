@@ -31,7 +31,7 @@ interface WebhookItemProps {
 
 // Extension webhooks also pause while their extension is off (`extension`).
 const getStateIcon = (webhook: WebhookState) => {
-  if (webhook.enabled) return "i-lucide:webhook text-gray-400";
+  if (webhook.enabled) return "i-lucide:webhook text-base-400";
   if (webhook.disabledReason === "failures") return "i-lucide:circle-alert text-red-500";
 
   // Matches the gradient used for expiring API keys.
@@ -179,12 +179,12 @@ const WebhookItem: Component<WebhookItemProps> = (props) => {
             <div class={clsx("min-w-0 truncate", !props.webhook.enabled && "line-through")}>
               {label}
             </div>
-            <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-            <span class="hidden min-w-0 truncate font-mono text-xs text-gray-400 md:inline">
+            <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+            <span class="hidden min-w-0 truncate font-mono text-xs text-base-400 md:inline">
               {getWebhookHost(props.webhook.url)}
             </span>
             <div class="flex-1" />
-            <span class="shrink-0 text-xs text-gray-400">
+            <span class="shrink-0 text-xs text-base-400">
               {eventCount() === 1 ? "1 event" : `${eventCount()} events`}
             </span>
           </div>

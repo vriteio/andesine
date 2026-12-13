@@ -150,7 +150,7 @@ const OverlayCollection: Component<OverlayCollectionProps> = (props) => {
             <div class="relative flex h-full w-full items-center justify-center">
               <div
                 class={clsx(
-                  "h-5 w-5 text-gray-400",
+                  "h-5 w-5 text-base-400",
                   isSelected(props.collection.collectionID) && "bg-gradient-to-tr",
                   isExpanded(props.collection.collectionID)
                     ? "i-material-symbols:folder-open-rounded"
@@ -163,7 +163,7 @@ const OverlayCollection: Component<OverlayCollectionProps> = (props) => {
                 fixed
                 wrapperClass="absolute -top-0.5 -left-0.5 h-3 w-3"
               >
-                <div class="flex h-3 w-3 items-center justify-center rounded-lg bg-gray-100/80">
+                <div class="flex h-3 w-3 items-center justify-center rounded-lg bg-base-100/80">
                   <div class="flex h-2.5 w-2.5 items-center justify-center text-red-500 i-lucide:radio" />
                 </div>
               </Tooltip>

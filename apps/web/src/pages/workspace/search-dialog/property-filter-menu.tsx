@@ -246,14 +246,14 @@ const FilterValue: Component<FilterControlProps> = (props) => (
         </Match>
         <Match when={props.filter.kind === "date"}>
           <div class="flex min-w-0 flex-col gap-1">
-            <span class="text-xs leading-[1] text-gray-400">Value</span>
+            <span class="text-xs leading-[1] text-base-400">Value</span>
             <DatePicker
               class="w-full"
               placement="right-start"
               portal={false}
               positioningStrategy="absolute"
               showCalendarIcon={false}
-              triggerClass=":base-2: bg-gray-50 p-1 px-2 font-normal"
+              triggerClass=":base-2: bg-base-50 p-1 px-2 font-normal"
               value={props.filter.value}
               setValue={(value) => props.update({ value })}
             />
@@ -409,10 +409,10 @@ const PropertyFilterMenu: Component<FilterMenuProps> = (props) => {
           aria-label={`Edit filter: ${getFilterSummary(props.filter)}`}
           badge
         >
-          <span class="min-w-0 truncate text-gray-500">{getFilterLabel(props.filter)}</span>
+          <span class="min-w-0 truncate text-base-500">{getFilterLabel(props.filter)}</span>
           <span
             class={clsx(
-              "h-3.5 w-3.5 shrink-0 text-gray-300",
+              "h-3.5 w-3.5 shrink-0 text-base-300",
               typeof condition().icon === "string" && condition().icon
             )}
           >
@@ -422,14 +422,14 @@ const PropertyFilterMenu: Component<FilterMenuProps> = (props) => {
             {(value) => <span class="min-w-0 truncate">{value}</span>}
           </Show>
           <button
-            class="inline-flex justify-center items-center h-5 w-5 shrink-0 rounded-md @hover:bg-red-500/10 group/filter"
+            class="inline-flex justify-center items-center h-5 w-5 shrink-0 rounded-md @hover:bg-red-500/10 dark:@hover:bg-red-500/20 group/filter"
             onClick={(event) => {
               event.stopPropagation();
               event.preventDefault();
               props.remove();
             }}
           >
-            <span class="i-lucide:x h-4 w-4 text-gray-400 media-mouse:group-hover/filter:text-red-500" />
+            <span class="i-lucide:x h-4 w-4 text-base-400 media-mouse:group-hover/filter:text-red-500" />
           </button>
         </Button>
       )}

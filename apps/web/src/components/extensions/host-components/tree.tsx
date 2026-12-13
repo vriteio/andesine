@@ -41,7 +41,7 @@ const ExtensionTreeNode: Component<TreeNodeProps> = (props) => {
         label={item()?.label ?? ""}
         highlighted={props.host.props.selected === props.id}
         class={small() ? "text-row" : undefined}
-        icon={<div class={clsx(small() ? "h-5 w-5" : "h-5.5 w-5.5", "text-gray-400", icon())} />}
+        icon={<div class={clsx(small() ? "h-5 w-5" : "h-5.5 w-5.5", "text-base-400", icon())} />}
         onClick={() => {
           if (isLevel()) toggleExpanded(props.id);
 

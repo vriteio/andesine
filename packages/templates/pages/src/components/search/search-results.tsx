@@ -53,7 +53,7 @@ interface ResultContentProps {
 }
 
 const rowClass =
-  "relative flex min-h-11 w-full shrink-0 items-start gap-1 rounded-lg py-1 pl-0.5 text-left font-medium text-gray-700";
+  "relative flex min-h-11 w-full shrink-0 items-start gap-1 rounded-lg py-1 pl-0.5 text-left font-medium text-base-700";
 const skeletonWidths = [
   ["w-2/5", "w-3/5"],
   ["w-3/5", "w-4/5"],
@@ -73,12 +73,12 @@ const ResultContent: Component<ResultContentProps> = (props) => (
     <span class="flex h-5 w-6 shrink-0 items-center justify-center">
       <span
         aria-hidden="true"
-        class={clsx("h-5 w-5", props.iconClass ?? "text-gray-400", props.icon)}
+        class={clsx("h-5 w-5", props.iconClass ?? "text-base-400", props.icon)}
       />
     </span>
     <span class="flex min-w-0 flex-1 flex-col leading-tight">
       <span class="line-clamp-1">{props.label}</span>
-      <span class="line-clamp-2 max-w-4/5 text-xs font-normal leading-tight text-gray-400">
+      <span class="line-clamp-2 max-w-4/5 text-xs font-normal leading-tight text-base-400">
         <Show when={props.sublabel} fallback="...">
           {(sublabel) => (
             <HighlightedText
@@ -106,11 +106,11 @@ const SearchSkeleton: Component<SearchSkeletonProps> = (props) => (
     <For each={skeletonWidths}>
       {([title, preview]) => (
         <div class={clsx("flex items-start gap-1.5 px-1 py-1", props.compact ? "h-7" : "h-14.5")}>
-          <span class="h-5 w-5 animate-pulse rounded-md bg-gray-200" />
+          <span class="h-5 w-5 animate-pulse rounded-md bg-base-200" />
           <span class="flex flex-1 flex-col gap-1.5">
-            <span class={clsx("h-5 animate-pulse rounded-md bg-gray-200", title)} />
+            <span class={clsx("h-5 animate-pulse rounded-md bg-base-200", title)} />
             <Show when={!props.compact}>
-              <span class={clsx("h-3.5 animate-pulse rounded-sm bg-gray-200", preview)} />
+              <span class={clsx("h-3.5 animate-pulse rounded-sm bg-base-200", preview)} />
             </Show>
           </span>
         </div>
@@ -124,7 +124,7 @@ const ResultLink: Component<ResultLinkProps> = (props) => (
     href={props.href}
     class={clsx(
       rowClass,
-      "select-none transition duration-200 ease-out media-mouse:(cursor-pointer hover:bg-gradient-to-r hover:from-gray-500/10 hover:to-transparent) focus-visible:(outline outline-2 outline-primary)"
+      "select-none transition duration-200 ease-out media-mouse:(cursor-pointer hover:bg-gradient-to-r hover:from-base-500/10 hover:to-transparent) focus-visible:(outline outline-2 outline-primary)"
     )}
     onClick={() => props.onClick()}
   >
@@ -145,7 +145,7 @@ const SearchResults: Component<SearchResultsProps> = (props) => {
         {(group) => (
           <div role="group" aria-label={group.label} class="flex flex-col gap-0.5">
             <Show when={labeled()}>
-              <span class="truncate px-1 py-0.5 text-xs leading-normal text-gray-400">
+              <span class="truncate px-1 py-0.5 text-xs leading-normal text-base-400">
                 {group.label}
               </span>
             </Show>
@@ -174,7 +174,7 @@ const SearchResults: Component<SearchResultsProps> = (props) => {
                       rowClass,
                       "group select-none media-mouse:cursor-pointer",
                       props.active === index() &&
-                        "md:(bg-gradient-to-r from-gray-500/10 to-transparent)"
+                        "md:(bg-gradient-to-r from-base-500/10 to-transparent)"
                     )}
                     onPointerEnter={() => props.onActivate(index())}
                     onClick={() => props.onOpen()}
@@ -196,7 +196,7 @@ const SearchResults: Component<SearchResultsProps> = (props) => {
         {(ask) => (
           <div role="group" aria-label="Ask AI" class="flex flex-col gap-0.5">
             <Show when={labeled()}>
-              <span class="truncate px-1 py-0.5 text-xs leading-normal text-gray-400">Ask AI</span>
+              <span class="truncate px-1 py-0.5 text-xs leading-normal text-base-400">Ask AI</span>
             </Show>
             <div
               id={`${props.id}-${ask().index}`}
@@ -207,7 +207,7 @@ const SearchResults: Component<SearchResultsProps> = (props) => {
                 rowClass,
                 "select-none media-mouse:cursor-pointer",
                 props.active === ask().index &&
-                  "md:(bg-gradient-to-r from-gray-500/10 to-transparent)"
+                  "md:(bg-gradient-to-r from-base-500/10 to-transparent)"
               )}
               onPointerEnter={() => props.onActivate(ask().index)}
               onClick={() => ask().onAsk()}

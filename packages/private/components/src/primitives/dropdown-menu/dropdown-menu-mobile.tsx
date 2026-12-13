@@ -46,7 +46,7 @@ interface MobileMenuItemsProps<O extends MenuItem> {
 const MobileMenuIcon: Component<MobileMenuIconProps> = (props) => (
   <Show when={props.option.icon}>
     <div class="relative flex h-6 w-6 shrink-0 items-center justify-center">
-      <Show when={!props.loading} fallback={<Spinner class="h-5 w-5 text-gray-500" />}>
+      <Show when={!props.loading} fallback={<Spinner class="h-5 w-5 text-base-500" />}>
         <div
           class={clsx(
             "h-5 w-5",
@@ -57,7 +57,7 @@ const MobileMenuIcon: Component<MobileMenuIconProps> = (props) => (
                 : "bg-gradient-to-tr media-mouse:group-data-[highlighted]/menu-item:text-white media-mouse:group-data-[highlighted]/menu-item:from-white media-mouse:group-data-[highlighted]/menu-item:to-white"
               : props.option.color === "danger"
                 ? "text-red-500"
-                : "text-gray-500"
+                : "text-base-500"
           )}
         >
           {typeof props.option.icon === "function" && <Dynamic component={props.option.icon} />}
@@ -85,7 +85,7 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
         ? "group/menu-item"
         : props.option.color === "danger"
           ? "media-mouse:data-[highlighted]:bg-red-600 media-mouse:data-[highlighted]:bg-opacity-10"
-          : "media-mouse:data-[highlighted]:bg-gray-100"
+          : "media-mouse:data-[highlighted]:bg-base-100 dark:media-mouse:data-[highlighted]:bg-base-150"
     );
   };
   const handleSelect = () => {
@@ -118,13 +118,13 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
               title={props.option.label}
               class={clsx(
                 "min-w-0 flex-1 text-start text-[16px] font-medium truncate",
-                props.option.color === "danger" ? "text-red-500" : "text-gray-700"
+                props.option.color === "danger" ? "text-red-500" : "text-base-700"
               )}
             >
               {props.option.label}
             </span>
             <Show when={!props.option.hideChevron}>
-              <div class="h-5 w-5 i-lucide-chevron-right text-gray-400" />
+              <div class="h-5 w-5 i-lucide-chevron-right text-base-400" />
             </Show>
           </div>
         </button>
@@ -140,7 +140,7 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
           {/* While loading, a spinner replaces the icon, or covers an item without one. */}
           <div class={clsx("contents", loading() && !props.option.icon && "invisible")}>
             <Show when={props.option.selected}>
-              <div class="absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 media-mouse:group-data-[highlighted]/menu-item:opacity-100 pointer-events-none" />
+              <div class="absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 dark:opacity-20 media-mouse:group-data-[highlighted]/menu-item:opacity-100 pointer-events-none" />
             </Show>
             <MobileMenuIcon option={props.option} loading={loading()} />
             <div class="flex min-w-0 flex-1 gap-4">
@@ -152,7 +152,7 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
                     ? "bg-gradient-to-tr bg-clip-text text-transparent media-mouse:group-data-[highlighted]/menu-item:text-white media-mouse:group-data-[highlighted]/menu-item:from-white media-mouse:group-data-[highlighted]/menu-item:to-white"
                     : props.option.color === "danger"
                       ? "text-red-500"
-                      : "text-gray-700"
+                      : "text-base-700"
                 )}
               >
                 {props.option.label}
@@ -215,14 +215,14 @@ const MobileMenuItems = <O extends MenuItem>(props: MobileMenuItemsProps<O>) => 
           return (
             <Switch>
               <Match when={optionOrSeparator === "separator"}>
-                <Menu.Separator class="my-0.5 h-px bg-gray-200" />
+                <Menu.Separator class="my-0.5 h-px bg-base-200" />
               </Match>
               <Match when={jsxFactory} keyed>
                 {(Factory) => <Dynamic component={Factory} />}
               </Match>
               <Match when={option?.type === "header"}>
                 <div class="flex flex-col justify-center px-1 py-1 md:min-h-0 md:py-0.5">
-                  <span class="truncate text-sm leading-4 text-gray-500 md:text-xs md:leading-tight">
+                  <span class="truncate text-sm leading-4 text-base-500 md:text-xs md:leading-tight">
                     {option?.label}
                   </span>
                 </div>

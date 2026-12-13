@@ -65,7 +65,7 @@ const textComponents: Pick<
     </Dynamic>
   ),
   Code: (props) => (
-    <code class="rounded-md bg-gray-100 px-1 font-mono text-[85%]">{props.children}</code>
+    <code class="rounded-md bg-base-100 px-1 font-mono text-[85%]">{props.children}</code>
   ),
   // Undeclared links have no `href`, so no click or menu bypasses the member's confirmation.
   Link: (props) => {
@@ -82,7 +82,7 @@ const textComponents: Pick<
         target="_blank"
         rel="noopener noreferrer"
         referrerPolicy="no-referrer"
-        class="cursor-pointer underline decoration-gray-400 underline-offset-2 hover:decoration-current"
+        class="cursor-pointer underline decoration-base-400 underline-offset-2 hover:decoration-current"
         onClick={() => {
           if (!isDeclared()) confirm();
         }}
@@ -96,7 +96,7 @@ const textComponents: Pick<
   },
   // As the app's webhook delivery badges: white and outlined; the tone is only the icon's.
   Badge: (props) => (
-    <span class="inline-flex h-6 max-w-full items-center gap-1 rounded-lg bg-white px-1.5 text-sm text-gray-500 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200">
+    <span class="inline-flex h-6 max-w-full items-center gap-1 rounded-lg bg-base-0 px-1.5 text-sm text-base-500 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200">
       <Show when={props.props.icon}>
         {(icon) => (
           <span

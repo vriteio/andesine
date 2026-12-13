@@ -57,7 +57,7 @@ const PanelLayout: Component<PanelLayoutProps> = (props) => {
             header = element;
             props.headerRef?.(element);
           }}
-          class="sticky top-0 z-20 -mx-1 md:-mr-2 flex shrink-0 flex-col px-1 md:pr-2 bg-white md:bg-gray-100"
+          class="sticky top-0 z-20 -mx-1 md:-mr-2 flex shrink-0 flex-col px-1 md:pr-2 bg-base-0 md:bg-base-100"
         >
           <div class={clsx(PANEL_TITLE_ROW_CLASS, props.headerClass)}>
             <h2 class={clsx("min-w-0 truncate text-2xl font-semibold", props.titleClass)}>

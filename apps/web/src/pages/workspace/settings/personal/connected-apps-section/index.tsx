@@ -37,10 +37,10 @@ const ConnectedAppList: Component<ConnectedAppListProps> = (props) => {
       when={visibleApps().length}
       fallback={
         <Card
-          class="rounded-lg text-gray-400 bg-white text-sm px-2 h-16 flex items-center justify-center gap-1"
+          class="rounded-lg text-base-400 bg-base-0 text-sm px-2 h-16 flex items-center justify-center gap-1"
           shade
         >
-          <div class="i-lucide:plug h-5 w-5 text-gray-300" /> No connected apps
+          <div class="i-lucide:plug h-5 w-5 text-base-300" /> No connected apps
         </Card>
       }
     >

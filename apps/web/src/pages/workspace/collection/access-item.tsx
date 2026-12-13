@@ -82,7 +82,7 @@ const AccessItem: Component<AccessItemProps> = (props) => {
         checkbox={!props.disabled}
         selectable={!props.disabled}
         class={clsx("px-1 py-0.5", props.loading && "animate-pulse")}
-        icon={<div class={clsx(props.icon, "h-5.5 w-5.5 text-gray-400")} />}
+        icon={<div class={clsx(props.icon, "h-5.5 w-5.5 text-base-400")} />}
         onClick={() => {
           if (!props.disabled) setSelection([props.id]);
         }}
@@ -93,13 +93,13 @@ const AccessItem: Component<AccessItemProps> = (props) => {
           >
             <div class="min-w-0 max-w-48 truncate">{label}</div>
             <Show when={props.detail}>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden max-w-48 shrink-0 truncate text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden max-w-48 shrink-0 truncate text-xs text-base-400 md:inline">
                 {props.detail}
               </span>
             </Show>
             <div class="flex-1" />
-            <span class="shrink-0 text-xs text-gray-400">{roleName()}</span>
+            <span class="shrink-0 text-xs text-base-400">{roleName()}</span>
           </div>
         )}
         actions={

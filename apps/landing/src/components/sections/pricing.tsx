@@ -83,7 +83,7 @@ const quantityPattern = /(\$?\d[\d,]*(?:K| GiB| days)?)/;
 
 const PlanFeatures: Component<PlanFeaturesProps> = (props) => (
   <>
-    <span class={clsx("mt-4", props.inverted ? "text-white/60" : "text-gray-400")}>
+    <span class={clsx("mt-4", props.inverted ? "text-white/60" : "text-base-400")}>
       {props.label}
     </span>
     <ul class="mt-1.5 flex flex-col gap-0.5 text-base">
@@ -94,7 +94,7 @@ const PlanFeatures: Component<PlanFeaturesProps> = (props) => (
               aria-hidden="true"
               class={clsx(
                 "i-lucide:check mt-1 h-4 w-4 shrink-0",
-                props.inverted ? "text-white/60" : "text-gray-400"
+                props.inverted ? "text-white/60" : "text-base-400"
               )}
             />
             {feature}
@@ -108,7 +108,7 @@ const PlanFeatures: Component<PlanFeaturesProps> = (props) => (
 const ComparisonValue: Component<ComparisonValueProps> = (props) => (
   <For each={props.value.split(quantityPattern)}>
     {(part, index) => {
-      return index() % 2 ? <strong class="font-semibold text-gray-700">{part}</strong> : part;
+      return index() % 2 ? <strong class="font-semibold text-base-700">{part}</strong> : part;
     }}
   </For>
 );
@@ -145,7 +145,7 @@ const PlanComparison: Component = () => (
             <>
               <tr>
                 <td>
-                  <strong class="font-semibold text-gray-700">
+                  <strong class="font-semibold text-base-700">
                     <em>{group.label}</em>
                   </strong>
                 </td>
@@ -177,23 +177,23 @@ const Pricing: Component = () => {
   return (
     <section id="pricing" aria-label="Plans" class="not-prose relative flex w-full flex-col gap-6">
       <div class="grid gap-4 @3xl:grid-cols-2">
-        <div class="flex flex-col rounded-xl border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8 p-5 md:px-6">
+        <div class="flex flex-col rounded-xl border border-base-200 bg-base-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40 p-5 md:px-6">
           <p class="text-2xl font-semibold">Free</p>
-          <span class="mt-1 text-gray-500">For small teams getting started.</span>
+          <span class="mt-1 text-base-500">For small teams getting started.</span>
           <div class="align-start mb-4 mt-3 flex items-center gap-3">
             <span class="text-5xl font-bold">
               <span class="text-[75%] opacity-50">$</span>0
             </span>
             <div class="flex flex-col">
-              <span class="text-sm leading-tight text-gray-500">USD</span>
-              <span class="text-sm leading-tight text-gray-500">/ month</span>
+              <span class="text-sm leading-tight text-base-500">USD</span>
+              <span class="text-sm leading-tight text-base-500">/ month</span>
             </div>
           </div>
           <Button
             link={links.cloudSignUp}
             variant="secondary"
             size="medium"
-            class="w-full self-start bg-gray-50 text-center"
+            class="w-full self-start bg-base-50 text-center"
           >
             Get started
           </Button>
@@ -222,10 +222,10 @@ const Pricing: Component = () => {
             <PlanFeatures label="Everything in Free, plus:" features={proFeatures} inverted />
           </div>
         </div>
-        <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white shadow-[0_0_12px_0px] shadow-gray-900/8 p-5 @3xl:col-span-2 @3xl:flex-row @3xl:items-center md:px-6">
+        <div class="flex flex-col gap-3 rounded-xl border border-base-200 bg-base-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40 p-5 @3xl:col-span-2 @3xl:flex-row @3xl:items-center md:px-6">
           <div class="flex flex-1 flex-col">
             <p class="text-lg font-semibold">Self-hosted</p>
-            <span class="text-gray-500">
+            <span class="text-base-500">
               Open source and free. All Pro features on your own servers.
             </span>
           </div>
@@ -233,7 +233,7 @@ const Pricing: Component = () => {
             link={links.selfHosting}
             variant="secondary"
             size="medium"
-            class="flex items-center justify-center gap-1.5 bg-gray-50"
+            class="flex items-center justify-center gap-1.5 bg-base-50"
           >
             <span aria-hidden="true" class="i-lucide:server h-4 w-4" />
             Host it yourself

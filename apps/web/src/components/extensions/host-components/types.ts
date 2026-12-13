@@ -39,14 +39,14 @@ const gapClasses = {
 };
 const toneClasses = {
   default: "",
-  muted: ":base: text-gray-500",
+  muted: ":base: text-base-500",
   danger: ":base: text-red-500",
   success: ":base: text-green-500"
 };
 
 // Icon colors of statuses, e.g. on `Item` rows and badges; the text stays neutral.
 const iconToneClasses = {
-  muted: "text-gray-400",
+  muted: "text-base-400",
   primary: "bg-gradient-to-tr",
   success: "text-green-500",
   warning: "text-amber-500",

@@ -115,11 +115,11 @@ const ImageInput: Component<HostComponentProps<"ImageInput">> = (props) => {
         tabIndex={props.props.disabled ? -1 : 0}
         aria-disabled={props.props.disabled}
         class={clsx(
-          "flex w-full min-w-0 items-start gap-3 rounded-lg border border-dashed p-2 outline-none transition focus-visible:ring-2 focus-visible:ring-gray-400",
-          dragging() ? "border-gray-500 bg-gray-50" : "border-gray-300",
+          "flex w-full min-w-0 items-start gap-3 rounded-lg border border-dashed p-2 outline-none transition focus-visible:ring-2 focus-visible:ring-base-400",
+          dragging() ? "border-base-500 bg-base-50" : "border-base-300",
           props.props.disabled
             ? "cursor-default opacity-50"
-            : "cursor-pointer media-mouse:hover:bg-gray-50"
+            : "cursor-pointer media-mouse:hover:bg-base-50 dark:media-mouse:hover:bg-base-150"
         )}
         onClick={open}
         onKeyDown={(event) => {
@@ -139,8 +139,8 @@ const ImageInput: Component<HostComponentProps<"ImageInput">> = (props) => {
           void choose(event.dataTransfer?.files[0]);
         }}
       >
-        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100">
-          <Show when={preview()} fallback={<span class="i-lucide:image h-5 w-5 text-gray-400" />}>
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-100">
+          <Show when={preview()} fallback={<span class="i-lucide:image h-5 w-5 text-base-400" />}>
             {(src) => (
               <img
                 src={src()}
@@ -156,7 +156,7 @@ const ImageInput: Component<HostComponentProps<"ImageInput">> = (props) => {
             <span class="text-sm font-medium">
               {props.props.value ? "Replace the image" : "Choose an image"}
             </span>
-            <span class={clsx("text-xs", error() ? "text-red-500" : "text-gray-500")}>
+            <span class={clsx("text-xs", error() ? "text-red-500" : "text-base-500")}>
               {error() ?? hint()}
             </span>
           </div>

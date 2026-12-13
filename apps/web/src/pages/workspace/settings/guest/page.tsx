@@ -55,7 +55,7 @@ const GuestSettingsPage: Component = () => {
       <Show when={guest()?.accessRequestedAt}>
         {(requestedAt) => (
           <div class="mb-3">
-            <Notice icon="i-lucide:hand text-gray-400">
+            <Notice icon="i-lucide:hand text-base-400">
               The guest asked for access <TimeAgo date={requestedAt()} />. Set their status to
               Active to restore it.
             </Notice>
@@ -80,14 +80,14 @@ const GuestSettingsPage: Component = () => {
           />
         </Setting>
         <Setting label="Email" description="The guest's account email" fade={false}>
-          <span class="flex min-w-0 truncate text-sm text-gray-400">{guest()?.profile.email}</span>
+          <span class="flex min-w-0 truncate text-sm text-base-400">{guest()?.profile.email}</span>
         </Setting>
         <Setting
           label="Last active"
           description="The guest's last visit to the workspace"
           fade={false}
         >
-          <span class="flex min-w-0 text-sm text-gray-400">
+          <span class="flex min-w-0 text-sm text-base-400">
             <Show when={guest()?.lastActiveAt} fallback="Never">
               {(lastActiveAt) => <TimeAgo date={lastActiveAt()} />}
             </Show>

@@ -18,13 +18,13 @@ interface ScrollAreaProps {
 }
 
 const shadowClass =
-  "pointer-events-none absolute inset-x-0 z-1 h-12 from-gray-50 to-gray-50/0 opacity-0 transition-opacity duration-150";
+  "pointer-events-none absolute inset-x-0 z-1 h-12 from-base-50 to-base-50/0 opacity-0 transition-opacity duration-150";
 // Shown while the pointer is over the area, or while it scrolls.
 const scrollbarClass =
   ":base: z-10 flex media-touch:hidden opacity-0 transition-opacity duration-200 data-[hover]:opacity-100 data-[scrolling]:opacity-100";
 // A transparent border insets the thumb on any background.
 const thumbClass =
-  ":base: rounded-lg border-2 border-solid border-transparent bg-gray-100 bg-clip-padding shadow-inner";
+  ":base: rounded-lg border-2 border-solid border-transparent bg-base-100 bg-clip-padding shadow-inner";
 
 /**
  * Scrolls its content in one direction, with an overlay scrollbar.

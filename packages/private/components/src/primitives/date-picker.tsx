@@ -132,18 +132,18 @@ const DatePicker: Component<DatePickerProps> = (props) => {
           disabled={props.disabled}
         >
           <Show when={props.showCalendarIcon !== false}>
-            <span class=":base: i-lucide:calendar h-5 w-5 shrink-0 text-gray-400" />
+            <span class=":base: i-lucide:calendar h-5 w-5 shrink-0 text-base-400" />
           </Show>
           <span
             class={clsx(
               ":base: min-w-0 flex-1 truncate pr-1 text-start",
               props.showCalendarIcon !== false && ":base: pl-1",
-              !props.value && ":base: text-gray-400"
+              !props.value && ":base: text-base-400"
             )}
           >
             {props.value ? formatDatePickerValue(props.value) : props.placeholder || "Select date"}
           </span>
-          <span class=":base: i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+          <span class=":base: i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
         </Button>
       )}
     >
@@ -157,7 +157,7 @@ const DatePicker: Component<DatePickerProps> = (props) => {
               input.select();
             });
           }}
-          class=":base-2: w-full min-w-0 flex-none bg-gray-50 rounded-md"
+          class=":base-2: w-full min-w-0 flex-none bg-base-50 rounded-md"
           value={inputValue()}
           setValue={setInputValue}
           onConfirm={commitInputValue}
@@ -176,7 +176,7 @@ const DatePicker: Component<DatePickerProps> = (props) => {
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => changeMonth(-1)}
           />
-          <span class=":base: text-sm font-medium text-gray-700">{monthLabel()}</span>
+          <span class=":base: text-sm font-medium text-base-700">{monthLabel()}</span>
           <IconButton
             type="button"
             variant="ghost"
@@ -190,7 +190,7 @@ const DatePicker: Component<DatePickerProps> = (props) => {
         </div>
         <div class=":base: grid grid-cols-7 gap-1">
           <For each={WEEKDAYS}>
-            {(weekday) => <div class=":base: text-center text-xs text-gray-500">{weekday}</div>}
+            {(weekday) => <div class=":base: text-center text-xs text-base-500">{weekday}</div>}
           </For>
           <For each={days()}>
             {(day) => {

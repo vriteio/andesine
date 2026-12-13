@@ -38,14 +38,14 @@ const SelectableRow: Component<SelectableRowProps> = (props) => {
       )}
       onClick={handleClick}
     >
-      <div class="absolute left-0 top-0 -z-1 h-full w-full rounded-lg from-gray-500/5 to-transparent media-mouse:group-hover/setting:bg-gradient-to-r" />
+      <div class="absolute left-0 top-0 -z-1 h-full w-full rounded-lg from-base-500/5 to-transparent media-mouse:group-hover/setting:bg-gradient-to-r" />
       <Show when={leading()}>
         <div class="flex h-5 shrink-0 items-center">{leading()}</div>
       </Show>
       <div class="flex min-w-0 flex-1 flex-col">
         <span class="font-medium leading-tight">{props.label}</span>
         <Show when={description() !== undefined}>
-          <span class="max-w-4/5 text-sm leading-tight text-gray-400">{description()}</span>
+          <span class="max-w-4/5 text-sm leading-tight text-base-400">{description()}</span>
         </Show>
       </div>
       <div class="flex h-5 shrink-0 items-center" onClick={(event) => event.stopPropagation()}>

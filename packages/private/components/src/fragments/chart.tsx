@@ -336,7 +336,7 @@ const LineChart: Component<LineChartProps> = (props) => {
         >
           <div
             class={clsx(
-              "relative flex whitespace-nowrap rounded-md bg-gray-800 px-1.5 py-1 text-xs leading-none text-gray-50 ring-1 ring-gray-900 shadow-inner shadow-gray-900 shadow-opacity-20",
+              "relative flex whitespace-nowrap rounded-md bg-base-800 px-1.5 py-1 text-xs leading-none text-base-50 ring-1 ring-base-900 shadow-inner shadow-base-900 shadow-opacity-20",
               props.tooltipClass
             )}
           >

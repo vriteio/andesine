@@ -8,7 +8,7 @@ interface MenuSectionProps {
 const MenuSection: ParentComponent<MenuSectionProps> = (props) => (
   <div class="flex min-w-0 flex-col">
     <Show when={props.label}>
-      <span class="ml-1 text-xs leading-normal text-gray-400">{props.label}</span>
+      <span class="ml-1 text-xs leading-normal text-base-400">{props.label}</span>
     </Show>
     <div class="flex flex-col gap-px">{props.children}</div>
   </div>

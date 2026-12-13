@@ -15,7 +15,7 @@ const ImageUploadPreview = (props: ImageUploadPreviewProps) => {
   return (
     <div
       class={clsx(
-        "absolute inset-0 pointer-events-none bg-gray-100 dark:bg-gray-900",
+        "absolute inset-0 pointer-events-none bg-base-100",
         !loaded() && "invisible"
       )}
       role="status"

@@ -45,7 +45,7 @@ const ScopeField: Component<ScopeFieldProps> = (props) => {
       </Show>
       <Show
         when={props.values.length}
-        fallback={<span class="text-sm text-gray-400">{props.emptyLabel}</span>}
+        fallback={<span class="text-sm text-base-400">{props.emptyLabel}</span>}
       >
         <TagList
           class="justify-end"

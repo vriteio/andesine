@@ -8,7 +8,7 @@ const codeBlockScrollShadows = ViewPlugin.fromClass(
 
     constructor(readonly view: EditorView) {
       const classes =
-        "absolute z-3 w-8 pointer-events-none transition-opacity duration-150 from-gray-50 to-gray-50/0";
+        "absolute z-3 w-8 pointer-events-none transition-opacity duration-150 from-base-50 to-base-50/0";
       const gutters = view.scrollDOM.querySelector(".cm-gutters");
 
       this.left.className = `${classes} bg-gradient-to-r`;

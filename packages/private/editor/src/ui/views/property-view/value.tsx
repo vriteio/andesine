@@ -25,9 +25,9 @@ interface PropertyValueProps {
 }
 
 const RESTING_INPUT_OVERRIDES =
-  "!bg-transparent !outline-transparent !shadow-none media-mouse:hover:!bg-white media-mouse:hover:!outline-gray-200 media-mouse:hover:!shadow-md focus:!bg-gray-100 focus:!outline-gray-200 focus:!shadow-md";
+  "!bg-transparent !outline-transparent !shadow-none media-mouse:hover:!bg-base-0 media-mouse:hover:!outline-base-200 media-mouse:hover:!shadow-md focus:!bg-base-100 focus:!outline-base-200 focus:!shadow-md";
 const RESTING_CONTROL_OVERRIDES =
-  "!outline-transparent !bg-transparent !shadow-none media-mouse:hover:!outline-gray-200 media-mouse:hover:!bg-gray-100 media-mouse:hover:!shadow-md focus-visible:!outline-gray-200 focus-visible:!bg-gray-100 focus-visible:!shadow-md data-[state=open]:!outline-gray-200 data-[state=open]:!bg-gray-100 data-[state=open]:!shadow-md";
+  "!outline-transparent !bg-transparent !shadow-none media-mouse:hover:!outline-base-200 media-mouse:hover:!bg-base-100 media-mouse:hover:!shadow-md focus-visible:!outline-base-200 focus-visible:!bg-base-100 focus-visible:!shadow-md data-[state=open]:!outline-base-200 data-[state=open]:!bg-base-100 data-[state=open]:!shadow-md";
 
 const PropertyValue = (props: PropertyValueProps): JSX.Element => {
   const [inputValue, setInputValue] = createSignal("");
@@ -106,7 +106,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
             props.selectProperty();
           }}
         >
-          <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-gray-100 opacity-0 transition-opacity media-mouse:group-hover/property-value:opacity-100" />
+          <div class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-base-100 opacity-0 transition-opacity media-mouse:group-hover/property-value:opacity-100" />
           <span class="relative z-1">
             <Checkbox
               checked={props.attrs.value === true}
@@ -172,7 +172,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
                 tabindex={props.disabled ? -1 : 0}
                 aria-disabled={props.disabled}
                 class={clsx(
-                  "group/property-value relative flex w-full min-w-0 cursor-pointer items-start gap-1 rounded-lg py-1.25 px-1.5 focus-visible:bg-gray-100 focus-visible:outline-none",
+                  "group/property-value relative flex w-full min-w-0 cursor-pointer items-start gap-1 rounded-lg py-1.25 px-1.5 focus-visible:bg-base-100 dark:focus-visible:bg-base-150 focus-visible:outline-none",
                   props.disabled && "pointer-events-none"
                 )}
                 onClick={props.selectProperty}
@@ -185,7 +185,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
               >
                 <span
                   class={clsx(
-                    "pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-gray-100 opacity-0 transition-opacity",
+                    "pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-base-100 opacity-0 transition-opacity",
                     !dropdown.opened && "media-mouse:group-hover/property-value:opacity-100"
                   )}
                 />
@@ -219,14 +219,14 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
           >
             <div class="flex w-full min-w-0 flex-col gap-2 px-1 pb-1.5 md:px-0 md:pb-0">
               <div class="flex w-full min-w-0 flex-col md:hidden">
-                <span class="mb-1 text-xs leading-[1] text-gray-400">
+                <span class="mb-1 text-xs leading-[1] text-base-400">
                   {props.attrs.label || "Property"}
                 </span>
                 <TagList
                   values={multiSelectValues()}
                   setValues={(value) => props.updateAttributes({ value })}
                 />
-                <hr class="my-0.5 h-px bg-gray-200" />
+                <hr class="my-0.5 h-px bg-base-200" />
               </div>
               <Combobox
                 class="w-full min-w-0 md:[&>label]:hidden"
@@ -236,7 +236,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
                 optionsPlacement={md() ? multiSelectOptionsPlacement() : "bottom"}
                 placeholder={props.initialValue ? "Select initial value" : "Select value"}
                 portal={false}
-                surfaceClass="!bg-gray-50 md:!bg-white"
+                surfaceClass="!bg-base-50 md:!bg-base-0"
                 setValue={addMultiSelectValue}
               />
             </div>

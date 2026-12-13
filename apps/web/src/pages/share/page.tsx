@@ -148,7 +148,7 @@ const SharePage: Component = () => {
                       <IconButton
                         icon="i-lucide:rotate-cw"
                         class="w-full gap-1"
-                        iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                        iconProps={{ class: "h-5 w-5 text-base-400" }}
                         text="base"
                         size="medium"
                         label="Try again"
@@ -163,7 +163,7 @@ const SharePage: Component = () => {
                       <IconButton
                         icon="i-lucide:log-in"
                         class="w-full gap-1"
-                        iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                        iconProps={{ class: "h-5 w-5 text-base-400" }}
                         text="base"
                         size="medium"
                         label="Go to sign in"

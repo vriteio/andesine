@@ -22,7 +22,7 @@ const SnapshotErrorDialog: Component = () => {
     >
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Couldn't load this workspace</h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           Workspace content couldn't be synced from the server. Check your connection and try again.
         </p>
       </div>

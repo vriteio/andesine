@@ -157,7 +157,7 @@ const ShareDialog: Component<ShareDialogProps> = (props) => {
             <h3 class="truncate pr-8 text-lg font-semibold leading-tight">
               Share "{props.entryName}"
             </h3>
-            <p class="text-sm leading-tight text-gray-400">
+            <p class="text-sm leading-tight text-base-400">
               Allow people outside the workspace to view or comment on this specific entry.
             </p>
           </div>
@@ -178,7 +178,7 @@ const ShareDialog: Component<ShareDialogProps> = (props) => {
             onTurnOffLink={() => setView("turn-off")}
           />
           <Show when={link() && linkSharing()}>
-            <p class="text-sm leading-tight text-gray-400">
+            <p class="text-sm leading-tight text-base-400">
               The link works until it expires or you turn it off manually.
             </p>
           </Show>
@@ -211,16 +211,16 @@ const ShareDialog: Component<ShareDialogProps> = (props) => {
               </Show>
             </Show>
             <Show when={linkSharing() && emailSharing()}>
-              <div class="flex items-center gap-2 text-xs text-gray-400">
-                <div class="h-px flex-1 bg-gray-200" />
+              <div class="flex items-center gap-2 text-xs text-base-400">
+                <div class="h-px flex-1 bg-base-200" />
                 Or
-                <div class="h-px flex-1 bg-gray-200" />
+                <div class="h-px flex-1 bg-base-200" />
               </div>
             </Show>
             <Show when={emailSharing()}>
               <IconButton
                 icon="i-lucide:user-plus"
-                iconProps={{ class: "h-4 w-4 text-gray-400" }}
+                iconProps={{ class: "h-4 w-4 text-base-400" }}
                 class="w-full"
                 variant="secondary"
                 text="base"

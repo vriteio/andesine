@@ -69,7 +69,7 @@ const ExplorerDropLine: Component<ExplorerDropLineProps> = (props) => (
     )}
   >
     <div class="absolute -left-1 flex h-2.25 w-2.25 items-center justify-center rounded-full bg-gradient-to-tr">
-      <div class="h-1 w-1 rounded-full bg-gray-50 md:bg-gray-100" />
+      <div class="h-1 w-1 rounded-full bg-base-50 md:bg-base-100" />
     </div>
   </div>
 );
@@ -84,7 +84,7 @@ const ExplorerItemRow: ParentComponent<ExplorerItemRowProps> = (props) => (
     )}
   >
     <Show when={props.swipe.swiping()}>
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-50 to-transparent" />
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-base-50 to-transparent" />
     </Show>
     <div
       {...props.swipe.gestureProps}
@@ -166,7 +166,7 @@ const ExplorerItemIcon: ParentComponent<ExplorerItemIconProps> = (props) => (
   <div class="relative flex h-full w-full items-center justify-center">
     <div
       class={clsx(
-        "h-5 w-5 text-gray-400 transition-transform",
+        "h-5 w-5 text-base-400 transition-transform",
         props.icon,
         props.highlighted && "bg-gradient-to-tr"
       )}
@@ -182,7 +182,7 @@ const ExplorerIconBadge: Component<ExplorerIconBadgeProps> = (props) => (
     wrapperClass={clsx("absolute h-3 w-3", BADGE_POSITIONS[props.position])}
     fixed
   >
-    <div class="flex h-3 w-3 items-center justify-center rounded-full bg-gray-100/80">
+    <div class="flex h-3 w-3 items-center justify-center rounded-full bg-base-100/80">
       <div class={props.icon} />
     </div>
   </Tooltip>
@@ -191,7 +191,7 @@ const ExplorerIconBadge: Component<ExplorerIconBadgeProps> = (props) => (
 const ExplorerDropHighlight: Component<ExplorerDropHighlightProps> = (props) => (
   <div
     class={clsx(
-      "absolute inset-0 -z-10 rounded-r-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10",
+      "absolute inset-0 -z-10 rounded-r-lg bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 dark:opacity-20",
       props.topLevel && "rounded-l-lg"
     )}
   />

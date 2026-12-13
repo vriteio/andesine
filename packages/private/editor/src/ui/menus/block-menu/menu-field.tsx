@@ -36,10 +36,10 @@ const MenuField = (props: MenuFieldProps) => {
 
   return (
     <label class="group flex w-full min-w-0 flex-col gap-1 p-1 text-xs">
-      <span class="leading-[1] text-gray-400 group-focus-within:text-gray-500">{props.label}</span>
+      <span class="leading-[1] text-base-400 group-focus-within:text-base-500">{props.label}</span>
       <textarea
         ref={textarea}
-        class="h-7 w-full min-w-0 resize-none overflow-hidden rounded-lg bg-gray-50 px-2 py-1 text-[16px] leading-5 text-gray-700 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200 ring-offset-1 placeholder:opacity-50 focus:bg-gray-100 focus:outline-1 md:text-sm"
+        class="h-7 w-full min-w-0 resize-none overflow-hidden rounded-lg bg-base-50 px-2 py-1 text-[16px] leading-5 text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 focus:outline-1 md:text-sm"
         rows={1}
         maxLength={2000}
         placeholder={props.placeholder}

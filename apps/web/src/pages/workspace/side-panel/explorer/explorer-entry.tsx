@@ -87,7 +87,7 @@ const ExplorerEntry: Component<ExplorerEntryProps> = (props) => {
                   publishingStatus() === "error" && "text-red-500",
                   publishingStatus() === "unpublished" &&
                     (publishing.isEntryNeverPublished(props.entry.id)
-                      ? "text-gray-500"
+                      ? "text-base-500"
                       : "text-amber-500")
                 )}
               />

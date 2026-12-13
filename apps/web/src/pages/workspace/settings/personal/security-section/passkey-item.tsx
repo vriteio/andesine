@@ -71,7 +71,7 @@ const PasskeyItem: Component<{
         checkbox={!props.loading}
         selectable={!props.loading}
         class={clsx("px-1 py-0.5", props.loading && "animate-pulse")}
-        icon={<div class="i-fluent:person-passkey-16-regular h-5.5 w-5.5 text-gray-400" />}
+        icon={<div class="i-fluent:person-passkey-16-regular h-5.5 w-5.5 text-base-400" />}
         onRename={props.onRename}
         renderLabel={(label) => (
           <div class="flex min-w-0 flex-1 items-center gap-1.5">
@@ -79,8 +79,8 @@ const PasskeyItem: Component<{
               <div class={isRenaming(props.id) ? "flex min-w-0 flex-1" : "min-w-0 truncate"}>
                 {label}
               </div>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden shrink-0 text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden shrink-0 text-xs text-base-400 md:inline">
                 {formatDate(props.createdAt)}
               </span>
               <div class="flex-1" />

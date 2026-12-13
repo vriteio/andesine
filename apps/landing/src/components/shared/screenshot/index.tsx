@@ -26,11 +26,11 @@ interface ScreenshotProps {
 }
 
 const Screenshot: Component<ScreenshotProps> = (props) => (
-  <div class={clsx("bg-gray-50 relative rounded-xl! md:rounded-2xl!", props.class)}>
+  <div class={clsx("bg-base-50 relative rounded-xl! md:rounded-2xl!", props.class)}>
     <Card
       shade
       class={clsx(
-        "h-full w-full overflow-hidden bg-white! p-0 rounded-xl! md:rounded-2xl!",
+        "h-full w-full overflow-hidden bg-base-0! p-0 rounded-xl! md:rounded-2xl!",
         props.fade && styles.fade
       )}
     >
@@ -52,10 +52,10 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
 // A framed image block, with the editor's caption.
 const FramedScreenshot: Component<FramedScreenshotProps> = (props) => (
   <figure class="not-prose my-2">
-    <div class="rounded-[1.125rem] border border-gray-200 bg-gray-50 p-1.5 md:rounded-[1.625rem] md:p-2.5">
+    <div class="rounded-[1.125rem] border border-base-200 bg-base-50 p-1.5 md:rounded-[1.625rem] md:p-2.5">
       <Screenshot image={props.image} label={props.label} eager={props.eager} />
     </div>
-    <figcaption class="mt-2 text-center text-sm text-gray-400">{props.label}</figcaption>
+    <figcaption class="mt-2 text-center text-sm text-base-400">{props.label}</figcaption>
   </figure>
 );
 

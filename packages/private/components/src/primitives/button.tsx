@@ -71,7 +71,10 @@ const variantClasses: Record<ButtonVariant, string> = {
     gradientClasses,
     ":base: bg-[length:125%_auto] text-white outline-tertiary shadow-tertiary/25"
   ),
-  secondary: clsx(outlinedClasses, ":base: bg-white outline-gray-200 shadow-gray-900/8"),
+  secondary: clsx(
+    outlinedClasses,
+    ":base: bg-base-0 outline-base-200 shadow-gray-900/8 dark:shadow-black/40"
+  ),
   ghost: flatClasses,
   link: clsx(flatClasses, gradientClasses, ":base: text-transparent bg-clip-text"),
   danger: clsx(outlinedClasses, ":base: bg-red-500 outline-red-600 text-white")
@@ -81,8 +84,8 @@ const hoverClasses: Record<ButtonVariant, string> = {
   primary:
     ":base: @hover:bg-right focus-visible:bg-right @hover:outline-tertiary focus-visible:outline-tertiary",
   secondary:
-    ":base: @hover:bg-gray-50 focus-visible:bg-gray-50 @hover:outline-gray-200 focus-visible:outline-gray-200",
-  ghost: ":base: @hover:bg-gray-100 focus-visible:bg-gray-200",
+    ":base: @hover:bg-base-50 dark:@hover:bg-base-150 focus-visible:bg-base-50 dark:focus-visible:bg-base-150 @hover:outline-base-200 focus-visible:outline-base-200",
+  ghost: ":base: @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-200",
   link: "",
   danger:
     ":base: @hover:bg-red-600 focus-visible:bg-red-600 @hover:outline-red-700 focus-visible:outline-red-700"
@@ -92,9 +95,9 @@ const underlineClasses = clsx(
   ":base: after:bg-gradient-to-tr after:from-secondary after:via-primary after:to-secondary"
 );
 const textClasses: Record<ButtonText, string> = {
-  base: ":base: text-gray-700",
-  softer: ":base: text-gray-500",
-  soft: ":base: text-gray-400"
+  base: ":base: text-base-700",
+  softer: ":base: text-base-500",
+  soft: ":base: text-base-400"
 };
 const isGray = (variant: ButtonVariant) => variant === "secondary" || variant === "ghost";
 

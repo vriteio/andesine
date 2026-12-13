@@ -18,7 +18,7 @@ import { SettingsProvider } from "./settings-context";
 import { VerificationDialog } from "./verification-dialog";
 
 const PageSpinner: Component = () => (
-  <div class="flex w-full flex-1 items-center justify-center py-16 text-gray-200">
+  <div class="flex w-full flex-1 items-center justify-center py-16 text-base-200">
     <Spinner />
   </div>
 );
@@ -267,10 +267,10 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
                           when={canAccessRoute()}
                           fallback={
                             <Card
-                              class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+                              class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
                               shade
                             >
-                              <div class="i-lucide:lock h-5.5 w-5.5 text-gray-300" />
+                              <div class="i-lucide:lock h-5.5 w-5.5 text-base-300" />
                               You don’t have access to this setting.
                             </Card>
                           }

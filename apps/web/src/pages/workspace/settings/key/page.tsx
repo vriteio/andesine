@@ -282,7 +282,7 @@ const KeySettingsPage: Component = () => {
                 fade={false}
               >
                 <div class="flex w-full max-w-md items-center gap-1">
-                  <span class="min-w-0 flex-1 truncate text-end font-mono text-sm text-gray-500">
+                  <span class="min-w-0 flex-1 truncate text-end font-mono text-sm text-base-500">
                     {value()}
                   </span>
                   <Tooltip content="Copy key">
@@ -373,7 +373,7 @@ const KeySettingsPage: Component = () => {
           </Show>
         </Show>
         <div class="w-full h-4 flex justify-center items-center">
-          <div class="flex-1 h-px bg-gray-200" />
+          <div class="flex-1 h-px bg-base-200" />
         </div>
         <Suspense fallback={<Skeleton class="h-9 w-full rounded-lg" />}>
           <div class="flex items-center justify-end gap-2">

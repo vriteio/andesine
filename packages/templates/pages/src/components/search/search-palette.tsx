@@ -50,14 +50,14 @@ const SearchPalette: Component<SearchPaletteProps> = (props) => {
       <button
         type="button"
         aria-keyshortcuts="Meta+K Control+K"
-        class="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-gray-500 bg-gray-100 transition duration-200 ease-out @hover:bg-gray-200 focus-visible:bg-gray-200"
+        class="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-base-500 bg-base-100 transition duration-200 ease-out @hover:bg-base-200 focus-visible:bg-base-200"
         onClick={() => palette.setOpen(true)}
       >
         <span aria-hidden="true" class="i-tabler:search h-4 w-4 shrink-0" />
         <span class="flex-1 text-start">Search</span>
         {/* The button has `aria-keyshortcuts`, so screen readers skip the key icons. */}
         <span aria-hidden="true">
-          <Shortcut shortcut="$mod+K" ctrl={!palette.isApple()} class="text-xs text-gray-400" />
+          <Shortcut shortcut="$mod+K" ctrl={!palette.isApple()} class="text-xs text-base-400" />
         </span>
       </button>
       <Dialog

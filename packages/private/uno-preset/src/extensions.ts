@@ -30,7 +30,7 @@ const DEFAULT_ICON_SETS = ["lucide", "tabler"];
 const createExtensionGenerator = (icons: IconCollections): Promise<UnoGenerator> => {
   return createGenerator({
     presets: [
-      presetWind3({ preflight: false }),
+      presetWind3({ dark: "media", preflight: false }),
       // Host components size and color icons; scoped icon rules would otherwise override them.
       presetIcons({
         collections: icons,

@@ -50,8 +50,8 @@ const ShareButton: Component<ShareButtonProps> = (props) => {
           <Suspense>
             <Show when={hasLink() || emailCount() > 0}>
               {/* On the content area's gray, so the icon doesn't show through the tint. */}
-              <span class="pointer-events-none absolute left-0 top-0 rounded bg-gray-50">
-                <span class="flex h-3.5 min-w-3.5 items-center justify-center rounded bg-green-500/20 px-0.5 font-mono text-[0.625rem] font-semibold leading-none text-green-600">
+              <span class="pointer-events-none absolute left-0 top-0 rounded bg-base-50">
+                <span class="flex h-3.5 min-w-3.5 items-center justify-center rounded bg-green-500/20 dark:bg-green-500/30 px-0.5 font-mono text-[0.625rem] font-semibold leading-none text-green-600">
                   <Show when={!hasLink()} fallback={<div class="i-lucide:link h-2.5 w-2.5" />}>
                     {emailCount() > 9 ? "9+" : emailCount()}
                   </Show>

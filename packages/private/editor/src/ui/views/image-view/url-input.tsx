@@ -45,7 +45,7 @@ const ImageURLInput = (props: ImageURLInputProps) => {
         ref={(element) => {
           input = element;
         }}
-        class="w-full min-w-0 max-w-full bg-gray-50"
+        class="w-full min-w-0 max-w-full bg-base-50"
         labelWrapperClass="w-full min-w-0 max-w-full"
         label="Image URL"
         placeholder="https://..."

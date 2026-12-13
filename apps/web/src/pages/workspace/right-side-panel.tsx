@@ -276,7 +276,7 @@ const RightSidePanel: Component = () => {
               <Tooltip content={option.label} placement="bottom" fixed>
                 <div class="relative flex items-center justify-center">
                   <Show when={selected()}>
-                    <div class="absolute left-0 top-0 h-full w-full rounded-lg bg-gradient-to-tr opacity-10" />
+                    <div class="absolute left-0 top-0 h-full w-full rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20" />
                   </Show>
                   <RightSidePanelIcon option={option}>
                     <IconButton

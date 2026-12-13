@@ -7,12 +7,12 @@ import { Fragment } from "./fragment";
 const InputWrapper: Component<JSX.HTMLAttributes<HTMLDivElement>> = (props) => <div {...props} />;
 
 const inputColors = {
-  base: `:base: bg-gray-200 outline-gray-200`,
-  contrast: `:base: bg-white outline-gray-200 shadow-gray-900/8`
+  base: `:base: bg-base-200 outline-base-200`,
+  contrast: `:base: bg-base-0 outline-base-200 shadow-gray-900/8 dark:shadow-black/40`
 };
 const inputVariants = {
-  solid: `:base: focus:outline-none focus:shadow-inner`,
-  outlined: `:base: outline outline-1 -outline-offset-1 shadow-md disabled:shadow-none focus:outline-1 focus:bg-gray-100`
+  solid: `:base: focus:outline-none focus:shadow-inner dark:focus:shadow-black/40`,
+  outlined: `:base: outline outline-1 -outline-offset-1 shadow-md disabled:shadow-none focus:outline-1 focus:bg-base-100 dark:focus:bg-base-150`
 };
 
 interface InputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "slot" | "onCancel"> {
@@ -87,7 +87,7 @@ const Input: Component<InputProps> = (props) => {
         <label
           for={inputID()}
           class={clsx(
-            ":base: leading-[1] text-gray-400 group-focus-within:text-gray-500",
+            ":base: leading-[1] text-base-400 group-focus-within:text-base-500",
             inputSizes[props.size || "small"].label,
             props.labelClass
           )}

@@ -184,7 +184,7 @@ const Menu: Component<MenuProps> = (props) => {
                   )}
                 >
                   <Show when={item().active && !props.bottomNavigation}>
-                    <div class="bg-gradient-to-tr opacity-10 h-full w-full absolute top-0 left-0 rounded-lg" />
+                    <div class="bg-gradient-to-tr opacity-10 dark:opacity-20 h-full w-full absolute top-0 left-0 rounded-lg" />
                   </Show>
                   <Show
                     when={props.bottomNavigation}
@@ -205,7 +205,7 @@ const Menu: Component<MenuProps> = (props) => {
                       type="button"
                       aria-label={item().label}
                       class={clsx(
-                        "z-1 relative flex w-full items-center justify-center h-full @hover:bg-gray-200"
+                        "z-1 relative flex w-full items-center justify-center h-full @hover:bg-base-200"
                       )}
                       onClick={item().onClick}
                     >
@@ -213,7 +213,7 @@ const Menu: Component<MenuProps> = (props) => {
                         <div
                           class={clsx(
                             "h-5 w-5 z-1",
-                            item().active ? "bg-gradient-to-tr" : "text-gray-500",
+                            item().active ? "bg-gradient-to-tr" : "text-base-500",
                             item().icon
                           )}
                         />

@@ -276,7 +276,7 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
             disabled={props.disabled}
             sameWidth
             cardProps={{
-              class: "max-h-96 overflow-y-auto bg-white p-1 scrollbar-sm scrollbar-white"
+              class: "max-h-96 overflow-y-auto bg-base-0 p-1 scrollbar-sm scrollbar-white"
             }}
             trigger={() => (
               <Button
@@ -287,12 +287,12 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
                 <span
                   class={clsx(
                     "min-w-0 flex-1 truncate text-start",
-                    selectedCount() === 0 && "text-gray-400"
+                    selectedCount() === 0 && "text-base-400"
                   )}
                 >
                   {selectedCount()} of {collectionCount()} collections selected
                 </span>
-                <span class="i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+                <span class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
               </Button>
             )}
           >
@@ -303,7 +303,7 @@ const CollectionTreeField: Component<CollectionTreeFieldProps> = (props) => {
         </Show>
         <Show when={!content.loading() && unavailableRoots().length}>
           <div class="flex flex-col gap-1">
-            <span class="text-xs text-gray-400">
+            <span class="text-xs text-base-400">
               Selected collections not shown here (removed or restricted)
             </span>
             <TagList

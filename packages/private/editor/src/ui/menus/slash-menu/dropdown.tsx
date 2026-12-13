@@ -26,7 +26,7 @@ const SlashMenuDropdown: Component<SlashMenuDropdownProps> = (props) => {
 
     return Array.from(groups, ([group, items]) => [
       () => (
-        <div class="px-2 py-0.5 text-xs font-medium text-gray-400" aria-hidden="true">
+        <div class="px-2 py-0.5 text-xs font-medium text-base-400" aria-hidden="true">
           {group}
         </div>
       ),

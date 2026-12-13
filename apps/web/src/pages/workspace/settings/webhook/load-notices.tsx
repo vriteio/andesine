@@ -28,7 +28,7 @@ const LoadError: Component<LoadErrorProps> = (props) => (
 );
 const StaleNotice: Component<StaleNoticeProps> = (props) => (
   <div class="mb-3 flex items-center gap-2 text-sm">
-    <div class="i-lucide:refresh-ccw h-5 w-5 shrink-0 text-gray-400" />
+    <div class="i-lucide:refresh-ccw h-5 w-5 shrink-0 text-base-400" />
     <span class="flex-1">
       This {props.subject ?? "webhook"} changed or was deleted. Reload it to continue; unsaved edits
       will be discarded.

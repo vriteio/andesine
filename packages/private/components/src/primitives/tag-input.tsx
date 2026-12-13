@@ -69,7 +69,7 @@ const TagInput: Component<TagInputProps> = (props) => {
     <div class=":base: flex w-full min-w-0 flex-col gap-1">
       <Show when={props.tagsFirst}>{tagList()}</Show>
       <Input
-        class={clsx(":base-2: w-full min-w-0", !props.color && "bg-gray-50", props.inputClass)}
+        class={clsx(":base-2: w-full min-w-0", !props.color && "bg-base-50", props.inputClass)}
         color={props.color}
         label={props.label}
         placeholder={props.placeholder}

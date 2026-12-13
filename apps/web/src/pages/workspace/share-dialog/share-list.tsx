@@ -36,11 +36,11 @@ const ShareList: Component<ShareListProps> = (props) => {
           fallback={
             <div class="flex items-start gap-1.5">
               <div class="flex h-6 w-6 items-center justify-center">
-                <div class="i-lucide:lock h-5 w-5 shrink-0 text-gray-400" />
+                <div class="i-lucide:lock h-5 w-5 shrink-0 text-base-400" />
               </div>
               <div class="flex min-w-0 flex-1 flex-col">
                 <span class="h-6 truncate text-base">Link sharing is off</span>
-                <span class="-mt-1 truncate text-xs text-gray-400">
+                <span class="-mt-1 truncate text-xs text-base-400">
                   {props.linkSharing
                     ? "Only invited people can open the entry"
                     : "Turned off in the workspace settings"}
@@ -82,7 +82,7 @@ const ShareList: Component<ShareListProps> = (props) => {
         <For each={props.emailShares}>
           {(share) => (
             <>
-              <div class="h-px w-full shrink-0 rounded-full bg-gray-200" />
+              <div class="h-px w-full shrink-0 rounded-full bg-base-200" />
               <ShareRow
                 menuMount={props.menuMount}
                 icon="i-lucide:mail"

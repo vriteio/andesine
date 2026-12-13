@@ -98,7 +98,7 @@ const InstallReview: Component<InstallReviewProps> = (props) => {
         />
         <div class="flex min-w-0 flex-1 flex-col">
           <h2 class="truncate text-lg font-semibold">{props.item.displayName}</h2>
-          <p class="text-sm text-gray-500">{props.item.description}</p>
+          <p class="text-sm text-base-500">{props.item.description}</p>
         </div>
       </div>
       <SettingsSection label="What it can do">
@@ -117,7 +117,7 @@ const InstallReview: Component<InstallReviewProps> = (props) => {
         </SettingsSection>
       </Show>
       <div class="flex h-4 w-full items-center justify-center">
-        <div class="h-px flex-1 bg-gray-200" />
+        <div class="h-px flex-1 bg-base-200" />
       </div>
       <div class="flex items-center justify-end gap-2">
         <Tooltip content="Go back">

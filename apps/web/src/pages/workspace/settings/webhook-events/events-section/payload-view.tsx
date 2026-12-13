@@ -35,7 +35,7 @@ const PayloadView: Component<PayloadViewProps> = (props) => {
         when={source()}
         fallback={
           <div class="flex h-6 items-center gap-1.5 text-xs">
-            <div class="i-lucide:lock h-4 w-4 shrink-0 text-gray-400" />
+            <div class="i-lucide:lock h-4 w-4 shrink-0 text-base-400" />
             Payload hidden. Read access to this event's content is required
           </div>
         }

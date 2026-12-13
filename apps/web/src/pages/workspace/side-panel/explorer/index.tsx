@@ -346,7 +346,7 @@ const Explorer = () => {
                   }
                 >
                   <Show when={currentWorkspace()?.guest && !createOptions().length}>
-                    <div class="px-2 py-1.5 text-sm text-gray-400">
+                    <div class="px-2 py-1.5 text-sm text-base-400">
                       No collections are shared with you yet
                     </div>
                   </Show>
@@ -360,7 +360,7 @@ const Explorer = () => {
                           size="medium"
                         >
                           <div class="flex h-6 w-6 items-center justify-center">
-                            <div class={clsx(option.icon, "h-5 w-5 text-gray-400")} />
+                            <div class={clsx(option.icon, "h-5 w-5 text-base-400")} />
                           </div>
                           <span class="text-left min-w-0 flex-1 truncate">{option.label}</span>
                           <Show when={option.shortcut}>
@@ -379,7 +379,7 @@ const Explorer = () => {
               </Show>
               <div ref={setDropRef} class="flex-1">
                 <Show when={isDraggedOver()}>
-                  <div class="top-0 left-0 -z-10 rounded-lg absolute h-full w-full opacity-10 bg-gradient-to-tr" />
+                  <div class="top-0 left-0 -z-10 rounded-lg absolute h-full w-full opacity-10 dark:opacity-20 bg-gradient-to-tr" />
                 </Show>
               </div>
             </div>
@@ -387,7 +387,7 @@ const Explorer = () => {
           <Show when={marquee.boxSelection().active}>
             <Portal>
               <div
-                class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10"
+                class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20"
                 style={{
                   top: `${Math.min(marquee.boxSelection().y, marquee.boxSelection().currentY)}px`,
                   left: `${Math.min(marquee.boxSelection().x, marquee.boxSelection().currentX)}px`,

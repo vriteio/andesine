@@ -108,12 +108,12 @@ const getFeatureItems = (id: FeatureID): FeatureItems => {
                 "mx-0.5 h-5 w-5 shrink-0 bg-gradient-to-tr md:mx-0 md:h-4.5 md:w-4.5"
               )}
             />
-            <span class="text-[16px] font-medium text-gray-700 md:px-1 md:text-sm">
+            <span class="text-[16px] font-medium text-base-700 md:px-1 md:text-sm">
               {feature.title}
             </span>
           </div>
-          <p class="relative m-0 pl-7.5 pr-1.5 text-sm leading-5 text-gray-500 [text-wrap:balance] md:pr-1">
-            <span class="absolute inset-y-0 left-3.5 w-px -translate-x-1/2 bg-gray-200 md:left-3.25" />
+          <p class="relative m-0 pl-7.5 pr-1.5 text-sm leading-5 text-base-500 [text-wrap:balance] md:pr-1">
+            <span class="absolute inset-y-0 left-3.5 w-px -translate-x-1/2 bg-base-200 md:left-3.25" />
             {feature.text}
           </p>
         </div>

@@ -40,7 +40,7 @@ const Notification: Component<NotificationProps> = (props) => (
     color="contrast"
     class="flex p-0 justify-center items-center w-full rounded-xl transition-shadow duration-250 shadow-lg"
   >
-    <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start w-full p-1 rounded-xl shadow-inner shadow-gray-900/8">
+    <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start w-full p-1 rounded-xl shadow-inner shadow-gray-900/8 dark:shadow-black/40">
       <Show
         when={props.type !== "loading"}
         fallback={<Spinner class="h-6 w-6 m-0.5" color="primary" />}
@@ -71,7 +71,7 @@ const Notification: Component<NotificationProps> = (props) => (
         icon="i-lucide:x"
       />
       <Show when={props.description}>
-        <p class="col-start-2 px-1 text-sm leading-5 text-gray-500 mt-0.5 mb-1 break-words">
+        <p class="col-start-2 px-1 text-sm leading-5 text-base-500 mt-0.5 mb-1 break-words">
           {props.description}
         </p>
       </Show>

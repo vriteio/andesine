@@ -64,7 +64,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
   <For each={props.items}>
     {(optionOrSeparator) => {
       if (optionOrSeparator === "separator") {
-        return <Menu.Separator class="my-0.5 h-px bg-gray-200" />;
+        return <Menu.Separator class="my-0.5 h-px bg-base-200" />;
       }
 
       if (isJSXFactory(optionOrSeparator)) {
@@ -78,7 +78,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
         return (
           <CustomMenuContent>
             <div class="flex min-h-10 flex-col justify-center px-1 py-1 md:min-h-0 md:py-0.5">
-              <span class="truncate text-sm leading-4 text-gray-500 md:text-xs md:leading-tight">
+              <span class="truncate text-sm leading-4 text-base-500 md:text-xs md:leading-tight">
                 {option.label}
               </span>
             </div>
@@ -105,7 +105,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                 "w-full flex items-center gap-1 justify-start px-1 py-0.5 rounded-md cursor-pointer outline-none",
                 option.color === "danger"
                   ? "media-mouse:data-[highlighted]:bg-red-600 media-mouse:data-[highlighted]:bg-opacity-10"
-                  : "media-mouse:data-[highlighted]:bg-gray-100"
+                  : "media-mouse:data-[highlighted]:bg-base-100 dark:media-mouse:data-[highlighted]:bg-base-150"
               )}
             >
               <Show when={option.icon}>
@@ -113,7 +113,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                   class={clsx(
                     "h-4.5 w-4.5",
                     typeof option.icon === "string" && option.icon,
-                    option.color === "danger" ? "text-red-500" : "text-gray-500"
+                    option.color === "danger" ? "text-red-500" : "text-base-500"
                   )}
                 >
                   {typeof option.icon === "function" && <Dynamic component={option.icon} />}
@@ -124,13 +124,13 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                   title={option.label}
                   class={clsx(
                     "min-w-0 flex-1 text-start text-sm truncate",
-                    option.color === "danger" ? "text-red-500" : "text-gray-700"
+                    option.color === "danger" ? "text-red-500" : "text-base-700"
                   )}
                 >
                   {option.label}
                 </span>
                 <Show when={!option.hideChevron}>
-                  <div class="h-4 w-4 i-lucide-chevron-right text-gray-400" />
+                  <div class="h-4 w-4 i-lucide-chevron-right text-base-400" />
                 </Show>
               </div>
             </Menu.TriggerItem>
@@ -143,7 +143,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                       {...(props.cardProps || {})}
                       shade={props.cardProps?.shade ?? true}
                       class={clsx(
-                        `:base-2: z-50 flex flex-col p-1 transform min-w-32 rounded-[0.625rem] pointer-events-auto transition duration-150 shadow-gray-900/8 min-w-48 bg-white`,
+                        `:base-2: z-50 flex flex-col p-1 transform min-w-32 rounded-[0.625rem] pointer-events-auto transition duration-150 shadow-gray-900/8 dark:shadow-black/40 min-w-48 bg-base-0`,
                         props.cardProps?.class
                       )}
                       style={{
@@ -206,18 +206,18 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                 !loading() &&
                 (option.color === "danger"
                   ? "media-mouse:data-[highlighted]:bg-red-600 media-mouse:data-[highlighted]:bg-opacity-10"
-                  : "media-mouse:data-[highlighted]:bg-gray-100")
+                  : "media-mouse:data-[highlighted]:bg-base-100 dark:media-mouse:data-[highlighted]:bg-base-150")
             )}
           >
             {/* While loading, a spinner replaces the icon, or covers an item without one. */}
             <div class={clsx("contents", loading() && !option.icon && "invisible")}>
               <Show when={option.selected}>
-                <div class="absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 media-mouse:group-data-[highlighted]/menu-item:opacity-100 pointer-events-none" />
+                <div class="absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 dark:opacity-20 media-mouse:group-data-[highlighted]/menu-item:opacity-100 pointer-events-none" />
               </Show>
               <Show when={option.icon}>
                 <Show
                   when={!loading()}
-                  fallback={<Spinner class="h-4.5 w-4.5 shrink-0 text-gray-500" />}
+                  fallback={<Spinner class="h-4.5 w-4.5 shrink-0 text-base-500" />}
                 >
                   <div
                     class={clsx(
@@ -229,7 +229,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                           : "bg-gradient-to-tr media-mouse:group-data-[highlighted]/menu-item:text-white media-mouse:group-data-[highlighted]/menu-item:from-white media-mouse:group-data-[highlighted]/menu-item:to-white"
                         : option.color === "danger"
                           ? "text-red-500"
-                          : "text-gray-500"
+                          : "text-base-500"
                     )}
                   >
                     {typeof option.icon === "function" && option.icon()}
@@ -245,7 +245,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                       ? "bg-gradient-to-tr bg-clip-text text-transparent media-mouse:group-data-[highlighted]/menu-item:text-white media-mouse:group-data-[highlighted]/menu-item:from-white media-mouse:group-data-[highlighted]/menu-item:to-white"
                       : option.color === "danger"
                         ? "text-red-500"
-                        : "text-gray-700"
+                        : "text-base-700"
                   )}
                 >
                   {option.label}
@@ -259,13 +259,13 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
               <div
                 class={clsx(
                   "absolute inset-0 flex items-center justify-center p-1.5",
-                  option.color === "danger" ? "bg-red-600 bg-opacity-10" : "bg-gray-100"
+                  option.color === "danger" ? "bg-red-600 bg-opacity-10" : "bg-base-100"
                 )}
               >
                 <Spinner
                   class={clsx(
                     "h-full",
-                    option.color === "danger" ? "text-red-500" : "text-gray-500"
+                    option.color === "danger" ? "text-red-500" : "text-base-500"
                   )}
                 />
               </div>
@@ -310,7 +310,7 @@ const DropdownMenu = <O extends MenuItem>(props: DropdownMenuProps<O>) => {
       placement={localProps.placement || "bottom-end"}
       cardProps={{
         ...localProps.cardProps,
-        class: clsx(":base-2: min-w-48 bg-white", localProps.cardProps?.class)
+        class: clsx(":base-2: min-w-48 bg-base-0", localProps.cardProps?.class)
       }}
       opened={opened()}
       portal={localProps.portal}

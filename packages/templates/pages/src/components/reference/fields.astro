@@ -17,16 +17,16 @@ const variantGroups = (["oneOf", "anyOf"] as const)
   .filter((group) => group.length > 0);
 // Nested fields have no card: a toggle, and a line below its chevron.
 const toggleClass =
-  "flex w-fit cursor-pointer list-none items-center gap-1.5 py-0.5 text-sm font-medium text-gray-500 transition duration-200 ease-out @hover:text-gray-700 focus-visible:text-gray-700 [&::-webkit-details-marker]:hidden";
+  "flex w-fit cursor-pointer list-none items-center gap-1.5 py-0.5 text-sm font-medium text-base-500 transition duration-200 ease-out @hover:text-base-700 focus-visible:text-base-700 [&::-webkit-details-marker]:hidden";
 const chevronClass =
   "i-lucide:chevron-right h-3.5 w-3.5 shrink-0 transition-transform duration-200 [[open]>summary>&]:rotate-90";
-const nestedClass = "ml-[0.4375rem] mt-2 border-l border-gray-200 pl-4";
+const nestedClass = "ml-[0.4375rem] mt-2 border-l border-base-200 pl-4";
 const countLabel = (count: number): string => `${count} ${count === 1 ? "field" : "fields"}`;
 ---
 
 {
   fields.length > 0 && (
-    <div role="list" class="divide-y divide-gray-200">
+    <div role="list" class="divide-y divide-base-200">
       {fields.map((field) => {
         const nestedCount = field.fields.length + field.variants.length;
 
@@ -45,19 +45,19 @@ const countLabel = (count: number): string => `${count} ${count === 1 ? "field" 
                   </span>
                 )}
               </code>
-              <span class="font-mono text-xs text-gray-500">{field.type}</span>
+              <span class="font-mono text-xs text-base-500">{field.type}</span>
               {field.deprecated && (
                 <span class="text-sm font-medium text-amber-600">deprecated</span>
               )}
-              {field.readOnly && <span class="text-sm text-gray-400">read-only</span>}
-              {field.writeOnly && <span class="text-sm text-gray-400">write-only</span>}
+              {field.readOnly && <span class="text-sm text-base-400">read-only</span>}
+              {field.writeOnly && <span class="text-sm text-base-400">write-only</span>}
             </div>
             {field.description && <div class={descriptionClass} set:html={field.description} />}
             <Facts facts={field.facts} />
             {field.recursive && (
               <a
                 href={field.recursive.href}
-                class="not-prose self-start text-sm font-medium text-gray-500 underline decoration-gray-300 underline-offset-2 @hover:text-gray-700"
+                class="not-prose self-start text-sm font-medium text-base-500 underline decoration-base-300 underline-offset-2 @hover:text-base-700"
               >
                 Repeats {field.recursive.name}
               </a>
@@ -87,7 +87,7 @@ const countLabel = (count: number): string => `${count} ${count === 1 ? "field" 
         <details id={variant.id} class="scroll-mt-30">
           <summary class={toggleClass}>
             <span aria-hidden="true" class={chevronClass} />
-            <span class="font-mono text-gray-700">{variant.label}</span>
+            <span class="font-mono text-base-700">{variant.label}</span>
             <span class="font-mono text-xs font-normal">{variant.type}</span>
           </summary>
           <div class:list={[nestedClass, "flex flex-col gap-2"]}>

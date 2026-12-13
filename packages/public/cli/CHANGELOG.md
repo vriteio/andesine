@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0
+
+- `extensions build` and `dev` support dark mode in extension styles: `base-*` colors (`base-0` to
+  `base-1000`) follow the app's light and dark palette, and `dark:` classes apply when the system
+  uses dark mode.
+- The `pages init` template follows the system's dark mode: its colors use the `base-*` scale, and
+  code blocks use GitHub Dark.
+
 ## 0.19.0
 
 - `api assets get` takes `--url-expires-in`: the seconds its file URLs stay valid, from 60 (the default) to 3600.

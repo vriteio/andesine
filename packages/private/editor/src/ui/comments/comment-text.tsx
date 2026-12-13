@@ -14,8 +14,8 @@ const MARK_CLASSES: Record<string, string> = {
   italic: "italic",
   strike: "line-through",
   // Shows on the focused field too.
-  code: "rounded bg-gray-200 px-1 font-mono text-[90%]",
-  link: "underline decoration-gray-300"
+  code: "rounded bg-base-200 px-1 font-mono text-[90%]",
+  link: "underline decoration-base-300"
 };
 
 const renderText = (node: JSONContent): JSX.Element => {
@@ -37,7 +37,7 @@ const CommentText: Component<CommentTextProps> = (props) => {
   const nodes = () => parseComment(props.content).content?.[0]?.content ?? [];
 
   return (
-    <p class={clsx("m-0 text-sm text-gray-700 whitespace-pre-wrap break-words", props.class)}>
+    <p class={clsx("m-0 text-sm text-base-700 whitespace-pre-wrap break-words", props.class)}>
       <For each={nodes()}>
         {(node) => (
           <Switch fallback={renderText(node)}>

@@ -86,28 +86,28 @@ const SuggestionChange: Component<SuggestionChangeProps> = (props) => {
 
   return (
     <div class="flex flex-col gap-1">
-      <div class="flex gap-1 text-sm text-gray-500">
-        <div class="i-lucide:file-diff mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+      <div class="flex gap-1 text-sm text-base-500">
+        <div class="i-lucide:file-diff mt-0.5 h-4 w-4 shrink-0 text-base-400" />
         <span>{describeSuggestion(props.suggestion)}</span>
       </div>
       <Show when={attributes().length}>
-        <ul class="flex flex-col gap-1 text-sm text-gray-500">
+        <ul class="flex flex-col gap-1 text-sm text-base-500">
           <For each={attributes()}>
             {({ label, before, after }) => (
               <li class="flex gap-1">
-                <div class="i-lucide:tag mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                <div class="i-lucide:tag mt-0.5 h-4 w-4 shrink-0 text-base-400" />
                 <span class="min-w-0 break-words">
                   {label}
                   <Show when={before ?? after} fallback=" changed">
                     {": "}
                     <Show when={before}>
-                      <span class="text-red-600 line-through">{before}</span>
+                      <span class="text-red-600 line-through dark:text-red-400">{before}</span>
                     </Show>
                     <Show when={before && after}>
-                      <span class="i-lucide:chevron-right mx-0.5 inline-block h-3 w-3 align-middle text-gray-400" />
+                      <span class="i-lucide:chevron-right mx-0.5 inline-block h-3 w-3 align-middle text-base-400" />
                     </Show>
                     <Show when={after}>
-                      <span class="text-green-700">{after}</span>
+                      <span class="text-green-700 dark:text-green-400">{after}</span>
                     </Show>
                   </Show>
                 </span>

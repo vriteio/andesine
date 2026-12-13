@@ -34,11 +34,11 @@ const Toolbar: Component<ToolbarProps> = (props) => {
   return (
     <ShellProviders>
       <div class="relative z-20 flex h-11 w-full shrink-0 items-center justify-center gap-1 p-2">
-        <span class="mr-4 inline-flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg bg-gray-50/2.5 text-base font-medium leading-[1] backdrop-blur-sm">
+        <span class="mr-4 inline-flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg bg-base-50/2.5 text-base font-medium leading-[1] backdrop-blur-sm">
           <span class="flex h-7 w-7 shrink-0 items-center justify-center">
             <span class="i-andesine:logo h-4 w-4 bg-gradient-to-tr" />
           </span>
-          <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+          <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
           <Button
             variant="ghost"
             hover={false}

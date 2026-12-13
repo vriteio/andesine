@@ -20,7 +20,7 @@ const expirationOptions: Array<{
     label: "Now",
     description: (
       <span>
-        The current key will stop working <span class="font-medium text-gray-700">immediately</span>
+        The current key will stop working <span class="font-medium text-base-700">immediately</span>
         .
       </span>
     )
@@ -30,7 +30,7 @@ const expirationOptions: Array<{
     label: "1 hour",
     description: (
       <span>
-        The current key will keep working for <span class="font-medium text-gray-700">1 hour</span>.
+        The current key will keep working for <span class="font-medium text-base-700">1 hour</span>.
       </span>
     )
   },
@@ -40,7 +40,7 @@ const expirationOptions: Array<{
     description: (
       <span>
         The current key will keep working for{" "}
-        <span class="font-medium text-gray-700">24 hours</span>.
+        <span class="font-medium text-base-700">24 hours</span>.
       </span>
     )
   },
@@ -49,7 +49,7 @@ const expirationOptions: Array<{
     label: "7 days",
     description: (
       <span>
-        The current key will keep working for <span class="font-medium text-gray-700">7 days</span>.
+        The current key will keep working for <span class="font-medium text-base-700">7 days</span>.
       </span>
     )
   }
@@ -84,22 +84,22 @@ const RotateKeyDialog: Component<RotateKeyDialogProps> = (props) => {
     >
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Rotate API key?</h3>
-        <p class="text-sm leading-tight text-gray-400">
+        <p class="text-sm leading-tight text-base-400">
           A replacement with the same name and permissions will be created. It'll be shown only
           once.
         </p>
       </div>
       <Card class="flex items-center gap-1 rounded-lg border-0 px-1 py-0.5 h-8" color="contrast">
         <div class="h-6 w-6 flex justify-center items-center">
-          <div class="i-lucide:key-round h-5 w-5 text-gray-400" />
+          <div class="i-lucide:key-round h-5 w-5 text-base-400" />
         </div>
         <div class="flex min-w-0 items-center flex-1 gap-1.5">
           <span class="font-medium truncate">{visibleKey()?.name}</span>
-          <div class="w-px h-4 bg-gray-200 rounded-full shrink-0" />
-          <span class="text-xs shrink-0 font-mono text-gray-400">{visibleKey()?.prefix}...</span>
+          <div class="w-px h-4 bg-base-200 rounded-full shrink-0" />
+          <span class="text-xs shrink-0 font-mono text-base-400">{visibleKey()?.prefix}...</span>
         </div>
       </Card>
-      <p class="text-sm leading-tight text-gray-400">
+      <p class="text-sm leading-tight text-base-400">
         {expirationOptions.find(({ value }) => value === expiresIn())?.description}
       </p>
       <ToggleGroup

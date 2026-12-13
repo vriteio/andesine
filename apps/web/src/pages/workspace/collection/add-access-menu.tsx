@@ -25,7 +25,7 @@ const AddAccessMenu: Component<AddAccessMenuProps> = (props) => {
     <div class="flex w-full min-w-0 flex-col gap-1 p-1 md:min-w-60" data-access-menu-input>
       <Input
         autofocus
-        class="w-full min-w-0 bg-gray-50"
+        class="w-full min-w-0 bg-base-50"
         label={`Filter ${principalLabel().toLowerCase()}s`}
         placeholder={`Search ${props.label.toLocaleLowerCase()}`}
         tabIndex={searchInputTabIndex()}

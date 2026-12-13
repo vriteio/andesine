@@ -380,7 +380,7 @@ const createCodeBlockViewRenderer =
             ...defaultKeymap
           ]),
           EditorView.theme({
-            "&": { fontSize: "inherit", backgroundColor: "transparent", color: "#24292e" },
+            "&": { fontSize: "inherit", backgroundColor: "transparent", color: "var(--syntax-text)" },
             "&.cm-focused": { outline: "none" },
             ".cm-scroller": { fontFamily: "inherit", overflowX: "auto" },
             // Room for the caret at the start of a line, which the gutter would cover.

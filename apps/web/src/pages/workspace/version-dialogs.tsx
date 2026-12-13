@@ -34,7 +34,7 @@ const CreateVersionDialog: Component<CreateVersionDialogProps> = (props) => {
     <Dialog opened={props.opened} onOverlayClick={close} size="small" aria-label="Create version">
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">Create version</h3>
-        <p class="text-sm leading-tight text-gray-400">Save the current document as a version.</p>
+        <p class="text-sm leading-tight text-base-400">Save the current document as a version.</p>
       </div>
       <label class="flex flex-col gap-1 text-xs">
         <Input

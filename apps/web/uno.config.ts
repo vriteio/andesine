@@ -6,7 +6,7 @@ import {
   transformerVariantGroup
 } from "unocss";
 import { defineConfig } from "unocss/vite";
-import { andesineIcons, presetAndesine } from "@andesine/uno-preset";
+import { andesineIcons, presetAndesine, proseColors } from "@andesine/uno-preset";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformerCompileClass } from "unocss";
@@ -54,8 +54,8 @@ const config = defineConfig({
   ],
   presets: [
     presetIcons({ collections: { andesine: andesineIcons } }),
-    presetWind3(),
-    presetTypography(),
+    presetWind3({ dark: "media" }),
+    presetTypography({ colorScheme: proseColors }),
     presetAndesine()
   ],
   postprocess: [

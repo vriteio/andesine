@@ -417,7 +417,7 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
               )}
             </Show>
           </Tooltip>
-          <span class="flex h-4 w-2 items-center justify-center text-gray-200">/</span>
+          <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
           <span class="m-0.5 truncate p-0.5 text-sm" title={props.shared.entry.name}>
             {props.shared.entry.name}
           </span>
@@ -456,7 +456,7 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
             <IconButton
               icon="i-lucide:rotate-cw"
               class="w-full gap-1"
-              iconProps={{ class: "h-5 w-5 text-gray-400" }}
+              iconProps={{ class: "h-5 w-5 text-base-400" }}
               text="base"
               size="medium"
               label="Try again"

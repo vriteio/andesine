@@ -417,7 +417,7 @@ const ImageView = (props: ImageViewProps) => {
         </Show>
       </div>
       <Show when={attrs().caption}>
-        <figcaption class="mt-2 whitespace-pre-wrap text-center text-sm text-gray-400">
+        <figcaption class="mt-2 whitespace-pre-wrap text-center text-sm text-base-400">
           {attrs().caption}
         </figcaption>
       </Show>

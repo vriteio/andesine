@@ -35,11 +35,11 @@ const createScrollShadowController = (): ScrollShadowController => {
   };
 };
 const shadowColors = {
-  contrast: "from-gray-100 to-gray-100/0",
-  base: "from-gray-50 to-gray-50/0",
-  white: "from-white to-white/0",
+  contrast: "from-base-100 to-base-100/0",
+  base: "from-base-50 to-base-50/0",
+  white: "from-base-0 to-base-0/0",
   // Side panels are in white mobile sheets below `md`
-  panel: "from-white to-white/0 md:from-gray-100 md:to-gray-100/0"
+  panel: "from-base-0 to-base-0/0 md:from-base-100 md:to-base-100/0"
 };
 const ScrollShadow: Component<ScrollShadowProps> = (props) => {
   const controller = props.controller || createScrollShadowController();

@@ -49,7 +49,7 @@ const SignUpPage: Component = () => {
       <Title>Sign up | Andesine</Title>
       <div>
         <span class="text-2xl font-semibold">Welcome!</span>
-        <div class="text-gray-400 leading-5 text-sm">
+        <div class="text-base-400 leading-5 text-sm">
           By registering you agree to our{" "}
           <Button link="https://andesine.app/privacy" variant="link" class="px-0">
             privacy policy
@@ -80,7 +80,7 @@ const SignUpPage: Component = () => {
           <IconButton
             icon="i-mdi:github"
             class="w-full gap-1"
-            iconProps={{ class: "text-black" }}
+            iconProps={{ class: "text-base-1000" }}
             text="base"
             size="medium"
             label={signingUpWithGitHub() ? "Continuing with GitHub..." : "Continue with GitHub"}
@@ -92,10 +92,10 @@ const SignUpPage: Component = () => {
         </Show>
 
         <Show when={config.PUBLIC_GOOGLE_AUTH_ENABLED || config.PUBLIC_GITHUB_AUTH_ENABLED}>
-          <div class="flex items-center justify-start gap-2 text-gray-400 text-xs">
-            <div class="h-px flex-1 bg-gray-200"></div>
+          <div class="flex items-center justify-start gap-2 text-base-400 text-xs">
+            <div class="h-px flex-1 bg-base-200"></div>
             Or sign up with
-            <div class="h-px flex-1 bg-gray-200"></div>
+            <div class="h-px flex-1 bg-base-200"></div>
           </div>
         </Show>
         <div class="flex items-center justify-center gap-1">
@@ -104,7 +104,7 @@ const SignUpPage: Component = () => {
             class="w-full gap-1"
             text="base"
             size="medium"
-            iconProps={{ class: "h-5.5 w-5.5 text-gray-400" }}
+            iconProps={{ class: "h-5.5 w-5.5 text-base-400" }}
             icon="i-fluent:mail-16-filled"
             link={appendRedirectTo(
               "/auth/email?mode=sign-up",
@@ -114,7 +114,7 @@ const SignUpPage: Component = () => {
           />
         </div>
       </div>
-      <div class="flex flex-col items-start justify-center w-full transform text-sm text-gray-400">
+      <div class="flex flex-col items-start justify-center w-full transform text-sm text-base-400">
         <span>Already have an account?</span>
         <IconButton
           icon="i-lucide:arrow-right"

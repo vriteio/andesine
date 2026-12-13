@@ -40,14 +40,14 @@ const variantClasses: Record<ButtonVariant, string> = {
   ),
   secondary: clsx(
     outlinedClasses,
-    ":base: bg-white outline-gray-200 shadow-gray-900/8 @hover:bg-gray-100 focus-visible:bg-gray-100"
+    ":base: bg-base-0 outline-base-200 shadow-gray-900/8 dark:shadow-black/40 @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150"
   ),
-  ghost: ":base: bg-transparent focus:outline-none @hover:bg-gray-200 focus-visible:bg-gray-200"
+  ghost: ":base: bg-transparent focus:outline-none @hover:bg-base-200 focus-visible:bg-base-200"
 };
 const textClasses: Record<ButtonText, string> = {
-  base: ":base: text-gray-700",
-  soft: ":base: text-gray-400",
-  softer: ":base: text-gray-500"
+  base: ":base: text-base-700",
+  soft: ":base: text-base-400",
+  softer: ":base: text-base-500"
 };
 const iconButtonSizes: Record<ButtonSize, Record<"button" | "icon" | "label", string>> = {
   xs: { button: ":base-2: p-1", icon: ":base: h-4.5 w-4.5", label: ":base: pl-1" },

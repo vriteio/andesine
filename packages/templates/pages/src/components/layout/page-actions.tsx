@@ -59,7 +59,7 @@ const PageActions: Component<PageActionsProps> = (props) => {
         aria-label="Copy page as Markdown"
         onClick={() => actions.copyMarkdown()}
       >
-        <span aria-hidden="true" class={clsx("h-4 w-4 shrink-0 text-gray-400", status().icon)} />
+        <span aria-hidden="true" class={clsx("h-4 w-4 shrink-0 text-base-400", status().icon)} />
         <span aria-live="polite" class="max-sm:sr-only">
           {status().label}
         </span>

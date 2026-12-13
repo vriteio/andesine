@@ -36,7 +36,7 @@ const ExtensionIcon: Component<ExtensionIconProps> = (props) => {
   return (
     <Show
       when={ready()}
-      fallback={<div class={clsx("i-tabler:puzzle text-gray-400", props.class)} />}
+      fallback={<div class={clsx("i-tabler:puzzle text-base-400", props.class)} />}
     >
       <ExtensionIconScope extension={props.name}>
         <span class={clsx(props.icon, props.class)} />

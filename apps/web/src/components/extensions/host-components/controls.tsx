@@ -103,7 +103,7 @@ const controlComponents: Pick<
         props.props.suffix
           ? () => (
               // Inside the field's 1px outline.
-              <span class="pointer-events-none absolute inset-y-px right-px flex items-center rounded-r-[7px] border-l border-gray-200 bg-gray-100 px-2 text-[16px] text-gray-400 md:text-sm">
+              <span class="pointer-events-none absolute inset-y-px right-px flex items-center rounded-r-[7px] border-l border-base-200 bg-base-100 px-2 text-[16px] text-base-400 md:text-sm">
                 {props.props.suffix}
               </span>
             )
@@ -117,13 +117,13 @@ const controlComponents: Pick<
   Textarea: (props) => (
     <label class="group flex min-w-0 flex-col gap-1 text-xs">
       <Show when={props.props.label}>
-        <span class="leading-[1] text-gray-400 group-focus-within:text-gray-500">
+        <span class="leading-[1] text-base-400 group-focus-within:text-base-500">
           {props.props.label}
         </span>
       </Show>
       <textarea
         class={clsx(
-          "w-full resize-y rounded-lg bg-white scrollbar-white px-2 py-1 text-[16px] text-gray-700 shadow-md shadow-gray-900/8 disabled:shadow-none outline outline-1 -outline-offset-1 outline-gray-200 ring-offset-1 placeholder:opacity-50 focus:bg-gray-100 focus:outline-1",
+          "w-full resize-y rounded-lg bg-base-0 scrollbar-white px-2 py-1 text-[16px] text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 disabled:shadow-none outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 focus:outline-1",
           props.props.code ? CODE_FIELD_CLASS : "md:text-sm"
         )}
         value={props.props.value ?? ""}
@@ -203,7 +203,7 @@ const controlComponents: Pick<
                 options={availableOptions()}
                 placeholder={props.props.placeholder ?? "Select value"}
                 portal={false}
-                surfaceClass="!bg-gray-50 md:!bg-white"
+                surfaceClass="!bg-base-50 md:!bg-base-0"
                 setValue={(value) => setValues([...values(), value])}
               />
             </div>
@@ -234,7 +234,7 @@ const controlComponents: Pick<
       <span
         class={clsx(
           "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-          props.props.checked ? "bg-gradient-to-tr" : "bg-gray-300"
+          props.props.checked ? "bg-gradient-to-tr" : "bg-base-300"
         )}
       >
         <span

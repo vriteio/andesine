@@ -50,7 +50,7 @@ const eventStateIcons: Record<EventState, string> = {
   in_flight: `i-lucide:send ${gradientIcon}`,
   succeeded: "i-lucide:circle-check text-green-500",
   failed: "i-lucide:circle-alert text-red-500",
-  cancelled: "i-lucide:circle-slash text-gray-400"
+  cancelled: "i-lucide:circle-slash text-base-400"
 };
 
 const formatEventCount = (count: number) => (count === 1 ? "1 event" : `${count} events`);
@@ -134,7 +134,7 @@ const EventItem: Component<EventItemProps> = (props) => {
       <Show when={isSelected(props.event.id)}>
         <div
           class={clsx(
-            "pointer-events-none absolute inset-x-0 top-0 -z-10 bg-gradient-to-r from-secondary via-primary to-transparent opacity-10",
+            "pointer-events-none absolute inset-x-0 top-0 -z-10 bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 dark:opacity-20",
             joinedAbove() ? "rounded-t-none" : "rounded-t-lg",
             joinedBelow() ? "-bottom-0.5 rounded-b-none" : "bottom-0 rounded-b-lg"
           )}
@@ -163,18 +163,18 @@ const EventItem: Component<EventItemProps> = (props) => {
               <div class="flex min-w-0 items-center gap-1.5">
                 <span class="min-w-0 truncate font-mono text-sm">{label}</span>
                 <Show when={props.event.test}>
-                  <span class="shrink-0 rounded-md border border-gray-200 bg-gray-100 px-1 py-px text-xs text-gray-500">
+                  <span class="shrink-0 rounded-md border border-base-200 bg-base-100 px-1 py-px text-xs text-base-500">
                     Test
                   </span>
                 </Show>
                 <div class="flex-1" />
                 <TimeAgo
-                  class="shrink-0 text-xs font-normal text-gray-400"
+                  class="shrink-0 text-xs font-normal text-base-400"
                   date={props.event.createdAt}
                   meta={`Kept until ${formatDate(props.event.expiresAt)}`}
                 />
               </div>
-              <div class="flex w-full min-w-0 text-left text-[0.625rem] leading-4 font-normal font-mono text-gray-400">
+              <div class="flex w-full min-w-0 text-left text-[0.625rem] leading-4 font-normal font-mono text-base-400">
                 <span class="truncate">{props.event.eventID}</span>
               </div>
             </div>

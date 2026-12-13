@@ -28,7 +28,7 @@ const shiftMonth = (month: string, by: number): string => {
 };
 const CreditUse: Component<CreditUseProps> = (props) => (
   <Tooltip content={props.cost} wrapperClass="inline-flex">
-    <span class="text-gray-700 underline decoration-gray-300 cursor-help @hover:decoration-gray-400">
+    <span class="text-base-700 underline decoration-base-300 cursor-help @hover:decoration-base-400">
       {props.label}
     </span>
   </Tooltip>
@@ -73,7 +73,7 @@ const UsageSection: Component<UsageSectionProps> = (props) => {
               onClick={() => showMonth(-1)}
             />
           </Suspense>
-          <span class="w-16 text-center text-gray-500">
+          <span class="w-16 text-center text-base-500">
             {format(new Date(`${shownMonth()}-01T00:00:00`), "MMM yyyy")}
           </span>
           <IconButton

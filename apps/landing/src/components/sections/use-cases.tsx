@@ -277,7 +277,7 @@ const KnowledgeAccess: Component = () => (
           <For each={roles}>
             {([role, can]) => (
               <tr>
-                <td class="font-medium text-gray-700">{role}</td>
+                <td class="font-medium text-base-700">{role}</td>
                 <td>{can}</td>
               </tr>
             )}

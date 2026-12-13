@@ -100,7 +100,7 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
           ref={props.ref}
           aria-invalid={Boolean(props.error)}
           class={clsx(
-            ":base: h-6.5 max-h-6.5 w-full min-w-0 flex-1 rounded-lg bg-gray-50 p-0.5 px-1.5 text-[16px] text-gray-700 shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-gray-200 ring-offset-1 placeholder:opacity-50 focus:bg-gray-100 md:text-sm",
+            ":base: h-6.5 max-h-6.5 w-full min-w-0 flex-1 rounded-lg bg-base-50 p-0.5 px-1.5 text-[16px] text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 md:text-sm",
             props.error && ":base: pr-7"
           )}
           placeholder={props.placeholder}
@@ -120,7 +120,7 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
         {/* A white card, as the editor's menus; it pads the sides, as the slash menu, so the scrollbar is inside its corners. */}
         <ArkCombobox.Content
           class={clsx(
-            ":base: relative flex max-h-96 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white py-0 shadow-[0_0_12px_0px] shadow-gray-900/8",
+            ":base: relative flex max-h-96 flex-col overflow-hidden rounded-xl border border-base-200 bg-base-0 py-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
             scrolls() ? ":base: pl-2 pr-1" : ":base: px-2"
           )}
         >
@@ -136,7 +136,7 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
               {(option, index) => (
                 <>
                   <Show when={option.group !== options()[index() - 1]?.group}>
-                    <div class=":base: flex h-6 shrink-0 items-center justify-start px-2 text-xs font-medium text-gray-400">
+                    <div class=":base: flex h-6 shrink-0 items-center justify-start px-2 text-xs font-medium text-base-400">
                       {option.group}
                     </div>
                   </Show>
@@ -144,14 +144,14 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
                   <ArkCombobox.Item
                     item={option}
                     class={clsx(
-                      ":base: group/option flex shrink-0 cursor-pointer items-center justify-start rounded-lg py-0.5 pl-1 pr-0.5 text-sm font-medium text-gray-700 outline-none data-[highlighted]:bg-gradient-to-r data-[highlighted]:from-gray-500/10 data-[highlighted]:to-transparent",
+                      ":base: group/option flex shrink-0 cursor-pointer items-center justify-start rounded-lg py-0.5 pl-1 pr-0.5 text-sm font-medium text-base-700 outline-none data-[highlighted]:bg-gradient-to-r data-[highlighted]:from-base-500/10 data-[highlighted]:to-transparent",
                       scrolls() ? ":base: w-[calc(100%-0.25rem)]" : ":base: w-full"
                     )}
                   >
                     <div class=":base: flex h-6 w-6 shrink-0 items-center justify-center">
                       <div
                         class={clsx(
-                          ":base: h-5 w-5 text-gray-400 group-data-[highlighted]/option:text-gray-500",
+                          ":base: h-5 w-5 text-base-400 group-data-[highlighted]/option:text-base-500",
                           option.icon
                         )}
                       />

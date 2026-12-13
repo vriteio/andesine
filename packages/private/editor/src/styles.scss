@@ -1,6 +1,6 @@
 // Reusable checkbox control
 @mixin checkbox {
-  @apply h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-md bg-transparent outline outline-2 -outline-offset-2 outline-gray-400 disabled:pointer-events-none disabled:opacity-70 disabled:shadow-none;
+  @apply h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-md bg-transparent outline outline-2 -outline-offset-2 outline-base-400 disabled:pointer-events-none disabled:opacity-70 disabled:shadow-none;
 
   &:checked {
     background-image:
@@ -27,7 +27,7 @@ header[data-type="title"] {
 // Text and block selection
 .prose-editor {
   ::selection {
-    @apply bg-tertiary/10;
+    @apply bg-tertiary/10 dark:bg-tertiary/20;
   }
   code {
     @apply caret-tertiary;
@@ -54,10 +54,10 @@ header[data-type="title"] {
 // deleted or unreadable entry is gray.
 // The underline is thicker than the icon's lines, so a shade lighter looks the same.
 .prose-editor a {
-  @apply decoration-gray-300;
+  @apply decoration-base-300;
 
   &:hover {
-    @apply decoration-gray-400;
+    @apply decoration-base-400;
   }
 }
 
@@ -70,7 +70,7 @@ header[data-type="title"] {
   vertical-align: -0.0625em;
   background-color: currentColor;
   mask: var(--link-icon) no-repeat center / contain;
-  @apply text-gray-400;
+  @apply text-base-400;
 
   &[data-kind="entry"] {
     --link-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3e%3cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3e%3c/svg%3e");
@@ -78,11 +78,11 @@ header[data-type="title"] {
 }
 
 .prose-editor a:hover > .link-icon {
-  @apply text-gray-500;
+  @apply text-base-500;
 }
 
 .prose-editor a:has([data-unavailable]) {
-  @apply text-gray-400 decoration-gray-300;
+  @apply text-base-400 decoration-base-300;
 }
 
 [data-marquee-selecting] [data-property-value] {
@@ -104,7 +104,7 @@ header[data-type="title"] {
 // Comments
 // Blocks get an overlay, as version diffs do; tables in their scroll container (see the table view).
 .comment-highlight {
-  @apply rounded-t-sm border-b-2 border-solid border-tertiary/40 bg-gradient-to-tr from-primary/8 to-secondary/8 transition-colors;
+  @apply rounded-t-sm border-b-2 border-solid border-tertiary/40 dark:border-tertiary/60 bg-gradient-to-tr from-primary/8 dark:from-primary/15 to-secondary/8 dark:to-secondary/15 transition-colors;
 
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -116,7 +116,7 @@ header[data-type="title"] {
 
   &.comment-draft,
   &.comment-active {
-    @apply border-tertiary from-primary/15 to-secondary/15;
+    @apply border-tertiary from-primary/15 dark:from-primary/25 to-secondary/15 dark:to-secondary/25;
   }
 }
 
@@ -125,7 +125,7 @@ header[data-type="title"] {
 
   // Only for open or new threads, as a resting tint on blocks distracts.
   &::after {
-    @apply pointer-events-none absolute inset-y-0 -inset-x-2 -z-1 rounded-lg bg-gradient-to-tr from-primary/10 to-secondary/10 opacity-0 transition-opacity;
+    @apply pointer-events-none absolute inset-y-0 -inset-x-2 -z-1 rounded-lg bg-gradient-to-tr from-primary/10 to-secondary/10 dark:from-primary/20 dark:to-secondary/20 opacity-0 transition-opacity;
     content: "";
   }
 
@@ -149,11 +149,11 @@ header[data-type="title"] {
 
 // Shades a card's first comment while its content is hovered.
 [data-comment-thread-card][data-comment-linked] .comment-item:not(.comment-item ~ .comment-item) {
-  @apply bg-gradient-to-r from-gray-500/10 to-transparent;
+  @apply bg-gradient-to-r from-base-500/10 to-transparent;
 }
 
 .comment-table-shade {
-  @apply pointer-events-none absolute z-1 rounded-lg bg-gradient-to-tr from-primary/10 to-secondary/10 opacity-0 transition-opacity;
+  @apply pointer-events-none absolute z-1 rounded-lg bg-gradient-to-tr from-primary/10 to-secondary/10 dark:from-primary/20 dark:to-secondary/20 opacity-0 transition-opacity;
 
   &.comment-draft,
   &.comment-active {
@@ -296,12 +296,12 @@ header[data-type="title"] {
 
 // Table columns and cells
 .ProseMirror table {
-  @apply w-full table-fixed border-separate border border-gray-300 rounded-lg overflow-hidden;
+  @apply w-full table-fixed border-separate border border-base-300 rounded-lg overflow-hidden;
   border-spacing: 0;
 
   td,
   th {
-    @apply relative border-0 border-t border-gray-300 p-2 align-top;
+    @apply relative border-0 border-t border-base-300 p-2 align-top;
     overflow-wrap: anywhere;
 
     > p {
@@ -318,11 +318,11 @@ header[data-type="title"] {
   }
 
   th {
-    @apply bg-gray-100/80 font-semibold text-left;
+    @apply bg-base-100/80 font-semibold text-left;
   }
 
   .selectedCell::after {
-    @apply absolute inset-0 z-1 pointer-events-none bg-tertiary/10;
+    @apply absolute inset-0 z-1 pointer-events-none bg-tertiary/10 dark:bg-tertiary/20;
     content: "";
   }
 }
@@ -369,14 +369,26 @@ header[data-type="title"] {
 
 .version-diff-added {
   --version-diff-tint: rgb(34 197 94 / 0.1);
+
+  @media (prefers-color-scheme: dark) {
+    --version-diff-tint: rgb(34 197 94 / 0.18);
+  }
 }
 
 .version-diff-removed {
   --version-diff-tint: rgb(239 68 68 / 0.1);
+
+  @media (prefers-color-scheme: dark) {
+    --version-diff-tint: rgb(239 68 68 / 0.18);
+  }
 }
 
 .version-diff-modified {
   --version-diff-tint: rgb(59 130 246 / 0.1);
+
+  @media (prefers-color-scheme: dark) {
+    --version-diff-tint: rgb(59 130 246 / 0.18);
+  }
 }
 
 .version-diff-inline {
@@ -388,19 +400,19 @@ header[data-type="title"] {
 .version-diff-block.version-diff-added::after,
 .version-diff-table-shade.version-diff-added,
 .version-diff-inline.version-diff-added {
-  @apply bg-green-500/10;
+  @apply bg-green-500/10 dark:bg-green-500/20;
 }
 
 .version-diff-block.version-diff-removed::after,
 .version-diff-table-shade.version-diff-removed,
 .version-diff-inline.version-diff-removed {
-  @apply bg-red-500/10;
+  @apply bg-red-500/10 dark:bg-red-500/20;
 }
 
 .version-diff-block.version-diff-modified::after,
 .version-diff-table-shade.version-diff-modified,
 .version-diff-inline.version-diff-modified {
-  @apply bg-blue-500/10;
+  @apply bg-blue-500/10 dark:bg-blue-500/20;
 }
 
 .version-diff-removed-inline {
@@ -435,20 +447,20 @@ header[data-type="title"] {
 }
 
 .version-diff-badge-added {
-  @apply bg-green-500/10 text-green-500;
+  @apply bg-green-500/10 dark:bg-green-500/20 text-green-500;
 }
 
 .version-diff-badge-removed {
-  @apply bg-red-500/10 text-red-500;
+  @apply bg-red-500/10 dark:bg-red-500/20 text-red-500;
 }
 
 .version-diff-badge-modified {
-  @apply bg-blue-500/10 text-blue-500;
+  @apply bg-blue-500/10 dark:bg-blue-500/20 text-blue-500;
 }
 
 // Changed attributes, as the suggestion chip shows them.
 .version-diff-attributes.suggestion-attributes::before {
-  @apply cursor-default border-blue-500 bg-blue-50 text-blue-700;
+  @apply cursor-default border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300;
 }
 
 .prose-editor :where(h1, h2, h3, h4, h5, h6):has(.version-diff-badges-anchor)::before {
@@ -465,11 +477,11 @@ header[data-type="title"] {
 }
 
 .suggestion-added {
-  @apply border-green-500 bg-green-500/15;
+  @apply border-green-500 bg-green-500/15 dark:bg-green-500/22;
 }
 
 .suggestion-removed {
-  @apply border-red-500 bg-red-500/15 line-through decoration-red-500;
+  @apply border-red-500 bg-red-500/15 dark:bg-red-500/22 line-through decoration-red-500;
 }
 
 .suggestion-removed + .suggestion-added,
@@ -489,11 +501,19 @@ header[data-type="title"] {
 
 .suggestion-added-block {
   --suggestion-tint: rgb(34 197 94 / 0.1);
+
+  @media (prefers-color-scheme: dark) {
+    --suggestion-tint: rgb(34 197 94 / 0.18);
+  }
 }
 
 .suggestion-removed-block {
   @apply line-through decoration-red-500;
   --suggestion-tint: rgb(239 68 68 / 0.1);
+
+  @media (prefers-color-scheme: dark) {
+    --suggestion-tint: rgb(239 68 68 / 0.18);
+  }
 }
 
 hr.suggestion-removed-block {
@@ -540,7 +560,7 @@ hr.suggestion-removed-block {
   @apply relative;
 
   &::before {
-    @apply absolute right-3 top-0 z-2 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-md border border-solid border-green-500 bg-green-50 px-1.5 py-0.5 font-sans text-xs font-medium text-green-700 transition-colors;
+    @apply absolute right-3 top-0 z-2 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-md border border-solid border-green-500 bg-green-50 dark:bg-green-950 px-1.5 py-0.5 font-sans text-xs font-medium text-green-700 dark:text-green-300 transition-colors;
     content: attr(data-suggestion-attributes) / "";
   }
 }
@@ -549,28 +569,36 @@ hr.suggestion-removed-block {
 .suggestion-faded:not(:hover) {
   &.suggestion-added,
   .suggestion-added {
-    @apply border-green-500/40 bg-green-500/8;
+    @apply border-green-500/40 bg-green-500/8 dark:bg-green-500/12;
   }
 
   &.suggestion-removed,
   .suggestion-removed {
-    @apply border-red-500/40 bg-red-500/8 decoration-red-500/70;
+    @apply border-red-500/40 bg-red-500/8 dark:bg-red-500/12 decoration-red-500/70;
   }
 
   &.suggestion-added-block,
   .suggestion-added-block {
     --suggestion-tint: rgb(34 197 94 / 0.04);
+
+    @media (prefers-color-scheme: dark) {
+      --suggestion-tint: rgb(34 197 94 / 0.08);
+    }
   }
 
   &.suggestion-removed-block,
   .suggestion-removed-block {
     @apply decoration-red-500/70;
     --suggestion-tint: rgb(239 68 68 / 0.04);
+
+    @media (prefers-color-scheme: dark) {
+      --suggestion-tint: rgb(239 68 68 / 0.08);
+    }
   }
 
   &.suggestion-attributes::before,
   .suggestion-attributes::before {
-    @apply border-green-500/40 text-green-700/60;
+    @apply border-green-500/40 text-green-700/60 dark:text-green-300/60;
   }
 }
 
@@ -708,7 +736,7 @@ header:only-of-type.is-empty:first-child::before,
 .ProseMirror[data-editor-mode="schema"] > p.is-empty::before,
 .ProseMirror > p.is-empty[data-field-prompt]::before,
 .ProseMirror [data-fragment-node-view] p.is-empty::before {
-  @apply float-left h-0 pointer-events-none text-gray-300;
+  @apply float-left h-0 pointer-events-none text-base-300;
   content: attr(data-placeholder);
 }
 
@@ -741,7 +769,7 @@ header:only-of-type.is-empty:first-child::before,
   font-kerning: none;
   :where(h1, h2, h3, h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
     &::before {
-      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
+      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-base-400;
       font-family: "JetBrainsMonoVariable", monospace;
     }
 
@@ -815,10 +843,10 @@ header:only-of-type.is-empty:first-child::before,
     }
   }
   :where([data-type="horizontal-rule"]):not(:where(.not-prose, .not-prose *)) {
-    @apply box-border w-full cursor-pointer rounded-lg px-2 py-3 transition-colors @hover:bg-gray-100;
+    @apply box-border w-full cursor-pointer rounded-lg px-2 py-3 transition-colors @hover:bg-base-100 dark:@hover:bg-base-150;
 
     > hr {
-      @apply m-0! rounded-full border border-gray-200 pointer-events-none;
+      @apply m-0! rounded-full border border-base-200 pointer-events-none;
     }
 
     &.ProseMirror-selectednode > hr {
@@ -853,10 +881,8 @@ header:only-of-type.is-empty:first-child::before,
 
 // Typography overrides
 .prose {
-  --un-prose-lists: #6b7280;
-  --un-prose-hr: #6b7280;
-  --un-prose-invert-lists: #9ca3af;
-  --un-prose-invert-hr: #9ca3af;
+  --un-prose-lists: theme("colors.base.500");
+  --un-prose-hr: theme("colors.base.500");
   :where(div > .ProseMirror, blockquote, li) {
     &
       > :where(div, ul, ol, p, blockquote, hr):not(.ProseMirror-gapcursor)
@@ -879,26 +905,26 @@ header:only-of-type.is-empty:first-child::before,
   }
 
   :where(blockquote):not(:where(.not-prose, .not-prose *)) {
-    @apply border-l-3 pl-5.5 border-solid border-gray-300 not-italic text-gray-500;
+    @apply border-l-3 pl-5.5 border-solid border-base-300 not-italic text-base-500;
   }
   :where(code):not(:where(.not-prose, .not-prose *, pre *)) {
     &::after {
       content: unset !important;
     }
     &::before {
-      @apply bg-gray-950/2.5 h-full w-full rounded-md absolute top-0 left-0 pointer-events-none -z-10;
+      @apply bg-base-950/2.5 dark:bg-base-950/5 h-full w-full rounded-md absolute top-0 left-0 pointer-events-none -z-10;
       content: "";
     }
     @apply relative bg-gradient-to-tr text-transparent bg-clip-text font-medium py-0.5 px-1 whitespace-pre-wrap z-0;
     font-family: "JetBrainsMonoVariable", monospace !important;
-    @apply caret-gray-700;
+    @apply caret-base-700;
   }
   :where(pre) {
     @apply rounded-lg my-0;
     font-family: "JetBrainsMonoVariable", monospace !important;
   }
   :where(mark) {
-    @apply text-gray-700;
+    @apply text-base-700;
   }
 }
 
@@ -921,7 +947,7 @@ header:only-of-type.is-empty:first-child::before,
 }
 
 .boundary-cursor {
-  @apply relative z-1 inline-block w-px -translate-y-px -mr-px align-middle bg-gray-700 pointer-events-none;
+  @apply relative z-1 inline-block w-px -translate-y-px -mr-px align-middle bg-base-700 pointer-events-none;
   height: 1.34375rem;
   animation: boundary-cursor-blink 1s steps(1, end) infinite;
 }
@@ -962,7 +988,7 @@ header:only-of-type.is-empty:first-child::before,
   @apply absolute -left-10 top-0 flex h-8 w-8 items-center justify-center text-amber-500;
 }
 .prose-editor .element-content-badge-frame {
-  @apply flex rounded-md bg-amber-500/10 p-1;
+  @apply flex rounded-md bg-amber-500/10 dark:bg-amber-500/20 p-1;
 }
 .prose-editor .element-content-badge[hidden],
 .prose-editor .element-node[data-drag-handle-target] > .element-content-badge {
@@ -984,7 +1010,7 @@ header:only-of-type.is-empty:first-child::before,
   @apply my-0;
 }
 .prose-editor .element-tag {
-  @apply font-mono text-sm text-gray-400 my-0.5;
+  @apply font-mono text-sm text-base-400 my-0.5;
   white-space: break-spaces;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -1078,7 +1104,7 @@ header:only-of-type.is-empty:first-child::before,
 /* Code blocks */
 /* The padding holds the background, which reaches past the code; margins are as for other blocks. */
 .prose-editor .code-block-node {
-  @apply relative my-2 py-2 font-mono text-sm text-gray-700;
+  @apply relative my-2 py-2 font-mono text-sm text-base-700;
   min-width: 0;
 }
 .prose-editor .code-block-node .cm-editor,
@@ -1087,7 +1113,7 @@ header:only-of-type.is-empty:first-child::before,
 }
 .prose-editor .code-block-node .cm-selectionBackground,
 .prose-editor .code-mixed-selection {
-  @apply bg-tertiary/10!;
+  @apply bg-tertiary/10 dark:bg-tertiary/20!;
 }
 // A selection that continues outside a code block is painted from the editor state: natively, it'd
 // cover all the block with its line numbers, and Safari clamps it, moving its caret elsewhere.
@@ -1118,7 +1144,7 @@ header:only-of-type.is-empty:first-child::before,
   min-width: var(--code-content-width, 0px);
 }
 .prose-editor .code-block-node .cm-editor::before {
-  @apply absolute rounded-lg bg-gray-50 pointer-events-none;
+  @apply absolute rounded-lg bg-base-50 pointer-events-none;
   content: "";
   top: -0.5rem;
   bottom: -0.5rem;
@@ -1162,7 +1188,7 @@ header:only-of-type.is-empty:first-child::before,
 
 /* Code block line numbers */
 .prose-editor .code-block-node .cm-gutters {
-  @apply border-none bg-gray-50 pl-2 text-gray-400;
+  @apply border-none bg-base-50 pl-2 text-base-400;
 }
 .prose-editor .code-block-node .cm-lineNumbers .cm-gutterElement {
   @apply pl-0 pr-3;
@@ -1173,7 +1199,7 @@ header:only-of-type.is-empty:first-child::before,
 .prose-editor .code-block-indent-guides {
   background-image: repeating-linear-gradient(
     to right,
-    theme("colors.gray.200") 0 1px,
+    theme("colors.base.200") 0 1px,
     transparent 1px var(--code-indent-unit)
   );
   background-size: var(--code-indent-width) 100%;

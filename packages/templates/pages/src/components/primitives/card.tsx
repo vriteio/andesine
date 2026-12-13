@@ -13,8 +13,8 @@ const Card: ParentComponent<CardProps> = (props) => {
     <div
       {...rest}
       class={clsx(
-        ":base: rounded-2xl border border-gray-200 bg-gray-50 p-2 outline-none",
-        local.shade && ":base: shadow-[0_0_12px_0px] shadow-gray-900/8",
+        ":base: rounded-2xl border border-base-200 bg-base-50 p-2 outline-none",
+        local.shade && ":base: shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
         local.class
       )}
     />

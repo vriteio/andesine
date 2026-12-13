@@ -182,12 +182,12 @@ const VersionHistoryList: Component<VersionHistoryListProps> = (props) => {
                     onClick={props.onRefresh}
                   >
                     <div class="flex h-6 w-6 items-center justify-center">
-                      <div class="i-lucide:refresh-cw h-4.5 w-4.5 text-gray-400" />
+                      <div class="i-lucide:refresh-cw h-4.5 w-4.5 text-base-400" />
                     </div>
                     <span class="min-w-0 flex-1 text-left truncate">Try again</span>
                   </Button>
                 </div>
-                <p class="mx-1 mt-1 text-left text-xs text-gray-400">
+                <p class="mx-1 mt-1 text-left text-xs text-base-400">
                   Versions could not be loaded. Check your connection and try again.
                 </p>
               </div>
@@ -207,14 +207,14 @@ const VersionHistoryList: Component<VersionHistoryListProps> = (props) => {
                           onClick={() => option.onClick?.()}
                         >
                           <div class="flex h-6 w-6 items-center justify-center">
-                            <div class={clsx(option.icon, "h-5 w-5 text-gray-400")} />
+                            <div class={clsx(option.icon, "h-5 w-5 text-base-400")} />
                           </div>
                           <span class="min-w-0 flex-1 text-left truncate">{option.label}</span>
                         </Button>
                       )}
                     </For>
                   </div>
-                  <p class="mx-1 mt-1 text-left text-xs text-gray-400">{props.emptyMessage}</p>
+                  <p class="mx-1 mt-1 text-left text-xs text-base-400">{props.emptyMessage}</p>
                 </div>
               }
             >
@@ -279,7 +279,7 @@ const VersionHistoryList: Component<VersionHistoryListProps> = (props) => {
                         }
                       />
                       <Show when={continuesGuide()}>
-                        <div class="pointer-events-none absolute left-3.5 top-6 -bottom-1.5 w-px rounded-full bg-gray-300" />
+                        <div class="pointer-events-none absolute left-3.5 top-6 -bottom-1.5 w-px rounded-full bg-base-300" />
                       </Show>
                     </div>
                   );

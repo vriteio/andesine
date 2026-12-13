@@ -22,7 +22,7 @@ const HEX_PATTERN = /^#[\da-f]{6}$/i;
 const HEX_DRAFT_PATTERN = /^#?([\da-f]{6})$/i;
 const FALLBACK_COLOR = "#000000";
 const thumbClass =
-  "h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md shadow-black/30 outline-none focus-visible:ring-2 focus-visible:ring-gray-400";
+  "h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md shadow-black/30 outline-none focus-visible:ring-2 focus-visible:ring-base-400";
 
 const toHex = (value?: string): string => {
   return value && HEX_PATTERN.test(value) ? value.toLowerCase() : FALLBACK_COLOR;
@@ -90,10 +90,10 @@ const ColorPicker: Component<ColorPickerProps> = (props) => {
               {/* 4px from the button's edges, so its corners follow the button's 8px radius. */}
               <ArkColorPicker.ValueSwatch class="h-4 w-4 shrink-0 rounded border border-black/10" />
               <span class="min-w-0 flex-1 truncate text-start text-sm">
-                <span class="text-gray-400">#</span>
+                <span class="text-base-400">#</span>
                 {toHex(props.value).slice(1)}
               </span>
-              <span class="i-lucide:chevrons-up-down ml-auto shrink-0 text-gray-400" />
+              <span class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
             </Button>
           )}
         />
@@ -106,7 +106,7 @@ const ColorPicker: Component<ColorPickerProps> = (props) => {
                 {...contentProps()}
                 shade
                 class={clsx(
-                  ":base-2: z-50 flex w-56 flex-col gap-2 rounded-[0.625rem] bg-white p-2 pointer-events-auto shadow-gray-900/8 transition duration-200",
+                  ":base-2: z-50 flex w-56 flex-col gap-2 rounded-[0.625rem] bg-base-0 p-2 pointer-events-auto shadow-gray-900/8 dark:shadow-black/40 transition duration-200",
                   "data-[state=open]:visible data-[state=open]:opacity-100",
                   "data-[state=closed]:invisible data-[state=closed]:opacity-0 data-[state=closed]:!shadow-none"
                 )}
@@ -123,7 +123,7 @@ const ColorPicker: Component<ColorPickerProps> = (props) => {
                 </ArkColorPicker.ChannelSlider>
                 <Input
                   aria-label="Hex color"
-                  class=":base-2: w-full min-w-0 flex-none rounded-md bg-gray-50 font-mono"
+                  class=":base-2: w-full min-w-0 flex-none rounded-md bg-base-50 font-mono"
                   value={hexDraft()}
                   setValue={setHexDraft}
                   onConfirm={commitHexDraft}
@@ -136,7 +136,7 @@ const ColorPicker: Component<ColorPickerProps> = (props) => {
                         <ArkColorPicker.SwatchTrigger
                           value={preset}
                           title={preset}
-                          class="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+                          class="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-base-400"
                         >
                           <ArkColorPicker.Swatch
                             value={preset}

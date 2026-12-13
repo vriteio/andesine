@@ -218,8 +218,8 @@ const andesine = (options: AndesineOptions = {}): AstroIntegration => {
       "astro:server:setup": ({ server }) => {
         const runtime = fileURLToPath(new URL("./runtime.js", import.meta.url));
 
-        serveAssets(server, cache, config.base, getBuildSourceIDs(config));
-        servePagefind(server, config.base, async () => {
+        serveAssets(server, cache, getBuildSourceIDs(config));
+        servePagefind(server, async () => {
           return (await server.ssrLoadModule(runtime)).getSearchRecords(config);
         });
       },

@@ -128,7 +128,7 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
         () => (
           <div class="flex w-full min-w-0 flex-col gap-1 p-1 md:min-w-60" data-fragment-menu-input>
             <Input
-              class="w-full min-w-0 bg-gray-50"
+              class="w-full min-w-0 bg-base-50"
               label="Fragment name"
               placeholder="Content"
               maxLength={MAX_FRAGMENT_NAME_LENGTH}
@@ -154,10 +154,10 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
               onFocus={() => setNameInputTabIndex(-1)}
               onKeyDown={(event) => event.stopPropagation()}
             />
-            <p class="text-xs text-gray-400">
+            <p class="text-xs text-base-400">
               Available via the API as{" "}
-              <span class="bg-gray-950/2.5 rounded-md py-0.5 px-1">
-                <code class="font-mono text-gray-500 bg-gradient-to-tr text-transparent bg-clip-text">
+              <span class="bg-base-950/2.5 dark:bg-base-950/5 rounded-md py-0.5 px-1">
+                <code class="font-mono text-base-500 bg-gradient-to-tr text-transparent bg-clip-text">
                   {fragmentNameDetails().name}
                 </code>
               </span>
@@ -182,7 +182,7 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
               label="Allowed blocks"
               options={availableBlockOptions()}
               placeholder="Add block type"
-              surfaceClass="!bg-gray-50"
+              surfaceClass="!bg-base-50"
               scrollableContainerClass="scrollbar-base"
               setValue={addAllowedBlock}
             />
@@ -203,7 +203,7 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
                 setValues={setAllowedBlocks}
               />
             </Show>
-            <p class="text-xs text-gray-400">Paragraph is included by default</p>
+            <p class="text-xs text-base-400">Paragraph is included by default</p>
           </div>
         )
       ]);
@@ -252,21 +252,21 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
           onClick={props.selectFragment}
         >
           <Show when={props.selected}>
-            <span class="absolute inset-y-0 -left-2.5 -z-10 w-[calc(100%+1.25rem)] bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 md:-left-2 md:w-[calc(12rem+0.75rem)] md:rounded-lg" />
+            <span class="absolute inset-y-0 -left-2.5 -z-10 w-[calc(100%+1.25rem)] bg-gradient-to-r from-secondary via-primary to-transparent opacity-10 dark:opacity-20 md:-left-2 md:w-[calc(12rem+0.75rem)] md:rounded-lg" />
           </Show>
           <span class="relative flex h-9 min-w-0 items-center gap-1">
             <span
               data-node-selection-icon
               class={clsx(
                 "h-4.5 w-4.5 shrink-0 i-lucide:letter-text",
-                props.selected ? "bg-gradient-to-tr" : "text-gray-300"
+                props.selected ? "bg-gradient-to-tr" : "text-base-300"
               )}
             />
             <span
               data-node-selection-label
               class={clsx(
                 "min-w-0 truncate text-start",
-                props.selected ? "bg-gradient-to-tr bg-clip-text text-transparent" : "text-gray-500"
+                props.selected ? "bg-gradient-to-tr bg-clip-text text-transparent" : "text-base-500"
               )}
             >
               {props.attrs.name || "Content"}
@@ -286,7 +286,7 @@ const FragmentMenu = (props: FragmentMenuProps): JSX.Element => {
               "h-px flex-1 rounded-full",
               props.selected
                 ? "bg-gradient-to-r from-secondary via-primary to-transparent"
-                : "bg-gray-200"
+                : "bg-base-200"
             )}
           />
         </button>

@@ -23,7 +23,7 @@ interface LoadErrorProps {
 const CatalogCard: Component<CatalogCardProps> = (props) => (
   <button
     type="button"
-    class="flex min-w-0 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-[0_0_12px_0px] shadow-gray-900/8 outline-none @hover:bg-gray-50 focus-visible:bg-gray-50"
+    class="flex min-w-0 flex-col gap-3 rounded-2xl border border-base-200 bg-base-0 p-3 text-left shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40 outline-none @hover:bg-base-50 dark:@hover:bg-base-150 focus-visible:bg-base-50 dark:focus-visible:bg-base-150"
     onClick={props.onOpen}
   >
     <div class="flex w-full items-center gap-2">
@@ -35,13 +35,13 @@ const CatalogCard: Component<CatalogCardProps> = (props) => (
       />
       <div class="flex min-w-0 flex-1 flex-col">
         <div class="flex items-center gap-2">
-          <span class="flex-1 truncate font-medium text-gray-900">{props.item.displayName}</span>
-          <div class="i-lucide:arrow-right h-4 w-4 shrink-0 text-gray-300" />
+          <span class="flex-1 truncate font-medium text-base-900">{props.item.displayName}</span>
+          <div class="i-lucide:arrow-right h-4 w-4 shrink-0 text-base-300" />
         </div>
-        <span class="truncate font-mono text-xs text-gray-400">{props.item.version}</span>
+        <span class="truncate font-mono text-xs text-base-400">{props.item.version}</span>
       </div>
     </div>
-    <p class="line-clamp-3 px-1 text-sm text-gray-500">{props.item.description}</p>
+    <p class="line-clamp-3 px-1 text-sm text-base-500">{props.item.description}</p>
   </button>
 );
 const CatalogList: Component<CatalogListProps> = (props) => {
@@ -56,10 +56,10 @@ const CatalogList: Component<CatalogListProps> = (props) => {
       when={items().length}
       fallback={
         <Card
-          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
           shade
         >
-          <div class="i-tabler:puzzle h-5.5 w-5.5 text-gray-300" />
+          <div class="i-tabler:puzzle h-5.5 w-5.5 text-base-300" />
           No extensions available
         </Card>
       }
@@ -73,8 +73,8 @@ const CatalogList: Component<CatalogListProps> = (props) => {
   );
 };
 const LoadError: Component<LoadErrorProps> = (props) => (
-  <div class="flex h-16 items-center justify-center gap-2 text-sm text-gray-400">
-    <div class="i-lucide:circle-alert h-5.5 w-5.5 text-gray-300" />
+  <div class="flex h-16 items-center justify-center gap-2 text-sm text-base-400">
+    <div class="i-lucide:circle-alert h-5.5 w-5.5 text-base-300" />
     The catalog could not be loaded
     <Button variant="secondary" onClick={props.onRetry}>
       Retry

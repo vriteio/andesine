@@ -128,12 +128,12 @@ const SearchResultContent: Component<SearchResultContentProps> = (props) => (
         keyed
         fallback={props.icon}
       >
-        {(icon) => <div class={clsx("h-5.5 w-5.5", props.iconClass || "text-gray-400", icon)} />}
+        {(icon) => <div class={clsx("h-5.5 w-5.5", props.iconClass || "text-base-400", icon)} />}
       </Show>
     </div>
     <div class="flex min-w-0 flex-1 flex-col leading-tight">
       <span class="truncate leading-4.5">{props.label}</span>
-      <span class="max-w-4/5 line-clamp-2 text-xs font-normal leading-tight text-gray-400">
+      <span class="max-w-4/5 line-clamp-2 text-xs font-normal leading-tight text-base-400">
         <Show when={props.sublabel} fallback={"..."} keyed>
           {(sublabel) => (
             <Show when={props.highlight} keyed fallback={getContentPreview(sublabel, "")}>
@@ -159,8 +159,8 @@ const SearchResultItem: Component<SearchResultItemProps> = (props) => (
     class={clsx(
       SEARCH_RESULT_CLASS,
       "group w-full select-none media-mouse:cursor-pointer",
-      props.selected && "md:bg-gradient-to-r md:from-gray-500/10 md:to-transparent",
-      props.disabled && "text-gray-400"
+      props.selected && "md:bg-gradient-to-r md:from-base-500/10 md:to-transparent",
+      props.disabled && "text-base-400"
     )}
     style={{ "min-height": SEARCH_RESULT_MIN_HEIGHT }}
     onPointerEnter={props.onSelect}
@@ -179,7 +179,7 @@ const SearchResultLink: Component<SearchResultLinkProps> = (props) => (
     type="button"
     class={clsx(
       SEARCH_RESULT_CLASS,
-      "group w-full select-none media-mouse:cursor-pointer media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-gray-500/10 media-mouse:hover:to-transparent"
+      "group w-full select-none media-mouse:cursor-pointer media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent"
     )}
     onClick={props.onClick}
   >
@@ -194,7 +194,7 @@ const SearchResultNotice: Component<SearchResultNoticeProps> = (props) => (
   >
     <SearchResultContent
       icon={props.icon}
-      iconClass={props.color === "danger" ? "text-red-500" : "text-gray-400"}
+      iconClass={props.color === "danger" ? "text-red-500" : "text-base-400"}
       label={props.label}
       sublabel={props.sublabel}
     />

@@ -24,7 +24,7 @@ interface ElementViewProps {
 // Editor content column: `#editor-container` classes, as a block box as `.ProseMirror`, plus the copied `.prose-editor` rules.
 const entryClass = clsx(
   styles.entry,
-  "prose prose-headings:font-semibold prose-headings:text-gray-700 prose-bold:text-gray-700 relative mx-auto w-full max-w-[44rem]"
+  "prose prose-headings:font-semibold prose-headings:text-base-700 prose-bold:text-base-700 relative mx-auto w-full max-w-[44rem]"
 );
 
 // Icons from `propertyTypeDetails` in `packages/private/editor/src/ui/views/property-view/menu.tsx`.
@@ -49,15 +49,15 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 const Properties: Component<PropertiesProps> = (props) => (
   <div class="not-prose flex flex-col">
     <div class="mt-3 hidden h-4 w-full items-center gap-2 md:flex">
-      <span class="text-xs text-gray-300">Properties</span>
-      <div class="h-px flex-1 rounded-full bg-gray-200" />
+      <span class="text-xs text-base-300">Properties</span>
+      <div class="h-px flex-1 rounded-full bg-base-200" />
     </div>
     <For each={props.properties}>
       {(property) => (
         <div class="relative flex min-h-9 w-full flex-wrap items-start gap-x-4 md:flex-nowrap">
           <div class="flex h-9 min-w-0 max-w-full items-center gap-1 text-sm font-medium md:w-48 md:shrink-0">
-            <div class={clsx("h-4.5 w-4.5 shrink-0 text-gray-300", propertyIcons[property.type])} />
-            <span class="min-w-0 truncate text-gray-500">{property.label}</span>
+            <div class={clsx("h-4.5 w-4.5 shrink-0 text-base-300", propertyIcons[property.type])} />
+            <span class="min-w-0 truncate text-base-500">{property.label}</span>
           </div>
           {/* Disabled for interactions, but at full opacity as the page's content. */}
           <div class="pointer-events-none flex min-h-9 min-w-0 flex-[1_1_auto] items-center py-0.5 md:flex-1 [&_[data-disabled]]:!opacity-100 [&_button]:!opacity-100">
@@ -91,9 +91,9 @@ const Properties: Component<PropertiesProps> = (props) => (
 // A named fragment's label, as schema fragments show in the editor.
 const FragmentLabel: Component<FragmentLabelProps> = (props) => (
   <div class="not-prose flex h-9 w-full items-center gap-1 text-sm font-medium">
-    <span class="i-lucide:letter-text h-4.5 w-4.5 shrink-0 text-gray-300" />
-    <span class="mr-1 min-w-0 truncate text-gray-500">{props.label}</span>
-    <span class="h-px flex-1 rounded-full bg-gray-200" />
+    <span class="i-lucide:letter-text h-4.5 w-4.5 shrink-0 text-base-300" />
+    <span class="mr-1 min-w-0 truncate text-base-500">{props.label}</span>
+    <span class="h-px flex-1 rounded-full bg-base-200" />
   </div>
 );
 // An area an extension's element view could render in the document.

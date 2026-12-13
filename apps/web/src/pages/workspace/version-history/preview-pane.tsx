@@ -215,7 +215,7 @@ const VersionPreviewContent: Component<VersionPreviewContentProps> = (props) => 
                           onScrollContainer={setPreviousScrollContainer}
                         />
                       </div>
-                      <div class="h-full w-px shrink-0 bg-gradient-to-b from-gray-200/0 via-gray-200 to-gray-200/0" />
+                      <div class="h-full w-px shrink-0 bg-gradient-to-b from-base-200/0 via-base-200 to-base-200/0" />
                       <div class="relative min-h-0 flex-1 overflow-hidden px-1">
                         <Editor
                           class={SIDE_BY_SIDE_CONTENT_PADDING}

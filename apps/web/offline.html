@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f9fafb" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e0e" />
     <title>Offline | Andesine</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/styles.scss" />
@@ -18,6 +19,12 @@
         background: #f3f4f6;
         color: #374151;
         font-family: system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        body:has(#app > main[data-offline-fallback]) {
+          background: #0e0e0e;
+          color: #d4d4d4;
+        }
       }
       [data-offline-fallback] {
         max-width: 24rem;

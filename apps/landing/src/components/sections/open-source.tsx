@@ -25,7 +25,7 @@ const OpenSource: Component<OpenSourceProps> = (props) => (
         Star on GitHub
         <Show when={props.stars}>
           {(stars) => (
-            <span class="ml-0.5 flex items-center gap-1 border-l border-gray-200 pl-2 text-gray-500">
+            <span class="ml-0.5 flex items-center gap-1 border-l border-base-200 pl-2 text-base-500">
               <span aria-hidden="true" class="i-lucide:star h-4 w-4" />
               {starFormat.format(stars())}
             </span>

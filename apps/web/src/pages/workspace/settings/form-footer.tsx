@@ -15,7 +15,7 @@ interface FormFooterProps {
 const FormFooter: ParentComponent<FormFooterProps> = (props) => (
   <>
     <div class="flex h-4 w-full items-center justify-center">
-      <div class="h-px flex-1 bg-gray-200" />
+      <div class="h-px flex-1 bg-base-200" />
     </div>
     <Dynamic component={props.fallback ? Suspense : Fragment} fallback={props.fallback}>
       <div class="flex items-center justify-end gap-2">

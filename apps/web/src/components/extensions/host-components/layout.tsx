@@ -22,7 +22,7 @@ const columnClasses = {
   4: "grid-cols-2 md:grid-cols-4"
 };
 const paddingClasses = { none: "p-0", small: "p-1", medium: "p-2", large: "p-4" };
-const backgroundClasses = { none: "", soft: "bg-gray-100", contrast: "bg-gray-50" };
+const backgroundClasses = { none: "", soft: "bg-base-100", contrast: "bg-base-50" };
 const maxHeightClasses = { small: "max-h-40", medium: "max-h-64", large: "max-h-96" };
 const layoutComponents: Pick<
   HostComponents,
@@ -33,7 +33,7 @@ const layoutComponents: Pick<
   SaveBar: (props) => (
     <>
       <div class="flex h-4 w-full items-center justify-center">
-        <div class="h-px flex-1 bg-gray-200" />
+        <div class="h-px flex-1 bg-base-200" />
       </div>
       <div class="flex items-center justify-end gap-2">
         <Tooltip content="Discard changes">
@@ -95,14 +95,14 @@ const layoutComponents: Pick<
         ":base: min-w-0 rounded-lg",
         paddingClasses[props.props.padding ?? "medium"],
         backgroundClasses[props.props.background ?? "none"],
-        props.props.border && "border border-gray-200",
+        props.props.border && "border border-base-200",
         props.props.class
       )}
     >
       {props.children}
     </div>
   ),
-  Divider: () => <div role="separator" class="h-px w-full shrink-0 bg-gray-200" />,
+  Divider: () => <div role="separator" class="h-px w-full shrink-0 bg-base-200" />,
   ScrollArea: (props) => (
     <div
       class={clsx(

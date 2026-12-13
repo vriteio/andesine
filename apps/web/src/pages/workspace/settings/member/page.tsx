@@ -75,12 +75,12 @@ const MemberSettingsPage: Component = () => {
     <div class="flex min-w-0 flex-col">
       <SettingsSection label="Member details">
         <Setting label="Email" description="The member's account email" fade={false}>
-          <span class="flex min-w-0 truncate text-sm text-gray-400">{member()?.profile.email}</span>
+          <span class="flex min-w-0 truncate text-sm text-base-400">{member()?.profile.email}</span>
         </Setting>
         <Setting label="Role" description="Permissions across the workspace" fade={false}>
           <Show
             when={canManage()}
-            fallback={<span class="text-sm text-gray-400">{selectedRole()?.name}</span>}
+            fallback={<span class="text-sm text-base-400">{selectedRole()?.name}</span>}
           >
             <Select
               class="w-full max-w-48"

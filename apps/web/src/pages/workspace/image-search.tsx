@@ -237,9 +237,9 @@ const ImageSearch = (props: ImageSearchProps) => {
                             aria-selected={index() === selectedIndex()}
                             onPointerEnter={() => setSelectedIndex(index())}
                             class={clsx(
-                              "group flex min-w-0 shrink-0 items-center gap-3 rounded-lg p-2 text-left focus-visible:bg-gray-100",
+                              "group flex min-w-0 shrink-0 items-center gap-3 rounded-lg p-2 text-left focus-visible:bg-base-100 dark:focus-visible:bg-base-150",
                               index() === selectedIndex() &&
-                                "bg-gradient-to-r from-gray-500/10 to-transparent"
+                                "bg-gradient-to-r from-base-500/10 to-transparent"
                             )}
                             onClick={() => props.onSelect(image)}
                           >
@@ -254,7 +254,7 @@ const ImageSearch = (props: ImageSearchProps) => {
                             <div class="min-w-0 flex-1">
                               <div class="truncate text-sm font-medium">{image.filename}</div>
                               <Show when={image.description}>
-                                <div class="line-clamp-2 text-xs text-gray-400">
+                                <div class="line-clamp-2 text-xs text-base-400">
                                   {image.description}
                                 </div>
                               </Show>

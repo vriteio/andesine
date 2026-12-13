@@ -229,7 +229,7 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
                   <IconButton
                     icon="i-lucide:arrow-left"
                     class="w-full gap-1"
-                    iconProps={{ class: "h-5 w-5 text-gray-400" }}
+                    iconProps={{ class: "h-5 w-5 text-base-400" }}
                     text="base"
                     size="medium"
                     label="Go back"

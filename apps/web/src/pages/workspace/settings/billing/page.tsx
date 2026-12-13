@@ -48,7 +48,7 @@ const BillingSettingsPage: Component = () => {
     <Show
       when={currentWorkspace()?.billingEnabled}
       fallback={
-        <p class="text-sm text-gray-500">
+        <p class="text-sm text-base-500">
           All Pro features are included in this installation. No subscription is required.
         </p>
       }

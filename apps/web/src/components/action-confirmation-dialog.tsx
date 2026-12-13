@@ -74,7 +74,7 @@ const ConfirmationDialogActionButton: Component<ConfirmationDialogActionButtonPr
     {(icon) => (
       <IconButton
         icon={icon()}
-        iconProps={{ class: clsx("h-4 w-4", props.secondary && "text-gray-400") }}
+        iconProps={{ class: clsx("h-4 w-4", props.secondary && "text-base-400") }}
         label={props.action.label}
         variant={actionVariants[props.color ?? "base"]}
         text="base"
@@ -94,7 +94,7 @@ const ActionConfirmationContent: Component<ActionConfirmationContentProps> = (pr
     <>
       <div class="flex flex-col gap-0.5">
         <h3 class="break-words text-lg font-semibold leading-tight">{props.title}</h3>
-        <div class="break-words text-sm leading-tight text-gray-400">{props.description}</div>
+        <div class="break-words text-sm leading-tight text-base-400">{props.description}</div>
       </div>
       <Show when={props.affected.length > 0}>
         <Card
@@ -110,18 +110,18 @@ const ActionConfirmationContent: Component<ActionConfirmationContentProps> = (pr
               {(item, index) => (
                 <>
                   <Show when={index() !== 0}>
-                    <div class="w-full h-px bg-gray-200 px-5 my-2 shrink-0 rounded-full" />
+                    <div class="w-full h-px bg-base-200 px-5 my-2 shrink-0 rounded-full" />
                   </Show>
                   <div class="flex items-start justify-center gap-1.5">
                     <div class="h-6 w-6 flex justify-center items-center">
                       <div
-                        class={`${item.icon || "i-lucide:user"} h-5 w-5 shrink-0 text-gray-400`}
+                        class={`${item.icon || "i-lucide:user"} h-5 w-5 shrink-0 text-base-400`}
                       />
                     </div>
                     <div class="flex min-w-0 flex-1 flex-col">
                       <span class="truncate text-base h-6">{item.label}</span>
                       <Show when={item.detail}>
-                        <span class="truncate text-xs text-gray-400 -mt-1">{item.detail}</span>
+                        <span class="truncate text-xs text-base-400 -mt-1">{item.detail}</span>
                       </Show>
                     </div>
                   </div>
@@ -132,7 +132,7 @@ const ActionConfirmationContent: Component<ActionConfirmationContentProps> = (pr
         </Card>
       </Show>
       <Show when={props.warning}>
-        <div class="text-sm leading-tight text-gray-400">{props.warning}</div>
+        <div class="text-sm leading-tight text-base-400">{props.warning}</div>
       </Show>
       <Show
         when={props.secondaryAction}
@@ -166,10 +166,10 @@ const ActionConfirmationContent: Component<ActionConfirmationContentProps> = (pr
                 disabled={secondaryAction().loading}
                 class="w-full"
               />
-              <div class="flex items-center gap-2 text-xs text-gray-400">
-                <div class="h-px flex-1 bg-gray-200" />
+              <div class="flex items-center gap-2 text-xs text-base-400">
+                <div class="h-px flex-1 bg-base-200" />
                 or
-                <div class="h-px flex-1 bg-gray-200" />
+                <div class="h-px flex-1 bg-base-200" />
               </div>
               <ConfirmationDialogActionButton
                 action={secondaryAction()}

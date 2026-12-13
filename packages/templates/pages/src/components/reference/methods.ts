@@ -10,7 +10,7 @@ const methodColors: Record<string, string> = {
 };
 const methodLabels: Record<string, string> = { delete: "DEL", options: "OPT" };
 
-const getMethodColor = (method: string): string => methodColors[method] ?? "text-gray-500";
+const getMethodColor = (method: string): string => methodColors[method] ?? "text-base-500";
 /** A short label that fits the navigation, e.g. `DEL` for `delete`. */
 const getMethodLabel = (method: string): string => methodLabels[method] ?? method.toUpperCase();
 

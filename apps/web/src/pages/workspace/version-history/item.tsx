@@ -78,7 +78,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
           ? "bg-gradient-to-tr from-secondary via-primary to-secondary"
           : publishedToCurrentChannel()
             ? "text-green-500"
-            : "text-gray-400 media-mouse:group-hover/version-icon:text-gray-600"
+            : "text-base-400 media-mouse:group-hover/version-icon:text-base-600"
       )}
     />
   );
@@ -198,10 +198,10 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
               >
                 <div class="relative h-6 w-6 flex justify-center items-center">
                   {versionIcon()}
-                  <div class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-[0.1875rem] bg-gray-200 media-mouse:group-hover:bg-gray-300">
+                  <div class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-[0.1875rem] bg-base-200 media-mouse:group-hover:bg-base-300">
                     <div
                       class={clsx(
-                        "h-2.5 w-2.5 text-gray-500",
+                        "h-2.5 w-2.5 text-base-500",
                         props.expanded ? "i-lucide:chevron-down" : "i-lucide:chevron-right"
                       )}
                     />
@@ -217,7 +217,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
         renderLabel={(currentLabel) => (
           <div class="flex min-w-0 flex-1 flex-col leading-tight">
             <div class="flex min-w-0 flex-1">{currentLabel}</div>
-            <div class="flex w-full min-w-0 items-center gap-1 text-left text-xs font-normal text-gray-400">
+            <div class="flex w-full min-w-0 items-center gap-1 text-left text-xs font-normal text-base-400">
               <TimeAgo
                 class="!items-start !justify-start"
                 date={props.version.createdAt}
@@ -227,7 +227,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
                 placement="bottom-start"
               />
               <Show when={props.version.contributorIDs.length > 0}>
-                <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+                <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
                 <Tooltip
                   content={
                     <div class="flex flex-col items-start gap-px">
@@ -249,7 +249,7 @@ const VersionHistoryItem: Component<VersionHistoryItemProps> = (props) => {
                 </Tooltip>
               </Show>
               <Show when={assignedChannels().length > 0}>
-                <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+                <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
                 <Tooltip
                   content={
                     <div class="flex flex-col items-start gap-px">

@@ -21,7 +21,7 @@ const CreateChannelDialog: Component<CreateChannelDialogProps> = (props) => (
   >
     <div class="flex flex-col gap-0.5">
       <h3 class="text-lg font-semibold leading-tight">Create channel</h3>
-      <p class="text-sm leading-tight text-gray-400">
+      <p class="text-sm leading-tight text-base-400">
         Channels let you publish separate versions of the same content.
       </p>
     </div>
@@ -56,10 +56,10 @@ const CreateChannelDialog: Component<CreateChannelDialogProps> = (props) => (
         }}
       />
       <Show when={props.code && !props.error}>
-        <p class="text-xs text-gray-400">
+        <p class="text-xs text-base-400">
           Will be available via the API as{" "}
-          <span class="bg-gray-950/2.5 rounded-md py-0.5 px-1">
-            <code class="font-mono text-gray-500 bg-gradient-to-tr text-transparent bg-clip-text">
+          <span class="bg-base-950/2.5 dark:bg-base-950/5 rounded-md py-0.5 px-1">
+            <code class="font-mono text-base-500 bg-gradient-to-tr text-transparent bg-clip-text">
               {props.code}
             </code>
           </span>

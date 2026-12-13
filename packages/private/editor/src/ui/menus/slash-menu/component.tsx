@@ -161,7 +161,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
   return (
     <Card
       class={clsx(
-        "md:w-64 m-0 overflow-hidden transition duration-200 transform origin-top-left py-0 relative bg-white",
+        "md:w-64 m-0 overflow-hidden transition duration-200 transform origin-top-left py-0 relative bg-base-0",
         props.state.items.length > 0 ? "px-2" : "px-1",
         props.state.items.length > 11 && "pr-1"
       )}
@@ -193,7 +193,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
           {(menuItem, index) => (
             <>
               <Show when={menuItem.group !== props.state.items[index() - 1]?.group}>
-                <div class="px-2 font-medium text-gray-400 text-xs h-6 flex items-center justify-start">
+                <div class="px-2 font-medium text-base-400 text-xs h-6 flex items-center justify-start">
                   {menuItem.group}
                 </div>
               </Show>
@@ -241,7 +241,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
                       ? "w-full"
                       : "w-[calc(100%-0.25rem)]",
                     selectedIndex() === index()
-                      ? "bg-gradient-to-r from-gray-500/10 to-transparent"
+                      ? "bg-gradient-to-r from-base-500/10 to-transparent"
                       : ""
                   )}
                 >
@@ -252,7 +252,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
                         <div
                           class={clsx(
                             "h-5 w-5",
-                            selectedIndex() === index() ? "bg-gray-500" : "bg-gray-400",
+                            selectedIndex() === index() ? "bg-base-500" : "bg-base-400",
                             menuItem.icon as string
                           )}
                         />
@@ -263,7 +263,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
                         <div
                           class={clsx(
                             "flex h-5 w-5",
-                            selectedIndex() === index() ? "text-gray-500" : "text-gray-400"
+                            selectedIndex() === index() ? "text-base-500" : "text-base-400"
                           )}
                         >
                           <Dynamic component={icon()} />
@@ -274,7 +274,7 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
                   <div class="flex flex-col pl-1 flex-1 text-left">
                     <span>{menuItem.label}</span>
                   </div>
-                  <span class="font-mono text-gray-400 text-xs pr-2">{menuItem.markdown}</span>
+                  <span class="font-mono text-base-400 text-xs pr-2">{menuItem.markdown}</span>
                 </Button>
               </Dynamic>
             </>

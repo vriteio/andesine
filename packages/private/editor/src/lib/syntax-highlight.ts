@@ -2,7 +2,7 @@ import { HighlightStyle } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 
 /*
- * GitHub Light syntax colors from uiwjs/react-codemirror/themes/github.
+ * GitHub Light and Dark syntax colors from uiwjs/react-codemirror/themes/github.
  * MIT License — Copyright (c) 2021 uiw
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -28,15 +28,15 @@ const syntaxHighlightStyle = HighlightStyle.define([
   { tag: [t.variableName, t.attributeName, t.number, t.operator], color: "var(--syntax-value)" },
   { tag: [t.keyword, t.typeName, t.typeOperator], color: "var(--syntax-keyword)" },
   { tag: [t.string, t.meta, t.regexp], color: "var(--syntax-string)" },
-  { tag: [t.name, t.quote], color: "#22863a" },
-  { tag: [t.heading, t.strong], color: "#24292e", fontWeight: "bold" },
-  { tag: t.emphasis, color: "#24292e", fontStyle: "italic" },
-  { tag: t.deleted, color: "#b31d28", backgroundColor: "#ffeef0" },
+  { tag: [t.name, t.quote], color: "var(--syntax-name)" },
+  { tag: [t.heading, t.strong], color: "var(--syntax-heading)", fontWeight: "bold" },
+  { tag: t.emphasis, color: "var(--syntax-heading)", fontStyle: "italic" },
+  { tag: t.deleted, color: "var(--syntax-deleted)", backgroundColor: "var(--syntax-deleted-bg)" },
   { tag: [t.atom, t.bool, t.special(t.variableName)], color: "var(--syntax-literal)" },
   { tag: [t.url, t.escape, t.regexp, t.link], color: "var(--syntax-string)" },
   { tag: t.link, textDecoration: "underline" },
   { tag: t.strikethrough, textDecoration: "line-through" },
-  { tag: t.invalid, color: "#cb2431" }
+  { tag: t.invalid, color: "var(--syntax-invalid)" }
 ]);
 
 export { syntaxHighlightStyle };

@@ -24,13 +24,13 @@ interface ShareRowProps {
 }
 
 const ShareDetails: Component<ShareDetailsProps> = (props) => (
-  <span class="flex min-w-0 items-center gap-1 text-xs text-gray-400">
+  <span class="flex min-w-0 items-center gap-1 text-xs text-base-400">
     <Show when={props.paused}>
       <span class="shrink-0 text-amber-600">Paused</span>
-      <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+      <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
     </Show>
     <span class="truncate">{ACCESS_LABELS[props.share.access]}</span>
-    <span class="h-3 w-px shrink-0 bg-gray-400 opacity-20" />
+    <span class="h-3 w-px shrink-0 bg-base-400 opacity-20" />
     <Show when={props.share.expiresAt} fallback={<span class="truncate">No expiry</span>}>
       {(expiresAt) => (
         <>
@@ -60,7 +60,7 @@ const ShareRow: Component<ShareRowProps> = (props) => {
     <DropdownArea>
       <div class="flex items-start gap-1.5">
         <div class="flex h-6 w-6 items-center justify-center">
-          <div class={`${props.icon} h-5 w-5 shrink-0 text-gray-400`} />
+          <div class={`${props.icon} h-5 w-5 shrink-0 text-base-400`} />
         </div>
         <div class="flex min-w-0 flex-1 flex-col">
           <span class="h-6 truncate text-base">{props.label}</span>

@@ -29,7 +29,7 @@ const getFilterLabel = (label: string, count: number | undefined) => (
   <span class="flex items-center gap-1">
     {label}
     <Show when={count}>
-      <span class="text-xs text-gray-400">{count}</span>
+      <span class="text-xs text-base-400">{count}</span>
     </Show>
   </span>
 );
@@ -140,10 +140,10 @@ const EventsSection: Component<EventsSectionProps> = (props) => {
             when={events().length && props.source.endpoint}
             fallback={
               <Card
-                class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+                class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
                 shade
               >
-                <div class="i-lucide:send h-5.5 w-5.5 text-gray-300" />
+                <div class="i-lucide:send h-5.5 w-5.5 text-base-300" />
                 No events
               </Card>
             }

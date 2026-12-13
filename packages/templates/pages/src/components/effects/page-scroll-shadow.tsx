@@ -8,7 +8,7 @@ interface PageScrollShadowProps {
 }
 
 const shadowClass =
-  "absolute inset-x-0 h-16 from-gray-50 to-gray-50/0 transition-opacity duration-150";
+  "absolute inset-x-0 h-16 from-base-50 to-base-50/0 transition-opacity duration-150";
 
 /** Fades the page content at the viewport edges while it scrolls past them. */
 const PageScrollShadow: Component<PageScrollShadowProps> = (props) => {

@@ -36,12 +36,12 @@ const EditorPaneMessage: ParentComponent<EditorPaneMessageProps> = (props) => (
   <div class="relative flex h-full w-full items-center justify-center overflow-hidden md:px-5">
     <DotsBackground class="absolute mask-edge-fading-16" contrast />
     <div class="relative p-4 lg:p-24">
-      <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-gray-50 mask-edge-fading-4 lg:mask-edge-fading-24" />
+      <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-50 mask-edge-fading-4 lg:mask-edge-fading-24" />
       <Show when={props.title}>
         <div class="relative flex w-72 flex-col gap-4">
           <div>
             <h1 class="text-2xl font-semibold">{props.title}</h1>
-            <p class="mt-1 text-sm leading-5 text-gray-400">{props.description}</p>
+            <p class="mt-1 text-sm leading-5 text-base-400">{props.description}</p>
           </div>
           {props.children}
         </div>
@@ -51,20 +51,20 @@ const EditorPaneMessage: ParentComponent<EditorPaneMessageProps> = (props) => (
 );
 const EditorLoadErrorView: Component<EditorLoadErrorViewProps> = (props) => {
   return (
-    <div class="absolute inset-0 z-10 flex items-center justify-center bg-gray-50 md:px-5">
+    <div class="absolute inset-0 z-10 flex items-center justify-center bg-base-50 md:px-5">
       <DotsBackground class="absolute mask-edge-fading-16" contrast />
       <div class="relative p-4 lg:p-24">
-        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-gray-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
+        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
         <div class="relative flex w-72 flex-col gap-4">
           <div>
             <h1 class="text-2xl font-semibold">{props.title}</h1>
-            <p class="mt-1 text-sm leading-5 text-gray-400">{props.description}</p>
+            <p class="mt-1 text-sm leading-5 text-base-400">{props.description}</p>
             {props.note}
           </div>
           <IconButton
             icon={props.actionIcon}
             class="w-full gap-1"
-            iconProps={{ class: "h-5 w-5 text-gray-400" }}
+            iconProps={{ class: "h-5 w-5 text-base-400" }}
             text="base"
             size="medium"
             label={props.actionLabel}
@@ -116,11 +116,11 @@ const DocumentLoadError: Component<DocumentLoadErrorProps> = (props) => {
 };
 
 const EditorContentSkeleton: Component<EditorContentSkeletonProps> = (props) => (
-  <div class={clsx("absolute inset-0 z-10 bg-gray-50", props.class)}>
+  <div class={clsx("absolute inset-0 z-10 bg-base-50", props.class)}>
     <div class="relative mx-auto flex w-full max-w-[44rem] flex-col gap-2">
       <Skeleton class={["h-12 w-4/5", "h-32 w-full", "h-24 w-full", "h-8 w-3/5", "h-40 w-full"]} />
       <div
-        class="pointer-events-none absolute inset-0 text-gray-50"
+        class="pointer-events-none absolute inset-0 text-base-50"
         style={{ background: "linear-gradient(to bottom, transparent 15%, currentColor 100%)" }}
       />
     </div>

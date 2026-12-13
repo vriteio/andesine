@@ -117,7 +117,7 @@ const GuestItem: Component<GuestItemProps> = (props) => {
         icon={
           <Show
             when={props.guest.profile.image}
-            fallback={<div class="i-lucide:id-card h-5.5 w-5.5 text-gray-400" />}
+            fallback={<div class="i-lucide:id-card h-5.5 w-5.5 text-base-400" />}
           >
             {(image) => <img src={image()} alt="" class="h-5.5 w-5.5 rounded-md object-cover" />}
           </Show>
@@ -129,25 +129,25 @@ const GuestItem: Component<GuestItemProps> = (props) => {
           >
             <div class="min-w-0 max-w-48 truncate">{label}</div>
             <Show when={guestEmail()}>
-              <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-              <span class="hidden max-w-48 shrink-0 truncate text-xs text-gray-400 md:inline">
+              <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+              <span class="hidden max-w-48 shrink-0 truncate text-xs text-base-400 md:inline">
                 {guestEmail()}
               </span>
             </Show>
             <Show when={deactivated()}>
-              <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
+              <span class="shrink-0 rounded-md bg-base-100 border border-base-200 px-1 py-px text-xs text-base-500">
                 Deactivated
               </span>
             </Show>
             <Show when={props.guest.accessRequestedAt}>
-              <span class="shrink-0 rounded-md bg-gray-100 border border-gray-200 px-1 py-px text-xs text-gray-500">
+              <span class="shrink-0 rounded-md bg-base-100 border border-base-200 px-1 py-px text-xs text-base-500">
                 Access requested
               </span>
             </Show>
             <div class="flex-1" />
             <Show when={!deactivated() && props.guest.lastActiveAt}>
               {(lastActiveAt) => (
-                <span class="flex min-w-0 shrink-0 gap-1 text-xs text-gray-400">
+                <span class="flex min-w-0 shrink-0 gap-1 text-xs text-base-400">
                   Active <TimeAgo date={lastActiveAt()} />
                 </span>
               )}

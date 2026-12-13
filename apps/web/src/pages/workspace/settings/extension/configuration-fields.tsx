@@ -64,7 +64,7 @@ const SecretField: Component<FieldProps> = (props) => {
           </div>
         </Match>
         <Match when={pending() === null}>
-          <div class="flex items-center gap-1 text-sm text-gray-500">
+          <div class="flex items-center gap-1 text-sm text-base-500">
             Will be cleared
             <Button variant="ghost" text="soft" onClick={() => setPending(undefined)}>
               Undo
@@ -72,7 +72,7 @@ const SecretField: Component<FieldProps> = (props) => {
           </div>
         </Match>
         <Match when={pending() === undefined}>
-          <div class="flex items-center gap-1 text-sm text-gray-500">
+          <div class="flex items-center gap-1 text-sm text-base-500">
             <Show when={stored()} fallback={<span>Not set</span>}>
               {(secret) => (
                 <span class="flex items-center gap-1">
@@ -151,7 +151,7 @@ const ValueField: Component<FieldProps> = (props) => {
 const ConfigurationFields: Component<ConfigurationFieldsProps> = (props) => (
   <For
     each={getFields(props.schema)}
-    fallback={<span class="py-2 text-sm text-gray-400">This extension has no configuration.</span>}
+    fallback={<span class="py-2 text-sm text-base-400">This extension has no configuration.</span>}
   >
     {([key, field]) => {
       const required = () => Boolean(field.required);

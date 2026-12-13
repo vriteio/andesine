@@ -200,7 +200,7 @@ const ExplorerEntry: Component<ExplorerItemProps> = (props) => {
                 when={!entry().outside}
                 fallback={
                   <div class="flex h-7 w-7 shrink-0 items-center justify-center opacity-0 group-hover:opacity-100">
-                    <div class="i-lucide:arrow-up-right h-4 w-4 text-gray-400" />
+                    <div class="i-lucide:arrow-up-right h-4 w-4 text-base-400" />
                   </div>
                 }
               >
@@ -313,7 +313,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
                   <ExplorerIconBadge
                     label="View only"
                     position="bottom-right"
-                    icon="i-material-symbols:lock h-2 w-2 text-gray-500"
+                    icon="i-material-symbols:lock h-2 w-2 text-base-500"
                   />
                 </Show>
               </ExplorerItemIcon>
@@ -399,7 +399,7 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
         <Show when={marquee.boxSelection().active}>
           <Portal>
             <div
-              class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10"
+              class="pointer-events-none fixed z-60 rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20"
               style={{
                 top: `${Math.min(marquee.boxSelection().y, marquee.boxSelection().currentY)}px`,
                 left: `${Math.min(marquee.boxSelection().x, marquee.boxSelection().currentX)}px`,

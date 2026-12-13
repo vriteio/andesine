@@ -94,7 +94,7 @@ const InviteItem: Component<{
         icon={
           <div
             class={clsx(
-              "h-5.5 w-5.5 text-gray-400",
+              "h-5.5 w-5.5 text-base-400",
               props.invite.email ? "i-lucide:mail" : "i-lucide:link"
             )}
           />
@@ -105,10 +105,10 @@ const InviteItem: Component<{
             title={`${inviteLabel()} | ${inviteRoleName()}`}
           >
             <div class="min-w-0 max-w-48 truncate">{label}</div>
-            <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-            <span class="hidden shrink-0 text-xs text-gray-400 md:inline">{inviteRoleName()}</span>
+            <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+            <span class="hidden shrink-0 text-xs text-base-400 md:inline">{inviteRoleName()}</span>
             <div class="flex-1" />
-            <span class="shrink-0 text-xs text-gray-400">{formatDate(props.invite.createdAt)}</span>
+            <span class="shrink-0 text-xs text-base-400">{formatDate(props.invite.createdAt)}</span>
           </div>
         )}
         actions={

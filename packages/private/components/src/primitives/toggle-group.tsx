@@ -28,7 +28,7 @@ const ToggleGroup: Component<ToggleGroupProps> = (props) => (
       props.setValue(props.multiple ? details.value : (details.value[0] ?? ""));
     }}
     class={clsx(
-      ":base: flex items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-400 p-1 gap-1",
+      ":base: flex items-center justify-center rounded-lg bg-base-100 text-sm text-base-400 p-1 gap-1",
       props.wrapperClass
     )}
   >
@@ -44,10 +44,10 @@ const ToggleGroup: Component<ToggleGroupProps> = (props) => (
           <BaseToggleGroup.Item
             value={option.value}
             class={clsx(
-              ":base: relative flex items-center justify-center gap-1 rounded-md font-medium text-gray-700 whitespace-nowrap",
+              ":base: relative flex items-center justify-center gap-1 rounded-md font-medium text-base-700 whitespace-nowrap",
               active()
-                ? ":base: bg-white outline-gray-200 outline outline-1 shadow-md data-[disabled]:shadow-none"
-                : ":base: focus:outline-none @hover:bg-gray-50 media-mouse:focus:bg-gray-50",
+                ? ":base: bg-base-0 outline-base-200 outline outline-1 shadow-md data-[disabled]:shadow-none"
+                : ":base: focus:outline-none @hover:bg-base-50 dark:@hover:bg-base-150 media-mouse:focus:bg-base-50 dark:media-mouse:focus:bg-base-150",
               option.label ? ":base: px-1.5 py-0.5" : ":base: p-1",
               props.itemClass
             )}

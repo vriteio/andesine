@@ -65,12 +65,12 @@ const VisitorItem: Component<VisitorItemProps> = (props) => {
       keyboardMenu={[{ label: label(), icon: "i-lucide:user-x", color: "danger", onClick: revoke }]}
       onClick={revoke}
       class="px-1 py-0.5"
-      icon={<div class="i-lucide:mail h-5.5 w-5.5 text-gray-400" />}
+      icon={<div class="i-lucide:mail h-5.5 w-5.5 text-base-400" />}
       renderLabel={(text) => (
         <div class="flex min-w-0 flex-1 items-center gap-1.5" title={props.visitor.email}>
           <div class="min-w-0 truncate">{text}</div>
           <div class="flex-1" />
-          <span class="shrink-0 text-xs text-gray-400">
+          <span class="shrink-0 text-xs text-base-400">
             {formatCount(props.visitor.entries, "entry", "entries")}
           </span>
         </div>
@@ -191,10 +191,10 @@ const IdentifiedVisitors: Component = () => {
           when={shownVisitors().length}
           fallback={
             <Card
-              class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+              class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
               shade
             >
-              <div class="i-lucide:mail h-5.5 w-5.5 text-gray-300" />
+              <div class="i-lucide:mail h-5.5 w-5.5 text-base-300" />
               No entries are shared by email yet
             </Card>
           }

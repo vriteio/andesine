@@ -4,7 +4,13 @@ import { createAsync, revalidate } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createSignal, Show, Suspense, useTransition } from "solid-js";
 import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "@andesine/components/tree";
+import {
+  PAGE_TREE_SIZE,
+  Tree,
+  TREE_ROOT_ID,
+  type TreeMap,
+  TreeSkeleton
+} from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
@@ -246,7 +252,7 @@ const ChannelsSection: Component = () => {
               when={!channelsResult()?.error}
               fallback={
                 <Card
-                  class="flex h-20 flex-col items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+                  class="flex h-20 flex-col items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
                   shade
                 >
                   <div class="i-lucide:triangle-alert h-5.5 w-5.5 text-red-500" />
@@ -265,10 +271,10 @@ const ChannelsSection: Component = () => {
                 when={visibleChannels().length > 0}
                 fallback={
                   <Card
-                    class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+                    class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
                     shade
                   >
-                    <div class="i-lucide:radio h-5.5 w-5.5 text-gray-300" />
+                    <div class="i-lucide:radio h-5.5 w-5.5 text-base-300" />
                     No publishing channels
                   </Card>
                 }

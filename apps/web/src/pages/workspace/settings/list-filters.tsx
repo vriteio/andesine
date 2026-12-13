@@ -313,20 +313,20 @@ const ListFilterChip: Component<ListFilterChipProps> = (props) => {
           aria-label={`Edit filter: ${definition()?.label ?? ""}`}
           badge
         >
-          <span class="min-w-0 truncate text-gray-500">{definition()?.label}</span>
+          <span class="min-w-0 truncate text-base-500">{definition()?.label}</span>
           <Show when={valueLabel()} keyed>
             {(label) => <span class="min-w-0 truncate">{label}</span>}
           </Show>
           <span
             aria-hidden="true"
-            class="group/filter inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md @hover:bg-red-500/10"
+            class="group/filter inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md @hover:bg-red-500/10 dark:@hover:bg-red-500/20"
             onClick={(event) => {
               event.stopPropagation();
               event.preventDefault();
               remove();
             }}
           >
-            <span class="i-lucide:x h-4 w-4 text-gray-400 media-mouse:group-hover/filter:text-red-500" />
+            <span class="i-lucide:x h-4 w-4 text-base-400 media-mouse:group-hover/filter:text-red-500" />
           </span>
         </Button>
       )}

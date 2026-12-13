@@ -93,17 +93,17 @@ const SharedEntryItem: Component<SharedEntryItemProps> = (props) => {
         class="px-1 py-0.5"
         keyboardMenu={menuItems().flat()}
         onOpenMenu={() => setMenuOpened(true)}
-        icon={<div class="i-lucide:file-text h-5.5 w-5.5 text-gray-400" />}
+        icon={<div class="i-lucide:file-text h-5.5 w-5.5 text-base-400" />}
         onClick={props.onOpenSharing}
         renderLabel={(label) => (
           <div class="flex min-w-0 flex-1 items-center gap-1.5" title={props.entry.name}>
             <div class="min-w-0 truncate">{label}</div>
-            <div class="hidden h-4 w-px shrink-0 rounded-full bg-gray-200 md:block" />
-            <span class="hidden min-w-0 truncate text-xs text-gray-400 md:inline">
+            <div class="hidden h-4 w-px shrink-0 rounded-full bg-base-200 md:block" />
+            <span class="hidden min-w-0 truncate text-xs text-base-400 md:inline">
               {getSummary(props.entry.shares)}
             </span>
             <div class="flex-1" />
-            <span class="shrink-0 text-xs text-gray-400">{formatCount(visitors(), "visitor")}</span>
+            <span class="shrink-0 text-xs text-base-400">{formatCount(visitors(), "visitor")}</span>
           </div>
         )}
         actions={

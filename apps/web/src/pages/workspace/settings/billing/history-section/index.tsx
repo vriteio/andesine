@@ -32,7 +32,7 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
   return (
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
-        <thead class="text-xs text-gray-400">
+        <thead class="text-xs text-base-400">
           <tr>
             <th class="py-1 pr-3 text-left font-normal">Month</th>
             <th class="px-3 py-1 text-right font-normal">Seats</th>
@@ -44,11 +44,11 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
         <tbody>
           <For each={[...props.history.months].reverse()}>
             {(month) => (
-              <tr class="border-t border-gray-200">
-                <td class="py-1.5 pr-3 text-gray-700">
+              <tr class="border-t border-base-200">
+                <td class="py-1.5 pr-3 text-base-700">
                   <button
                     type="button"
-                    class="underline decoration-gray-300 @hover:decoration-gray-400"
+                    class="underline decoration-base-300 @hover:decoration-base-400"
                     aria-label={`Show the daily usage of ${formatMonth(month.month)}`}
                     onClick={() => {
                       props.onSelect(month.month === currentMonth() ? undefined : month.month);
@@ -66,7 +66,7 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
                 </td>
                 <td class="px-3 py-1.5 text-right">{formatNumber(month.apiCalls)}</td>
                 <td class="px-3 py-1.5 text-right">{formatNumber(month.aiCredits)}</td>
-                <td class="py-1.5 pl-3 text-right font-medium text-gray-700">
+                <td class="py-1.5 pl-3 text-right font-medium text-base-700">
                   <Show
                     when={month.invoices.length === 1 && month.invoices[0]}
                     fallback={
@@ -79,7 +79,7 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
                                 href={invoice.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="i-lucide:external-link h-3.5 w-3.5 text-gray-400 @hover:text-gray-600"
+                                class="i-lucide:external-link h-3.5 w-3.5 text-base-400 @hover:text-base-600"
                                 aria-label={`Open the invoice of ${formatCharged(invoice.amount)}`}
                               />
                             </Tooltip>
@@ -96,10 +96,10 @@ const HistoryTable: Component<HistoryTableProps> = (props) => {
                         class="group/invoice inline-flex items-center gap-1"
                         aria-label={`Open the invoice of ${formatCharged(invoice().amount)}`}
                       >
-                        <span class="underline decoration-gray-300 group-hover/invoice:decoration-gray-400">
+                        <span class="underline decoration-base-300 group-hover/invoice:decoration-base-400">
                           {formatCharged(month.charged)}
                         </span>
-                        <span class="i-lucide:external-link h-3.5 w-3.5 text-gray-400 group-hover/invoice:text-gray-600" />
+                        <span class="i-lucide:external-link h-3.5 w-3.5 text-base-400 group-hover/invoice:text-base-600" />
                       </a>
                     )}
                   </Show>
@@ -147,7 +147,7 @@ const HistorySection: Component<HistorySectionProps> = (props) => {
                     data={data()}
                     formatY={(cents) => formatCents(cents, current().currency!)}
                     tooltipPlacement="point"
-                    tooltipClass="py-1.5 px-2 bg-gray-800 text-gray-50 ring-1 ring-gray-900 shadow-inner shadow-gray-900 rounded-lg"
+                    tooltipClass="py-1.5 px-2 bg-base-800 text-base-50 ring-1 ring-base-900 shadow-inner shadow-base-900 rounded-lg"
                     tooltipContent={(point) => (
                       <div class="flex flex-col gap-0.5">
                         <span class="opacity-50 leading-none">{point.x}</span>

@@ -20,12 +20,12 @@ interface OTPInputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElement>, 
   onEnter?(event: KeyboardEvent): void;
 }
 const OTPInputColors = {
-  base: `:base: bg-gray-200 outline-gray-200`,
-  contrast: `:base: bg-white outline-gray-200 shadow-gray-900/8`
+  base: `:base: bg-base-200 outline-base-200`,
+  contrast: `:base: bg-base-0 outline-base-200 shadow-gray-900/8 dark:shadow-black/40`
 };
 const OTPInputVariants = {
-  solid: `:base: focus:outline-none focus:shadow-inner`,
-  outlined: `:base: outline outline-1 -outline-offset-1 shadow-md disabled:shadow-none focus:outline-1 focus:bg-gray-100`
+  solid: `:base: focus:outline-none focus:shadow-inner dark:focus:shadow-black/40`,
+  outlined: `:base: outline outline-1 -outline-offset-1 shadow-md disabled:shadow-none focus:outline-1 focus:bg-base-100 dark:focus:bg-base-150`
 };
 
 const OTPInputSlot: Component<OTPInputSlotProps> = (props) => (
@@ -81,7 +81,7 @@ const OTPInput: Component<OTPInputProps> = (props) => {
               />
               <Show when={index() + 1 === length() / 2}>
                 <div aria-hidden="true" class="w-4 shrink-0 flex justify-center items-center">
-                  <div class="h-0.5 w-full bg-gray-400 rounded-full" />
+                  <div class="h-0.5 w-full bg-base-400 rounded-full" />
                 </div>
               </Show>
             </>

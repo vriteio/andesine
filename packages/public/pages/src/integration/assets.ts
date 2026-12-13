@@ -23,14 +23,9 @@ const copyAssets = async (cache: URL, output: URL, sourceIDs: string[]): Promise
     }
   }
 };
-/** Serves the cached images in development. */
-const serveAssets = (
-  server: ViteDevServer,
-  cache: URL,
-  base: string,
-  sourceIDs: string[]
-): void => {
-  const prefix = getAssetPrefix(base);
+/** Serves the cached images in development; Astro strips the site base from dev requests first. */
+const serveAssets = (server: ViteDevServer, cache: URL, sourceIDs: string[]): void => {
+  const prefix = getAssetPrefix("/");
 
   server.middlewares.use(async (request, response, next) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;

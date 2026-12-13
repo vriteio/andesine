@@ -76,7 +76,7 @@ const CollectionNodeItem: Component<CollectionNodeItemProps> = (props) => {
             fallback={
               <div
                 class={clsx(
-                  "h-5 w-5 text-gray-400",
+                  "h-5 w-5 text-base-400",
                   icon(),
                   (state() !== false || tree.isIncluded(props.id)) && "bg-gradient-to-tr"
                 )}
@@ -149,7 +149,7 @@ const CollectionTree: Component<CollectionTreeProps> = (props) => {
     <div class="flex flex-col w-full">
       <span
         class={clsx(
-          "px-1.5 pt-0.5 text-xs text-gray-400",
+          "px-1.5 pt-0.5 text-xs text-base-400",
           tree.collectionCount() > 0 ? "pb-1" : "pb-0.5"
         )}
       >

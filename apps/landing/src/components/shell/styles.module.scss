@@ -20,7 +20,7 @@
 // Editor content, copied from `.prose-editor` and `.prose` in `packages/private/editor/src/styles.scss`
 // A block box, as `.ProseMirror`, so block margins collapse as in the editor.
 .entry {
-  --un-prose-lists: #6b7280;
+  --un-prose-lists: theme("colors.base.500");
   font-kerning: none;
 
   @include blocks(":where(h2, h3, h4, p, ul, ol)") {
@@ -52,7 +52,7 @@
 
   @include blocks(":where(h2, h3, h4)") {
     &::before {
-      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-gray-400;
+      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-base-400;
       font-family: "JetBrainsMonoVariable", monospace;
     }
   }
@@ -83,18 +83,18 @@
     }
 
     &::before {
-      @apply pointer-events-none absolute left-0 top-0 -z-10 h-full w-full rounded-md bg-gray-950/2.5;
+      @apply pointer-events-none absolute left-0 top-0 -z-10 h-full w-full rounded-md bg-base-950/2.5 dark:bg-base-950/5;
       content: "";
     }
   }
 
   // Links, with the editor's globe icon
   @include blocks(":is(p, ul, ol) a") {
-    @apply underline decoration-gray-300;
+    @apply underline decoration-base-300;
 
     &::before {
       --link-icon: url("data:image/svg+xml,%3csvg viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='12' cy='12' r='10'/%3e%3cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/%3e%3cpath d='M2 12h20'/%3e%3c/svg%3e");
-      @apply text-gray-400;
+      @apply text-base-400;
       display: inline-block;
       width: 0.875em;
       height: 0.875em;
@@ -106,10 +106,10 @@
     }
 
     &:hover {
-      @apply decoration-gray-400;
+      @apply decoration-base-400;
 
       &::before {
-        @apply text-gray-500;
+        @apply text-base-500;
       }
     }
   }

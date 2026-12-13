@@ -121,7 +121,7 @@ const DevicePage: Component = () => {
         fallback={
           <div role="status" class="flex flex-col gap-2">
             <h1 class="text-2xl font-semibold">{completionMessage().text}</h1>
-            <p class="text-sm leading-5 text-gray-400">{completionMessage().description}</p>
+            <p class="text-sm leading-5 text-base-400">{completionMessage().description}</p>
             <Button size="medium" class="w-full mt-1" onClick={closeTab}>
               Close tab
             </Button>
@@ -129,10 +129,10 @@ const DevicePage: Component = () => {
         }
       >
         <h1 class="text-2xl font-semibold">Authorize CLI</h1>
-        <div class="text-gray-400 leading-5 text-sm">
+        <div class="text-base-400 leading-5 text-sm">
           <Show when={session()?.user} fallback="Sign in to authorize CLI access to your account.">
             {(user) => (
-              <div class="flex flex-col border-b border-gray-200 pb-3">
+              <div class="flex flex-col border-b border-base-200 pb-3">
                 Enter the code from the terminal to authorize CLI access to all resources on
                 account:
                 <Card
@@ -152,11 +152,11 @@ const DevicePage: Component = () => {
                     )}
                   </Show>
                   <div class="flex min-w-0 flex-col justify-center">
-                    <span class="text-sm leading-5 font-medium text-gray-900 truncate">
+                    <span class="text-sm leading-5 font-medium text-base-900 truncate">
                       {user().name || user().email}
                     </span>
                     <Show when={user().name}>
-                      <span class="text-xs leading-none text-gray-500 truncate">
+                      <span class="text-xs leading-none text-base-500 truncate">
                         {user().email}
                       </span>
                     </Show>
@@ -217,7 +217,7 @@ const DevicePage: Component = () => {
           </Show>
         </div>
         <Show when={session()}>
-          <div class="flex flex-col items-start text-sm text-gray-400">
+          <div class="flex flex-col items-start text-sm text-base-400">
             <span>Want to use another account?</span>
             <div class="inline-flex -mt-1">
               <IconButton

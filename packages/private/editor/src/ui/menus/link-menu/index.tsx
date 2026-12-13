@@ -66,7 +66,7 @@ const LinkDetails: Component<LinkDetailsProps> = (props) => {
   return (
     <Card
       data-menu="link-details"
-      class="not-prose flex max-w-80 items-center gap-1 rounded-xl bg-white p-1"
+      class="not-prose flex max-w-80 items-center gap-1 rounded-xl bg-base-0 p-1"
       shade
     >
       {/* The icon and the target are the link, as a slash menu item: an entry opens in the app. */}
@@ -77,8 +77,8 @@ const LinkDetails: Component<LinkDetailsProps> = (props) => {
         class={clsx(
           "group/link flex min-w-32 max-w-48 flex-1 items-center rounded-lg py-0.5 pl-0.75 pr-0.5 text-sm font-medium",
           isUnavailable()
-            ? "text-gray-400"
-            : "cursor-pointer text-gray-700 @hover:bg-gradient-to-r @hover:from-gray-500/10 @hover:to-transparent"
+            ? "text-base-400"
+            : "cursor-pointer text-base-700 @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
         )}
         onPointerDown={(event: PointerEvent) => event.preventDefault()}
         onClick={(event: MouseEvent) => {
@@ -93,8 +93,8 @@ const LinkDetails: Component<LinkDetailsProps> = (props) => {
         <div class="flex h-5.5 w-5.5 shrink-0 items-center justify-center">
           <div
             class={clsx(
-              "h-5 w-5 text-gray-400",
-              !isUnavailable() && "group-hover/link:text-gray-500",
+              "h-5 w-5 text-base-400",
+              !isUnavailable() && "group-hover/link:text-base-500",
               entryID() ? "i-lucide:file-text" : "i-lucide:globe"
             )}
           />

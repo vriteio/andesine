@@ -38,7 +38,7 @@ const SpendingCharts: Component<SpendingChartsProps> = (props) => {
           onHoverChange={hover}
           center={(segment) => (
             <>
-              <span class="text-xs leading-none text-gray-400">
+              <span class="text-xs leading-none text-base-400">
                 {segment?.label ?? "This month"}
               </span>
               <span class="mt-1 text-base font-medium leading-none">
@@ -65,7 +65,7 @@ const SpendingCharts: Component<SpendingChartsProps> = (props) => {
                   class="h-2.5 w-2.5 shrink-0 rounded-full bg-gradient-to-tr"
                   style={{ opacity: hoveredID() === segment.id ? 1 : segment.opacity }}
                 />
-                <span class="text-gray-400">{segment.label}</span>
+                <span class="text-base-400">{segment.label}</span>
                 <span class="font-medium">{formatCents(segment.value, props.currency)}</span>
               </div>
             )}
@@ -84,21 +84,21 @@ const SpendingCharts: Component<SpendingChartsProps> = (props) => {
           center={() => (
             <Show
               when={props.limit !== null}
-              fallback={<span class="text-xs leading-none text-gray-400">No limit</span>}
+              fallback={<span class="text-xs leading-none text-base-400">No limit</span>}
             >
               <span class="text-base font-medium leading-none">
                 {Math.round(limitShare() * 100)}%
               </span>
-              <span class="mt-1 text-xs leading-none text-gray-400">of limit</span>
+              <span class="mt-1 text-xs leading-none text-base-400">of limit</span>
             </Show>
           )}
         />
         <div class="flex flex-col gap-1.5 text-sm">
-          <span class="text-gray-400">Usage charges</span>
+          <span class="text-base-400">Usage charges</span>
           <span class="font-medium">
             {formatCents(usage(), props.currency)}
             <Show when={props.limit !== null}>
-              <span class="font-normal text-gray-400">
+              <span class="font-normal text-base-400">
                 {" "}
                 of {formatCents(props.limit ?? 0, props.currency)}
               </span>

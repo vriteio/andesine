@@ -146,7 +146,7 @@ const TitleValidation = Extension.create<TitleValidationOptions>({
 
                   indicator.contentEditable = "false";
                   indicator.className =
-                    "absolute -right-9 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 p-1 text-red-500";
+                    "absolute -right-9 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 dark:bg-red-500/20 p-1 text-red-500";
                   indicator.setAttribute("role", "img");
                   indicator.setAttribute("aria-label", error);
                   indicator.setAttribute("data-title-error", "");

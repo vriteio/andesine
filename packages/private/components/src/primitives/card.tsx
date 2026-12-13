@@ -3,9 +3,9 @@ import clsx from "clsx";
 import { type Component, type JSX, mergeProps, splitProps } from "solid-js";
 
 const cardColors = {
-  base: `:base: border-gray-200 bg-gray-50`,
-  contrast: `:base: bg-gray-100 border-gray-200`,
-  soft: `:base: bg-gray-200 border-gray-300`,
+  base: `:base: border-base-200 bg-base-50`,
+  contrast: `:base: bg-base-100 border-base-200`,
+  soft: `:base: bg-base-200 border-base-300`,
   primary: `:base: text-white bg-gradient-to-tr`
 };
 
@@ -25,7 +25,7 @@ const Card: Component<CardProps> = (providedProps) => {
       {...passedProps}
       class={clsx(
         `:base: p-2 rounded-2xl outline-none`,
-        props.shade && ":base: shadow-[0_0_12px_0px] shadow-gray-900/8",
+        props.shade && ":base: shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
         props.color !== "primary" && ":base: border",
         cardColors[props.color],
         props.class

@@ -36,7 +36,7 @@ interface ExtensionPageViewProps {
 
 // As in the settings layout.
 const PageSpinner: Component = () => (
-  <div class="flex w-full flex-1 items-center justify-center py-16 text-gray-200">
+  <div class="flex w-full flex-1 items-center justify-center py-16 text-base-200">
     <Spinner />
   </div>
 );
@@ -54,7 +54,7 @@ const ExtensionPageView: Component<ExtensionPageViewProps> = (props) => {
   return (
     <Show
       when={!unavailable()}
-      fallback={<span class="text-sm text-gray-500">This page is unavailable.</span>}
+      fallback={<span class="text-sm text-base-500">This page is unavailable.</span>}
     >
       {/* Paint containment clips at its box; the margin lets controls' shadows show. */}
       <ExtensionView host={host} viewID={viewID} class="-m-2 p-2" />
@@ -171,7 +171,7 @@ const ExtensionPagePage: Component = () => {
                 </div>
                 <Switch>
                   <Match when={isMissing()}>
-                    <span class="text-sm text-gray-500">This page is unavailable.</span>
+                    <span class="text-sm text-base-500">This page is unavailable.</span>
                   </Match>
                   <Match when={ready()} keyed>
                     {(item) => (

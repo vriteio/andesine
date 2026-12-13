@@ -130,10 +130,10 @@ const DropdownMobileSheet: Component<DropdownMobileSheetProps> = (props) => {
             }}
           >
             {/* Blends the blurred page into Safari's solid top bar */}
-            <div class="pointer-events-none absolute inset-x-0 top-1.5 h-6 bg-gradient-to-b from-gray-50 to-transparent md:hidden" />
+            <div class="pointer-events-none absolute inset-x-0 top-1.5 h-6 bg-gradient-to-b from-base-50 to-transparent md:hidden" />
           </div>
           {/* Safari's bottom bar takes its color from here, not from the sheet */}
-          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-gray-50 md:hidden" />
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-base-50 md:hidden" />
           <Card
             {...(cardProps() || {})}
             data-dropdown-mobile-sheet
@@ -171,7 +171,7 @@ const DropdownMobileSheet: Component<DropdownMobileSheetProps> = (props) => {
                 class="flex h-6 w-full shrink-0 touch-none cursor-ns-resize items-center justify-center outline-none"
               >
                 <span
-                  class="h-1.5 w-12 rounded-full bg-gray-200"
+                  class="h-1.5 w-12 rounded-full bg-base-200"
                   style={{
                     transform: `translateY(${drag.closeProgress() * 0.5}rem)`,
                     transition: `transform ${progressTransition()}`
@@ -186,12 +186,12 @@ const DropdownMobileSheet: Component<DropdownMobileSheetProps> = (props) => {
                 <button
                   type="button"
                   style={fadeStyle()}
-                  class="mb-0.5 flex min-h-7 w-full cursor-pointer items-center gap-1 rounded-md px-0.5 text-gray-700 outline-none @hover:bg-gray-100"
+                  class="mb-0.5 flex min-h-7 w-full cursor-pointer items-center gap-1 rounded-md px-0.5 text-base-700 outline-none @hover:bg-base-100 dark:@hover:bg-base-150"
                   aria-label={navigationTitle() ? `Back to ${navigationTitle()}` : "Back"}
                   onClick={navigateMobileDropdownBack}
                 >
                   <div class="flex h-6 w-6 shrink-0 items-center justify-center">
-                    <div class="i-lucide:chevron-left h-5 w-5 text-gray-400" />
+                    <div class="i-lucide:chevron-left h-5 w-5 text-base-400" />
                   </div>
                   <span class="min-w-0 flex-1 truncate pr-7 text-center text-[16px] font-medium">
                     {navigationTitle() ? `Back to ${navigationTitle()}` : "Back"}

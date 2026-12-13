@@ -23,7 +23,7 @@ const getErrorMessage = (error: unknown): string => {
 const TextSkeleton: Component = () => (
   <div aria-hidden="true" class="flex w-full max-w-9/10 flex-col gap-1.5 pl-1">
     <For each={lineWidths}>
-      {(width) => <span class={clsx("h-3.5 animate-pulse rounded-sm bg-gray-200", width)} />}
+      {(width) => <span class={clsx("h-3.5 animate-pulse rounded-sm bg-base-200", width)} />}
     </For>
   </div>
 );
@@ -40,7 +40,7 @@ const AnswerTurnView: Component<AnswerTurnViewProps> = (props) => {
   return (
     <div class="flex flex-col gap-2" onClick={onClick}>
       <div class="flex justify-end">
-        <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-gray-100 px-2 py-1 text-sm leading-relaxed">
+        <p class="max-w-9/10 whitespace-pre-wrap rounded-lg bg-base-100 px-2 py-1 text-sm leading-relaxed">
           {props.turn.question}
         </p>
       </div>
@@ -83,7 +83,7 @@ const AnswerTurnView: Component<AnswerTurnViewProps> = (props) => {
                           href={source.href}
                           title={section}
                           aria-label={`Reference ${source.id}: ${source.title}, ${section}`}
-                          class="font-mono text-xs text-gray-400 focus-visible:(outline outline-2 outline-primary) media-mouse:hover:(text-gray-600 underline)"
+                          class="font-mono text-xs text-base-400 focus-visible:(outline outline-2 outline-primary) media-mouse:hover:(text-base-600 underline)"
                         >
                           [{source.id}]
                         </a>
@@ -104,7 +104,7 @@ const AnswerTurnView: Component<AnswerTurnViewProps> = (props) => {
           <span aria-hidden="true" class="i-lucide:triangle-alert h-6 w-6 text-red-500" />
           <span class="flex flex-col gap-0.5">
             <span class="text-sm font-medium">Ask AI failed</span>
-            <span class="max-w-sm text-xs text-gray-400">{getErrorMessage(props.turn.error)}</span>
+            <span class="max-w-sm text-xs text-base-400">{getErrorMessage(props.turn.error)}</span>
           </span>
         </div>
       </Show>

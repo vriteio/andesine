@@ -17,7 +17,7 @@ const SectionTabs: Component<SectionTabsProps> = (props) => {
 
   return (
     <nav ref={indicator.rootRef} aria-label="Sections" class="relative">
-      <span aria-hidden="true" class={clsx(lineClass, "inset-x-0 bg-gray-200")} />
+      <span aria-hidden="true" class={clsx(lineClass, "inset-x-0 bg-base-200")} />
       <div
         ref={indicator.scrollRef}
         class={clsx(
@@ -36,8 +36,8 @@ const SectionTabs: Component<SectionTabsProps> = (props) => {
                 section.current
                   ? "bg-gradient-to-tr bg-[length:125%_auto] bg-clip-text text-transparent @hover:bg-right focus-visible:bg-right"
                   : clsx(
-                      "text-gray-500 @hover:text-gray-700 focus-visible:text-gray-700",
-                      "after:(absolute inset-x-2 bottom-0 h-px bg-gray-400 opacity-0 transition-opacity duration-200 content-[''])",
+                      "text-base-500 @hover:text-base-700 focus-visible:text-base-700",
+                      "after:(absolute inset-x-2 bottom-0 h-px bg-base-400 opacity-0 transition-opacity duration-200 content-[''])",
                       "@hover:after:opacity-100 focus-visible:after:opacity-100"
                     )
               )}

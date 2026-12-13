@@ -125,7 +125,7 @@ const EventsView: Component<EventsViewProps> = (props) => {
         <Show when={loaded()?.webhook}>{(webhook) => <StatusSection webhook={webhook()} />}</Show>
         <EventsSection source={source} />
         <div class="flex h-4 w-full items-center justify-center">
-          <div class="h-px flex-1 bg-gray-200" />
+          <div class="h-px flex-1 bg-base-200" />
         </div>
         <div class="flex items-center gap-2">
           <Tooltip content="Go back">

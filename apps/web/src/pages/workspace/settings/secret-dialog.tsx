@@ -74,7 +74,7 @@ const SecretDialog: Component<SecretDialogProps> = (props) => {
     <Dialog opened={Boolean(props.secret)} onOverlayClick={handleClose} size="large">
       <div class="flex flex-col gap-0.5">
         <h3 class="text-lg font-semibold leading-tight">{text().title}</h3>
-        <p class="text-sm text-gray-400 leading-tight">{text().description}</p>
+        <p class="text-sm text-base-400 leading-tight">{text().description}</p>
       </div>
       <Card
         class="flex justify-center items-center select-all min-h-16 break-all rounded-xl p-3 font-mono text-sm border-0"

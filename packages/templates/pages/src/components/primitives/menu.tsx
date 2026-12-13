@@ -36,14 +36,14 @@ interface MenuItemContentProps {
 type MenuEntry = MenuItem | MenuHeader | MenuSeparator;
 
 const itemClasses =
-  "group relative flex w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-sm text-gray-700 outline-none data-[highlighted]:bg-gray-100";
+  "group relative flex w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-sm text-base-700 outline-none data-[highlighted]:bg-base-100 dark:data-[highlighted]:bg-base-150";
 
 const MenuItemContent: Component<MenuItemContentProps> = (props) => (
   <>
     <Show when={props.item.icon}>
       <span
         aria-hidden="true"
-        class={clsx("h-4.5 w-4.5 shrink-0 text-gray-500", props.item.icon)}
+        class={clsx("h-4.5 w-4.5 shrink-0 text-base-500", props.item.icon)}
       />
     </Show>
     <span class="flex-1 truncate px-1 text-start">{props.item.label}</span>
@@ -66,7 +66,7 @@ const Menu: Component<MenuProps> = (props) => (
         <ArkMenu.Content
           class={clsx(
             // Like the app, menus show and hide without animation.
-            "z-80 flex min-w-48 flex-col gap-0.5 rounded-[0.625rem] border border-gray-200 bg-white p-1 shadow-[0_0_12px_0px] shadow-gray-900/8 outline-none",
+            "z-80 flex min-w-48 flex-col gap-0.5 rounded-[0.625rem] border border-base-200 bg-base-0 p-1 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40 outline-none",
             props.class
           )}
         >
@@ -74,11 +74,11 @@ const Menu: Component<MenuProps> = (props) => (
             {(entry) => (
               <Switch>
                 <Match when={entry.type === "separator"}>
-                  <ArkMenu.Separator class="my-0.5 h-px border-none bg-gray-200" />
+                  <ArkMenu.Separator class="my-0.5 h-px border-none bg-base-200" />
                 </Match>
                 <Match when={entry.type === "header" && entry}>
                   {(header) => (
-                    <span class="truncate px-1 py-0.5 text-xs text-gray-500">{header().label}</span>
+                    <span class="truncate px-1 py-0.5 text-xs text-base-500">{header().label}</span>
                   )}
                 </Match>
                 <Match when={entry.type !== "header" && entry.type !== "separator" && entry}>

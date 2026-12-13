@@ -12,7 +12,7 @@ const ExplorerSyncStatusIndicator: Component<ExplorerSyncStatusIndicatorProps> =
 
   return (
     <Show when={props.offline || props.syncing || props.channel}>
-      <div class="flex items-center gap-1 rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs">
+      <div class="flex items-center gap-1 rounded-md border border-base-200 bg-base-50 px-1.5 py-0.5 text-xs">
         <Show
           when={props.offline}
           fallback={
@@ -26,7 +26,7 @@ const ExplorerSyncStatusIndicator: Component<ExplorerSyncStatusIndicatorProps> =
         >
           <div class="i-lucide:cloud-off h-3.5 w-3.5 text-amber-500" />
         </Show>
-        <span class="max-w-28 truncate text-gray-500">{label()}</span>
+        <span class="max-w-28 truncate text-base-500">{label()}</span>
       </div>
     </Show>
   );

@@ -125,7 +125,7 @@ const overlayComponents: Pick<
           <div class="flex min-w-0 flex-col gap-0.5">
             <h3 class="text-lg font-semibold leading-tight">{props.props.title}</h3>
             <Show when={props.props.description}>
-              <p class="text-sm text-gray-500">{props.props.description}</p>
+              <p class="text-sm text-base-500">{props.props.description}</p>
             </Show>
           </div>
           {/* Paint containment clips at the box; the padding, offset by the margin, keeps shadows. */}

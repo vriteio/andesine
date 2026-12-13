@@ -45,15 +45,15 @@ const createImageDuplicatePrompt = () => {
           </Tooltip>
           <div class="flex flex-col gap-0.5">
             <h3 class="pr-6 text-lg font-semibold leading-tight">Image already exists</h3>
-            <p class="text-sm leading-tight text-gray-400">
+            <p class="text-sm leading-tight text-base-400">
               This file matches an existing image. Use it to avoid another upload.
             </p>
           </div>
-          <div class="flex min-w-0 flex-col rounded-lg bg-gray-100 px-2 py-1.5 gap-1.5">
+          <div class="flex min-w-0 flex-col rounded-lg bg-base-100 px-2 py-1.5 gap-1.5">
             <div class="min-w-0 text-sm leading-tight">
               <p class="truncate font-medium">{prompt().image.filename}</p>
-              <p class="truncate text-gray-400 text-xs">
-                Used in "<span class="text-gray-500">{prompt().image.entryName}</span>"
+              <p class="truncate text-base-400 text-xs">
+                Used in "<span class="text-base-500">{prompt().image.entryName}</span>"
               </p>
             </div>
             <img
@@ -72,14 +72,14 @@ const createImageDuplicatePrompt = () => {
               label="Use existing image"
               onClick={() => prompt().choose("reuse")}
             />
-            <div class="flex items-center gap-2 text-xs text-gray-400">
-              <div class="h-px flex-1 bg-gray-200" />
+            <div class="flex items-center gap-2 text-xs text-base-400">
+              <div class="h-px flex-1 bg-base-200" />
               Or
-              <div class="h-px flex-1 bg-gray-200" />
+              <div class="h-px flex-1 bg-base-200" />
             </div>
             <IconButton
               icon="i-lucide:upload"
-              iconProps={{ class: "h-4 w-4 text-gray-400" }}
+              iconProps={{ class: "h-4 w-4 text-base-400" }}
               text="base"
               class="w-full"
               label="Upload anyway"

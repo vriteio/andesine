@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- The development server serves images from Andesine sources and the search index on sites with a
+  `base` path, e.g. `/docs/`. Before, these requests got a 404.
+
 ## 0.12.0
 
 - Pages register tools for AI agents in the browser, with WebMCP: `get_docs_tree`, `get_page`,

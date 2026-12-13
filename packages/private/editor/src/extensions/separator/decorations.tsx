@@ -23,7 +23,7 @@ const createSeparator = ({
     "gap-2 items-center w-full h-4",
     propertiesBoundary === "start" ? "hidden md:flex" : "flex"
   );
-  separator.className = "flex-1 bg-gray-200 h-px rounded-full";
+  separator.className = "flex-1 bg-base-200 h-px rounded-full";
   container.setAttribute("data-structure-separator", "");
 
   if (fragmentBoundary === "end") container.setAttribute("data-fragment-end-boundary", "");
@@ -32,7 +32,7 @@ const createSeparator = ({
   if (label) {
     const labelElement = document.createElement("span");
 
-    labelElement.className = "text-xs text-gray-300";
+    labelElement.className = "text-xs text-base-300";
     labelElement.textContent = label;
     container.appendChild(labelElement);
   }

@@ -279,7 +279,7 @@ const CollectionPage: Component = () => {
   return (
     <>
       <Title>{title() ? `${title()} | Andesine` : "Andesine"}</Title>
-      <Show when={accessStatus() !== "loading"} fallback={<Spinner class="m-auto text-gray-200" />}>
+      <Show when={accessStatus() !== "loading"} fallback={<Spinner class="m-auto text-base-200" />}>
         <div class="flex w-full flex-1 overflow-hidden px-1">
           <div class="relative flex h-full w-full overflow-hidden">
             <ScrollShadow scrollableContainerRef={scrollableContainerRef} />
@@ -291,20 +291,20 @@ const CollectionPage: Component = () => {
                     when={accessStatus() !== "denied"}
                     fallback={
                       <Card
-                        class="flex h-16 items-center justify-center gap-1 rounded-lg bg-gray-50 px-2 text-sm text-gray-400"
+                        class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-50 px-2 text-sm text-base-400"
                         shade
                       >
-                        <div class="i-lucide:lock h-5.5 w-5.5 text-gray-300" />
+                        <div class="i-lucide:lock h-5.5 w-5.5 text-base-300" />
                         Access cannot be managed for this collection.
                       </Card>
                     }
                   >
                     <Show when={migrationActive()}>
                       <Card
-                        class="mb-4 flex h-16 items-center justify-center gap-1 rounded-lg bg-gray-50 px-2 text-sm text-gray-400"
+                        class="mb-4 flex h-16 items-center justify-center gap-1 rounded-lg bg-base-50 px-2 text-sm text-base-400"
                         shade
                       >
-                        <div class="i-tabler:pyramid h-5.5 w-5.5 text-gray-300" />
+                        <div class="i-tabler:pyramid h-5.5 w-5.5 text-base-300" />
                         Schema migration in progress. Access settings are read only.
                       </Card>
                     </Show>
@@ -312,14 +312,14 @@ const CollectionPage: Component = () => {
                       when={!restrictionRoot()}
                       fallback={
                         <Card
-                          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-gray-50 px-2 text-sm text-gray-400"
+                          class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-50 px-2 text-sm text-base-400"
                           shade
                         >
-                          <div class="i-lucide:lock h-5.5 w-5.5 text-gray-300" />
+                          <div class="i-lucide:lock h-5.5 w-5.5 text-base-300" />
                           Access is managed on its restricted collection,
                           <A
                             href={`/${params.workspaceID || ""}/${restrictionRoot()?.id ?? ""}`}
-                            class="underline decoration-gray-300 @hover:decoration-gray-400"
+                            class="underline decoration-base-300 @hover:decoration-base-400"
                           >
                             {restrictionRoot()?.name}
                           </A>

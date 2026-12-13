@@ -56,7 +56,7 @@ const CollaborationStatusIndicator: Component<CollaborationStatusIndicatorProps>
 
   return (
     <Show when={isVisible()}>
-      <div class="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 drop-shadow-[0_1px_1px_rgb(255_255_255)]">
+      <div class="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-base-500 drop-shadow-[0_1px_1px_rgb(255_255_255)]">
         <Show
           when={
             props.status !== "connecting" &&

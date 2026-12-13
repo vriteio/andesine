@@ -47,7 +47,7 @@ const MeterUsage: Component<MeterUsageProps> = (props) => {
                   </span>
                 </div>
               </Tooltip>
-              <span class="text-xs text-gray-400 leading-none">
+              <span class="text-xs text-base-400 leading-none">
                 <span class="opacity-50">/</span> {formatNumber(meter().limit, { compact: true })}{" "}
                 {props.isPro ? "included" : "limit"}
               </span>

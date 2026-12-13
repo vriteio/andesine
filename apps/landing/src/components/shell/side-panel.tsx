@@ -9,11 +9,7 @@ import {
   SidePanelFrame,
   VerticalResizeHandle
 } from "@andesine/web/landing";
-import {
-  IconButton,
-  Shortcut,
-  Tooltip
-} from "@andesine/components";
+import { IconButton, Shortcut, Tooltip } from "@andesine/components";
 import { type Component, createSignal, For, onMount, Show } from "solid-js";
 import clsx from "clsx";
 
@@ -112,7 +108,7 @@ const Menu: Component<MenuProps> = (props) => (
                 )}
               >
                 <Show when={active(item()) && !props.bottomNavigation}>
-                  <div class="absolute left-0 top-0 h-full w-full rounded-lg bg-gradient-to-tr opacity-10" />
+                  <div class="absolute left-0 top-0 h-full w-full rounded-lg bg-gradient-to-tr opacity-10 dark:opacity-20" />
                 </Show>
                 <Show
                   when={props.bottomNavigation}
@@ -133,19 +129,14 @@ const Menu: Component<MenuProps> = (props) => (
                     data-search-trigger={item().search || undefined}
                     aria-label={item().label}
                     class={clsx(
-                      "relative z-1 flex h-full w-full items-center gap-2 @hover:bg-gray-200",
+                      "relative z-1 flex h-full w-full items-center gap-2 @hover:bg-base-200",
                       item().labeled ? "justify-start px-4" : "justify-center"
                     )}
                     onClick={() => select(item(), props.openPanel)}
                   >
-                    <div
-                      class={clsx(
-                        "z-1 h-5 w-5 shrink-0 text-gray-400",
-                        item().icon
-                      )}
-                    />
+                    <div class={clsx("z-1 h-5 w-5 shrink-0 text-base-400", item().icon)} />
                     <Show when={item().labeled}>
-                      <span class="text-sm font-medium text-gray-700">{item().label}</span>
+                      <span class="text-sm font-medium text-base-700">{item().label}</span>
                     </Show>
                   </button>
                 </Show>
@@ -162,7 +153,7 @@ const SignInRow: Component = () => (
   <div class="p-1 pr-2">
     <button
       type="button"
-      class="flex w-full items-center gap-1 rounded-lg py-1 pl-1 pr-1.5 transition-colors @hover:bg-gray-200"
+      class="flex w-full items-center gap-1 rounded-lg py-1 pl-1 pr-1.5 transition-colors @hover:bg-base-200"
       onClick={signIn}
     >
       {/* The `Logo` fragment's "A" mark and "ndesine" text, at the row's size. */}
@@ -174,8 +165,8 @@ const SignInRow: Component = () => (
         <span class="i-andesine:logo h-5 w-5 shrink-0 bg-gradient-to-tr" />
         ndesine
       </span>
-      <span class="text-sm font-medium text-gray-700">{signedIn() ? "Open app" : "Sign in"}</span>
-      <div class="i-lucide:log-in h-4 w-4 text-gray-400" />
+      <span class="text-sm font-medium text-base-700">{signedIn() ? "Open app" : "Sign in"}</span>
+      <div class="i-lucide:log-in h-4 w-4 text-base-400" />
     </button>
   </div>
 );

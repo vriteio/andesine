@@ -376,7 +376,7 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
 
     return (
       <Card
-        class="absolute right-3 scroll-my-4 p-1 overflow-hidden bg-white pointer-events-auto"
+        class="absolute right-3 scroll-my-4 p-1 overflow-hidden bg-base-0 pointer-events-auto"
         style={{
           "z-index": EDITOR_MENU_Z_INDEX.blockMenu + 2,
           "top": `${group().center - FIRST_COMMENT_CENTER - (hasPopoverHeader(group()) ? THREAD_HEADER_SPACE : 0) - POPOVER_INSET}px`
@@ -450,7 +450,7 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
                         setOpenGroup(openGroup() === key ? null : key);
                       }}
                     />
-                    <span class="pointer-events-none absolute bottom-0.5 right-0.5 rounded-lg bg-white text-[0.625rem] font-semibold leading-none tabular-nums text-gray-900">
+                    <span class="pointer-events-none absolute bottom-0.5 right-0.5 rounded-lg bg-base-0 text-[0.625rem] font-semibold leading-none tabular-nums text-base-900">
                       {group().count > 9 ? "9+" : group().count}
                     </span>
                   </div>
@@ -468,7 +468,7 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
                     // Opaque, so text under it doesn't show through.
                     <ThreadCard
                       class={clsx(
-                        "absolute box-content p-1 overflow-hidden rounded-2xl bg-gray-50 pointer-events-auto transition-[top,opacity]",
+                        "absolute box-content p-1 overflow-hidden rounded-2xl bg-base-50 pointer-events-auto transition-[top,opacity]",
                         focusedThread() && focusedThread() !== threadID && "opacity-60"
                       )}
                       style={{

@@ -39,7 +39,7 @@ const BrowserAccessSection: Component<BrowserAccessSectionProps> = (props) => {
       </Setting>
       <Setting label="Allowed origins" description="Sites that can use this key" fade={false}>
         <TagInput
-          inputClass="bg-white"
+          inputClass="bg-base-0"
           tagListClass="justify-end"
           values={props.allowedOrigins}
           setValues={(origins) => {

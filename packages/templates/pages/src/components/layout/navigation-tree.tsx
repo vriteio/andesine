@@ -29,7 +29,7 @@ const rowClass =
   "relative isolate flex h-7.5 min-w-0 items-center rounded-lg px-2 transition duration-200 ease-out";
 const currentTextClass = "bg-gradient-to-tr bg-[length:125%_auto] bg-clip-text text-transparent";
 const hoverClass =
-  "@hover:(bg-gradient-to-r from-gray-500/10 to-transparent) focus-visible:(bg-gradient-to-r from-gray-500/10 to-transparent)";
+  "@hover:(bg-gradient-to-r from-base-500/10 to-transparent) focus-visible:(bg-gradient-to-r from-base-500/10 to-transparent)";
 
 const ItemLink: Component<ItemLinkProps> = (props) => (
   <Tree.Link
@@ -37,8 +37,8 @@ const ItemLink: Component<ItemLinkProps> = (props) => (
       rowClass,
       "flex-1",
       props.depth > 0 && "rounded-l-none",
-      props.group ? "text-sm font-semibold text-gray-700" : "text-base text-gray-500",
-      !props.item.current && clsx(hoverClass, "@hover:text-gray-700 focus-visible:text-gray-700")
+      props.group ? "text-sm font-semibold text-base-700" : "text-base text-base-500",
+      !props.item.current && clsx(hoverClass, "@hover:text-base-700 focus-visible:text-base-700")
     )}
     style={{ "--indent": indent(props.depth) }}
     title={props.item.label}
@@ -46,7 +46,7 @@ const ItemLink: Component<ItemLinkProps> = (props) => (
     <Show when={props.item.current}>
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute inset-y-0 right-0 -z-1 rounded-lg bg-gradient-to-r from-secondary/10 via-primary/10 to-transparent"
+        class="pointer-events-none absolute inset-y-0 right-0 -z-1 rounded-lg bg-gradient-to-r from-secondary/10 via-primary/10 to-transparent dark:from-secondary/20 dark:via-primary/20"
         style={{ left: `calc(-1 * ${indent(props.depth)})` }}
       />
       <For each={Array.from({ length: props.depth }, (_, index) => index)}>
@@ -77,7 +77,7 @@ const ItemLink: Component<ItemLinkProps> = (props) => (
 const Chevron: Component = () => (
   <span
     aria-hidden="true"
-    class="i-lucide:chevron-right h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform duration-200 [[data-state=open]>&]:rotate-90"
+    class="i-lucide:chevron-right h-3.5 w-3.5 shrink-0 text-base-400 transition-transform duration-200 [[data-state=open]>&]:rotate-90"
   />
 );
 const Branch: Component<BranchProps> = (props) => (
@@ -94,7 +94,7 @@ const Branch: Component<BranchProps> = (props) => (
                     class={clsx(
                       rowClass,
                       hoverClass,
-                      "w-full cursor-pointer gap-2 text-sm font-semibold text-gray-700",
+                      "w-full cursor-pointer gap-2 text-sm font-semibold text-base-700",
                       props.depth > 0 && "rounded-l-none"
                     )}
                   >
@@ -108,14 +108,14 @@ const Branch: Component<BranchProps> = (props) => (
                   aria-label={`${item.label} pages`}
                   class={clsx(
                     "flex h-7.5 w-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg transition duration-200 ease-out",
-                    "@hover:bg-gray-500/10 focus-visible:bg-gray-500/10"
+                    "@hover:bg-base-500/10 focus-visible:bg-base-500/10"
                   )}
                 >
                   <Chevron />
                 </Tree.GroupTrigger>
               </Show>
             </div>
-            <Tree.GroupContent class="relative ml-3.5 mt-0.5 pl-px before:(absolute inset-y-0 left-0 w-px rounded-full bg-gray-200 content-[''])">
+            <Tree.GroupContent class="relative ml-3.5 mt-0.5 pl-px before:(absolute inset-y-0 left-0 w-px rounded-full bg-base-200 content-[''])">
               <Branch items={item.children} depth={props.depth + 1} />
             </Tree.GroupContent>
           </Show>

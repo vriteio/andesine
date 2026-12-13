@@ -6,14 +6,10 @@ const contentTypes: Record<string, string> = { js: "text/javascript", json: "app
 
 /**
  * Serves a Pagefind index in development. It is built in memory from the source records on the
- * first request, and again after a file changes.
+ * first request, and again after a file changes. Astro strips the site base from dev requests first.
  */
-const servePagefind = (
-  server: ViteDevServer,
-  base: string,
-  loadRecords: () => Promise<CustomRecord[]>
-): void => {
-  const prefix = `${base}pagefind/`;
+const servePagefind = (server: ViteDevServer, loadRecords: () => Promise<CustomRecord[]>): void => {
+  const prefix = "/pagefind/";
 
   let files: Promise<Map<string, Uint8Array>> | undefined;
 

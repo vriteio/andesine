@@ -1,5 +1,11 @@
 import { Card, IconButton } from "@andesine/components";
-import { PAGE_TREE_SIZE, Tree, TREE_ROOT_ID, type TreeMap, TreeSkeleton } from "@andesine/components/tree";
+import {
+  PAGE_TREE_SIZE,
+  Tree,
+  TREE_ROOT_ID,
+  type TreeMap,
+  TreeSkeleton
+} from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { client, type Key, type KeyKind, type KeyPermission } from "#web/lib/api";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
@@ -181,12 +187,12 @@ const APIKeyList: Component<APIKeyListProps> = (props) => {
         when={visibleKeys().length}
         fallback={
           <Card
-            class="flex h-16 items-center justify-center gap-1 rounded-lg bg-white px-2 text-sm text-gray-400"
+            class="flex h-16 items-center justify-center gap-1 rounded-lg bg-base-0 px-2 text-sm text-base-400"
             shade
           >
             <div
               class={clsx(
-                "h-5.5 w-5.5 text-gray-300",
+                "h-5.5 w-5.5 text-base-300",
                 props.kind === "publishable" ? "i-tabler:circle-key" : "i-lucide:key-round"
               )}
             />
