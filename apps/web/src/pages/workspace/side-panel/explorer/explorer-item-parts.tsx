@@ -75,16 +75,16 @@ const ExplorerDropLine: Component<ExplorerDropLineProps> = (props) => (
 );
 // An item's row: it moves with the swipe that reveals its menu, and shows where a drop lands.
 const ExplorerItemRow: ParentComponent<ExplorerItemRowProps> = (props) => (
-  <div class="relative flex min-h-7.5">
+  <div
+    class={clsx(
+      "relative flex min-h-7.5",
+      // Clips the content swiped past the row's start, as the hover shade's corners.
+      props.swipe.swiping() && "overflow-hidden",
+      props.swipe.swiping() && props.topLevel && "rounded-l-lg"
+    )}
+  >
     <Show when={props.swipe.swiping()}>
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-50 to-transparent">
-        <div
-          class={clsx(
-            "absolute inset-y-0 right-full w-screen bg-gray-50",
-            !props.topLevel && "border-r border-gray-300"
-          )}
-        />
-      </div>
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-50 to-transparent" />
     </Show>
     <div
       {...props.swipe.gestureProps}
