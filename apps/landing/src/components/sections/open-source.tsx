@@ -1,13 +1,12 @@
 import { links } from "../../links";
 import { ElementView } from "../shell/entry-blocks";
 import { Button } from "@andesine/components/primitives";
+import { starFormat } from "../shared/github-stars";
 import { type Component, Show } from "solid-js";
 
 interface OpenSourceProps {
   stars?: number;
 }
-
-const starFormat = new Intl.NumberFormat("en", { notation: "compact" });
 
 const OpenSource: Component<OpenSourceProps> = (props) => (
   <>

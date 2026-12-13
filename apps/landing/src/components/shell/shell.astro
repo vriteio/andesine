@@ -11,6 +11,7 @@ import { Card } from "@andesine/components/primitives";
 import DocumentHead from "../shared/document-head/index.astro";
 import { pageLinks } from "../../navigation";
 import { Analytics } from "../shared/analytics";
+import { getStars } from "../shared/github-stars";
 import "../../styles.scss";
 import styles from "./styles.module.scss";
 
@@ -27,6 +28,7 @@ interface Props {
 }
 
 const { title, description, path, page, jsonLd, markdownPath, draft, noindex } = Astro.props;
+const stars = await getStars();
 ---
 
 <!doctype html>
@@ -75,7 +77,7 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
           class="z-1 relative flex min-h-0 w-full flex-1 flex-col overflow-hidden p-0 max-md:!rounded-none max-md:!border-0 max-md:!shadow-none"
           shade
         >
-          <Toolbar page={page} draft={draft} client:load />
+          <Toolbar page={page} draft={draft} stars={stars} client:load />
           {
             draft ? (
               <main

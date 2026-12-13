@@ -134,6 +134,29 @@ body a:focus-visible {
   outline: none;
 }
 
+// Feature menu wobble, fading out as `head-shake` does
+@keyframes wobble {
+  15% {
+    transform: translate(-4px, -2px) rotate(-1deg) scale(1.02);
+  }
+
+  30% {
+    transform: translate(3px, 1px) rotate(0.75deg) scale(1.015);
+  }
+
+  45% {
+    transform: translate(-2px, -1px) rotate(-0.5deg) scale(1.01);
+  }
+
+  60% {
+    transform: translate(1px, 0) rotate(0.25deg);
+  }
+
+  75% {
+    transform: none;
+  }
+}
+
 // Reduced motion
 @media (prefers-reduced-motion: reduce) {
   html {

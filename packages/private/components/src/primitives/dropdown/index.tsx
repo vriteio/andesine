@@ -305,6 +305,8 @@ const Dropdown: Component<DropdownProps> = (props) => {
           crossAxis: props.offset?.crossAxis ?? 0
         },
         placement: placement(),
+        // No arrows; its default padding moves menus 4px past their anchor point.
+        arrowPadding: 0,
         sameWidth: md() && props.sameWidth,
         strategy: positioningStrategy(),
         getAnchorElement,

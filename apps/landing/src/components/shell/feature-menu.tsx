@@ -227,6 +227,15 @@ const FeatureMenu: Component = () => {
           <DropdownMenu
             anchorPoint={anchor() ?? getCorner()}
             placement={anchor() ? "bottom-start" : "top-end"}
+            // In the corner, no gap below the point, so both edges are 1.5rem away; a wobble draws the eye.
+            offset={anchor() ? undefined : { mainAxis: 0 }}
+            cardProps={
+              anchor()
+                ? undefined
+                : {
+                    class: "md:animate-[wobble_800ms_ease-in-out_150ms] motion-reduce:animate-none"
+                  }
+            }
             opened
             setOpened={(menuOpened) => !menuOpened && close()}
             portal

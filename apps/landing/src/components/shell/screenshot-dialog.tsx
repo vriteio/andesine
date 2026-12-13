@@ -116,10 +116,10 @@ const ScreenshotDialog: Component = () => {
                 class="absolute right-2 top-2 z-1"
                 onClick={close}
               />
-              {/* Sized to the image, within the screen beside the 20rem text. */}
+              {/* Sized to the image, within the screen beside the 24rem text. */}
               <div
                 class={clsx(
-                  "relative aspect-[var(--ratio)] w-full shrink-0 bg-base-100 lg:w-[min(calc(100vw-25rem),calc((100dvh-5rem)*var(--ratio)),100rem)]",
+                  "relative aspect-[var(--ratio)] w-full shrink-0 bg-base-100 lg:w-[min(calc(100vw-29rem),calc((100dvh-5rem)*var(--ratio)),100rem)]",
                   // While closing, only the image moving back to the page shows.
                   !visible() && "invisible"
                 )}
@@ -159,7 +159,7 @@ const ScreenshotDialog: Component = () => {
                   />
                 </picture>
               </div>
-              <div class="flex shrink-0 flex-col gap-3 border-t border-base-200 p-4 lg:w-80 lg:border-l lg:border-t-0 md:p-6">
+              <div class="flex shrink-0 flex-col gap-3 border-t border-base-200 p-4 lg:w-96 lg:border-l lg:border-t-0 md:p-6">
                 {/* The title as the editor's, without its level label beside the column. */}
                 <div class={clsx(entryClass, "!mx-0 [&_h2]:before:!hidden")}>
                   <h2 class="mt-0 pr-8 [text-wrap:balance]">{screenshot().label}</h2>

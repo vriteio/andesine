@@ -2,6 +2,7 @@ import { checkSession, signedIn } from "./auth";
 import { openFeature, signIn } from "./feature-menu";
 import { ShellProviders } from "./shell-providers";
 import { links } from "../../links";
+import { starFormat } from "../shared/github-stars";
 import { Button, IconButton, Tooltip } from "@andesine/components";
 import { onDraftsChange, readWorkspace } from "./drafts";
 import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
@@ -9,6 +10,7 @@ import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js
 interface ToolbarProps {
   page: string;
   draft?: boolean;
+  stars?: number;
 }
 
 // Copies the app's toolbar: `apps/web/src/pages/workspace/editor-toolbar.tsx`, with only the page's name.
@@ -51,14 +53,20 @@ const Toolbar: Component<ToolbarProps> = (props) => {
           <div class="flex-1" />
         </span>
         <Tooltip content="Star on GitHub" placement="bottom" fixed>
-          <IconButton
+          <Button
             link={links.repository}
             variant="secondary"
-            text="base"
-            icon="i-mdi:github"
-            iconProps={{ class: "h-5 w-5" }}
+            class="flex items-center gap-1 pl-1 pr-2"
             aria-label="Star on GitHub"
-          />
+          >
+            <span aria-hidden="true" class="relative">
+              <span class="i-mdi:github block h-5 w-5" />
+              <span class="absolute -bottom-0.75 -right-0.75 flex rounded bg-amber-500/20 p-0.5 backdrop-blur-sm">
+                <span class="i-lucide:star h-2 w-2 text-amber-500" />
+              </span>
+            </span>
+            <Show when={props.stars}>{(stars) => starFormat.format(stars())}</Show>
+          </Button>
         </Tooltip>
         <Show
           when={props.draft}

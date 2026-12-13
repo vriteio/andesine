@@ -15,14 +15,9 @@ import workspaceImage from "../assets/screenshots/workspace.png";
 import workspaceImageDark from "../assets/screenshots/workspace-dark.png";
 import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
 import { screenshotDetails } from "../components/shared/screenshot/details";
+import { getStars } from "../components/shared/github-stars";
 
-// Fetched once per build; the count is hidden when GitHub can't be reached in 5 seconds.
-const stars = await fetch("https://api.github.com/repos/vriteio/andesine", {
-  signal: AbortSignal.timeout(5000)
-})
-  .then((response) => (response.ok ? response.json() : undefined))
-  .then((repository) => repository?.stargazers_count as number | undefined)
-  .catch(() => undefined);
+const stars = await getStars();
 const title = "Andesine — Bring your content together";
 const description =
   "Docs, knowledge, and structured content in one open-source workspace. Write with your team and AI agents, and publish anywhere.";
