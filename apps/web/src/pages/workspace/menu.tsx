@@ -224,7 +224,7 @@ const Menu: Component<MenuProps> = (props) => {
                   <Show when={!item().active && item().count}>
                     {(count) => (
                       // On the menu's gray, so the icon doesn't show through the tint.
-                      <span class="pointer-events-none absolute right-0 top-0 z-2 rounded bg-gray-50">
+                      <span class="pointer-events-none absolute right-0 top-0 z-2 rounded bg-base-50">
                         <span class="relative flex h-3.5 min-w-3.5 items-center justify-center overflow-hidden rounded px-0.5 font-mono text-[0.625rem] font-semibold leading-none">
                           <span class="absolute inset-0 bg-gradient-to-tr opacity-10" />
                           <span class="relative bg-gradient-to-tr bg-clip-text text-transparent">
@@ -243,7 +243,7 @@ const Menu: Component<MenuProps> = (props) => {
                           variant={item().active ? "link" : "ghost"}
                           hover={!item().active}
                           // The ghost hover matches the side panel's gray.
-                          class="@hover:bg-gray-200 focus-visible:bg-gray-200"
+                          class="@hover:bg-base-200 focus-visible:bg-base-200"
                           iconProps={{ class: "h-5 w-5" }}
                           onClick={item().onClick}
                           icon={item().icon}

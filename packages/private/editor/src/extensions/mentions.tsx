@@ -32,10 +32,10 @@ const filterPeople = (people: EditorPerson[], query: string): EditorPerson[] => 
 };
 const MentionMenu: Component<MentionMenuProps> = (props) => {
   return (
-    <Card class="m-0 w-56 bg-white px-1 py-1" data-menu shade>
+    <Card class="m-0 w-56 bg-base-0 px-1 py-1" data-menu shade>
       <For
         each={props.people}
-        fallback={<div class="px-2 py-1 text-sm text-gray-400">No people found</div>}
+        fallback={<div class="px-2 py-1 text-sm text-base-400">No people found</div>}
       >
         {(person, index) => (
           <Button
@@ -43,7 +43,7 @@ const MentionMenu: Component<MentionMenuProps> = (props) => {
             hover={false}
             class={clsx(
               "flex w-full items-center justify-start gap-1 py-0.5 pl-1",
-              props.selected === index() && "bg-gradient-to-r from-gray-500/10 to-transparent"
+              props.selected === index() && "bg-gradient-to-r from-base-500/10 to-transparent"
             )}
             onPointerDown={(event) => {
               event.preventDefault();

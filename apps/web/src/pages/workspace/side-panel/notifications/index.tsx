@@ -219,17 +219,17 @@ const NotificationsPanel: Component = () => {
               fallback={
                 <div class="flex flex-col">
                   <Button
-                    class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-gray-500/10 media-mouse:hover:to-transparent"
+                    class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent"
                     variant="ghost"
                     size="medium"
                     onClick={() => openSettings()}
                   >
                     <div class="flex h-6 w-6 items-center justify-center">
-                      <div class="i-lucide:settings-2 h-5 w-5 text-gray-400" />
+                      <div class="i-lucide:settings-2 h-5 w-5 text-base-400" />
                     </div>
                     <span class="min-w-0 flex-1 text-left truncate">Notification settings</span>
                   </Button>
-                  <p class="mx-1 mt-1 text-left text-xs text-gray-400">
+                  <p class="mx-1 mt-1 text-left text-xs text-base-400">
                     {filter() === "read"
                       ? "No read notifications."
                       : "Mentions, replies and assignments show here."}
@@ -246,19 +246,19 @@ const NotificationsPanel: Component = () => {
                 return (
                   <section class="flex flex-col gap-px">
                     {/* As tall as other section labels, its icon centered over the rows' icons. */}
-                    <h3 class="m-0 flex min-w-0 items-center gap-0.75 pl-1.5 pr-1 text-xs leading-normal font-medium text-gray-400">
+                    <h3 class="m-0 flex min-w-0 items-center gap-0.75 pl-1.5 pr-1 text-xs leading-normal font-medium text-base-400">
                       <div class="flex h-4.5 w-4.5 shrink-0 items-center justify-center">
-                        <div class="i-lucide:file-text h-4 w-4 text-gray-300" />
+                        <div class="i-lucide:file-text h-4 w-4 text-base-300" />
                       </div>
                       <span class="min-w-0 truncate">{group.entryName}</span>
                     </h3>
                     <For each={group.notifications}>
                       {(notification) => (
                         <DropdownArea>
-                          <div class="group flex w-full items-start rounded-lg pr-0.5 media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-gray-500/10 media-mouse:hover:to-transparent">
+                          <div class="group flex w-full items-start rounded-lg pr-0.5 media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent">
                             <button
                               type="button"
-                              class="flex min-w-0 flex-1 select-none items-start gap-1 rounded-lg py-1 pl-0.75 text-left text-row focus-visible:bg-gradient-to-r focus-visible:from-gray-500/10 focus-visible:to-transparent focus-visible:outline-none"
+                              class="flex min-w-0 flex-1 select-none items-start gap-1 rounded-lg py-1 pl-0.75 text-left text-row focus-visible:bg-gradient-to-r focus-visible:from-base-500/10 focus-visible:to-transparent focus-visible:outline-none"
                               onClick={() => open(notification)}
                             >
                               <div class="flex w-6 shrink-0 flex-col items-center self-stretch">
@@ -268,7 +268,7 @@ const NotificationsPanel: Component = () => {
                                     fallback={
                                       <div
                                         class={clsx(
-                                          "h-4.5 w-4.5 text-gray-400",
+                                          "h-4.5 w-4.5 text-base-400",
                                           KIND_DETAILS[notification.kind].icon
                                         )}
                                       />
@@ -281,10 +281,10 @@ const NotificationsPanel: Component = () => {
                                           alt=""
                                           class="h-5 w-5 rounded-md object-cover"
                                         />
-                                        <div class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded bg-gray-100">
+                                        <div class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded bg-base-100">
                                           <div
                                             class={clsx(
-                                              "h-2 w-2 text-gray-500",
+                                              "h-2 w-2 text-base-500",
                                               KIND_DETAILS[notification.kind].icon
                                             )}
                                           />
@@ -295,7 +295,7 @@ const NotificationsPanel: Component = () => {
                                 </div>
                                 {/* Ties the quote to the row's icon. */}
                                 <Show when={getQuote(notification)}>
-                                  <div class="mt-1 w-px flex-1 rounded-full bg-gray-300" />
+                                  <div class="mt-1 w-px flex-1 rounded-full bg-base-300" />
                                 </Show>
                               </div>
                               <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -307,15 +307,15 @@ const NotificationsPanel: Component = () => {
                                     {KIND_DETAILS[notification.kind].action}
                                   </span>
                                 </div>
-                                <span class="-mt-1.5 text-xs leading-4 text-gray-400">
+                                <span class="-mt-1.5 text-xs leading-4 text-base-400">
                                   {formatRelativeTime(notification.createdAt)}
                                 </span>
                                 <Show when={getQuote(notification)}>
                                   {(quote) => (
-                                    <p class="m-0 mt-0.5 flex min-w-0 items-center gap-1 text-sm leading-tight text-gray-700">
+                                    <p class="m-0 mt-0.5 flex min-w-0 items-center gap-1 text-sm leading-tight text-base-700">
                                       <span
                                         class={clsx(
-                                          "h-3.5 w-3.5 shrink-0 text-gray-400",
+                                          "h-3.5 w-3.5 shrink-0 text-base-400",
                                           notification.kind === "assigned"
                                             ? "i-lucide:tag"
                                             : "i-lucide:quote"
