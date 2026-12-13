@@ -61,8 +61,8 @@ const Toolbar: Component<ToolbarProps> = (props) => {
           >
             <span aria-hidden="true" class="relative">
               <span class="i-mdi:github block h-5 w-5" />
-              <span class="absolute -bottom-0.75 -right-0.75 flex rounded bg-amber-500/20 p-0.5 backdrop-blur-sm">
-                <span class="i-lucide:star h-2 w-2 text-amber-500" />
+              <span class="absolute -bottom-0.75 -right-0.75 flex rounded bg-base-100 dark:bg-base-150 p-0.5 backdrop-blur-sm">
+                <span class="i-tabler:star-filled h-2 w-2 text-amber-500" />
               </span>
             </span>
             <Show when={props.stars}>{(stars) => starFormat.format(stars())}</Show>
