@@ -1,7 +1,7 @@
 import { Explorer } from "./explorer";
 import { ShellProviders } from "./shell-providers";
 import { signedIn } from "./auth";
-import { openSignIn, openSignUp } from "./sign-up-dialog";
+import { openFeature, signIn } from "./feature-menu";
 import {
   DEFAULT_SIDE_PANEL_WIDTH,
   HelpPanel,
@@ -25,6 +25,8 @@ interface MenuItem {
   shortcut?: string;
   /** Opens the search dialog, which handles `[data-search-trigger]` clicks. */
   search?: boolean;
+  /** Shows the label beside the icon in the bottom navigation. */
+  labeled?: boolean;
   onClick?(): void;
 }
 
@@ -50,7 +52,18 @@ const menu: Array<MenuItem | null> = [
   null,
   { label: "Help", icon: "i-lucide:help-circle", panel: "help" },
   // Settings belong to a workspace: the sign-up dialog, or the app for signed-in users.
-  { label: "Settings", icon: "i-lucide:settings-2", onClick: openSignUp }
+  {
+    label: "Settings",
+    icon: "i-lucide:settings-2",
+    onClick: () => openFeature("settings")
+  }
+];
+const findItem = (label: string): MenuItem => menu.find((item) => item?.label === label)!;
+// On mobile, the explorer is the site's menu; Settings looked like one but only opened sign-up.
+const bottomMenu: MenuItem[] = [
+  { ...findItem("Explorer"), label: "Menu", icon: "i-lucide:menu", labeled: true },
+  findItem("Search"),
+  findItem("Help")
 ];
 // Kept across page swaps, as the islands share the module.
 const [panel, setPanel] = createSignal<Panel>("explorer");
@@ -73,16 +86,9 @@ const Menu: Component<MenuProps> = (props) => (
       props.bottomNavigation ? "!contents" : props.class
     )}
   >
-    <For each={menu}>
+    <For each={props.bottomNavigation ? bottomMenu : menu}>
       {(item) => (
-        <Show
-          when={item}
-          fallback={
-            <Show when={!props.bottomNavigation}>
-              <div class="flex-1" />
-            </Show>
-          }
-        >
+        <Show when={item} fallback={<div class="flex-1" />}>
           {(item) => (
             <Tooltip
               content={
@@ -126,16 +132,21 @@ const Menu: Component<MenuProps> = (props) => (
                     type="button"
                     data-search-trigger={item().search || undefined}
                     aria-label={item().label}
-                    class="relative z-1 flex h-full w-full items-center justify-center @hover:bg-gray-200"
+                    class={clsx(
+                      "relative z-1 flex h-full w-full items-center gap-2 @hover:bg-gray-200",
+                      item().labeled ? "justify-start px-4" : "justify-center"
+                    )}
                     onClick={() => select(item(), props.openPanel)}
                   >
                     <div
                       class={clsx(
-                        "z-1 h-5 w-5",
-                        active(item()) ? "bg-gradient-to-tr" : "text-gray-500",
+                        "z-1 h-5 w-5 shrink-0 text-gray-400",
                         item().icon
                       )}
                     />
+                    <Show when={item().labeled}>
+                      <span class="text-sm font-medium text-gray-700">{item().label}</span>
+                    </Show>
                   </button>
                 </Show>
               </div>
@@ -152,7 +163,7 @@ const SignInRow: Component = () => (
     <button
       type="button"
       class="flex w-full items-center gap-1 rounded-lg py-1 pl-1 pr-1.5 transition-colors @hover:bg-gray-200"
-      onClick={openSignIn}
+      onClick={signIn}
     >
       {/* The `Logo` fragment's "A" mark and "ndesine" text, at the row's size. */}
       <span
@@ -208,17 +219,9 @@ const BottomNavigation: Component<PanelProps> = (props) => {
 
   return (
     <ShellProviders>
+      {/* Sign-in is in the toolbar, in place of the app's compact profile menu. */}
       <Menu bottomNavigation openPanel={() => setOpened(true)} />
-      {/* In place of the app's compact profile menu. */}
-      <button
-        type="button"
-        aria-label={signedIn() ? "Open app" : "Sign in"}
-        class="relative z-1 flex h-full w-full items-center justify-center @hover:bg-gray-200"
-        onClick={openSignIn}
-      >
-        <div class="i-andesine:logo h-5 w-5 bg-gradient-to-tr" />
-      </button>
-      {/* Out of the navigation's grid; the sheet itself is in a portal. */}
+      {/* Out of the navigation's row; the sheet itself is in a portal. */}
       <MobilePanelSheet
         title={panel() === "help" ? "Help" : "Explorer"}
         explorer={panel() === "explorer"}

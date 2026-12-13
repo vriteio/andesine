@@ -7,7 +7,7 @@ import {
   getDraftHref
 } from "./drafts";
 import { signedIn } from "./auth";
-import { openSignUp } from "./sign-up-dialog";
+import { type FeatureID, getFeatureItems, openFeature, signIn } from "./feature-menu";
 import { type MenuItem } from "@andesine/components";
 import { useTree } from "@andesine/components/tree";
 import { navigate } from "astro:transitions/client";
@@ -46,7 +46,17 @@ const useMenuActions = (id?: string): MenuActions => {
   };
 };
 // Labels and icons follow `use-collection-menu.tsx` and `use-entry-menu.tsx` in the app.
-const signUp = (item: MenuItem): MenuItem => ({ ...item, onClick: openSignUp });
+// Locked items show the feature in a sub-menu; `onClick` is for their shortcuts.
+const signUp = (item: MenuItem, feature: FeatureID = "workspace"): MenuItem => {
+  if (signedIn()) return { ...item, onClick: signIn };
+
+  return {
+    ...item,
+    items: getFeatureItems(feature),
+    hideChevron: true,
+    onClick: () => openFeature(feature)
+  };
+};
 const newEntry = (collectionID: string | null): MenuItem => {
   return {
     label: "New entry",
@@ -78,19 +88,27 @@ const deleteItem = (onClick?: () => void, label = "Delete"): MenuItem => {
 const getRootMenu = (actions: MenuActions): MenuItem[][] => {
   const items = [newEntry(null), newCollection(null, actions)];
 
-  return [signedIn() ? items.map(signUp) : items];
+  return [signedIn() ? items.map((item) => signUp(item)) : items];
 };
 // Without `id`, the menu of a view-only collection.
 const getCollectionMenu = (id: string | null, actions: MenuActions): MenuItem[][] => {
   return [
     [rename("Rename collection", actions, Boolean(id))],
-    [signUp({ label: "Add schema", icon: "i-tabler:pyramid-plus" })],
+    [signUp({ label: "Add schema", icon: "i-tabler:pyramid-plus" }, "schemas")],
     id ? [newEntry(id), newCollection(id, actions)] : [signUp(newEntry(null))],
     [
-      signUp({ label: "Manage access", icon: "i-lucide:shield" }),
-      signUp({ label: id ? "Restrict access" : "Derestrict access", icon: "i-lucide:lock" })
+      signUp({ label: "Manage access", icon: "i-lucide:shield" }, "access"),
+      signUp(
+        { label: id ? "Restrict access" : "Derestrict access", icon: "i-lucide:lock" },
+        "access"
+      )
     ],
-    [signUp({ label: "Publish collection", icon: "i-material-symbols:publish-rounded" })],
+    [
+      signUp(
+        { label: "Publish collection", icon: "i-material-symbols:publish-rounded" },
+        "publishing"
+      )
+    ],
     [
       // The draft editor leaves a draft deleted with its collection.
       deleteItem(id ? () => actions.delete({ entryIDs: [], collectionIDs: [id] }) : undefined)
@@ -102,7 +120,9 @@ const getEntryMenu = (entry: EntryNode, actions: MenuActions): MenuItem[][] => {
 
   return [
     [rename("Rename entry", actions, Boolean(entry.draft))],
-    [signUp({ label: "Publish current", icon: "i-material-symbols:publish-rounded" })],
+    [
+      signUp({ label: "Publish current", icon: "i-material-symbols:publish-rounded" }, "publishing")
+    ],
     [
       deleteItem(
         draftID ? () => actions.delete({ entryIDs: [draftID], collectionIDs: [] }) : undefined

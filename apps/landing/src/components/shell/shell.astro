@@ -3,7 +3,7 @@ import { ClientRouter } from "astro:transitions";
 import { BottomNavigation, SidePanel } from "./side-panel";
 import { Toolbar } from "./toolbar";
 import { Notifications } from "./notifications";
-import { SignUpDialog } from "./sign-up-dialog";
+import { FeatureMenu } from "./feature-menu";
 import { PageScrollShadow } from "./page-scroll-shadow";
 import { SearchDialog } from "./search-dialog";
 import { Card } from "@andesine/components/primitives";
@@ -113,8 +113,8 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
           <div data-mobile-sheet-anchor="surface" class="absolute inset-0"></div>
           <nav
             data-mobile-sheet-anchor="content"
-            aria-label="Workspace navigation"
-            class="relative grid min-h-12 auto-cols-fr grid-flow-col items-center overflow-hidden rounded-2xl"
+            aria-label="Site navigation"
+            class="relative grid min-h-12 grid-cols-[1fr_3rem_3rem] items-center overflow-hidden rounded-2xl"
           >
             <BottomNavigation
               current={path}
@@ -126,7 +126,7 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
         </div>
       </div>
     </div>
-    <SignUpDialog client:idle />
+    <FeatureMenu client:idle />
     <Notifications client:idle transition:persist />
     <SearchDialog client:idle />
     <script>

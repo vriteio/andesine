@@ -3,7 +3,6 @@ import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { EditorWriting, EditorTeam, EditorReview } from "../../components/sections/editor";
-import { links } from "../../links";
 import workspaceEditorImage from "../../assets/screenshots/workspace-editor.png";
 import collaborationImage from "../../assets/screenshots/editor-collaboration.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -21,8 +20,6 @@ const collaborationScreenshot = await getScreenshot(collaborationImage);
     heading="Write together,"
     highlight="in real time."
     subheading="Blocks, shortcuts, and live editing. Even when you're offline."
-    secondaryLabel="Read the docs"
-    secondaryLink={links.editorDocs}
     screenshot={screenshot}
     screenshotLabel="Andesine editor with the slash menu open"
   >

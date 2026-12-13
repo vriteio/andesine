@@ -58,8 +58,7 @@ const homeFaqItems: FAQItem[] = [
   },
   {
     question: "Where is my data stored?",
-    answer:
-      "In the United States. The database runs on Render, and files are on Cloudflare. Host Andesine yourself to choose the location."
+    answer: "In the United States. You can always host Andesine yourself to choose the location."
   },
   {
     question: "Does it work offline?",

@@ -19,15 +19,15 @@ import {
 } from "@andesine/editor";
 import { notify } from "./notifications";
 import { EDITOR_CONTENT_PADDING, EditorContentSkeleton } from "@andesine/web/landing";
-import { openSignUp } from "./sign-up-dialog";
+import { type FeatureID, openFeature } from "./feature-menu";
 import { links } from "../../links";
 import { navigate } from "astro:transitions/client";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 
 const SAVE_DELAY = 500;
-// Images and comments need an account, so saving them opens the sign-up dialog.
-const signUpFor = async (): Promise<null> => {
-  await openSignUp();
+// Images and comments need an account, so saving them shows the feature.
+const featureFor = (id: FeatureID) => async (): Promise<null> => {
+  await openFeature(id);
 
   return null;
 };
@@ -36,14 +36,14 @@ const images: EditorImages = {
   renderPicker: (picker) => {
     queueMicrotask(() => {
       picker.onClose();
-      void openSignUp();
+      void openFeature("images");
     });
 
     return null;
   },
   load: () => Promise.reject(new Error("Drafts have no stored images")),
-  upload: signUpFor,
-  uploadURL: signUpFor,
+  upload: featureFor("images"),
+  uploadURL: featureFor("images"),
   attach: () => Promise.resolve()
 };
 // A rejection keeps the comment's text in its field.
@@ -55,17 +55,17 @@ const comments: EditorComments = {
   showSuggestions: false,
   authorName: "You",
   create: async () => {
-    await openSignUp();
+    await openFeature("comments");
 
     throw new Error("Comments need an account");
   },
-  reply: signUpFor,
-  update: signUpFor,
-  remove: signUpFor,
-  resolve: signUpFor,
-  reopen: signUpFor,
-  apply: signUpFor,
-  setApplied: signUpFor,
+  reply: featureFor("comments"),
+  update: featureFor("comments"),
+  remove: featureFor("comments"),
+  resolve: featureFor("comments"),
+  reopen: featureFor("comments"),
+  apply: featureFor("comments"),
+  setApplied: featureFor("comments"),
   formatTime: (date) => new Date(date).toLocaleString()
 };
 

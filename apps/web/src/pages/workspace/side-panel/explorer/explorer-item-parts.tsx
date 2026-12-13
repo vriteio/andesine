@@ -27,6 +27,8 @@ interface ExplorerItemMenuProps {
   hidden?: boolean;
   /** Extra classes for the trigger or the space left for it. */
   class?: string;
+  /** The sub-menus' card props; the menu's fixed-width card by default. */
+  subMenuCardProps?: ComponentProps<typeof DropdownMenu>["subMenuCardProps"];
 }
 
 interface ExplorerOpenedIndicatorProps {
@@ -105,6 +107,7 @@ const ExplorerItemMenu: Component<ExplorerItemMenuProps> = (props) => (
   <DropdownMenu
     title={props.title}
     cardProps={MENU_CARD_PROPS}
+    subMenuCardProps={props.subMenuCardProps}
     opened={props.menuOpened}
     mobileSheetDragFromContent={false}
     portal={false}

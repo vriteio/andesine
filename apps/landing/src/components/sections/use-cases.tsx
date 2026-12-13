@@ -56,7 +56,8 @@ const docsFaq: FAQItem[] = [
   },
   {
     question: "Can I use my own domain?",
-    answer: "Yes, on Pro. Or host the site yourself with the open-source Pages template."
+    answer:
+      "With Andesine Pages, on the Pro plan. With the open-source Pages template, use any domain and host the site anywhere."
   },
   {
     question: "Can I add an API reference?",

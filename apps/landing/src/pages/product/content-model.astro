@@ -3,7 +3,6 @@ import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { ContentModelFields, ContentModelOrganized } from "../../components/sections/content-model";
-import { links } from "../../links";
 import collectionsAndSchemaImage from "../../assets/screenshots/collections-and-schema.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
@@ -19,8 +18,6 @@ const screenshot = await getScreenshot(collectionsAndSchemaImage);
     heading="Structure"
     highlight="apps can rely on."
     subheading="Add fields to your content and keep every entry consistent."
-    secondaryLabel="Read the docs"
-    secondaryLink={links.schemasDocs}
     screenshot={screenshot}
     screenshotLabel="Product updates schema with Category, Status, Summary, and Content"
   >

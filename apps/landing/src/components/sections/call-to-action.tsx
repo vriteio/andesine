@@ -68,10 +68,10 @@ const CallToAction: Component<CallToActionProps> = (props) => (
   >
     <LinkCard
       primary
-      link={links.demo}
-      icon="i-lucide:pen-line"
-      title="Try it out"
-      text="Write a draft in your browser. No account needed."
+      link={links.cloudSignUp}
+      icon="i-lucide:rocket"
+      title="Get started free"
+      text="Free plan in the cloud. No card needed."
     />
     <LinkCard
       link={props.secondaryLink ?? links.repository}

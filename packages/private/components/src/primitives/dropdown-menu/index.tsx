@@ -99,6 +99,8 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
             loopFocus
           >
             <Menu.TriggerItem
+              // The portal passes clicks to its host, e.g. an explorer row.
+              onClick={(event) => event.stopPropagation()}
               class={clsx(
                 "w-full flex items-center gap-1 justify-start px-1 py-0.5 rounded-md cursor-pointer outline-none",
                 option.color === "danger"
@@ -127,7 +129,9 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                 >
                   {option.label}
                 </span>
-                <div class="h-4 w-4 i-lucide-chevron-right text-gray-400" />
+                <Show when={!option.hideChevron}>
+                  <div class="h-4 w-4 i-lucide-chevron-right text-gray-400" />
+                </Show>
               </div>
             </Menu.TriggerItem>
             <PresencePortal portal={props.portal} mount={props.portalMount}>

@@ -12,6 +12,8 @@ interface HeaderMenuProps {
 const MENU_CARD_PROPS = { "class": "w-52", "data-tree-interaction": "" } as Partial<
   ComponentProps<typeof Card>
 >;
+// Sub-menus fit the feature overviews, which are wider than the menu.
+const SUB_MENU_CARD_PROPS = { "data-tree-interaction": "" } as Partial<ComponentProps<typeof Card>>;
 // Mounted on the client only, as the dropdown's markup differs from the prerendered page.
 const ItemMenu: Component<ComponentProps<typeof ExplorerItemMenu>> = (props) => {
   const [mounted, setMounted] = createSignal(false);
@@ -20,7 +22,7 @@ const ItemMenu: Component<ComponentProps<typeof ExplorerItemMenu>> = (props) => 
 
   return (
     <Show when={mounted()}>
-      <ExplorerItemMenu {...props} />
+      <ExplorerItemMenu subMenuCardProps={SUB_MENU_CARD_PROPS} {...props} />
     </Show>
   );
 };

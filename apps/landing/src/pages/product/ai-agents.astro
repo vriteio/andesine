@@ -6,7 +6,6 @@ import { AgentAnswers, AgentApps, agentsFaq } from "../../components/sections/ai
 import { agentCode, Questions } from "../../components/sections/use-cases";
 import { faqStructuredData } from "../../components/sections/faq";
 import { highlightTabs } from "../../components/shared/highlight-tabs";
-import { links } from "../../links";
 import aiAnswersImage from "../../assets/screenshots/ai-answers.png";
 import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -30,8 +29,6 @@ const code = await highlightTabs(agentCode);
     heading="One source for"
     highlight="every agent."
     subheading="Connect Claude, ChatGPT, Cursor, and more. They see only what you allow."
-    secondaryLabel="Read the docs"
-    secondaryLink={links.aiAppsDocs}
     screenshot={screenshot}
     screenshotLabel="An AI answer with links to its sources"
   >

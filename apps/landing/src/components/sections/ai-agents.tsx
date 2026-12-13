@@ -18,11 +18,13 @@ const agentsFaq: FAQItem[] = [
   },
   {
     question: "What can an agent see?",
-    answer: "Only what its person can see. Agents use the same roles and restrictions as people."
+    answer:
+      "An agent connected through MCP can see and do only what the user who connected it can. It uses that user's roles and restrictions."
   },
   {
     question: "Can an agent publish without a review?",
-    answer: "Only if its person can publish. Agents can also suggest edits for you to approve."
+    answer:
+      "Only if the user who connected it can publish. Agents can also suggest edits for you to approve."
   },
   {
     question: "Is my content used to train AI models?",
@@ -59,7 +61,7 @@ const AgentApps: Component<AgentAppsProps> = (props) => (
     <CodeTabs tabs={props.code} />
     <ul>
       <li>Agents search, update entries, or suggest edits for you to approve.</li>
-      <li>An agent sees only what its person can see.</li>
+      <li>An agent sees only what the user who connected it can see.</li>
       <li>
         Run the server locally with <code>andesine mcp</code>, or install the Claude Code and Cursor
         plugin.

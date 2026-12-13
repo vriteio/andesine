@@ -10,6 +10,8 @@ interface MenuItem {
   selected?: boolean;
   closeOnSelect?: boolean;
   items?: Array<MenuItem | (() => JSX.Element)> | Array<Array<MenuItem | (() => JSX.Element)>>;
+  /** Hides the sub-menu's chevron. */
+  hideChevron?: boolean;
   onClick?: (() => void) | (() => Promise<unknown>);
 }
 

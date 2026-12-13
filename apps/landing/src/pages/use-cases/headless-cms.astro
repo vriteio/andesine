@@ -11,13 +11,12 @@ import {
 } from "../../components/sections/use-cases";
 import { faqStructuredData } from "../../components/sections/faq";
 import { highlightTabs } from "../../components/shared/highlight-tabs";
-import { links } from "../../links";
 import collectionsAndSchemaImage from "../../assets/screenshots/collections-and-schema.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Headless CMS — Andesine";
 const description =
-  "Manage blogs, changelogs, and in-app content with schemas and properties, and deliver it through the content API.";
+  "An open-source headless CMS with an editor your whole team can use. Manage blogs, changelogs, and in-app content with schemas, and deliver it through the API.";
 const screenshot = await getScreenshot(collectionsAndSchemaImage);
 const code = await highlightTabs(deliveryCode);
 ---
@@ -32,9 +31,7 @@ const code = await highlightTabs(deliveryCode);
     slot="hero"
     heading="Content shaped to"
     highlight="your schema."
-    subheading="Blogs, changelogs, and in-app content, written in an editor and delivered through the API."
-    secondaryLabel="See the content model"
-    secondaryLink={links.product.contentModel}
+    subheading="An open-source headless CMS with an editor your whole team can use. Write blogs, changelogs, and in-app content, and deliver it through the API."
     screenshot={screenshot}
     screenshotLabel="A collection schema with Category, Status, Summary, and Content"
   >

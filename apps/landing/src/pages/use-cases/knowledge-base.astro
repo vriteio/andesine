@@ -9,7 +9,6 @@ import {
   Questions
 } from "../../components/sections/use-cases";
 import { faqStructuredData } from "../../components/sections/faq";
-import { links } from "../../links";
 import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
 import searchFiltersImage from "../../assets/screenshots/search-filters.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
@@ -32,8 +31,6 @@ const filtersScreenshot = await getScreenshot(searchFiltersImage);
     heading="Knowledge your team"
     highlight="can find."
     subheading="Write together, find answers fast, and decide who sees what."
-    secondaryLabel="See AI and agents"
-    secondaryLink={links.product.aiAgents}
     screenshot={screenshot}
     screenshotLabel="Workspace search with matching pages"
   >

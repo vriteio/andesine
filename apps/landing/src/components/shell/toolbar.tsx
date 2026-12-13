@@ -1,5 +1,5 @@
 import { checkSession, signedIn } from "./auth";
-import { openSignIn, openSignUp } from "./sign-up-dialog";
+import { openFeature, signIn } from "./feature-menu";
 import { ShellProviders } from "./shell-providers";
 import { links } from "../../links";
 import { Button, IconButton, Tooltip } from "@andesine/components";
@@ -69,11 +69,11 @@ const Toolbar: Component<ToolbarProps> = (props) => {
               icon="i-lucide:log-in"
               iconProps={{ class: "h-4.5 w-4.5 opacity-50" }}
               label={signedIn() ? "Open app" : "Sign in"}
-              onClick={openSignIn}
+              onClick={signIn}
             />
           }
         >
-          <Button variant="primary" onClick={openSignUp}>
+          <Button variant="primary" onClick={() => openFeature("draft")}>
             Sign up to keep it
           </Button>
         </Show>

@@ -10,9 +10,6 @@ interface PageHeroProps {
   heading: string;
   highlight?: string;
   subheading: string;
-  secondaryLabel?: string;
-  secondaryLink?: string;
-  secondaryIcon?: string;
   screenshot?: ScreenshotImage;
   screenshotLabel?: string;
   actions?: boolean;
@@ -40,25 +37,12 @@ const PageHero: Component<PageHeroProps> = (props) => (
     <p>{props.subheading}</p>
     <Show when={props.actions !== false}>
       <ElementView class="flex flex-wrap gap-2">
-        <Button link={links.demo} variant="primary" size="medium" class="px-3">
-          Try it out
+        <Button link={links.cloudSignUp} variant="primary" size="medium" class="px-3">
+          Get started free
         </Button>
-        <Show when={props.secondaryLink}>
-          {(link) => (
-            <Button
-              link={link()}
-              target={link().startsWith("http") ? "_blank" : undefined}
-              variant="secondary"
-              size="medium"
-              class="flex items-center gap-1.5 px-3"
-            >
-              <Show when={props.secondaryIcon}>
-                <span aria-hidden="true" class={clsx(props.secondaryIcon, "h-5 w-5")} />
-              </Show>
-              {props.secondaryLabel}
-            </Button>
-          )}
-        </Show>
+        <Button link={links.demo} variant="secondary" size="medium" class="px-3">
+          Try the editor
+        </Button>
       </ElementView>
     </Show>
     <FragmentLabel label="Content" />

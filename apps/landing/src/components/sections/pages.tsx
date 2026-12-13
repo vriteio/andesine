@@ -11,7 +11,8 @@ interface PagesReferenceProps {
 const pagesFaq: FAQItem[] = [
   {
     question: "Can I use my own domain?",
-    answer: "Yes. On Pro for Hosted, and always with the template."
+    answer:
+      "Yes. On the Pro plan for Hosted, and on any plan with the template, where you also choose the hosting."
   },
   {
     question: "Is the site ready for AI agents?",
@@ -28,7 +29,8 @@ const pagesFaq: FAQItem[] = [
   },
   {
     question: "Does it support versioned or translated docs?",
-    answer: "Not yet. Each site has one version in one language."
+    answer:
+      "Yes, with collections. Put each version or language in its own collection, and add them to the site's navigation."
   }
 ];
 const publishOptions = [

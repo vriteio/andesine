@@ -14,6 +14,11 @@ interface NavigationCollection {
 
 const homeLink: NavigationLink = { label: "Home", href: links.pages.home, icon: "i-lucide:hexagon" };
 const docsLink: NavigationLink = { label: "Docs", href: links.docs, icon: "i-lucide:book-open" };
+const githubLink: NavigationLink = {
+  label: "Star on GitHub",
+  href: links.repository,
+  icon: "i-mdi:github"
+};
 // Explorer tree; top-level collections are view-only, Docs opens the Pages site.
 const collections: NavigationCollection[] = [
   {
@@ -72,4 +77,4 @@ const flattenLinks = (items: NavigationCollection[]): NavigationLink[] => {
 // Every page, for the mobile navigation without JavaScript.
 const pageLinks = [...flattenLinks(collections), docsLink];
 
-export { collections, docsLink, pageLinks, type NavigationCollection };
+export { collections, docsLink, githubLink, pageLinks, type NavigationCollection };

@@ -123,7 +123,9 @@ const MobileMenuOption = <O extends MenuItem>(props: MobileMenuOptionProps<O>) =
             >
               {props.option.label}
             </span>
-            <div class="h-5 w-5 i-lucide-chevron-right text-gray-400" />
+            <Show when={!props.option.hideChevron}>
+              <div class="h-5 w-5 i-lucide-chevron-right text-gray-400" />
+            </Show>
           </div>
         </button>
       </Match>

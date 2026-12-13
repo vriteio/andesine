@@ -1,6 +1,6 @@
 import { type DraftWorkspace, getDraftHref } from "./drafts";
 import { type EntryNode } from "./explorer-menus";
-import { collections, docsLink, type NavigationCollection } from "../../navigation";
+import { collections, docsLink, githubLink, type NavigationCollection } from "../../navigation";
 import { TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
 
 interface CollectionNode {
@@ -11,7 +11,9 @@ interface CollectionNode {
 
 // The site's pages, as view-only collections and entries.
 const collectionNodes = new Map<string, CollectionNode>();
-const entryNodes = new Map<string, EntryNode>([[docsLink.href, { ...docsLink, outside: true }]]);
+const entryNodes = new Map<string, EntryNode>(
+  [githubLink, docsLink].map((link) => [link.href, { ...link, outside: true }])
+);
 const staticTree: TreeMap = { [TREE_ROOT_ID]: { levels: [], items: [] } };
 const addCollection = (collection: NavigationCollection, parentID: string): void => {
   const id = `${parentID}/${collection.label}`;
@@ -51,7 +53,7 @@ const buildTree = (workspace: DraftWorkspace): TreeMap => {
     ...localTree,
     [TREE_ROOT_ID]: {
       levels: [...localTree[TREE_ROOT_ID].levels, ...staticTree[TREE_ROOT_ID].levels],
-      items: [...localTree[TREE_ROOT_ID].items, docsLink.href]
+      items: [...localTree[TREE_ROOT_ID].items, githubLink.href, docsLink.href]
     }
   };
 };

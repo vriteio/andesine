@@ -2,8 +2,6 @@
 export { MenuSection } from "./components/menu-section";
 export { createNotifier, NotificationStack } from "./context/notifications";
 export type { NotificationData } from "./context/notifications";
-export { getPasskeyErrorMessage } from "./lib/validation/passkey-error";
-export { validateEmail } from "./lib/validation/validate";
 export { VerticalResizeHandle } from "./pages/workspace/vertical-resize-handle";
 export { DEFAULT_SIDE_PANEL_WIDTH, SidePanelFrame } from "./pages/workspace/side-panel-frame";
 export { MobilePanelSheet } from "./pages/workspace/mobile-panel-sheet";
