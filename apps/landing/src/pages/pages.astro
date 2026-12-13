@@ -13,14 +13,19 @@ import {
 import { faqStructuredData } from "../components/sections/faq";
 import { Questions } from "../components/sections/use-cases";
 import pagesDocsImage from "../assets/screenshots/pages-docs.png";
+import pagesDocsImageDark from "../assets/screenshots/pages-docs-dark.png";
 import pagesApiReferenceImage from "../assets/screenshots/pages-api-reference.png";
+import pagesApiReferenceImageDark from "../assets/screenshots/pages-api-reference-dark.png";
 import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
 
 const title = "Andesine Pages — Your docs, published in a click";
 const description =
   "Turn your docs into a site with search and AI answers. Host it with us, or build your own from the open-source template.";
-const screenshot = await getScreenshot(pagesDocsImage);
-const apiReferenceScreenshot = await getScreenshot(pagesApiReferenceImage);
+const screenshot = await getScreenshot(pagesDocsImage, pagesDocsImageDark);
+const apiReferenceScreenshot = await getScreenshot(
+  pagesApiReferenceImage,
+  pagesApiReferenceImageDark
+);
 ---
 
 <SitePage

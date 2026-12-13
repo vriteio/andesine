@@ -61,26 +61,31 @@ const getBaseVariables = (rgb: Record<number, string>): string => {
 // The reset colors default borders (e.g. `<hr>`) with this variable.
 const basePreflight = `:root{--un-default-border-color:rgb(var(--base-200));${getBaseVariables(baseRGB)}}@media (prefers-color-scheme: dark){:root{${getBaseVariables(baseDarkRGB)}}}`;
 /** The typography preset's default shades, on the base scale; pass as `presetTypography`'s `colorScheme`. */
-const proseColors = Object.fromEntries(
-  Object.entries({
-    "body": 700,
-    "headings": 900,
-    "lead": 600,
-    "links": 900,
-    "bold": 900,
-    "counters": 500,
-    "bullets": 300,
-    "hr": 200,
-    "quotes": 900,
-    "quote-borders": 200,
-    "captions": 500,
-    "kbd": 900,
-    "kbd-shadows": 900,
-    "code": 900,
-    "th-borders": 300,
-    "td-borders": 200
-  }).map(([key, level]) => [key, `rgb(var(--base-${level}))`])
-);
+const proseColors = {
+  ...Object.fromEntries(
+    Object.entries({
+      "body": 700,
+      "headings": 900,
+      "lead": 600,
+      "links": 900,
+      "bold": 900,
+      "counters": 500,
+      "bullets": 300,
+      "hr": 200,
+      "quotes": 900,
+      "quote-borders": 200,
+      "captions": 500,
+      "kbd": 900,
+      "kbd-shadows": 900,
+      "code": 900,
+      "th-borders": 300,
+      "td-borders": 200
+    }).map(([key, level]) => [key, `rgb(var(--base-${level}))`])
+  ),
+  // Code blocks stay dark in both modes; dark mode uses the neutral base-150.
+  "pre-code": "light-dark(#e5e7eb, #e5e5e5)",
+  "pre-bg": "light-dark(#1f2937, #202020)"
+};
 const andesineRules: Rule[] = [
   [
     /^mask-edge-fading-(?:\[side=(t|b|r|l)\]|(t|b|r|l))-(\d+)$/,

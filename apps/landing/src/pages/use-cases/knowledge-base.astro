@@ -9,15 +9,17 @@ import {
   Questions
 } from "../../components/sections/use-cases";
 import { faqStructuredData } from "../../components/sections/faq";
-import workspaceSearchImage from "../../assets/screenshots/workspace-search.png";
+import workspaceSearchImage from "../../assets/screenshots/search.png";
+import workspaceSearchImageDark from "../../assets/screenshots/search-dark.png";
 import searchFiltersImage from "../../assets/screenshots/search-filters.png";
+import searchFiltersImageDark from "../../assets/screenshots/search-filters-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Knowledge base — Andesine";
 const description =
   "Keep team knowledge in one place with search, AI answers with sources, roles, groups, and restricted collections.";
-const screenshot = await getScreenshot(workspaceSearchImage);
-const filtersScreenshot = await getScreenshot(searchFiltersImage);
+const screenshot = await getScreenshot(workspaceSearchImage, workspaceSearchImageDark);
+const filtersScreenshot = await getScreenshot(searchFiltersImage, searchFiltersImageDark);
 ---
 
 <SitePage

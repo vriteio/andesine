@@ -3,15 +3,17 @@ import SitePage from "../../components/shared/site-page/index.astro";
 import { PageHero } from "../../components/shared/page-hero";
 import { HeroRibbon } from "../../components/sections/hero/hero-ribbon";
 import { EditorWriting, EditorTeam, EditorReview } from "../../components/sections/editor";
-import workspaceEditorImage from "../../assets/screenshots/workspace-editor.png";
-import collaborationImage from "../../assets/screenshots/editor-collaboration.png";
+import workspaceEditorImage from "../../assets/screenshots/editor.png";
+import workspaceEditorImageDark from "../../assets/screenshots/editor-dark.png";
+import collaborationImage from "../../assets/screenshots/collaboration.png";
+import collaborationImageDark from "../../assets/screenshots/collaboration-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Editor — Andesine";
 const description =
   "Write and review docs together in a real-time editor, with blocks, Markdown shortcuts, offline editing, and version history.";
-const screenshot = await getScreenshot(workspaceEditorImage);
-const collaborationScreenshot = await getScreenshot(collaborationImage);
+const screenshot = await getScreenshot(workspaceEditorImage, workspaceEditorImageDark);
+const collaborationScreenshot = await getScreenshot(collaborationImage, collaborationImageDark);
 ---
 
 <SitePage title={title} description={description} path="/product/editor/">

@@ -13,12 +13,13 @@ import { faqStructuredData } from "../../components/sections/faq";
 import { Questions } from "../../components/sections/use-cases";
 import { links } from "../../links";
 import githubSyncImage from "../../assets/screenshots/github-sync.png";
+import githubSyncImageDark from "../../assets/screenshots/github-sync-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
 
 const title = "Extensions — Andesine";
 const description =
   "Install extensions like Andesine Pages, GitHub Sync, and PDF Export, or build your own with panels, element views, actions, and a backend.";
-const screenshot = await getScreenshot(githubSyncImage);
+const screenshot = await getScreenshot(githubSyncImage, githubSyncImageDark);
 ---
 
 <SitePage

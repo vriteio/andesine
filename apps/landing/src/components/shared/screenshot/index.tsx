@@ -6,6 +6,7 @@ import clsx from "clsx";
 interface ScreenshotImage {
   src: string;
   srcset: string;
+  darkSrcset: string;
   width: number;
   height: number;
 }
@@ -34,17 +35,20 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
         props.fade && styles.fade
       )}
     >
-      <img
-        src={props.image.src}
-        srcset={props.image.srcset}
-        width={props.image.width}
-        height={props.image.height}
-        alt={props.label}
-        loading={props.eager ? "eager" : "lazy"}
-        fetchpriority={props.eager ? "high" : undefined}
-        decoding="async"
-        class={clsx("block h-auto w-full", props.imageClass)}
-      />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset={props.image.darkSrcset} />
+        <img
+          src={props.image.src}
+          srcset={props.image.srcset}
+          width={props.image.width}
+          height={props.image.height}
+          alt={props.label}
+          loading={props.eager ? "eager" : "lazy"}
+          fetchpriority={props.eager ? "high" : undefined}
+          decoding="async"
+          class={clsx("block h-auto w-full", props.imageClass)}
+        />
+      </picture>
     </Card>
   </div>
 );
