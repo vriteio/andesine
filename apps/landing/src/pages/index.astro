@@ -14,6 +14,7 @@ import { links } from "../links";
 import workspaceImage from "../assets/screenshots/workspace.png";
 import workspaceImageDark from "../assets/screenshots/workspace-dark.png";
 import { getScreenshot } from "../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../components/shared/screenshot/details";
 
 // Fetched once per build; the count is hidden when GitHub can't be reached in 5 seconds.
 const stars = await fetch("https://api.github.com/repos/vriteio/andesine", {
@@ -58,7 +59,11 @@ const jsonLd = {
     faqStructuredData(homeFaqItems)
   ]
 };
-const screenshot = await getScreenshot(workspaceImage, workspaceImageDark);
+const screenshot = await getScreenshot(
+  workspaceImage,
+  workspaceImageDark,
+  screenshotDetails.workspace
+);
 ---
 
 <Shell

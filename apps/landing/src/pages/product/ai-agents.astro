@@ -11,12 +11,21 @@ import aiAnswersImageDark from "../../assets/screenshots/ai-answers-dark.png";
 import workspaceSearchImage from "../../assets/screenshots/search.png";
 import workspaceSearchImageDark from "../../assets/screenshots/search-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "AI and agents — Andesine";
 const description =
   "Get AI answers with sources, and connect Claude, ChatGPT, Cursor, and other AI apps through MCP, with the same access rules as people.";
-const screenshot = await getScreenshot(aiAnswersImage, aiAnswersImageDark);
-const searchScreenshot = await getScreenshot(workspaceSearchImage, workspaceSearchImageDark);
+const screenshot = await getScreenshot(
+  aiAnswersImage,
+  aiAnswersImageDark,
+  screenshotDetails.aiAnswers
+);
+const searchScreenshot = await getScreenshot(
+  workspaceSearchImage,
+  workspaceSearchImageDark,
+  screenshotDetails.search
+);
 const code = await highlightTabs(agentCode);
 ---
 

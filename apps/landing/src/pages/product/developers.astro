@@ -16,11 +16,16 @@ import { highlightTabs } from "../../components/shared/highlight-tabs";
 import pagesApiReferenceImage from "../../assets/screenshots/pages-api-reference.png";
 import pagesApiReferenceImageDark from "../../assets/screenshots/pages-api-reference-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "API & CLI — Andesine";
 const description =
   "Read, write, and publish Andesine content from code with the API, the TypeScript SDK, the CLI, and webhooks.";
-const screenshot = await getScreenshot(pagesApiReferenceImage, pagesApiReferenceImageDark);
+const screenshot = await getScreenshot(
+  pagesApiReferenceImage,
+  pagesApiReferenceImageDark,
+  screenshotDetails.pagesApiReference
+);
 const tools = await highlightTabs(toolsCode);
 const webhook = await highlightTabs(webhookCode);
 ---

@@ -14,12 +14,21 @@ import workspaceSearchImageDark from "../../assets/screenshots/search-dark.png";
 import searchFiltersImage from "../../assets/screenshots/search-filters.png";
 import searchFiltersImageDark from "../../assets/screenshots/search-filters-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "Knowledge base — Andesine";
 const description =
   "Keep team knowledge in one place with search, AI answers with sources, roles, groups, and restricted collections.";
-const screenshot = await getScreenshot(workspaceSearchImage, workspaceSearchImageDark);
-const filtersScreenshot = await getScreenshot(searchFiltersImage, searchFiltersImageDark);
+const screenshot = await getScreenshot(
+  workspaceSearchImage,
+  workspaceSearchImageDark,
+  screenshotDetails.search
+);
+const filtersScreenshot = await getScreenshot(
+  searchFiltersImage,
+  searchFiltersImageDark,
+  screenshotDetails.searchFilters
+);
 ---
 
 <SitePage

@@ -8,12 +8,21 @@ import workspaceEditorImageDark from "../../assets/screenshots/editor-dark.png";
 import collaborationImage from "../../assets/screenshots/collaboration.png";
 import collaborationImageDark from "../../assets/screenshots/collaboration-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "Editor — Andesine";
 const description =
   "Write and review docs together in a real-time editor, with blocks, Markdown shortcuts, offline editing, and version history.";
-const screenshot = await getScreenshot(workspaceEditorImage, workspaceEditorImageDark);
-const collaborationScreenshot = await getScreenshot(collaborationImage, collaborationImageDark);
+const screenshot = await getScreenshot(
+  workspaceEditorImage,
+  workspaceEditorImageDark,
+  screenshotDetails.editor
+);
+const collaborationScreenshot = await getScreenshot(
+  collaborationImage,
+  collaborationImageDark,
+  screenshotDetails.collaboration
+);
 ---
 
 <SitePage title={title} description={description} path="/product/editor/">

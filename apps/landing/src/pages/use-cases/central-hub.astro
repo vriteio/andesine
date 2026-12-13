@@ -14,11 +14,16 @@ import { highlightTabs } from "../../components/shared/highlight-tabs";
 import workspaceImage from "../../assets/screenshots/workspace.png";
 import workspaceImageDark from "../../assets/screenshots/workspace-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "Centralized hub — Andesine";
 const description =
   "Keep facts, guides, and rules in one place, and let your apps and AI agents read them through MCP and the API.";
-const screenshot = await getScreenshot(workspaceImage, workspaceImageDark);
+const screenshot = await getScreenshot(
+  workspaceImage,
+  workspaceImageDark,
+  screenshotDetails.workspace
+);
 const code = await highlightTabs(agentCode);
 ---
 

@@ -4,6 +4,7 @@ import { BottomNavigation, SidePanel } from "./side-panel";
 import { Toolbar } from "./toolbar";
 import { Notifications } from "./notifications";
 import { FeatureMenu } from "./feature-menu";
+import { ScreenshotDialog } from "./screenshot-dialog";
 import { PageScrollShadow } from "./page-scroll-shadow";
 import { SearchDialog } from "./search-dialog";
 import { Card } from "@andesine/components/primitives";
@@ -127,6 +128,7 @@ const { title, description, path, page, jsonLd, markdownPath, draft, noindex } =
       </div>
     </div>
     <FeatureMenu client:idle />
+    <ScreenshotDialog client:idle />
     <Notifications client:idle transition:persist />
     <SearchDialog client:idle />
     <script>

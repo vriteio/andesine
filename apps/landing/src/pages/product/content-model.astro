@@ -6,11 +6,16 @@ import { ContentModelFields, ContentModelOrganized } from "../../components/sect
 import collectionsAndSchemaImage from "../../assets/screenshots/schemas.png";
 import collectionsAndSchemaImageDark from "../../assets/screenshots/schemas-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "Content model — Andesine";
 const description =
   "Give every entry the same shape with collections, properties, content areas, and schemas, then use them in search and in your code.";
-const screenshot = await getScreenshot(collectionsAndSchemaImage, collectionsAndSchemaImageDark);
+const screenshot = await getScreenshot(
+  collectionsAndSchemaImage,
+  collectionsAndSchemaImageDark,
+  screenshotDetails.schemas
+);
 ---
 
 <SitePage title={title} description={description} path="/product/content-model/">
@@ -20,7 +25,7 @@ const screenshot = await getScreenshot(collectionsAndSchemaImage, collectionsAnd
     highlight="apps can rely on."
     subheading="Add fields to your content and keep every entry consistent."
     screenshot={screenshot}
-    screenshotLabel="Product updates schema with Category, Status, Summary, and Content"
+    screenshotLabel="A Docs schema with Group, Tags, Summary, and Content"
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>

@@ -1,4 +1,5 @@
 import styles from "./styles.module.scss";
+import type { ScreenshotDetail } from "./details";
 import { Card } from "@andesine/components/primitives";
 import { type Component } from "solid-js";
 import clsx from "clsx";
@@ -7,8 +8,12 @@ interface ScreenshotImage {
   src: string;
   srcset: string;
   darkSrcset: string;
+  largeSrc: string;
+  largeSrcset: string;
+  darkLargeSrcset: string;
   width: number;
   height: number;
+  details: ScreenshotDetail[];
 }
 
 interface FramedScreenshotProps {
@@ -53,12 +58,19 @@ const Screenshot: Component<ScreenshotProps> = (props) => (
   </div>
 );
 
-// A framed image block, with the editor's caption.
+// A framed image block, with the editor's caption; `ScreenshotDialog` enlarges it, else the link opens the image.
 const FramedScreenshot: Component<FramedScreenshotProps> = (props) => (
   <figure class="not-prose my-2">
-    <div class="rounded-[1.125rem] border border-base-200 bg-base-50 p-1.5 md:rounded-[1.625rem] md:p-2.5">
+    <a
+      href={props.image.largeSrc}
+      data-astro-reload
+      data-screenshot={props.label}
+      data-screenshot-image={JSON.stringify(props.image)}
+      aria-label={`Enlarge: ${props.label}`}
+      class="block cursor-zoom-in rounded-[1.125rem] border border-base-200 bg-base-50 p-1.5 md:rounded-[1.625rem] md:p-2.5"
+    >
       <Screenshot image={props.image} label={props.label} eager={props.eager} />
-    </div>
+    </a>
     <figcaption class="mt-2 text-center text-sm text-base-400">{props.label}</figcaption>
   </figure>
 );

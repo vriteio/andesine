@@ -14,11 +14,16 @@ import { highlightTabs } from "../../components/shared/highlight-tabs";
 import collectionsAndSchemaImage from "../../assets/screenshots/schemas.png";
 import collectionsAndSchemaImageDark from "../../assets/screenshots/schemas-dark.png";
 import { getScreenshot } from "../../components/shared/screenshot/get-screenshot";
+import { screenshotDetails } from "../../components/shared/screenshot/details";
 
 const title = "Headless CMS — Andesine";
 const description =
   "An open-source headless CMS with an editor your whole team can use. Manage blogs, changelogs, and in-app content with schemas, and deliver it through the API.";
-const screenshot = await getScreenshot(collectionsAndSchemaImage, collectionsAndSchemaImageDark);
+const screenshot = await getScreenshot(
+  collectionsAndSchemaImage,
+  collectionsAndSchemaImageDark,
+  screenshotDetails.schemas
+);
 const code = await highlightTabs(deliveryCode);
 ---
 
@@ -34,7 +39,7 @@ const code = await highlightTabs(deliveryCode);
     highlight="your schema."
     subheading="An open-source headless CMS with an editor your whole team can use. Write blogs, changelogs, and in-app content, and deliver it through the API."
     screenshot={screenshot}
-    screenshotLabel="A collection schema with Category, Status, Summary, and Content"
+    screenshotLabel="A Docs schema with Group, Tags, Summary, and Content"
   >
     <HeroRibbon slot="ribbon" client:media="(min-width: 768px)" />
   </PageHero>

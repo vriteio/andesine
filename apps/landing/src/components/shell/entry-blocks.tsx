@@ -1,6 +1,6 @@
 import styles from "./styles.module.scss";
 import { Checkbox, TagList } from "@andesine/components";
-import { type Component, For, type ParentComponent, Match, Switch } from "solid-js";
+import { type Component, For, type ParentComponent, Match, Show, Switch } from "solid-js";
 import clsx from "clsx";
 
 interface Property {
@@ -44,6 +44,8 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC"
 });
 
+// Text and dates are inputs in the editor; the rest are controls.
+const isInput = (property: Property): boolean => ["text", "date"].includes(property.type);
 // Read-only properties, as `packages/private/editor/src/ui/views/property-view` renders them.
 // On mobile, a value wraps below its label only when both do not fit in one row.
 const Properties: Component<PropertiesProps> = (props) => (
@@ -55,33 +57,60 @@ const Properties: Component<PropertiesProps> = (props) => (
     <For each={props.properties}>
       {(property) => (
         <div class="relative flex min-h-9 w-full flex-wrap items-start gap-x-4 md:flex-nowrap">
-          <div class="flex h-9 min-w-0 max-w-full items-center gap-1 text-sm font-medium md:w-48 md:shrink-0">
+          {/* `FeatureMenu` opens the properties' overview from the label and the value. */}
+          <button
+            type="button"
+            data-property
+            class="flex h-9 min-w-0 max-w-full cursor-pointer items-center gap-1 text-sm font-medium md:w-48 md:shrink-0"
+          >
             <div class={clsx("h-4.5 w-4.5 shrink-0 text-base-300", propertyIcons[property.type])} />
             <span class="min-w-0 truncate text-base-500">{property.label}</span>
-          </div>
-          {/* Disabled for interactions, but at full opacity as the page's content. */}
-          <div class="pointer-events-none flex min-h-9 min-w-0 flex-[1_1_auto] items-center py-0.5 md:flex-1 [&_[data-disabled]]:!opacity-100 [&_button]:!opacity-100">
-            <Switch
-              fallback={<span class="px-1.5 py-1.25 text-sm">{property.value as string}</span>}
+          </button>
+          <div class="flex min-h-9 min-w-0 flex-[1_1_auto] items-center py-0.5 md:flex-1">
+            {/* A div, as the value holds buttons; the editor's hover: an input's for text, a shade for the rest. */}
+            <div
+              role="button"
+              tabindex="0"
+              aria-label={property.label}
+              data-property
+              class={clsx(
+                "group/property-value relative flex w-full min-w-0 cursor-pointer rounded-lg focus-visible:outline-none",
+                isInput(property) &&
+                  "outline outline-1 -outline-offset-1 outline-transparent transition media-mouse:hover:(bg-base-0 shadow-md outline-base-200)"
+              )}
             >
-              <Match when={property.type === "date"}>
-                <span class="px-1.5 py-1.25 text-sm">
-                  {dateFormat.format(new Date(property.value as string))}
-                </span>
-              </Match>
-              <Match when={property.type === "checkbox"}>
-                <span class="px-1.5 py-1.25">
-                  <Checkbox checked={property.value === true} label={property.label} disabled />
-                </span>
-              </Match>
-              <Match when={Array.isArray(property.value) || property.type === "select"}>
-                <TagList
-                  class="px-1.5 py-1.25"
-                  values={([] as string[]).concat(property.value as string)}
-                  disabled
-                />
-              </Match>
-            </Switch>
+              <Show when={!isInput(property)}>
+                <span class="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-r from-base-100 opacity-0 transition-opacity media-mouse:group-hover/property-value:opacity-100" />
+              </Show>
+              {/* Disabled for interactions, but at full opacity as the page's content. */}
+              <div class="pointer-events-none relative z-1 flex min-w-0 [&_[data-disabled]]:!opacity-100 [&_button]:!opacity-100">
+                <Switch
+                  fallback={
+                    <span class="flex h-7 items-center px-2 text-sm">
+                      {property.value as string}
+                    </span>
+                  }
+                >
+                  <Match when={property.type === "date"}>
+                    <span class="flex h-7 items-center px-2 text-sm">
+                      {dateFormat.format(new Date(property.value as string))}
+                    </span>
+                  </Match>
+                  <Match when={property.type === "checkbox"}>
+                    <span class="px-1.5 py-1.25">
+                      <Checkbox checked={property.value === true} label={property.label} disabled />
+                    </span>
+                  </Match>
+                  <Match when={Array.isArray(property.value) || property.type === "select"}>
+                    <TagList
+                      class="px-1.5 py-1.25"
+                      values={([] as string[]).concat(property.value as string)}
+                      disabled
+                    />
+                  </Match>
+                </Switch>
+              </div>
+            </div>
           </div>
         </div>
       )}

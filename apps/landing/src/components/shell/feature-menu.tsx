@@ -12,11 +12,20 @@ interface Feature {
   text: string;
   docs?: string;
   action?: string;
+  demo?: boolean;
 }
 
 type FeatureItems = Array<MenuItem | (() => JSX.Element)>;
 type FeatureID =
-  "schemas" | "publishing" | "access" | "settings" | "images" | "comments" | "workspace" | "draft";
+  | "schemas"
+  | "publishing"
+  | "access"
+  | "settings"
+  | "images"
+  | "comments"
+  | "workspace"
+  | "draft"
+  | "properties";
 
 const FEATURES: Record<FeatureID, Feature> = {
   schemas: {
@@ -63,6 +72,13 @@ const FEATURES: Record<FeatureID, Feature> = {
     text: "These are the site's pages. In your own workspace, you can create, rename, and move anything.",
     docs: "/docs/organizing-content/collections-and-entries/"
   },
+  properties: {
+    title: "Properties",
+    icon: "i-lucide:tags",
+    text: "Add details like Status or Audience to any entry. Then filter, search, and fetch content by them.",
+    docs: "/docs/organizing-content/schemas/",
+    demo: true
+  },
   draft: {
     title: "Keep your draft",
     icon: "i-lucide:file-pen-line",
@@ -71,6 +87,7 @@ const FEATURES: Record<FeatureID, Feature> = {
   }
 };
 const [opened, setOpened] = createSignal<FeatureID | null>(null);
+const [anchor, setAnchor] = createSignal<{ x: number; y: number }>();
 
 // Signed-in users go to the app; others to its sign-up page.
 const signUp = async (): Promise<void> => {
@@ -92,6 +109,22 @@ const getFeatureItems = (id: FeatureID): FeatureItems => {
         }
       ]
     : [];
+
+  // Features in the editor demo point there, in place of signing up.
+  const actionItem: MenuItem = feature.demo
+    ? {
+        label: "Try the editor",
+        icon: "i-lucide:play",
+        onClick: () => location.assign(links.demo)
+      }
+    : {
+        label: feature.action ?? "Sign up to try it",
+        icon: "i-lucide:log-in",
+        onClick: () => {
+          captureEvent("feature_menu_sign_up", { feature: id });
+          void signUp();
+        }
+      };
 
   return [
     () => {
@@ -119,21 +152,15 @@ const getFeatureItems = (id: FeatureID): FeatureItems => {
         </div>
       );
     },
-    {
-      label: feature.action ?? "Sign up to try it",
-      icon: "i-lucide:log-in",
-      onClick: () => {
-        captureEvent("feature_menu_sign_up", { feature: id });
-        void signUp();
-      }
-    },
+    actionItem,
     ...docsItems
   ];
 };
-// For triggers outside menus, the same menu opens in the bottom right, as notifications.
+// For triggers outside menus and properties, the same menu opens in the bottom right, as notifications.
 const openFeature = async (id: FeatureID): Promise<void> => {
   if (await checkSession()) return redirectAfterAuth();
 
+  setAnchor(undefined);
   setOpened(id);
 };
 // The notifications' corner, 1.5rem from the edges.
@@ -158,12 +185,37 @@ const FeatureMenu: Component = () => {
       event.preventDefault();
       void signUp();
     };
+    // The pages' read-only properties open their overview where clicked, or below them from the keyboard.
+    const openProperties = (event: MouseEvent | KeyboardEvent): void => {
+      const property =
+        event.target instanceof Element ? event.target.closest("[data-property]") : null;
+      const isKeyboardOpen = event instanceof KeyboardEvent;
+      const isValueKey = isKeyboardOpen && ["Enter", " "].includes(event.key);
+
+      if (!property || (isKeyboardOpen && !isValueKey)) return;
+
+      // A keyboard press on the label's button also clicks it, at no point.
+      const isPointerClick = event instanceof MouseEvent && event.detail > 0;
+      const rect = property.getBoundingClientRect();
+
+      event.preventDefault();
+      setAnchor(
+        isPointerClick
+          ? { x: (event as MouseEvent).clientX, y: (event as MouseEvent).clientY }
+          : { x: rect.left, y: rect.bottom }
+      );
+      setOpened("properties");
+    };
 
     // Capturing runs before the view transition router follows the link.
     document.addEventListener("click", signUpFromLink, true);
+    document.addEventListener("click", openProperties);
+    document.addEventListener("keydown", openProperties);
     document.addEventListener("astro:before-swap", close);
     onCleanup(() => {
       document.removeEventListener("click", signUpFromLink, true);
+      document.removeEventListener("click", openProperties);
+      document.removeEventListener("keydown", openProperties);
       document.removeEventListener("astro:before-swap", close);
     });
   });
@@ -173,8 +225,8 @@ const FeatureMenu: Component = () => {
       <Show when={opened()} keyed>
         {(id) => (
           <DropdownMenu
-            anchorPoint={getCorner()}
-            placement="top-end"
+            anchorPoint={anchor() ?? getCorner()}
+            placement={anchor() ? "bottom-start" : "top-end"}
             opened
             setOpened={(menuOpened) => !menuOpened && close()}
             portal
