@@ -36,4 +36,7 @@ CREATE INDEX "notifications_recipient_created_idx" ON "notifications" USING btre
 CREATE INDEX "notifications_created_at_idx" ON "notifications" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "notifications_unsent_idx" ON "notifications" USING btree ("created_at") WHERE "notifications"."emailed_at" is null and "notifications"."read_at" is null;--> statement-breakpoint
 CREATE INDEX "notifications_thread_id_idx" ON "notifications" USING btree ("thread_id");--> statement-breakpoint
-CREATE INDEX "notifications_comment_id_idx" ON "notifications" USING btree ("comment_id");
+CREATE UNIQUE INDEX "notifications_comment_recipient_kind_idx" ON "notifications" USING btree ("comment_id","recipient_id","kind") WHERE "notifications"."comment_id" is not null;--> statement-breakpoint
+CREATE INDEX "notifications_entry_id_idx" ON "notifications" USING btree ("entry_id");--> statement-breakpoint
+CREATE INDEX "notifications_actor_id_idx" ON "notifications" USING btree ("actor_id");--> statement-breakpoint
+CREATE INDEX "notifications_visitor_id_idx" ON "notifications" USING btree ("visitor_id");

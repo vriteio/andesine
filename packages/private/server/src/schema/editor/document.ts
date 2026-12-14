@@ -1,5 +1,6 @@
 import {
   normalizeContentElements,
+  normalizePropertyType,
   findDisallowedElementBlock,
   type ContentNode
 } from "@andesine/document";
@@ -30,19 +31,7 @@ const getSchemaFieldID = (node: ContentNode): string => {
   return crypto.randomUUID();
 };
 const createPropertyDefinition = (node: ContentNode): SchemaProperty => {
-  const parsedType = node.attrs?.type;
-  const type = [
-    "text",
-    "number",
-    "checkbox",
-    "date",
-    "url",
-    "select",
-    "multi-select",
-    "people"
-  ].includes(String(parsedType))
-    ? (parsedType as SchemaProperty["type"])
-    : "text";
+  const type = normalizePropertyType(node.attrs?.type);
   const options = normalizeStringArray(node.attrs?.options);
   const multiple = type === "people" && node.attrs?.multiple === true;
   const rawValue = node.attrs?.value;

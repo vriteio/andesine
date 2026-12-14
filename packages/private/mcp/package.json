@@ -23,6 +23,7 @@
   "dependencies": {
     "@andesine/contracts": "workspace:*",
     "@andesine/converters": "workspace:*",
+    "@andesine/document": "workspace:*",
     "@andesine/sdk": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "zod": "catalog:"

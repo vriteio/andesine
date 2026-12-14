@@ -46,6 +46,7 @@ import {
   parseContentPath
 } from "@andesine/contracts/content";
 import {
+  getUserAuthorization,
   withAuthorization,
   type AuthorizationScope,
   type AuthorizedCollectionTree,
@@ -53,6 +54,7 @@ import {
 } from "#backend/lib/policy";
 import { Collections } from "#backend/services/collections";
 import type { PublishingEntryStatus } from "#backend/lib/publishing";
+import { notifyContentChange } from "#backend/lib/notifications";
 
 interface CreateEntryInput extends Partial<Entry> {
   document?: ContentNode;
@@ -66,8 +68,6 @@ interface CreateEntryResult {
   entry: Entry & { path: string; slugPath: string };
   createdCollections: CreatedCollection[];
   publishingEntries: PublishingEntryStatus[];
-  /** Supplied content of a new entry, for notifications once the creation commits. */
-  content: ContentNode | null;
 }
 interface EnsureEntryPathInput {
   auth: SessionData;
@@ -181,7 +181,11 @@ const ensureEntryPath = async ({
 
   return { collectionID, name: normalizeEntryName(name), createdCollections };
 };
-const createEntry = withAuthorization<CreateEntryInput, ResolvedCreateEntry, CreateEntryResult>(
+const createEntryInTransaction = withAuthorization<
+  CreateEntryInput,
+  ResolvedCreateEntry,
+  CreateEntryResult & { content: ContentNode | null }
+>(
   {
     // A path is authorized when it is resolved.
     actions: ({ input, resolved }) => ({
@@ -448,5 +452,24 @@ const createEntry = withAuthorization<CreateEntryInput, ResolvedCreateEntry, Cre
     };
   }
 );
+/** Notifies the supplied content's mentions once the creation commits. */
+const createEntry = async (
+  input: CreateEntryInput & { auth: SessionData }
+): Promise<CreateEntryResult> => {
+  const { content, ...result } = await createEntryInTransaction(input);
+  const memberID = getUserAuthorization(input.auth)?.memberID;
+
+  if (content) {
+    void notifyContentChange({
+      workspaceID: toUUID(input.auth.workspaceID),
+      entryID: toUUID(result.entry.id),
+      actorID: memberID ? toUUID(memberID) : null,
+      previous: null,
+      document: content
+    });
+  }
+
+  return result;
+};
 
 export { createEntry };

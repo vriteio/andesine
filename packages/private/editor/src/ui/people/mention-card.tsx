@@ -2,6 +2,7 @@ import { Card, IconButton, MENU_INPUT_CLASS, Tooltip } from "@andesine/component
 import { type Component, createSignal, onMount, Show } from "solid-js";
 import type { EditorPerson } from "#editor/client-types";
 import { filterPeople, handleListKey, PeopleList } from "./people-list";
+import { PersonIcon } from "./person-icon";
 
 interface MentionEditorProps {
   person: EditorPerson;
@@ -71,7 +72,8 @@ const MentionEditor: Component<MentionEditorProps> = (props) => {
 
             if (event.key === "Escape" || handleListKey(event, options)) {
               event.preventDefault();
-              event.stopPropagation();
+              // Also stops the other page listeners, e.g. the comment popover's Escape.
+              event.stopImmediatePropagation();
             }
 
             if (event.key === "Escape") props.back();
@@ -101,14 +103,7 @@ const MentionCard: Component<MentionCardProps> = (props) => {
         >
           {/* As high as a link's details row. */}
           <div class="flex h-6.5 min-w-32 flex-1 items-center pl-0.75 pr-0.5">
-            <div class="flex h-5.5 w-5.5 shrink-0 items-center justify-center">
-              <Show
-                when={props.person.image}
-                fallback={<div class="i-lucide:circle-user h-5 w-5 text-base-400" />}
-              >
-                {(image) => <img src={image()} alt="" class="h-5 w-5 rounded-md object-cover" />}
-              </Show>
-            </div>
+            <PersonIcon image={props.person.image} class="h-5.5 w-5.5" />
             <div class="flex min-w-0 flex-col gap-0.5 pl-1.5">
               <span class="truncate text-sm font-medium leading-none text-base-700">
                 {props.person.name}

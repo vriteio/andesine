@@ -6,7 +6,7 @@ import type {
   TableContent,
   RowContent
 } from "mdast";
-import { ConversionError, formatCodeMeta, textContent } from "../utils";
+import { ConversionError, formatCodeMeta, mentionText, textContent } from "../utils";
 import type { ContentMark, ContentNode, EncodeContext } from "../types";
 
 const encodeMarkdown = async (
@@ -50,6 +50,8 @@ const encodeMarkdown = async (
       };
     case "hardBreak":
       return { type: "break" };
+    case "mention":
+      return { type: "text", value: mentionText(node) };
     case "horizontalRule":
       return { type: "thematicBreak" };
     case "codeBlock":

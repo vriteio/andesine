@@ -6,7 +6,7 @@ import {
   emitPublishingEntryUpdates,
   emitVersionEvent
 } from "#backend/events";
-import { toSchemaMigrationID, toUUID } from "@andesine/contracts/primitives";
+import { toSchemaMigrationID } from "@andesine/contracts/primitives";
 import { enqueueCurrentEntrySync, enqueuePublishedEntrySync } from "#backend/lib/queue";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
 import { idempotent } from "#backend/lib/transport/middleware/idempotent";
@@ -14,7 +14,6 @@ import { toVersionSummary } from "#backend/lib/versioning/details";
 import { Entries } from "#backend/services/entries";
 import { ORPCError } from "@orpc/server";
 import { api } from "./implement";
-import { notifyContentChange } from "#backend/lib/notifications";
 import { trackEvent } from "#backend/lib/analytics";
 
 const handlers = api.entries;
@@ -24,23 +23,12 @@ const entriesRouter = handlers.router({
     const {
       entry: newEntry,
       createdCollections,
-      publishingEntries,
-      content
+      publishingEntries
     } = await Entries.create({
       ...input,
       auth: context.auth
     });
     const memberID = getUserAuthorization(context.auth)?.memberID;
-
-    if (content) {
-      void notifyContentChange({
-        workspaceID: toUUID(context.auth.workspaceID),
-        entryID: toUUID(newEntry.id),
-        actorID: memberID ? toUUID(memberID) : null,
-        previous: null,
-        document: content
-      });
-    }
 
     for (const collection of createdCollections) {
       emitCollectionEvent(context.auth.workspaceID, {

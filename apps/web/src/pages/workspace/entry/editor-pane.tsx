@@ -525,13 +525,13 @@ const EditorPane: Component = () => {
 
     if (!thread) return;
 
+    // In the panel, activating the thread marks it read.
     if (isPanelShown) {
       editorCommentsPanel.activate(threadID);
     } else {
       setLinkedThread({ threadID });
+      markThreadRead(threadID);
     }
-
-    markThreadRead(threadID);
   });
 
   // In effects, so loading doesn't suspend the editor.

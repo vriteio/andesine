@@ -1,9 +1,20 @@
 import { type DatabaseClient, memberships, users } from "@andesine/server/database";
-import { toMembershipID } from "@andesine/contracts/primitives";
+import { toMembershipID, toUUID } from "@andesine/contracts/primitives";
 import { getMentionIDs, getPeopleValues, type ContentNode } from "@andesine/document";
 import { and, eq, inArray } from "drizzle-orm";
-import { toMembershipUUIDs } from "#backend/lib/notifications/readers";
 
+/** Unique UUIDs of the membership IDs (short or UUID); malformed ones are dropped. */
+const toMembershipUUIDs = (membershipIDs: string[]): string[] => {
+  const uuids = membershipIDs.flatMap((id) => {
+    try {
+      return [toUUID(id)];
+    } catch {
+      return [];
+    }
+  });
+
+  return [...new Set(uuids)];
+};
 const getMemberIDs = (document: ContentNode): string[] => {
   return [...getMentionIDs(document), ...getPeopleValues(document).flatMap(({ ids }) => ids)];
 };
@@ -43,10 +54,10 @@ const resolvePublishedMentions = (node: ContentNode, names: Map<string, string>)
 
     const name = names.get(String(child.attrs?.id));
 
-    return name ? [{ type: "text", text: name }] : [];
+    return name ? [{ type: "text", text: name, ...(child.marks && { marks: child.marks }) }] : [];
   });
 
   return { ...node, ...(content && { content }) };
 };
 
-export { getMemberIDs, loadMemberNames, resolvePublishedMentions };
+export { getMemberIDs, loadMemberNames, resolvePublishedMentions, toMembershipUUIDs };

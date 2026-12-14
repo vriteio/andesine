@@ -7469,11 +7469,69 @@
           "method": "btree",
           "with": {}
         },
-        "notifications_comment_id_idx": {
-          "name": "notifications_comment_id_idx",
+        "notifications_comment_recipient_kind_idx": {
+          "name": "notifications_comment_recipient_kind_idx",
           "columns": [
             {
               "expression": "comment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recipient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"notifications\".\"comment_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notifications_entry_id_idx": {
+          "name": "notifications_entry_id_idx",
+          "columns": [
+            {
+              "expression": "entry_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notifications_actor_id_idx": {
+          "name": "notifications_actor_id_idx",
+          "columns": [
+            {
+              "expression": "actor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notifications_visitor_id_idx": {
+          "name": "notifications_visitor_id_idx",
+          "columns": [
+            {
+              "expression": "visitor_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

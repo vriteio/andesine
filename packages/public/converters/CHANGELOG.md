@@ -3,7 +3,9 @@
 ## 0.12.0
 
 - Mentions: the `mention` node converts to and from `<Mention id="..." />` inside MDX
-  paragraphs. Mentions alone on a line stay in their paragraph.
+  paragraphs, with their marks. Mentions alone on a line stay in their paragraph.
+- Markdown, Markdoc, and plain text export mentions as `@[ms_...]`; HTML converts them to and
+  from `<span data-type="mention" data-id="...">@</span>`.
 - New `people` property type; an array value on import sets `multiple`.
 
 ## 0.11.0

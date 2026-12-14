@@ -35,12 +35,7 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
       throw new ORPCError("FORBIDDEN", { message: "Only the author can edit" });
     }
 
-    const { content, mentionIDs } = await prepareCommentMentions(
-      auth,
-      workspaceID,
-      resolved.entryID,
-      input.content
-    );
+    const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
 
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
       await transaction

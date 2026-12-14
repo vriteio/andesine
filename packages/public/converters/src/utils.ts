@@ -41,7 +41,9 @@ const textNode = (text: string): ContentNode[] => (text ? [{ type: "text", text 
  */
 const withMark = (nodes: ContentNode[], mark: ContentMark): ContentNode[] =>
   nodes.map((node) => {
-    if (node.type === "text") return { ...node, marks: [...(node.marks || []), mark] };
+    const isMarkable = node.type === "text" || node.type === "mention";
+
+    if (isMarkable) return { ...node, marks: [...(node.marks || []), mark] };
 
     return node.content ? { ...node, content: withMark(node.content, mark) } : node;
   });
@@ -101,6 +103,8 @@ const formatCodeMeta = (title: unknown): string | null => {
 
   return title.includes('"') ? `title='${title}'` : `title="${title}"`;
 };
+/** A mention in formats without them, as the comments' token. */
+const mentionText = (node: ContentNode): string => `@[${String(node.attrs?.id ?? "")}]`;
 
 export {
   ConversionError,
@@ -109,6 +113,7 @@ export {
   element,
   formatCodeMeta,
   isJSONValue,
+  mentionText,
   readCodeTitle,
   textContent,
   textNode,

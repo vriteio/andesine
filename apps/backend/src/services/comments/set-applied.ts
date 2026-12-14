@@ -100,7 +100,7 @@ const setSuggestionApplied = withAuthorization<
     });
 
     if (input.applied) {
-      void notifyThreadAuthor(workspaceID, resolved, "suggestion_applied", memberID);
+      void notifyThreadAuthor(workspaceID, resolved, "suggestion_applied", auth);
     }
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);

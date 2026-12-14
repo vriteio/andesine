@@ -1074,6 +1074,9 @@ importers:
       '@andesine/converters':
         specifier: workspace:*
         version: link:../../public/converters
+      '@andesine/document':
+        specifier: workspace:*
+        version: link:../document
       '@andesine/sdk':
         specifier: workspace:*
         version: link:../../public/sdk

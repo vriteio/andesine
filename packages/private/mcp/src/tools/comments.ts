@@ -1,10 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { CODE_SPAN_PATTERN } from "@andesine/document";
 import * as z from "zod";
 import { entryURL, resolveEntryID, runTool, type ToolContext } from "../context";
 
 type CommentThread = Awaited<ReturnType<ToolContext["client"]["comments"]["list"]>>["data"][number];
 type Member = Awaited<ReturnType<ToolContext["client"]["memberships"]["list"]>>["data"][number];
 
+const EMAIL_MENTION_PATTERN = /@\[([^\]\s@]+@[^\]\s]+)\]/g;
 const entrySchema = z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)");
 const readAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const writeAnnotations = {
@@ -38,12 +40,14 @@ const toRoleLabel = (member: Member): string | undefined => {
 
   return member.admin ? "Administrator" : member.roleName;
 };
-const EMAIL_MENTION_PATTERN = /@\[([^\]\s@]+@[^\]\s]+)\]/g;
 
-/** Turns @[email] mentions into @[ms_...]; fails on unknown emails. */
+/** Turns @[email] mentions outside code into @[ms_...]; fails on unknown emails. */
 const resolveMentions = async (context: ToolContext, content: string): Promise<string> => {
+  // Odd parts are code spans.
+  const parts = content.split(CODE_SPAN_PATTERN);
+  const text = parts.filter((_, index) => index % 2 === 0).join(" ");
   const pending = new Set(
-    [...content.matchAll(EMAIL_MENTION_PATTERN)].map(([, email]) => email.toLowerCase())
+    [...text.matchAll(EMAIL_MENTION_PATTERN)].map(([, email]) => email.toLowerCase())
   );
   const idsByEmail = new Map<string, string>();
 
@@ -67,9 +71,15 @@ const resolveMentions = async (context: ToolContext, content: string): Promise<s
     throw new Error(`No workspace members with these emails: ${[...pending].join(", ")}`);
   }
 
-  return content.replace(EMAIL_MENTION_PATTERN, (_, email: string) => {
-    return `@[${idsByEmail.get(email.toLowerCase())}]`;
-  });
+  return parts
+    .map((part, index) => {
+      if (index % 2) return part;
+
+      return part.replace(EMAIL_MENTION_PATTERN, (_, email: string) => {
+        return `@[${idsByEmail.get(email.toLowerCase())}]`;
+      });
+    })
+    .join("");
 };
 const registerListComments = (server: McpServer, context: ToolContext) => {
   server.registerTool(

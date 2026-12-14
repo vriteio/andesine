@@ -40,12 +40,7 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
   async ({ auth, authorization, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
     const entryID = toUUID(input.entryID);
-    const { content, mentionIDs } = await prepareCommentMentions(
-      auth,
-      workspaceID,
-      entryID,
-      input.content
-    );
+    const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
     const target = { entryID, collectionID: resolved.collectionID };
     const threadID = generateUUID();
     const commentID = generateUUID();

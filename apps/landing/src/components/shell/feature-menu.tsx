@@ -24,7 +24,6 @@ type FeatureID =
   | "images"
   | "comments"
   | "workspace"
-  | "draft"
   | "properties";
 
 const FEATURES: Record<FeatureID, Feature> = {
@@ -78,12 +77,6 @@ const FEATURES: Record<FeatureID, Feature> = {
     text: "Add details like Status or Audience to any entry. Then filter, search, and fetch content by them.",
     docs: "/docs/organizing-content/schemas/",
     demo: true
-  },
-  draft: {
-    title: "Keep your draft",
-    icon: "i-lucide:file-pen-line",
-    text: "Sign up to move this draft into your workspace. Until then, it stays in this browser.",
-    action: "Sign up to keep it"
   }
 };
 const [opened, setOpened] = createSignal<FeatureID | null>(null);

@@ -37,12 +37,7 @@ const replyToCommentThread = withAuthorization<
   async ({ auth, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
     const commentID = generateUUID();
-    const { content, mentionIDs } = await prepareCommentMentions(
-      auth,
-      workspaceID,
-      resolved.entryID,
-      input.content
-    );
+    const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
 
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
       await transaction.insert(comments).values({

@@ -1,6 +1,6 @@
 import { type ContentNode, getMentionIDs, getPeopleValues } from "@andesine/document";
 import { notify } from "./create";
-import { toMembershipUUIDs } from "./readers";
+import { toMembershipUUIDs } from "#backend/lib/content";
 
 /** All IDs are UUIDs. */
 interface ContentNotificationInput {

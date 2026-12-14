@@ -42,12 +42,7 @@ const createCommentThread = withAuthorization<
   async ({ auth, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
     const entryID = toUUID(input.entryID);
-    const { content, mentionIDs } = await prepareCommentMentions(
-      auth,
-      workspaceID,
-      entryID,
-      input.content
-    );
+    const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
     const threadID = generateUUID();
     const commentID = generateUUID();
     const { anchor, blockID, suggestion } = await readEntryDocument(

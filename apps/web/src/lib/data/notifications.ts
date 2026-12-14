@@ -43,8 +43,8 @@ const useMarkReadMutation = () => {
   const notify = useNotify();
 
   return createMutation(() => ({
+    // The server's update event reloads the inbox.
     mutationFn: (input: MarkReadInput) => client.notifications.markRead(input),
-    onSuccess: () => revalidate(notificationsQuery.key),
     onError: (error) => {
       console.error(error);
       notify({ type: "error", text: "Failed to update notifications" });

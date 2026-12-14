@@ -6,6 +6,7 @@ import {
   lookup,
   element,
   isJSONValue,
+  mentionText,
   textContent,
   textNode,
   withMark
@@ -72,6 +73,8 @@ const markdocAdapter: FormatAdapter<MarkdocNode> = {
         });
       case "hardBreak":
         return new Markdoc.Ast.Node("hardbreak");
+      case "mention":
+        return new Markdoc.Ast.Node("text", { content: mentionText(node) });
       case "horizontalRule":
         return new Markdoc.Ast.Node("hr");
       case "image":

@@ -38,26 +38,46 @@ const endsWithHardBreak = (source: string, offset: number): boolean => {
 };
 /**
  * Mentions alone on a line parse as blocks, so they join the paragraph on their line or the line
- * before it, where a trailing backslash is a hard break.
+ * before it, where a trailing backslash is a hard break, and the line after it.
  */
 const joinMentionLines = (node: MDXNode, source: string): MDXNode => {
   if (!("children" in node)) return node;
 
   const children: MDXNode[] = [];
 
+  let afterMention = false;
+
   for (const child of node.children as MDXNode[]) {
     const previous = children.at(-1);
+    const end = previous?.position?.end.offset ?? 0;
+    const gap = source.slice(end, child.position?.start.offset);
+    const lineBreaks = gap.split("\n").length - 1;
 
     if (!isFlowMention(child)) {
-      children.push(joinMentionLines(child, source));
+      const joined = joinMentionLines(child, source);
+      const isNextLine =
+        afterMention && previous?.type === "paragraph" && joined.type === "paragraph";
+
+      afterMention = false;
+
+      if (isNextLine && lineBreaks <= 1) {
+        children[children.length - 1] = {
+          ...previous,
+          children: [...previous.children, { type: "text", value: "\n" }, ...joined.children],
+          position: previous.position &&
+            joined.position && { ...previous.position, end: joined.position.end }
+        };
+      } else {
+        children.push(joined);
+      }
+
       continue;
     }
 
     const mention = { ...child, type: "mdxJsxTextElement" } as TextElement;
-    const end = previous?.position?.end.offset ?? 0;
-    const gap = source.slice(end, child.position?.start.offset);
-    const lineBreaks = gap.split("\n").length - 1;
     const isJoined = previous?.type === "paragraph" && lineBreaks <= 1;
+
+    afterMention = true;
 
     if (!isJoined) {
       children.push({ type: "paragraph", children: [mention], position: child.position });
@@ -150,10 +170,13 @@ const mdxAdapter: FormatAdapter<MDXNode> = {
         (attribute) => attribute.type === "mdxJsxAttribute" && attribute.name === "id"
       )?.value;
 
-      if (typeof id !== "string" || !id)
+      if (typeof id !== "string" || !id) {
         throw new ConversionError("Mention elements require an id", context.path);
-      if (node.children.length)
+      }
+
+      if (node.children.length) {
         throw new ConversionError("Mention elements can't have content", context.path);
+      }
 
       const mention = { type: "mention", attrs: { id } };
 

@@ -39,12 +39,12 @@ import {
 import { formatRelativeTime } from "#web/lib/primitives";
 import { LEFT_SIDE_PANEL_PARAM, RIGHT_SIDE_PANEL_PARAM } from "../../panel-navigation";
 
-interface NotificationsPanelProps {
-  onOpen?: () => void;
-}
 interface KindDetails {
   icon: string;
   action: string;
+}
+interface NotificationsPanelProps {
+  onOpen?: () => void;
 }
 interface EntryGroup {
   entryID: string;

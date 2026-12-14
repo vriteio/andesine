@@ -1,9 +1,9 @@
 import { comments, commentThreads } from "@andesine/server/database";
 import { type NotificationKind } from "@andesine/contracts/entities";
-import { toUUID } from "@andesine/contracts/primitives";
 import { eq } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
-import type { CommentThreadTarget } from "#backend/lib/comments";
+import { type CommentThreadTarget, getCommentAuthor } from "#backend/lib/comments";
+import type { SessionData } from "#backend/lib/policy";
 import { notify } from "./create";
 
 /** All IDs are UUIDs. */
@@ -54,12 +54,12 @@ const notifyComment = async (input: CommentNotificationInput): Promise<void> => 
   }
 };
 
-/** A status change of the thread by the member (short ID), for its author. */
+/** A status change of the thread by the signed-in member, for its author. */
 const notifyThreadAuthor = (
   workspaceID: string,
   thread: CommentThreadTarget,
   kind: NotificationKind,
-  memberID: string | undefined
+  auth: SessionData
 ): Promise<void> => {
   return notify({
     workspaceID,
@@ -67,7 +67,7 @@ const notifyThreadAuthor = (
     threadID: thread.threadID,
     kind,
     recipientIDs: [thread.threadAuthorID],
-    actorID: memberID ? toUUID(memberID) : null
+    actorID: getCommentAuthor(auth).authorID
   });
 };
 

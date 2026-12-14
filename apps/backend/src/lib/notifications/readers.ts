@@ -11,6 +11,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { loadCollectionTree } from "@andesine/server/data";
 import { db } from "#backend/lib/adapters";
 import { getEffectivePlan } from "#backend/lib/billing";
+import { toMembershipUUIDs } from "#backend/lib/content";
 import {
   type AuthorizedCollectionTree,
   loadAuthorizedCollectionTree,
@@ -18,18 +19,6 @@ import {
   type SessionData
 } from "#backend/lib/policy";
 
-/** Unique UUIDs of the membership IDs (short or UUID); malformed ones are dropped. */
-const toMembershipUUIDs = (membershipIDs: string[]): string[] => {
-  const uuids = membershipIDs.flatMap((id) => {
-    try {
-      return [toUUID(id)];
-    } catch {
-      return [];
-    }
-  });
-
-  return [...new Set(uuids)];
-};
 /** Collection trees of the active memberships (UUIDs), by membership UUID. */
 const loadReaderAuthorizations = async (
   workspaceID: string,
@@ -56,6 +45,7 @@ const loadReaderAuthorizations = async (
       and(
         eq(memberships.workspaceID, workspaceID),
         inArray(memberships.id, ids),
+        // shortcut: guests deactivated for inactivity aren't notified until they sign in again; count them as active if they should be.
         isNull(memberships.deactivatedAt)
       )
     );
@@ -144,4 +134,4 @@ const filterEntryReaders = async (
     .map(([id]) => id);
 };
 
-export { canReadEntry, filterEntryReaders, loadReaderAuthorizations, toMembershipUUIDs };
+export { canReadEntry, filterEntryReaders, loadReaderAuthorizations };

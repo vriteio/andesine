@@ -8,6 +8,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core";
 import { comments, commentThreads } from "./comments";
@@ -56,7 +57,10 @@ const notifications = pgTable(
       .on(table.createdAt)
       .where(sql`${table.emailedAt} is null and ${table.readAt} is null`),
     index("notifications_thread_id_idx").on(table.threadID),
-    index("notifications_comment_id_idx").on(table.commentID),
+    // One per comment, kind and person, so edits and retries don't repeat them.
+    uniqueIndex("notifications_comment_recipient_kind_idx")
+      .on(table.commentID, table.recipientID, table.kind)
+      .where(sql`${table.commentID} is not null`),
     index("notifications_entry_id_idx").on(table.entryID),
     index("notifications_actor_id_idx").on(table.actorID),
     index("notifications_visitor_id_idx").on(table.visitorID)

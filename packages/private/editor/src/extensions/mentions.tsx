@@ -153,8 +153,9 @@ const createMentionView = (people: () => EditorPeople | undefined): NodeViewRend
 
         const handlePointerDown = (event: PointerEvent) => {
           const target = event.target instanceof Node ? event.target : null;
+          const isOutside = !element.contains(target) && !dom.contains(target);
 
-          if (!element.contains(target) && !dom.contains(target)) setEditing(false);
+          if (isOutside) setEditing(false);
         };
 
         document.addEventListener("pointerdown", handlePointerDown, true);
@@ -276,9 +277,9 @@ const Mentions = Extension.create<MentionsOptions>({
               const count = results().length;
               const isOpen = count > 0 && popup?.state.isShown;
 
-              // A hidden list lets Escape through, e.g. to close the comment field.
-              if (event.key === "Escape" && popup?.state.isShown) {
-                popup.hide();
+              // The suggestion ends on Escape; it doesn't reach the comment's popover too.
+              if (event.key === "Escape") {
+                event.stopPropagation();
 
                 return true;
               }

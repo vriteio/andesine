@@ -108,7 +108,7 @@ const resolveCommentThread = withAuthorization<
       workspaceID,
       resolved,
       getResolutionKind(input.resolved, resolved),
-      memberID
+      auth
     );
 
     return {

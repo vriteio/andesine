@@ -186,6 +186,12 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
       setMenu("updatePosition");
     }, HOVER_SHOW_DELAY);
   };
+  // The cursor's link keeps the menu, e.g. one clicked into while the hovered one's fades.
+  const showCursorLink = () => {
+    setHref(props.editor.getAttributes("link").href || "");
+    setVisible(true);
+    setMenu("updatePosition");
+  };
   const endHover = (animate: boolean) => {
     clearTimers();
     pendingLink = null;
@@ -194,17 +200,15 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
 
     hoveredLink = null;
 
-    if (isCursorInLink(props.editor)) {
-      setHref(props.editor.getAttributes("link").href || "");
-      setMenu("updatePosition");
-
-      return;
-    }
+    if (isCursorInLink(props.editor)) return showCursorLink();
 
     if (!animate) return setMenu("hide");
 
     setVisible(false);
-    hideTimer = window.setTimeout(() => setMenu("hide"), CARD_DURATION[1]);
+    hideTimer = window.setTimeout(() => {
+      if (isCursorInLink(props.editor)) showCursorLink();
+      else setMenu("hide");
+    }, CARD_DURATION[1]);
   };
   // Without the animation, e.g. as a mention's card shows.
   const endHoverNow = () => endHover(false);

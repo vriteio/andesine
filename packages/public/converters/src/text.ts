@@ -1,5 +1,5 @@
 import { createExportConverter } from "./core";
-import { ConversionError, textContent } from "./utils";
+import { ConversionError, mentionText, textContent } from "./utils";
 import type { ExportConverterOptions, ExportFormatAdapter } from "./types";
 
 interface TextNode {
@@ -28,6 +28,8 @@ const textAdapter: ExportFormatAdapter<TextNode> = {
         return text(node.text || "");
       case "hardBreak":
         return text("\n");
+      case "mention":
+        return text(mentionText(node));
       case "horizontalRule":
         return text("\n\n");
       case "paragraph":

@@ -1,4 +1,5 @@
 import { normalizeResourceName } from "./normalize-resource-name";
+import { MEMBERSHIP_ID_PATTERN } from "./mentions";
 import { normalizeSourceName } from "./normalize-source-name";
 import type { ContentNode } from "./types";
 
@@ -24,7 +25,7 @@ type PropertyType =
   "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
 type PropertyValue = string | number | boolean | string[] | null;
 
-const MEMBERSHIP_ID_REGEX = /^ms_[A-Za-z\d]{1,22}$/;
+const MEMBERSHIP_ID_REGEX = new RegExp(`^${MEMBERSHIP_ID_PATTERN}$`);
 const PROPERTY_TYPES: PropertyType[] = [
   "text",
   "number",
