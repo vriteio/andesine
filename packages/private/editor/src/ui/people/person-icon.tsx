@@ -3,7 +3,6 @@ import { type Component, Show } from "solid-js";
 
 interface PersonIconProps {
   image?: string;
-  /** The box's size; `h-6 w-6` by default. */
   class?: string;
 }
 

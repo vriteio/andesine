@@ -90,7 +90,6 @@ const MentionEditor: Component<MentionEditorProps> = (props) => {
     </div>
   );
 };
-/** A mention's person in one row, as a link's details, or the people to change it to. */
 const MentionCard: Component<MentionCardProps> = (props) => {
   return (
     <Show

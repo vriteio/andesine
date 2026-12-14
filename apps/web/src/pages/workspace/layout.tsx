@@ -24,6 +24,7 @@ import { listWorkspacesQuery, useWorkspace, WorkspaceProvider } from "#web/conte
 import { GuestAccessPaused } from "#web/components/guest-access-paused";
 import { EditorToolbar } from "./editor-toolbar";
 import { Menu } from "./menu";
+import { notificationsQuery } from "#web/lib/data";
 import { ProfileMenu } from "./profile-menu";
 import {
   findLeftExtensionPanel,
@@ -117,6 +118,9 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
   const workspacePath = () => `/${params.workspaceID || ""}`;
   const isSettingsRoute = () => location.pathname.startsWith(`${workspacePath()}/settings`);
   const rightSidePanelHidden = useRightSidePanelHidden();
+  const notifications = createAsync(async () => (isOffline() ? null : notificationsQuery(true)), {
+    initialValue: null
+  });
   const activePanel = () => (md() || !mobilePanelOpened() ? panel() : mobilePanel());
   const openPanel = (nextPanel: PrimaryPanel, currentEntryID?: string) => {
     if (nextPanel === "settings") {
@@ -265,7 +269,14 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
                     openPanel={openPanel}
                     bottomNavigation
                   />
-                  <ProfileMenu class="h-full w-full p-0" compact />
+                  <ProfileMenu
+                    class="h-full w-full p-0"
+                    compact
+                    notifications={{
+                      count: notifications.latest?.unreadCount,
+                      open: () => openPanel("notifications")
+                    }}
+                  />
                 </nav>
               </div>
             </div>

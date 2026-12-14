@@ -46,7 +46,6 @@ const handleListKey = (event: KeyboardEvent, options: ListKeyOptions): boolean =
 
   return true;
 };
-/** People to pick, in a scrolling card, as the link field's options. */
 const PeopleList: Component<PeopleListProps> = (props) => {
   let list: HTMLDivElement | undefined;
 

@@ -1,8 +1,7 @@
 # Changelog
 
-## 0.17.0
+## 0.18.0
 
-- `assets.get` takes `urlExpiresIn`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
 - Notifications: new `notifications.list` (newest first, `unread: true` or `false` filter, `unreadCount`) and
   `notifications.markRead` (given IDs, a comment thread's, or all; `read: false` marks as unread). They are for signed-in people
   (OAuth and CLI sign-in); API keys get `FORBIDDEN`. People get notifications for mentions,
@@ -15,6 +14,10 @@
   `multiple: true`. `SchemaProperty` has `multiple`.
 - Entry content has mention nodes (`<Mention id="ms_..." />` in MDX). Published content has the
   person's name as text instead.
+
+## 0.17.0
+
+- `assets.get` takes `urlExpiresIn`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
 
 ## 0.16.0
 

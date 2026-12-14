@@ -147,7 +147,6 @@ const createMentionView = (people: () => EditorPeople | undefined): NodeViewRend
         });
         popup.show();
       });
-      // A press outside ends editing.
       createEffect(() => {
         if (!editing()) return;
 

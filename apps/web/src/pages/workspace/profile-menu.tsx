@@ -9,6 +9,7 @@ import { createMutation } from "@tanstack/solid-query";
 import { isOffline } from "#web/lib/offline";
 import { resetAnalytics } from "#web/lib/analytics";
 import { appendRedirectTo } from "#web/lib/navigation";
+import { CountBadge } from "./menu";
 
 interface AccountHeaderProps {
   name?: string;
@@ -24,6 +25,10 @@ interface ProfileMenuAccount {
   /** The active account, when there's no current workspace. */
   currentUserID?(): string | undefined;
 }
+interface ProfileMenuNotifications {
+  count?: number;
+  open(): void;
+}
 interface ProfileMenuProps {
   color?: "base" | "contrast";
   class?: string;
@@ -33,6 +38,8 @@ interface ProfileMenuProps {
   /** Where log out and added accounts go instead of the default. */
   returnPath?: string;
   trigger?(): JSX.Element;
+  /** Unread notifications, for a menu without its own notifications item, e.g. on mobile. */
+  notifications?: ProfileMenuNotifications;
 }
 
 const AccountHeader: Component<AccountHeaderProps> = (props) => (
@@ -140,6 +147,18 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
     ]);
 
     if (isOffline()) return dropdownOptions;
+
+    if (props.notifications) {
+      dropdownOptions.push([
+        {
+          label: "Notifications",
+          icon: "i-lucide:inbox",
+          // Stacks the panel's sheet on this menu, so going back returns to it.
+          closeOnSelect: false,
+          onClick: props.notifications.open
+        }
+      ]);
+    }
 
     if (sessionList.length > 0) {
       const switchWorkspaceChildren: Array<Array<MenuItem | (() => JSX.Element)>> = sessionList.map(
@@ -258,11 +277,17 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
               <button
                 aria-label={props.compact ? "Account" : undefined}
                 class={clsx(
-                  "flex gap-1 items-center w-full px-1 py-1 transition-colors focus:outline-none",
+                  "relative flex gap-1 items-center w-full px-1 py-1 transition-colors focus:outline-none",
                   props.compact ? "h-full justify-center" : "rounded-lg",
                   "@hover:bg-base-200"
                 )}
               >
+                <Show when={!isOffline() && props.notifications?.count}>
+                  {(count) => (
+                    // At the logo's corner, as the bar's rounded edge cuts off the item's corner.
+                    <CountBadge count={count()} class="right-[calc(50%-1.125rem)] top-2" />
+                  )}
+                </Show>
                 <Show
                   when={currentWorkspace()?.logo}
                   fallback={<div class="i-lucide:hexagon h-5 w-5 text-base-500" />}
