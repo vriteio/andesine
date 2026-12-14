@@ -1,9 +1,10 @@
 import { getLinkedEntryID } from "@andesine/components";
-import { combineTransactionSteps, Extension, getChangedRanges } from "@tiptap/core";
+import { combineTransactionSteps, Extension, getChangedRanges, getMarkRange } from "@tiptap/core";
 import { type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorLinks } from "#editor/client-types";
+import { isCursorInLink } from "#editor/lib";
 import {
   BOUNDARY_CURSOR_ACTIVE_CLASS,
   createBoundaryCursor,
@@ -19,6 +20,10 @@ interface LinksState {
   /** The link start that the caret is "in", after the icon, so typed text joins the link. */
   linkStart: number | null;
 }
+interface LinkIconSpec {
+  isEntryLink: boolean;
+  unavailable: boolean;
+}
 /** `true` refreshes the decorations, e.g. for new entries; `linkStart` sets the caret's side. */
 type LinksMeta = true | { linkStart: number | null };
 
@@ -26,9 +31,14 @@ const linksPluginKey = new PluginKey<LinksState>("links");
 
 /**
  * An icon before a link, rendered inside it (`side: 1`): a file for an entry link, a globe for
- * other links.
+ * other links; active while the cursor is in the link, as its card shows.
  */
-const createLinkIcon = (pos: number, isEntryLink: boolean, unavailable: boolean) => {
+const createLinkIcon = (
+  pos: number,
+  isEntryLink: boolean,
+  unavailable: boolean,
+  active = false
+) => {
   return Decoration.widget(
     pos,
     () => {
@@ -41,9 +51,17 @@ const createLinkIcon = (pos: number, isEntryLink: boolean, unavailable: boolean)
 
       if (unavailable) icon.setAttribute("data-unavailable", "");
 
+      if (active) icon.setAttribute("data-active", "");
+
       return icon;
     },
-    { side: 1, ignoreSelection: true, key: `link-icon-${isEntryLink}-${unavailable}` }
+    {
+      side: 1,
+      ignoreSelection: true,
+      key: `link-icon-${isEntryLink}-${unavailable}-${active}`,
+      isEntryLink,
+      unavailable
+    }
   );
 };
 /** The marks of a link that starts at a position, e.g. to type at the link's start. */
@@ -116,6 +134,23 @@ const Links = Extension.create<LinksOptions>({
   addProseMirrorPlugins() {
     const editor = this.editor;
     const options = this.options;
+    // The icon of the link with the cursor in it shows as active, e.g. in a gradient.
+    const withActiveLinkIcon = (state: EditorState, decorations: DecorationSet) => {
+      const range = isCursorInLink(editor)
+        ? getMarkRange(state.selection.$from, state.schema.marks.link)
+        : undefined;
+      const icon =
+        range &&
+        decorations.find(range.from, range.from, (spec) => spec.key?.startsWith("link-icon"))[0];
+
+      if (!range || !icon) return decorations;
+
+      const { isEntryLink, unavailable } = icon.spec as LinkIconSpec;
+
+      return decorations
+        .remove([icon])
+        .add(state.doc, [createLinkIcon(range.from, isEntryLink, unavailable, true)]);
+    };
 
     // One position is both before a link and at its start: a click on the link's text or the
     // icon's right half puts the caret after the icon, others before it.
@@ -179,8 +214,9 @@ const Links = Extension.create<LinksOptions>({
             return isAtLinkStart(state) ? { class: BOUNDARY_CURSOR_ACTIVE_CLASS } : {};
           },
           decorations: (state) => {
-            const { decorations, linkStart } = linksPluginKey.getState(state)!;
+            const { decorations: linkDecorations, linkStart } = linksPluginKey.getState(state)!;
             const { selection } = state;
+            const decorations = withActiveLinkIcon(state, linkDecorations);
 
             if (!isAtLinkStart(state)) return decorations;
 

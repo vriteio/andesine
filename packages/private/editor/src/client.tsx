@@ -17,8 +17,7 @@ import {
   Fragment,
   TableCell,
   TableHeader,
-  TableRow,
-  Mention
+  TableRow
 } from "@andesine/document/tiptap";
 import { TitleValidation, titleValidationKey } from "./extensions/title-validation";
 import { createCodeBlockNavigation } from "./ui/views/code-block-view/navigation";
@@ -99,7 +98,7 @@ import {
   createTableViewRenderer
 } from "./ui/views";
 import { getOwner, Portal } from "solid-js/web";
-import { createMentionView, Mentions } from "./extensions/mentions";
+import { createMentionExtensions } from "./extensions/mentions";
 import { PeopleContextProvider } from "./ui/people";
 import { CommentCards } from "./ui/comments";
 
@@ -226,12 +225,7 @@ const EditorContent: Component<EditorProps> = (props) => {
       Paragraph,
       Text,
       HardBreak,
-      Mention.extend({
-        addNodeView() {
-          return createMentionView(() => props.people);
-        }
-      }),
-      Mentions.configure({ people: () => props.people }),
+      ...createMentionExtensions(() => props.people),
       ...titleExtensions,
       Property.extend({
         addNodeView() {

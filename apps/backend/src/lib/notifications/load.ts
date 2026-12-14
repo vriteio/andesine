@@ -20,7 +20,6 @@ interface LoadedNotification {
   notification: Notification;
   /** UUID of the entry's collection, for access checks. */
   collectionID: string | null;
-  /** Full comment text, with its mention tokens. */
   content: string | null;
 }
 

@@ -45,14 +45,14 @@ const entriesRouter = handlers.router({
     for (const collection of createdCollections) {
       emitCollectionEvent(context.auth.workspaceID, {
         action: "collection:create",
-        memberID: getUserAuthorization(context.auth)?.memberID,
+        memberID,
         data: collection
       });
     }
 
     emitEntryEvent(context.auth.workspaceID, {
       action: "entry:create",
-      memberID: getUserAuthorization(context.auth)?.memberID,
+      memberID,
       data: newEntry
     });
 

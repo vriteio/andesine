@@ -1,16 +1,34 @@
 import { DotsBackground, IconButton } from "@andesine/components";
 import { Title } from "@solidjs/meta";
 import { useSearchParams } from "@solidjs/router";
+import { ORPCError } from "@orpc/client";
 import { createMutation } from "@tanstack/solid-query";
-import { type Component, Match, Switch } from "solid-js";
+import { type Component, Match, Show, Switch } from "solid-js";
 import { client } from "#web/lib/api";
 
+interface MessageProps {
+  title: string;
+  text: string;
+}
+
+const Message: Component<MessageProps> = (props) => (
+  <div>
+    <h1 class="text-2xl font-semibold">{props.title}</h1>
+    <p class="text-sm leading-5 text-base-400">{props.text}</p>
+  </div>
+);
 /** Opened from the email link; a button, so link scanners don't turn emails off. */
 const UnsubscribePage: Component = () => {
   const [searchParams] = useSearchParams<{ token?: string }>();
   const unsubscribeMutation = createMutation(() => ({
     mutationFn: (token: string) => client.notifications.unsubscribe({ query: { token } })
   }));
+  // Other errors, e.g. network ones, can be tried again.
+  const isInvalid = () => {
+    const { error } = unsubscribeMutation;
+
+    return !searchParams.token || (error instanceof ORPCError && error.code === "BAD_REQUEST");
+  };
 
   return (
     <main class="relative flex h-full w-full items-center justify-center">
@@ -21,31 +39,24 @@ const UnsubscribePage: Component = () => {
         <div class="relative flex w-72 max-w-full flex-col gap-4">
           <Switch>
             <Match when={unsubscribeMutation.isSuccess}>
-              <div>
-                <h1 class="text-2xl font-semibold">Emails turned off</h1>
-                <p class="text-sm leading-5 text-base-400">
-                  You won't get notification emails from this workspace. You can turn them on again
-                  in your personal settings.
-                </p>
-              </div>
+              <Message
+                title="Emails turned off"
+                text="You won't get notification emails from this workspace. You can turn them on again in the workspace settings."
+              />
             </Match>
-            <Match when={unsubscribeMutation.isError || !searchParams.token}>
-              <div>
-                <h1 class="text-2xl font-semibold">Couldn't turn off emails</h1>
-                <p class="text-sm leading-5 text-base-400">
-                  This link is invalid. Change your notification emails in your personal settings.
-                </p>
-              </div>
+            <Match when={isInvalid()}>
+              <Message
+                title="Couldn't turn off emails"
+                text="This link is invalid. Change your notification emails in the workspace settings."
+              />
             </Match>
             <Match when={searchParams.token}>
               {(token) => (
                 <>
-                  <div>
-                    <h1 class="text-2xl font-semibold">Notification emails</h1>
-                    <p class="text-sm leading-5 text-base-400">
-                      Stop emails about mentions, replies and assignments from this workspace.
-                    </p>
-                  </div>
+                  <Message
+                    title="Notification emails"
+                    text="Stop emails about mentions, replies and assignments from this workspace."
+                  />
                   <IconButton
                     icon="i-lucide:bell-off"
                     class="w-full gap-1"
@@ -56,6 +67,11 @@ const UnsubscribePage: Component = () => {
                     loading={unsubscribeMutation.isPending}
                     onClick={() => unsubscribeMutation.mutate(token())}
                   />
+                  <Show when={unsubscribeMutation.isError}>
+                    <p class="m-0 text-sm leading-5 text-base-400">
+                      Couldn't turn off emails. Try again.
+                    </p>
+                  </Show>
                 </>
               )}
             </Match>

@@ -4565,7 +4565,7 @@ const commands: APICommand[] = [
         required: false,
         schema: {
           type: "boolean",
-          description: "Only unread"
+          description: "True for unread only, false for read only; both by default"
         },
         flag: "unread",
         kind: "boolean",

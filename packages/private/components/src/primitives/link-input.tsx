@@ -21,6 +21,10 @@ interface LinkInputProps extends LinkOptionsSource {
   onInvalid?(): void;
 }
 
+/** The editor menus' search fields, e.g. the link's and a mention's. */
+const MENU_INPUT_CLASS =
+  ":base: h-6.5 max-h-6.5 w-full min-w-0 flex-1 rounded-lg bg-base-50 p-0.5 px-1.5 text-[16px] text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 md:text-sm";
+
 /** The editor's link field: the options are in a card, as the slash menu's. */
 const LinkInput = (props: LinkInputProps): JSX.Element => {
   const [query, setQuery] = createSignal<string | null>(null);
@@ -99,10 +103,7 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
         <ArkCombobox.Input
           ref={props.ref}
           aria-invalid={Boolean(props.error)}
-          class={clsx(
-            ":base: h-6.5 max-h-6.5 w-full min-w-0 flex-1 rounded-lg bg-base-50 p-0.5 px-1.5 text-[16px] text-base-700 shadow-md shadow-gray-900/8 dark:shadow-black/40 outline outline-1 -outline-offset-1 outline-base-200 ring-offset-1 placeholder:opacity-50 focus:bg-base-100 dark:focus:bg-base-150 md:text-sm",
-            props.error && ":base: pr-7"
-          )}
+          class={clsx(MENU_INPUT_CLASS, props.error && ":base: pr-7")}
           placeholder={props.placeholder}
           onFocus={(event) => event.currentTarget.select()}
         />
@@ -170,4 +171,4 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
   );
 };
 
-export { LinkInput };
+export { LinkInput, MENU_INPUT_CLASS };

@@ -18,7 +18,7 @@ import {
 } from "@andesine/components";
 import type { EditorComment, EditorComments, EditorCommentThread } from "#editor/client-types";
 import { canToggleResolved } from "#editor/lib/suggestion-status";
-import { PersonIcon } from "#editor/ui/people";
+import { PeopleContextProvider, PersonIcon } from "#editor/ui/people";
 import { CommentEditor } from "./comment-editor";
 import { CommentText } from "./comment-text";
 import { SuggestionChange } from "./suggestion-change";
@@ -56,7 +56,7 @@ interface CommentCardProps {
   /** Its deletion deletes the thread. */
   first: boolean;
   onResolve?(): void;
-  /** Mutes or unmutes the thread; on the first comment only. */
+  /** First comment only. */
   onMute?(): void;
   muted?: boolean;
   floating?: boolean;
@@ -217,7 +217,9 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
   };
   const canReply = () => props.comments.canComment && !props.thread.resolved;
   const toggleMuted = () => {
-    void props.comments.mute?.(props.thread.id, !props.comments.isMuted?.(props.thread.id));
+    const muted = !props.comments.isMuted?.(props.thread.id);
+
+    props.comments.mute?.(props.thread.id, muted);
   };
   const resolve = async () => {
     setResolving(true);
@@ -389,4 +391,10 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
   );
 };
 
-export { FIRST_COMMENT_CENTER, THREAD_CARD_WIDTH, THREAD_HEADER_SPACE, ThreadCard };
+export {
+  FIRST_COMMENT_CENTER,
+  PeopleContextProvider,
+  THREAD_CARD_WIDTH,
+  THREAD_HEADER_SPACE,
+  ThreadCard
+};

@@ -30,6 +30,7 @@ export {
   getContentFieldName,
   getContentTitle,
   getPeopleValues,
+  isArrayPropertyType,
   isMembershipID,
   normalizePropertyType
 } from "./blocks";
@@ -37,7 +38,6 @@ export type {
   ContentBlocks,
   ContentFragment,
   ContentProperty,
-  PeopleValue,
   PropertyType,
   PropertyValue
 } from "./blocks";

@@ -1,3 +1,5 @@
+import { emitNotificationEvent } from "#backend/events";
+import { getUserAuthorization } from "#backend/lib/policy";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
 import { Notifications } from "#backend/services/notifications";
 import { api } from "./implement";
@@ -8,8 +10,13 @@ const notificationsRouter = handlers.router({
   list: authorizedHandlers.list.handler(({ context, input }) => {
     return Notifications.list({ ...input, auth: context.auth });
   }),
-  markRead: authorizedHandlers.markRead.handler(({ context, input }) => {
-    return Notifications.markRead({ ...input, auth: context.auth });
+  markRead: authorizedHandlers.markRead.handler(async ({ context, input }) => {
+    await Notifications.markRead({ ...input, auth: context.auth });
+    emitNotificationEvent(context.auth.workspaceID, {
+      action: "notification:update",
+      recipientID: getUserAuthorization(context.auth)!.memberID,
+      data: {}
+    });
   }),
   getSettings: authorizedHandlers.getSettings.handler(({ context }) => {
     return Notifications.getSettings({ auth: context.auth });

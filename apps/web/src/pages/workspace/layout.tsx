@@ -142,10 +142,7 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
       navigate(`${workspacePath()}${currentEntryID ? `/${currentEntryID}` : ""}`);
     } else {
       setSearchParams({
-        [LEFT_SIDE_PANEL_PARAM]:
-          nextPanel === "help" || nextPanel === "notifications" || nextPanel.startsWith("ext:")
-            ? nextPanel
-            : undefined
+        [LEFT_SIDE_PANEL_PARAM]: nextPanel === "explorer" ? undefined : nextPanel
       });
     }
 
@@ -277,16 +274,19 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
           <MobilePanelSheet
             title={
               findLeftExtensionPanel(mobilePanel())?.panel.name ??
-              { explorer: "Explorer", settings: "Settings", help: "Help" }[
-                mobilePanel() as string
-              ] ??
+              {
+                explorer: "Explorer",
+                settings: "Settings",
+                help: "Help",
+                notifications: "Notifications"
+              }[mobilePanel() as string] ??
               "Help"
             }
             explorer={mobilePanel() === "explorer"}
             opened={mobilePanelOpened()}
             setOpened={setMobilePanelOpened}
           >
-            <SidePanel selectedPanel={mobilePanel()} />
+            <SidePanel selectedPanel={mobilePanel()} close={() => setMobilePanelOpened(false)} />
           </MobilePanelSheet>
           <SearchDialog
             opened={searchOpened() && !isOffline()}

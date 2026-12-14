@@ -125,7 +125,6 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
         };
       }));
 
-    // Joined suggestions had no note, so their mentions are all new.
     if (isJoined) {
       void notifyComment({
         workspaceID,

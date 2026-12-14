@@ -242,7 +242,8 @@ const registerListNotifications = (server: McpServer, context: ToolContext) => {
     },
     runTool(async ({ unread, cursor, limit }) => {
       const { data, pagination, unreadCount } = await context.client.notifications.list({
-        unread,
+        // The API's false means read only.
+        unread: unread || undefined,
         cursor,
         limit
       });

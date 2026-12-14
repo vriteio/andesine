@@ -12,7 +12,8 @@ import { loadPublishedEntryVersion } from "#backend/lib/publishing/entry-version
 import { getVersionDetails } from "#backend/lib/versioning/details";
 import {
   encodeEntryMDX,
-  loadMentionNames,
+  getMemberIDs,
+  loadMemberNames,
   loadPublishedEntryPaths,
   resolvePublishedLinks,
   resolvePublishedMentions
@@ -85,7 +86,7 @@ const getPublishedEntryContent = withPublicWorkspace<
       versionDocument,
       await loadPublishedEntryPaths(database, workspaceID, source.snapshot.id)
     ),
-    await loadMentionNames(database, workspaceID, [versionDocument])
+    await loadMemberNames(database, workspaceID, getMemberIDs(versionDocument))
   );
   const { fragments, properties } = getContentBlocks(document);
   const entryID = toEntryID(source.version.entryID);

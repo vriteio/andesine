@@ -12,7 +12,7 @@ import {
   withEntryDocument,
   writeCommentChange
 } from "#backend/lib/comments";
-import { notify } from "#backend/lib/notifications";
+import { notifyThreadAuthor } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 import { Entries } from "#backend/services/entries";
 
@@ -145,14 +145,7 @@ const applyCommentSuggestion = withAuthorization<
       };
     });
 
-    void notify({
-      workspaceID,
-      entryID: resolved.entryID,
-      threadID: resolved.threadID,
-      kind: "suggestion_applied",
-      recipientIDs: [resolved.threadAuthorID],
-      actorID: memberID ? toUUID(memberID) : null
-    });
+    void notifyThreadAuthor(workspaceID, resolved, "suggestion_applied", memberID);
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);
   }

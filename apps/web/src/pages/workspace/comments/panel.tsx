@@ -1,7 +1,7 @@
 import { Button, createRef, ToggleGroup } from "@andesine/components";
 import { PanelLayout } from "@andesine/components/fragments";
 import type { EditorCommentThread } from "@andesine/editor";
-import { ThreadCard } from "@andesine/editor/comments";
+import { PeopleContextProvider, ThreadCard } from "@andesine/editor/comments";
 import clsx from "clsx";
 import { type Component, createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { useComments } from "./context";
@@ -96,6 +96,7 @@ const CommentsPanel: Component = () => {
       const threadID = threadIDsShown[index];
 
       event.preventDefault();
+      setFollowedThread(null);
       setSelectedThread(threadID ?? null);
       panel
         ?.querySelector(`[data-comment-panel-thread="${threadID}"]`)
@@ -145,8 +146,17 @@ const CommentsPanel: Component = () => {
       }
     })
   );
-  createEffect(on(active, (threadID) => setFollowedThread(activatedInPanel() ? null : threadID)));
-  // Again on new orders, as the editor can still be placing the threads, e.g. from a notification.
+  // Follows a thread activated outside, on its tab.
+  createEffect(
+    on(active, (threadID) => {
+      const thread = comments()?.threads.find(({ id }) => id === threadID);
+
+      setFollowedThread(activatedInPanel() ? null : threadID);
+
+      if (thread) setFilter(thread.resolved ? "resolved" : "open");
+    })
+  );
+  // Also on new orders, as the editor may still place the threads.
   createEffect(
     on([followedThread, order], ([threadID]) => {
       if (!threadID) return;
@@ -169,14 +179,14 @@ const CommentsPanel: Component = () => {
       onTouchMove={() => setFollowedThread(null)}
       // By path, as opening a thread can remove the target.
       onPointerDown={(event) => {
-        setFollowedThread(null);
-
         const isOnThread = event.composedPath().some((element) => {
           return (
             element instanceof Element &&
             element.matches("[data-comment-panel-thread], [data-comment-menu]")
           );
         });
+
+        setFollowedThread(null);
 
         if (!isOnThread) activate(null, false);
       }}
@@ -222,7 +232,7 @@ const CommentsPanel: Component = () => {
                     <Show when={filter() === "open" && current().canComment && startComment()}>
                       {(start) => (
                         <Button
-                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent"
+                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row hover-shade"
                           variant="ghost"
                           size="medium"
                           onClick={() => start()()}
@@ -276,19 +286,22 @@ const CommentsPanel: Component = () => {
                             activate(threadID, true);
                           }}
                         />
-                        <ThreadCard
-                          thread={thread()}
-                          comments={current()}
-                          focused={active() === threadID}
-                          autofocus={activatedInPanel()}
-                          draft={
-                            threadID === draft()?.threadID ? (draft() ?? undefined) : undefined
-                          }
-                          onEscape={() => closeFromReply(threadID)}
-                          hideHeader
-                          onPanel
-                          fluid
-                        />
+                        {/* The app's panel is outside the editor's context. */}
+                        <PeopleContextProvider value={() => current().people}>
+                          <ThreadCard
+                            thread={thread()}
+                            comments={current()}
+                            focused={active() === threadID}
+                            autofocus={activatedInPanel()}
+                            draft={
+                              threadID === draft()?.threadID ? (draft() ?? undefined) : undefined
+                            }
+                            onEscape={() => closeFromReply(threadID)}
+                            hideHeader
+                            onPanel
+                            fluid
+                          />
+                        </PeopleContextProvider>
                       </div>
                     )}
                   </Show>

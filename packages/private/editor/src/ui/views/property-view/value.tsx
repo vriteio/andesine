@@ -1,3 +1,4 @@
+import { isArrayPropertyType } from "@andesine/document";
 import {
   Checkbox,
   Combobox,
@@ -38,9 +39,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
   const md = createMediaQuery("(min-width: 768px)");
   const people = usePeople();
   const isPeople = () => props.attrs.type === "people";
-  const isMultiple = () => {
-    return props.attrs.type === "multi-select" || (isPeople() && props.attrs.multiple === true);
-  };
+  const isMultiple = () => isArrayPropertyType(props.attrs.type, props.attrs.multiple);
   const stringValue = (): string => {
     // Content from the API, e.g. in versions, can hold numbers.
     const value: unknown = props.attrs.value;
@@ -55,16 +54,24 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
   const getLabel = (value: string) => {
     return isPeople() ? (people()?.get(value)?.name ?? "Unknown") : value;
   };
+  const getIcon = (value: string) => {
+    if (!isPeople()) return undefined;
+
+    const image = people()?.get(value)?.image;
+
+    return image
+      ? () => <img src={image} alt="" class="!my-0 h-full w-full rounded object-cover" />
+      : "i-lucide:circle-user";
+  };
   // People who can't be picked, e.g. without access, still show when set.
   const choices = () => {
     if (!isPeople()) return props.attrs.options.map((option) => ({ label: option, value: option }));
 
     const listedIDs = (people()?.list?.() ?? []).map(({ id }) => id);
-    const setIDs = [props.attrs.value].flat().filter((value): value is string => {
-      return typeof value === "string" && Boolean(value);
-    });
+    const setIDs = [...multiSelectValues(), stringValue()].filter(Boolean);
 
     return [...new Set([...listedIDs, ...setIDs])].map((id) => ({
+      icon: getIcon(id),
       label: getLabel(id),
       value: id
     }));
@@ -214,6 +221,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
                   class="relative z-1 flex-1"
                   disabled={props.disabled}
                   values={multiSelectValues()}
+                  getIcon={getIcon}
                   getLabel={getLabel}
                   setValues={(value) => props.updateAttributes({ value })}
                 >
@@ -246,6 +254,7 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
                 </span>
                 <TagList
                   values={multiSelectValues()}
+                  getIcon={getIcon}
                   getLabel={getLabel}
                   setValues={(value) => props.updateAttributes({ value })}
                 />

@@ -1,6 +1,9 @@
 import { comments, commentThreads } from "@andesine/server/database";
+import { type NotificationKind } from "@andesine/contracts/entities";
+import { toUUID } from "@andesine/contracts/primitives";
 import { eq } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
+import type { CommentThreadTarget } from "#backend/lib/comments";
 import { notify } from "./create";
 
 /** All IDs are UUIDs. */
@@ -12,15 +15,12 @@ interface CommentNotificationInput {
   authorID: string | null;
   visitorID: string | null;
   mentionIDs: string[];
-  /** Mentions of the comment before an edit, which aren't notified again. */
-  previousMentionIDs?: string[];
   /** Notifies the thread's other participants. */
   reply?: boolean;
 }
 
 /** Mentions, then replies for the thread's participants who aren't mentioned. */
 const notifyComment = async (input: CommentNotificationInput): Promise<void> => {
-  const previous = new Set(input.previousMentionIDs);
   const base = {
     workspaceID: input.workspaceID,
     entryID: input.entryID,
@@ -33,7 +33,7 @@ const notifyComment = async (input: CommentNotificationInput): Promise<void> => 
   await notify({
     ...base,
     kind: "mention",
-    recipientIDs: input.mentionIDs.filter((id) => !previous.has(id))
+    recipientIDs: input.mentionIDs
   });
 
   if (!input.reply) return;
@@ -54,4 +54,21 @@ const notifyComment = async (input: CommentNotificationInput): Promise<void> => 
   }
 };
 
-export { notifyComment };
+/** A status change of the thread by the member (short ID), for its author. */
+const notifyThreadAuthor = (
+  workspaceID: string,
+  thread: CommentThreadTarget,
+  kind: NotificationKind,
+  memberID: string | undefined
+): Promise<void> => {
+  return notify({
+    workspaceID,
+    entryID: thread.entryID,
+    threadID: thread.threadID,
+    kind,
+    recipientIDs: [thread.threadAuthorID],
+    actorID: memberID ? toUUID(memberID) : null
+  });
+};
+
+export { notifyComment, notifyThreadAuthor };

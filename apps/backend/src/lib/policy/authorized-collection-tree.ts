@@ -10,7 +10,7 @@ import { type Collection, type KeyPermission, type Permission } from "@andesine/
 import { db } from "#backend/lib/adapters";
 import { toCollectionID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   type CollectionAccess,
   type CollectionAction,
@@ -41,6 +41,8 @@ interface LoadAuthorizedCollectionTreeInput {
   includeDeleted?: boolean;
   /** Loaded once for several members of the workspace. */
   collectionTree?: Awaited<ReturnType<typeof loadCollectionTree>>;
+  /** Preloaded with `loadMembersBoundaryPermissions`. */
+  membersBoundaryPermissions?: Map<string, Map<string, Permission[]>>;
 }
 
 interface SubtreeAccessSummary {
@@ -474,21 +476,20 @@ const createAuthorizedCollectionTree = (
     guest
   );
 };
-const loadAssignedBoundaryPermissions = async (
-  auth: SessionData,
+/** Collection-assigned permissions of the members (UUIDs), by membership UUID and boundary ID. */
+const loadMembersBoundaryPermissions = async (
+  workspaceID: string,
+  membershipIDs: string[],
   database: Database
-): Promise<Map<string, Permission[]>> => {
-  const permissionsByBoundaryID = new Map<string, Permission[]>();
+): Promise<Map<string, Map<string, Permission[]>>> => {
+  const permissionsByMemberID = new Map<string, Map<string, Permission[]>>();
 
-  if (!getUserAuthorization(auth) || canReadAllRestrictedCollections(auth)) {
-    return permissionsByBoundaryID;
-  }
+  if (!membershipIDs.length) return permissionsByMemberID;
 
-  const workspaceID = toUUID(auth.workspaceID);
-  const membershipID = toUUID(getUserAuthorization(auth)!.memberID);
   const [directAssignments, groupAssignments] = await Promise.all([
     database
       .select({
+        membershipID: collectionMemberRoles.membershipID,
         collectionID: collectionMemberRoles.collectionID,
         permissions: roles.permissions
       })
@@ -497,11 +498,12 @@ const loadAssignedBoundaryPermissions = async (
       .where(
         and(
           eq(collectionMemberRoles.workspaceID, workspaceID),
-          eq(collectionMemberRoles.membershipID, membershipID)
+          inArray(collectionMemberRoles.membershipID, membershipIDs)
         )
       ),
     database
       .select({
+        membershipID: groupMembers.membershipID,
         collectionID: collectionGroupRoles.collectionID,
         permissions: roles.permissions
       })
@@ -515,20 +517,40 @@ const loadAssignedBoundaryPermissions = async (
       )
       .innerJoin(roles, eq(roles.id, collectionGroupRoles.roleID))
       .where(
-        and(eq(groupMembers.workspaceID, workspaceID), eq(groupMembers.membershipID, membershipID))
+        and(
+          eq(groupMembers.workspaceID, workspaceID),
+          inArray(groupMembers.membershipID, membershipIDs)
+        )
       )
   ]);
 
   for (const assignment of [...directAssignments, ...groupAssignments]) {
+    const permissionsByBoundaryID =
+      permissionsByMemberID.get(assignment.membershipID) ?? new Map<string, Permission[]>();
     const boundaryID = toCollectionID(assignment.collectionID);
     const permissions = permissionsByBoundaryID.get(boundaryID) || [];
 
     permissionsByBoundaryID.set(boundaryID, [
       ...new Set([...permissions, ...assignment.permissions])
     ]);
+    permissionsByMemberID.set(assignment.membershipID, permissionsByBoundaryID);
   }
 
-  return permissionsByBoundaryID;
+  return permissionsByMemberID;
+};
+const loadAssignedBoundaryPermissions = async (
+  auth: SessionData,
+  database: Database,
+  preloaded?: Map<string, Map<string, Permission[]>>
+): Promise<Map<string, Permission[]>> => {
+  if (!getUserAuthorization(auth) || canReadAllRestrictedCollections(auth)) return new Map();
+
+  const workspaceID = toUUID(auth.workspaceID);
+  const membershipID = toUUID(getUserAuthorization(auth)!.memberID);
+  const permissionsByMemberID =
+    preloaded ?? (await loadMembersBoundaryPermissions(workspaceID, [membershipID], database));
+
+  return permissionsByMemberID.get(membershipID) ?? new Map();
 };
 /** For visitors' entry links, as the visitor tree covers its whole collection. */
 const createEmptyCollectionTree = (): AuthorizedCollectionTree => {
@@ -557,7 +579,7 @@ const loadAuthorizedCollectionTree = async (
   const [tree, permissionsByBoundaryID] = await Promise.all([
     input.collectionTree ??
       loadCollectionTree(input.auth.workspaceID, input.includeDeleted, database),
-    loadAssignedBoundaryPermissions(input.auth, database)
+    loadAssignedBoundaryPermissions(input.auth, database, input.membersBoundaryPermissions)
   ]);
 
   return createAuthorizedCollectionTree({
@@ -732,4 +754,9 @@ class AuthorizedCollectionTree {
   }
 }
 
-export { AuthorizedCollectionTree, createEmptyCollectionTree, loadAuthorizedCollectionTree };
+export {
+  AuthorizedCollectionTree,
+  createEmptyCollectionTree,
+  loadAuthorizedCollectionTree,
+  loadMembersBoundaryPermissions
+};

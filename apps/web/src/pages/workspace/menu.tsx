@@ -1,5 +1,5 @@
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
-import { type Component, For, type JSX, onCleanup, Show } from "solid-js";
+import { type Component, createEffect, For, type JSX, on, onCleanup, Show } from "solid-js";
 import clsx from "clsx";
 import { useWorkspace } from "#web/context/workspace";
 import { useLayout } from "#web/context/layout";
@@ -17,7 +17,6 @@ type MenuItem =
       /** The extension whose icon CSS styles `icon`. */
       extension?: string;
       active?: boolean;
-      /** Shows a count, e.g. of unread notifications. */
       count?: number;
       onlineOnly?: boolean;
       link?: string;
@@ -39,6 +38,15 @@ interface IconScopeProps {
   children: JSX.Element;
 }
 
+// Notifications of deleted entries are hidden, so deletes change the inbox too.
+const INBOX_ACTIONS = new Set([
+  "comment-thread:delete",
+  "entry:delete",
+  "entry:restore",
+  "collection:delete",
+  "collection:restore"
+]);
+
 // Extension icons come from their manifest icon CSS, which applies only inside the scope.
 const IconScope: Component<IconScopeProps> = (props) => (
   <Show when={props.extension} fallback={props.children}>
@@ -50,16 +58,8 @@ const IconScope: Component<IconScopeProps> = (props) => (
 const Menu: Component<MenuProps> = (props) => {
   const { layout } = useLayout();
   const { currentEntryID, content, subscribeToUpdates } = useWorkspace();
-  // With an initial value, so the menu doesn't suspend while the count loads.
   const notifications = createAsync(
-    async () => {
-      if (content.offline()) return null;
-
-      return notificationsQuery().catch((error: unknown) => {
-        console.error(error);
-        return null;
-      });
-    },
+    async () => (content.offline() ? null : notificationsQuery(true)),
     { initialValue: null }
   );
   const md = createMediaQuery("(min-width: 768px)");
@@ -160,15 +160,28 @@ const Menu: Component<MenuProps> = (props) => {
     });
   };
   const menu = (): MenuItem[] => [
-    ...baseMenu.slice(0, 1),
+    ...baseMenu.slice(0, 2),
     ...extensionItems(),
     ...pageItems(),
-    ...baseMenu.slice(1)
+    ...baseMenu.slice(2)
   ];
 
+  // Events sent while offline are missed.
+  createEffect(
+    on(
+      content.offline,
+      (offline) => {
+        if (!offline) void revalidate(notificationsQuery.key);
+      },
+      { defer: true }
+    )
+  );
   onCleanup(
     subscribeToUpdates((event) => {
-      if (event.action === "notification:create") void revalidate("notifications");
+      const isInboxChange =
+        event.action.startsWith("notification:") || INBOX_ACTIONS.has(event.action);
+
+      if (isInboxChange) void revalidate(notificationsQuery.key);
     })
   );
 

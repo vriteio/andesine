@@ -42,17 +42,7 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
       input.content
     );
 
-    let previousMentionIDs: string[] = [];
-
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
-      const [previous] = await transaction
-        .select({ mentionIDs: comments.mentionIDs })
-        .from(comments)
-        .where(eq(comments.id, resolved.commentID))
-        .for("update");
-
-      previousMentionIDs = previous?.mentionIDs ?? [];
-
       await transaction
         .update(comments)
         .set({ content, mentionIDs, updatedAt: new Date() })
@@ -82,8 +72,7 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
       commentID: resolved.commentID,
       authorID: resolved.authorID,
       visitorID: resolved.visitorID,
-      mentionIDs,
-      previousMentionIDs
+      mentionIDs
     });
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);

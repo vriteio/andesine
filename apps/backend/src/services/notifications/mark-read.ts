@@ -1,6 +1,6 @@
 import { notifications } from "@andesine/server/database";
 import { toUUID } from "@andesine/contracts/primitives";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getRecipientID } from "#backend/lib/notifications";
 import { withAuthorization } from "#backend/lib/policy";
 
@@ -25,7 +25,12 @@ const markNotificationsRead = withAuthorization<MarkNotificationsReadInput>(
 
     await database
       .update(notifications)
-      .set({ readAt: read ? new Date() : null })
+      // Read items count as sent, so marking them unread later doesn't email them.
+      .set(
+        read
+          ? { readAt: new Date(), emailedAt: sql`coalesce(${notifications.emailedAt}, now())` }
+          : { readAt: null }
+      )
       .where(and(...filters));
   }
 );

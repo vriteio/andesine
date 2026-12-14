@@ -8,7 +8,8 @@ import { mapVersionSummary } from "@andesine/server/data";
 import { assertRecordedContentRevision, mapSchemaRevision } from "@andesine/server/schema";
 import { getContentBlocks } from "@andesine/document";
 import {
-  loadMentionNames,
+  getMemberIDs,
+  loadMemberNames,
   loadPublishedEntryPaths,
   resolvePublishedLinks,
   resolvePublishedMentions
@@ -62,10 +63,10 @@ const loadPublishedContentItems = async (
     : [];
   const assets = await loadPublishedAssets(database, workspaceID, snapshotID, versions);
   const entryPaths = await loadPublishedEntryPaths(database, workspaceID, snapshotID);
-  const mentionNames = await loadMentionNames(
+  const mentionNames = await loadMemberNames(
     database,
     workspaceID,
-    versions.map((version) => version.document)
+    versions.flatMap((version) => getMemberIDs(version.document))
   );
   const versionsByID = new Map(versions.map((version) => [version.id, version]));
   const revisionsByID = new Map(

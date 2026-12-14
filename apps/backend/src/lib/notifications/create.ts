@@ -20,7 +20,7 @@ interface NotifyInput {
   property?: string;
 }
 
-// Guards against content with many mentions; each recipient needs an access check.
+// Caps access checks for content with many mentions.
 const MAX_RECIPIENTS = 100;
 const REPEAT_WINDOW_MS = 24 * 3600_000;
 // Muting a thread keeps its mentions.
@@ -51,9 +51,21 @@ const filterMuted = async (input: NotifyInput, recipientIDs: string[]): Promise<
 
   return recipientIDs.filter((id) => !mutedIDs.has(id));
 };
-/** Content mentions and assignments that a revert or an undo brings back aren't repeated. */
+/** Mentions and assignments that a revert, an undo or a comment edit brings back aren't repeated. */
 const filterRepeated = async (input: NotifyInput, recipientIDs: string[]): Promise<string[]> => {
-  if (input.threadID || !recipientIDs.length) return recipientIDs;
+  const { commentID } = input;
+  const isCommentMention = input.kind === "mention" && commentID !== undefined;
+  const isThreadEvent = Boolean(input.threadID) && !isCommentMention;
+
+  if (isThreadEvent || !recipientIDs.length) return recipientIDs;
+
+  const scope = isCommentMention
+    ? eq(notifications.commentID, commentID)
+    : and(
+        isNull(notifications.threadID),
+        gt(notifications.createdAt, new Date(Date.now() - REPEAT_WINDOW_MS)),
+        input.property ? eq(notifications.property, input.property) : undefined
+      );
 
   const repeated = await db
     .select({ id: notifications.recipientID })
@@ -62,10 +74,8 @@ const filterRepeated = async (input: NotifyInput, recipientIDs: string[]): Promi
       and(
         eq(notifications.entryID, input.entryID),
         eq(notifications.kind, input.kind),
-        isNull(notifications.threadID),
         inArray(notifications.recipientID, recipientIDs),
-        gt(notifications.createdAt, new Date(Date.now() - REPEAT_WINDOW_MS)),
-        input.property ? eq(notifications.property, input.property) : undefined
+        scope
       )
     );
   const repeatedIDs = new Set(repeated.map(({ id }) => id));
@@ -117,9 +127,7 @@ const notify = async (input: NotifyInput): Promise<void> => {
       )
     ]);
     const notificationsByID = new Map(
-      loaded.map(({ notification }) => {
-        return [toUUID(notification.id), notification];
-      })
+      loaded.map(({ notification }) => [toUUID(notification.id), notification])
     );
 
     for (const { id, recipientID } of inserted) {

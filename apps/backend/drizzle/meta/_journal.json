@@ -414,6 +414,13 @@
       "when": 1796595556835,
       "tag": "0058_add-notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797248928280,
+      "tag": "0059_add-notification-reference-indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -160,6 +160,8 @@ const validateContentSchema = (
     }
 
     if (field.kind === "property") {
+      const hasSameMultiple = (node.attrs?.multiple ?? false) === (field.multiple ?? false);
+
       if (node.attrs?.type !== field.type) {
         addIssue(
           "property_type_mismatch",
@@ -184,7 +186,7 @@ const validateContentSchema = (
         );
       }
 
-      if ((node.attrs?.multiple ?? false) !== (field.multiple ?? false)) {
+      if (!hasSameMultiple) {
         addIssue(
           "invalid_field_options",
           `Multiple option of property "${field.label}" does not match the recorded schema`,

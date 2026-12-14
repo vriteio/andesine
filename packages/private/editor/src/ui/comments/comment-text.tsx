@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import type { JSONContent } from "@tiptap/core";
 import { type Component, For, type JSX, Match, Switch } from "solid-js";
-import { usePeople } from "#editor/ui/people";
+import { MentionLabel, usePeople } from "#editor/ui/people";
 import { parseComment } from "./markdown";
 
 interface CommentTextProps {
@@ -17,7 +17,9 @@ const MARK_CLASSES: Record<string, string> = {
   // Shows on the focused field too.
   code: "rounded bg-base-200 px-1 font-mono text-[90%]",
   link: "underline decoration-base-300",
-  mention: "rounded bg-base-100 px-0.5 font-medium text-base-700"
+  // As the editor's inline code.
+  mention:
+    "inline-block rounded-md bg-base-950/2.5 py-0.5 pr-1 font-medium leading-[1.15625] text-base-700 dark:bg-base-950/5"
 };
 
 const renderText = (node: JSONContent): JSX.Element => {
@@ -49,7 +51,7 @@ const CommentText: Component<CommentTextProps> = (props) => {
             </Match>
             <Match when={node.type === "mention"}>
               <span class={MARK_CLASSES.mention}>
-                @{people()?.get(node.attrs?.id)?.name ?? "Unknown"}
+                <MentionLabel name={people()?.get(node.attrs?.id)?.name} />
               </span>
             </Match>
           </Switch>

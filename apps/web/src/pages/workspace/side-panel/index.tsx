@@ -11,6 +11,8 @@ import { LEFT_SIDE_PANEL_PARAM } from "../panel-navigation";
 
 interface SidePanelProps {
   selectedPanel?: PrimaryPanel;
+  /** Closes the mobile sheet. */
+  close?: () => void;
 }
 
 /** Extension panels are `ext:<extensionID>:<panelID>`. */
@@ -58,7 +60,7 @@ const SidePanel: Component<SidePanelProps> = (props) => {
         <SettingsMenu />
       </Match>
       <Match when={panel() === "notifications"}>
-        <NotificationsPanel />
+        <NotificationsPanel onOpen={props.close} />
       </Match>
       <Match when={panel() === "help"}>
         <HelpPanel />

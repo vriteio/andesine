@@ -14,7 +14,7 @@ interface PropertyAttrs {
   label: string;
   value: string | boolean | string[];
   options: string[];
-  /** People properties only: holds many people. */
+  /** People properties only. */
   multiple?: boolean;
   optional?: boolean;
   inherited?: boolean;

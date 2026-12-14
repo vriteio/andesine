@@ -3,9 +3,9 @@ import { Editor, Extension, Node } from "@tiptap/core";
 import { history, redo, undo } from "@tiptap/pm/history";
 import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
-import { Code, HardBreak, Link, Mention, Paragraph, Text } from "@andesine/document/tiptap";
+import { Code, HardBreak, Link, Paragraph, Text } from "@andesine/document/tiptap";
 import { Bold } from "#editor/extensions/marks/bold";
-import { createMentionView, Mentions } from "#editor/extensions/mentions";
+import { createMentionExtensions } from "#editor/extensions/mentions";
 import { usePeople } from "#editor/ui/people";
 import { Italic } from "#editor/extensions/marks/italic";
 import { Strike } from "#editor/extensions/marks/strike";
@@ -98,12 +98,7 @@ const CommentEditor: Component<CommentEditorProps> = (props) => {
         Paragraph,
         Text,
         HardBreak,
-        Mention.extend({
-          addNodeView() {
-            return createMentionView(people);
-          }
-        }),
-        Mentions.configure({ people }),
+        ...createMentionExtensions(people),
         CommentHistory,
         Bold.configure({ HTMLAttributes: { class: MARK_CLASSES.bold } }),
         Italic.configure({ HTMLAttributes: { class: MARK_CLASSES.italic } }),

@@ -30,14 +30,6 @@ const loadMemberNames = async (
 
   return new Map(rows.map((row) => [toMembershipID(row.id), row.name]));
 };
-/** Names of the members mentioned or set in people properties, by membership ID. */
-const loadMentionNames = (
-  database: DatabaseClient,
-  workspaceID: string,
-  documents: ContentNode[]
-): Promise<Map<string, string>> => {
-  return loadMemberNames(database, workspaceID, documents.flatMap(getMemberIDs));
-};
 /** Mentions and people values become member names; removed members are dropped. */
 const resolvePublishedMentions = (node: ContentNode, names: Map<string, string>): ContentNode => {
   const content = node.content?.flatMap((child): ContentNode[] => {
@@ -57,4 +49,4 @@ const resolvePublishedMentions = (node: ContentNode, names: Map<string, string>)
   return { ...node, ...(content && { content }) };
 };
 
-export { getMemberIDs, loadMemberNames, loadMentionNames, resolvePublishedMentions };
+export { getMemberIDs, loadMemberNames, resolvePublishedMentions };

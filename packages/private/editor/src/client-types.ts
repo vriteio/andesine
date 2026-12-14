@@ -234,12 +234,15 @@ interface EditorPerson {
   id: string;
   name: string;
   image?: string;
+  /** Only for members who can see it. */
+  email?: string;
+  guest?: boolean;
 }
 /** Workspace people, for mentions and people properties. */
 interface EditorPeople {
   /** Reactive. People who can be mentioned or picked; without it, there's no picker. */
   list?(): EditorPerson[];
-  /** Reactive. A person by membership ID, e.g. to show a mention's name. */
+  /** Reactive. By membership ID. */
   get(id: string): EditorPerson | undefined;
 }
 /** Icons of element props with the `icon` control, e.g. a card's. */
@@ -357,6 +360,9 @@ interface EditorCommentTarget {
 interface EditorCommentInput extends EditorCommentTarget {
   content: string;
 }
+interface EditorLinkedThread {
+  threadID: string;
+}
 interface EditorComments {
   threads: EditorCommentThread[];
   /** Also in read-only editors. */
@@ -381,11 +387,13 @@ interface EditorComments {
   /** Reactive. Whether the user muted the thread's replies and status changes. */
   isMuted?(threadID: string): boolean;
   /** Without it, e.g. for visitors, threads can't be muted. */
-  mute?(threadID: string, muted: boolean): Promise<unknown>;
+  mute?(threadID: string, muted: boolean): void;
   /** While set, the editor shows no cards. */
   panel?: EditorCommentsPanel;
   /** Reactive. A new object focuses its thread's card, e.g. from a notification link. */
-  linkedThread?: { threadID: string } | null;
+  linkedThread?: EditorLinkedThread | null;
+  /** For comments shown outside the editor, e.g. in the app's panel. */
+  people?: EditorPeople;
   formatTime(date: string): string;
 }
 interface EditorOwnSuggestion extends EditorSuggestionPatch {
@@ -461,6 +469,7 @@ export type {
   EditorComments,
   EditorCommentSuggestion,
   EditorCommentsPanel,
+  EditorLinkedThread,
   EditorOwnSuggestion,
   EditorSuggesting,
   EditorSuggestionPatch,

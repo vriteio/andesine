@@ -3,7 +3,7 @@
 ## 0.17.0
 
 - `assets.get` takes `urlExpiresIn`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
-- Notifications: new `notifications.list` (newest first, `unread` filter, `unreadCount`) and
+- Notifications: new `notifications.list` (newest first, `unread: true` or `false` filter, `unreadCount`) and
   `notifications.markRead` (given IDs, a comment thread's, or all; `read: false` marks as unread). They are for signed-in people
   (OAuth and CLI sign-in); API keys get `FORBIDDEN`. People get notifications for mentions,
   replies in their threads, their resolved or reopened threads, their applied or rejected

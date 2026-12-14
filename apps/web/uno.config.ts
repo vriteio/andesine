@@ -50,7 +50,11 @@ const config = defineConfig({
   ],
   shortcuts: [
     // Default layer, so it overrides `:base:` sizes
-    ["text-row", "md:text-[15px]", { layer: "default" }]
+    ["text-row", "md:text-[15px]", { layer: "default" }],
+    [
+      "hover-shade",
+      "media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent"
+    ]
   ],
   presets: [
     presetIcons({ collections: { andesine: andesineIcons } }),

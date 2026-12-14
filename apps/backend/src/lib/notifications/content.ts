@@ -13,7 +13,7 @@ interface ContentNotificationInput {
   document: ContentNode;
 }
 
-/** Notifies new mentions in the content and people newly added to people properties. */
+/** New mentions and new people in people properties. */
 const notifyContentChange = async (input: ContentNotificationInput): Promise<void> => {
   const base = { workspaceID: input.workspaceID, entryID: input.entryID, actorID: input.actorID };
   const contributorIDs = new Set(input.contributorIDs);
@@ -22,9 +22,7 @@ const notifyContentChange = async (input: ContentNotificationInput): Promise<voi
     return toMembershipUUIDs(ids).filter((id) => !contributorIDs.has(id));
   };
   const previousPeople = new Map(
-    (input.previous ? getPeopleValues(input.previous) : []).map(({ id, ids }) => {
-      return [id, new Set(ids)];
-    })
+    (input.previous ? getPeopleValues(input.previous) : []).map(({ id, ids }) => [id, new Set(ids)])
   );
 
   await notify({

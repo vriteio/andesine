@@ -45383,7 +45383,10 @@
           {
             "name": "unread",
             "in": "query",
-            "schema": { "type": "boolean", "description": "Only unread" },
+            "schema": {
+              "type": "boolean",
+              "description": "True for unread only, false for read only; both by default"
+            },
             "allowEmptyValue": true,
             "allowReserved": true
           },

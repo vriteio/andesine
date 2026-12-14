@@ -5,6 +5,7 @@ import type {
   EditorCommentsPanel,
   EditorCommentThread,
   EditorInstance,
+  EditorLinkedThread,
   EditorSchemaField,
   EditorSuggesting
 } from "@andesine/editor";
@@ -35,7 +36,9 @@ import { type CommentThread, commentThreadsQuery } from "#web/lib/data/comments"
 import {
   entryPeopleQuery,
   mutedThreadsQuery,
-  notificationsQuery
+  notificationsQuery,
+  useMarkReadMutation,
+  useMuteThreadMutation
 } from "#web/lib/data/notifications";
 import { membershipsQuery } from "#web/lib/data/people";
 import { formatRelativeTime } from "#web/lib/primitives";
@@ -88,7 +91,7 @@ const EditorPane: Component = () => {
   const [openedEntryID, setOpenedEntryID] = createRef<string | null>(null);
   const [schemaFields, setSchemaFields] = createSignal<EditorSchemaField[]>();
   const [commentThreads, setCommentThreads] = createSignal<CommentThread[]>([]);
-  const [linkedThread, setLinkedThread] = createSignal<{ threadID: string } | null>(null);
+  const [linkedThread, setLinkedThread] = createSignal<EditorLinkedThread | null>(null);
   const [members, setMembers] = createSignal(new Map<string, Member>());
   const [threadDeletion, setThreadDeletion] = createSignal<CommentThread | null>(null);
   const [deletingThread, setDeletingThread] = createSignal(false);
@@ -243,7 +246,7 @@ const EditorPane: Component = () => {
       const entryID = availableEntryID();
       const canMention = canComment() || canUpdate();
 
-      return entryID && canMention ? entryPeopleQuery(entryID).catch(() => []) : [];
+      return entryID && canMention ? entryPeopleQuery(entryID) : [];
     },
     { initialValue: [] }
   );
@@ -251,44 +254,21 @@ const EditorPane: Component = () => {
     async (): Promise<string[]> => {
       const entryID = availableEntryID();
 
-      return entryID ? mutedThreadsQuery(entryID).catch(() => []) : [];
+      return entryID ? mutedThreadsQuery(entryID) : [];
     },
     { initialValue: [] }
   );
-  const inbox = createAsync(async () => notificationsQuery().catch(() => null), {
-    initialValue: null
-  });
-  const people = createEditorPeople(() => {
-    return loadedPeople.latest.map(({ image, ...person }) => ({
-      ...person,
-      image: image ?? undefined
-    }));
-  });
-  const markReadMutation = createMutation(() => ({
-    mutationFn: (threadID: string) => client.notifications.markRead({ threadID }),
-    onSuccess: () => revalidate("notifications"),
-    onError: (error) => console.error(error)
-  }));
-  const muteMutation = createMutation(() => ({
-    mutationFn: (input: { threadID: string; muted: boolean }) => {
-      return client.notifications.muteThread(input);
-    },
-    onSuccess: () => {
-      const entryID = availableEntryID();
-
-      if (entryID) void revalidate(mutedThreadsQuery.keyFor(entryID));
-    },
-    onError: (error) => {
-      console.error(error);
-      notify({ type: "error", text: "Failed to change the thread's notifications" });
-    }
-  }));
+  const inbox = createAsync(() => notificationsQuery(true), { initialValue: null });
+  const people = createEditorPeople(() => loadedPeople.latest);
+  const markReadMutation = useMarkReadMutation();
+  const muteMutation = useMuteThreadMutation();
   const markThreadRead = (threadID: string) => {
     const hasUnread = inbox.latest?.data.some((notification) => {
       return notification.threadID === threadID && !notification.readAt;
     });
 
-    if (hasUnread) markReadMutation.mutate(threadID);
+    // Also before the inbox loads, e.g. from an email link.
+    if (hasUnread !== false && !content.offline()) markReadMutation.mutate({ threadID });
   };
   // Once their suggestions load; not syncing, which would rebuild the fork.
   const suggesting = () => {
@@ -395,6 +375,7 @@ const EditorPane: Component = () => {
   );
   const comments = createMemo((): EditorComments => ({
     threads: liveThreads(),
+    people,
     authorName: getAuthorName(ownMemberID()),
     authorImage: members().get(ownMemberID() ?? "")?.profile.image ?? undefined,
     canComment: canComment(),
@@ -420,7 +401,11 @@ const EditorPane: Component = () => {
     apply: applyInEditor,
     setApplied: (id, applied) => client.comments.setApplied({ id, applied }),
     isMuted: (threadID) => mutedThreadIDs.latest.includes(threadID),
-    mute: (threadID, muted) => muteMutation.mutateAsync({ threadID, muted }),
+    mute: (threadID, muted) => {
+      const entryID = availableEntryID();
+
+      if (entryID) muteMutation.mutate({ entryID, threadID, muted });
+    },
     // The panel replaces the cards while open, and always on mobile.
     panel: commentsPanel.panelOpened() || commentsPanel.mobile() ? editorCommentsPanel : undefined,
     linkedThread: linkedThread(),
@@ -501,6 +486,7 @@ const EditorPane: Component = () => {
       setCommentThreads([]);
       commentsPanel.setLoading(true);
       commentsPanel.setSuggesting(undefined);
+      setLinkedThread(null);
     })
   );
   onCleanup(() => {
@@ -512,15 +498,20 @@ const EditorPane: Component = () => {
   createEffect(() => {
     const threadID = searchParams.thread;
     // Until navigation ends, the threads can be the previous entry's.
-    const isLoaded = !commentsPanel.loading() && loadedCommentThreads()?.entryID === params.slug;
+    const isLoaded =
+      !commentsPanel.loading() &&
+      loadedCommentThreads()?.entryID === params.slug &&
+      Boolean(liveDocument());
 
     if (typeof threadID !== "string" || !isLoaded) return;
 
-    const thread = commentThreads().find(({ id }) => id === threadID);
+    // Live, as suggestions that no longer apply resolve before the server's copy does.
+    const thread = liveThreads().find(({ id }) => id === threadID);
     const isPanelShown = commentsPanel.panelOpened() || commentsPanel.mobile();
+    // The editor shows no resolved or orphaned threads, so the panel opens for them.
+    const isPanelOnly = thread?.resolved || thread?.status === "orphaned";
 
-    // The editor shows no resolved threads, so the panel opens for them.
-    if (thread?.resolvedAt && !isPanelShown) {
+    if (isPanelOnly && !isPanelShown) {
       setSearchParams({ [RIGHT_SIDE_PANEL_PARAM]: COMMENTS_PANEL_ID }, { replace: true });
 
       if (layout.rightSidePanelWidth === 0) {
@@ -530,11 +521,6 @@ const EditorPane: Component = () => {
       return;
     }
 
-    // The panel scrolls to the thread, so it waits for the editor's order of the threads.
-    const isOrdered = commentsPanel.order().some((place) => place.threadID === threadID);
-
-    if (thread && isPanelShown && !isOrdered) return;
-
     setSearchParams({ thread: undefined }, { replace: true });
 
     if (!thread) return;
@@ -543,8 +529,9 @@ const EditorPane: Component = () => {
       editorCommentsPanel.activate(threadID);
     } else {
       setLinkedThread({ threadID });
-      markThreadRead(threadID);
     }
+
+    markThreadRead(threadID);
   });
 
   // In effects, so loading doesn't suspend the editor.

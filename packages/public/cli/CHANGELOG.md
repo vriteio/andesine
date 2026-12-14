@@ -12,7 +12,7 @@
 
 - `api assets get` takes `--url-expires-in`: the seconds its file URLs stay valid, from 60 (the default) to 3600.
 - New `api notifications list` and `api notifications mark-read` commands, for signed-in people.
-  `--read false` marks notifications as unread.
+  `--read false` marks notifications as unread; `list --unread false` lists read ones.
 - Comment mentions are inline: `@[ms_...]` in `--content`. `--mention-ids` is gone.
 - New `people` schema property type, with `multiple` for a list of people.
 - `andesine mcp`: `add_comment` and `suggest_edit` take mentions inline in `content` as

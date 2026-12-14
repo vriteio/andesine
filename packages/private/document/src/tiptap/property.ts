@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from "@tiptap/core";
+import { isArrayPropertyType } from "../blocks";
 
 const parseJSONAttribute = <T>(value: string | null, fallback: T): T => {
   if (!value) return fallback;
@@ -37,9 +38,10 @@ const Property = Node.create({
           const type = element.getAttribute("data-property-type") || "text";
           const value = element.getAttribute("data-value") || "";
           const parsedValue = parseJSONAttribute<unknown>(value, value);
-          const multiple =
-            type === "multi-select" ||
-            (type === "people" && element.getAttribute("data-multiple") === "true");
+          const multiple = isArrayPropertyType(
+            type,
+            element.getAttribute("data-multiple") === "true"
+          );
 
           if (type === "checkbox") return parsedValue === true;
 

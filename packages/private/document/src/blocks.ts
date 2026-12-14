@@ -61,11 +61,13 @@ const getUniqueBlockName = (record: Record<string, unknown>, name: string): stri
 
   return uniqueName;
 };
+const isArrayPropertyType = (type: unknown, multiple: unknown): boolean => {
+  return type === "multi-select" || (type === "people" && multiple === true);
+};
 const normalizePropertyValue = (node: ContentNode): PropertyValue => {
   const type = node.attrs?.type;
   const value = node.attrs?.value;
-  const isArrayValue =
-    type === "multi-select" || (type === "people" && node.attrs?.multiple === true);
+  const isArrayValue = isArrayPropertyType(type, node.attrs?.multiple);
 
   if (type === "checkbox") return value === true;
 
@@ -150,14 +152,8 @@ export {
   getContentFieldName,
   getContentTitle,
   getPeopleValues,
+  isArrayPropertyType,
   isMembershipID,
   normalizePropertyType
 };
-export type {
-  ContentBlocks,
-  ContentFragment,
-  ContentProperty,
-  PeopleValue,
-  PropertyType,
-  PropertyValue
-};
+export type { ContentBlocks, ContentFragment, ContentProperty, PropertyType, PropertyValue };

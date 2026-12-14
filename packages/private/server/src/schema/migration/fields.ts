@@ -115,6 +115,7 @@ const matchSchemaFields = (
 };
 const cloneContentNodes = (nodes: ContentNode[]): ContentNode[] => {
   return nodes.map((node) => {
+    // A mention's id is a member, not a block ID.
     if (node.type === "mention") return structuredClone(node);
 
     const attrs = Object.fromEntries(

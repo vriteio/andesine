@@ -37,7 +37,7 @@ const loadClient = (): PostHog | null => {
       cross_subdomain_cookie: true,
       opt_in_site_apps: true,
       mask_personal_data_properties: true,
-      custom_personal_data_properties: ["signature", "sig", "user_code"],
+      custom_personal_data_properties: ["signature", "sig", "user_code", "token"],
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: ".ProseMirror"

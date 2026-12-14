@@ -3,7 +3,8 @@ import {
   contentNodeType,
   isMembershipID,
   type ContentNode,
-  type PropertyType
+  type PropertyType,
+  isArrayPropertyType
 } from "@andesine/document";
 import * as z from "zod";
 import { getSchemaFieldKeyConflicts } from "./keys";
@@ -49,9 +50,6 @@ const SCHEMA_BLOCK_TYPES = [
   "element",
   "image"
 ] as const;
-const isArrayProperty = (property: Pick<SchemaProperty, "type" | "multiple">): boolean => {
-  return property.type === "multi-select" || (property.type === "people" && !!property.multiple);
-};
 const schemaBlockType = z.enum(SCHEMA_BLOCK_TYPES);
 const schemaPropertyValueType = z.union([z.boolean(), z.string(), z.array(z.string())]);
 const schemaPropertyType: z.ZodType<SchemaProperty> = z
@@ -67,7 +65,7 @@ const schemaPropertyType: z.ZodType<SchemaProperty> = z
   })
   .superRefine((property, context) => {
     const value = property.initialValue;
-    const arrayValue = isArrayProperty(property);
+    const arrayValue = isArrayPropertyType(property.type, property.multiple);
     const hasInvalidPeople =
       property.type === "people" && [value].flat().some((id) => id && !isMembershipID(id));
 
@@ -79,18 +77,10 @@ const schemaPropertyType: z.ZodType<SchemaProperty> = z
       });
     }
 
-    if (property.type === "multi-select" && !Array.isArray(value)) {
+    if (arrayValue && !Array.isArray(value)) {
       context.addIssue({
         code: "custom",
-        message: "Multi-select initial values must be string arrays",
-        path: ["initialValue"]
-      });
-    }
-
-    if (property.type === "people" && arrayValue && !Array.isArray(value)) {
-      context.addIssue({
-        code: "custom",
-        message: "Multiple people initial values must be string arrays",
+        message: "Multi-select and multiple people initial values must be string arrays",
         path: ["initialValue"]
       });
     }
@@ -221,7 +211,7 @@ const getEmptyPropertyValue = (
   property: Pick<SchemaProperty, "type" | "multiple">
 ): SchemaPropertyValue => {
   if (property.type === "checkbox") return false;
-  if (isArrayProperty(property)) return [];
+  if (isArrayPropertyType(property.type, property.multiple)) return [];
 
   return "";
 };

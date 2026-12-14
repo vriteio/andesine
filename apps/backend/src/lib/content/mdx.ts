@@ -217,7 +217,6 @@ const restoreContent = async (
     ]
   };
 };
-/** Mentions need member IDs, and paragraphs: other blocks, like headings, hold only text. */
 const assertMentions = (node: ContentNode): void => {
   for (const child of node.content || []) {
     const id = String(child.attrs?.id);

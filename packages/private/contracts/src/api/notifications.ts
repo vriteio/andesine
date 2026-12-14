@@ -23,7 +23,14 @@ const notificationsContract = baseContract.router({
       path: "/notifications"
     })
     .meta({ required: userRequirements })
-    .input(pageInputType.extend({ unread: z.boolean().optional().describe("Only unread") }))
+    .input(
+      pageInputType.extend({
+        unread: z
+          .boolean()
+          .optional()
+          .describe("True for unread only, false for read only; both by default")
+      })
+    )
     .output(
       z.object({
         data: z.array(notificationType),
@@ -61,7 +68,14 @@ const notificationsContract = baseContract.router({
     .input(z.object({ entryID: id() }))
     .output(
       z.object({
-        data: z.array(z.object({ id: id(), name: z.string(), image: z.string().nullable() }))
+        data: z.array(
+          z.object({
+            id: id(),
+            name: z.string(),
+            image: z.string().nullable(),
+            guest: z.boolean()
+          })
+        )
       })
     ),
   listMutedThreads: guestContract

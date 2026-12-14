@@ -2,7 +2,7 @@ import { entries, notifications } from "@andesine/server/database";
 import { type Notification } from "@andesine/contracts/entities";
 import { DEFAULT_PAGE_SIZE } from "@andesine/contracts/limits";
 import { toUUID } from "@andesine/contracts/primitives";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Page } from "#backend/lib/api/pagination";
 import { canReadEntry, getRecipientID, loadNotifications } from "#backend/lib/notifications";
 import { withAuthorization } from "#backend/lib/policy";
@@ -26,11 +26,15 @@ const listNotifications = withAuthorization<ListNotificationsInput, undefined, N
       eq(notifications.workspaceID, workspaceID),
       eq(notifications.recipientID, getRecipientID(auth))
     )!;
-    const filters = [recipient, ...(input.unread ? [isNull(notifications.readAt)] : [])];
+    const filters = [recipient];
     // Entries the person can no longer read keep their notifications, hidden.
     const canRead = ({ collectionID }: { collectionID: string | null }) => {
       return canReadEntry(authorization, collectionID);
     };
+
+    if (input.unread !== undefined) {
+      filters.push(input.unread ? isNull(notifications.readAt) : isNotNull(notifications.readAt));
+    }
 
     if (input.cursor) {
       filters.push(

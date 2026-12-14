@@ -56,7 +56,10 @@ const notifications = pgTable(
       .on(table.createdAt)
       .where(sql`${table.emailedAt} is null and ${table.readAt} is null`),
     index("notifications_thread_id_idx").on(table.threadID),
-    index("notifications_comment_id_idx").on(table.commentID)
+    index("notifications_comment_id_idx").on(table.commentID),
+    index("notifications_entry_id_idx").on(table.entryID),
+    index("notifications_actor_id_idx").on(table.actorID),
+    index("notifications_visitor_id_idx").on(table.visitorID)
   ]
 );
 const commentThreadMutes = pgTable(

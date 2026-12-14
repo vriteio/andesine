@@ -44,6 +44,7 @@ export type {
   EditorCommentPlace,
   EditorComments,
   EditorCommentSuggestion,
+  EditorLinkedThread,
   EditorOwnSuggestion,
   EditorSuggesting,
   EditorSuggestionPatch,

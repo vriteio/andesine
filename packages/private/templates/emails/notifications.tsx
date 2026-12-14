@@ -25,25 +25,26 @@ interface NotificationItem {
 interface NotificationsProps {
   workspaceName?: string;
   items?: NotificationItem[];
+  total?: number;
   settingsLink?: string;
   unsubscribeLink?: string;
 }
 
 const getNotificationsTitle = (props: NotificationsProps): string => {
   const items = props.items ?? [];
+  const total = props.total ?? items.length;
 
-  return items.length === 1
-    ? items[0].text
-    : `${items.length} new notifications in ${props.workspaceName}`;
+  return total === 1 ? items[0].text : `${total} new notifications in ${props.workspaceName}`;
 };
 const Notifications: React.FC<NotificationsProps> = (props) => {
   const {
     workspaceName = "My Workspace",
     items = [],
+    total = items.length,
     settingsLink = `${PUBLIC_APP_URL}/settings/personal`,
     unsubscribeLink = PUBLIC_APP_URL
   } = props;
-  const title = getNotificationsTitle({ workspaceName, items });
+  const title = getNotificationsTitle({ workspaceName, items, total });
 
   return (
     <Html>
@@ -67,7 +68,12 @@ const Notifications: React.FC<NotificationsProps> = (props) => {
                 )}
               </Section>
             ))}
-            {items.length === 1 && (
+            {total > items.length && (
+              <Text className="text-[16px] leading-[24px] text-gray-500">
+                And {total - items.length} more in the app.
+              </Text>
+            )}
+            {total === 1 && (
               <Section className="text-center mt-[12px] mb-[24px]">
                 <Button
                   href={items[0].link}

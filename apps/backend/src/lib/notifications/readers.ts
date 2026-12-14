@@ -14,6 +14,7 @@ import { getEffectivePlan } from "#backend/lib/billing";
 import {
   type AuthorizedCollectionTree,
   loadAuthorizedCollectionTree,
+  loadMembersBoundaryPermissions,
   type SessionData
 } from "#backend/lib/policy";
 
@@ -59,19 +60,36 @@ const loadReaderAuthorizations = async (
       )
     );
 
-  if (!rows.length) return new Map();
+  const readers = rows.map((row) => ({
+    ...row,
+    admin: row.kind !== "guest" && row.baseRole === "admin",
+    plan: getEffectivePlan(row.subscriptionPlan)
+  }));
+  // Like sign-in: the Free plan locks out everyone but admins.
+  const allowed = readers.filter(({ admin, plan }) => admin || plan === "pro");
 
-  const collectionTree = await loadCollectionTree(workspaceID, false, db);
+  if (!allowed.length) return new Map();
+
+  const [collectionTree, membersBoundaryPermissions] = await Promise.all([
+    loadCollectionTree(workspaceID, false, db),
+    loadMembersBoundaryPermissions(
+      workspaceID,
+      allowed.map(({ id }) => id),
+      db
+    )
+  ]);
+  // Without collection grants, a tree depends only on the role, so members share it.
+  const treesByRole = new Map<string, Promise<AuthorizedCollectionTree>>();
   const authorizations = await Promise.all(
-    rows.map(async (row) => {
+    allowed.map(async (row) => {
       const guest = row.kind === "guest";
       const auth: SessionData = {
         id: `notification-reader:${row.id}`,
         type: "session",
         workspaceID: toWorkspaceID(workspaceID),
-        subscriptionPlan: getEffectivePlan(row.subscriptionPlan),
+        subscriptionPlan: row.plan,
         session: {
-          admin: !guest && row.baseRole === "admin",
+          admin: row.admin,
           guest,
           memberID: toMembershipID(row.id),
           permissions: guest ? [] : row.permissions,
@@ -80,13 +98,21 @@ const loadReaderAuthorizations = async (
         }
       };
 
-      return [row.id, await loadAuthorizedCollectionTree({ auth, collectionTree })] as const;
+      const roleKey = `${row.kind}:${row.roleID}`;
+      const shared = !membersBoundaryPermissions.has(row.id);
+      const tree =
+        (shared ? treesByRole.get(roleKey) : undefined) ??
+        loadAuthorizedCollectionTree({ auth, collectionTree, membersBoundaryPermissions });
+
+      if (shared) treesByRole.set(roleKey, tree);
+
+      return [row.id, await tree] as const;
     })
   );
 
   return new Map(authorizations);
 };
-/** Whether the tree allows reading entries of the collection (UUID or null). */
+/** The collection is a UUID, or null for the root. */
 const canReadEntry = (authorization: AuthorizedCollectionTree, collectionID: string | null) => {
   return authorization.canEntry(collectionID && toCollectionID(collectionID), "entry:read");
 };
@@ -96,6 +122,8 @@ const filterEntryReaders = async (
   entryID: string,
   membershipIDs: string[]
 ): Promise<string[]> => {
+  if (!membershipIDs.length) return [];
+
   const [entry] = await db
     .select({ collectionID: entries.collectionID })
     .from(entries)
@@ -107,7 +135,7 @@ const filterEntryReaders = async (
       )
     );
 
-  if (!entry || !membershipIDs.length) return [];
+  if (!entry) return [];
 
   const authorizations = await loadReaderAuthorizations(workspaceID, membershipIDs);
 

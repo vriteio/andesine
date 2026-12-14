@@ -275,9 +275,9 @@ const storeEntryDocument = async ({
 
     if (content?.state) applyUpdate(persistedDocument, new Uint8Array(content.state));
 
-    const previousHash =
-      content?.hash ??
-      hashContentDocument(content?.document ?? serializeContentDocument(persistedDocument));
+    // From the state when the stored document is missing, so old mentions aren't new.
+    const previousDocument = content?.document ?? serializeContentDocument(persistedDocument);
+    const previousHash = content?.hash ?? hashContentDocument(previousDocument);
 
     applyUpdate(persistedDocument, state);
 
@@ -409,7 +409,7 @@ const storeEntryDocument = async ({
 
     return {
       contentChanged,
-      previousDocument: content?.document ?? null,
+      previousDocument,
       document,
       contentNormalized: Boolean(normalizedContent?.changed || assetContent.changed),
       entry,

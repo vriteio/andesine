@@ -13,7 +13,7 @@ import {
   resolveCommentThreadTarget,
   writeCommentChange
 } from "#backend/lib/comments";
-import { notify } from "#backend/lib/notifications";
+import { notifyThreadAuthor } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 
 interface ResolveCommentThreadResult {
@@ -104,14 +104,12 @@ const resolveCommentThread = withAuthorization<
       };
     });
 
-    void notify({
+    void notifyThreadAuthor(
       workspaceID,
-      entryID: resolved.entryID,
-      threadID: resolved.threadID,
-      kind: getResolutionKind(input.resolved, resolved),
-      recipientIDs: [resolved.threadAuthorID],
-      actorID: memberID ? toUUID(memberID) : null
-    });
+      resolved,
+      getResolutionKind(input.resolved, resolved),
+      memberID
+    );
 
     return {
       thread: await fetchCommentThread(database, workspaceID, resolved.threadID),
