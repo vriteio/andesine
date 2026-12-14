@@ -4,7 +4,6 @@ import {
   DropdownMenu,
   IconButton,
   type MenuItem,
-  Skeleton,
   ToggleGroup
 } from "@andesine/components";
 import type { NotificationKind } from "@andesine/contracts/entities";
@@ -16,6 +15,7 @@ import { type Component, createEffect, createSignal, For, Show, Suspense } from 
 import { PanelLayout } from "@andesine/components/fragments";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
+import { NotificationsSkeleton } from "./skeleton";
 import { client } from "#web/lib/api";
 import {
   type InboxNotification,
@@ -212,7 +212,7 @@ const NotificationsPanel: Component = () => {
           />
         }
       >
-        <Suspense fallback={<Skeleton class="h-11 w-full rounded-lg" />}>
+        <Suspense fallback={<NotificationsSkeleton />}>
           <div class="flex flex-col gap-3">
             <For
               each={groups()}
