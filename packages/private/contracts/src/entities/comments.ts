@@ -37,7 +37,9 @@ const commentType = z.object({
   authorID: id().nullable().describe("Membership that wrote the comment, or null when removed"),
   visitor: visitorType.nullable().describe("Visitor that wrote the comment, or null for members"),
   content: z.string().describe("Text of the comment"),
-  mentionIDs: z.array(id()).describe("Memberships mentioned in the comment"),
+  mentionIDs: z
+    .array(id())
+    .describe("Memberships mentioned in the comment, from its @[ms_...] mentions"),
   createdAt: z.iso.datetime().describe("Time when the comment was created"),
   updatedAt: z.iso.datetime().describe("Time when the comment was last updated")
 });

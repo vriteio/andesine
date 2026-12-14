@@ -13,6 +13,7 @@ import {
   resolveCommentThreadTarget,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notifyThreadAuthor } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 
 interface SetSuggestionAppliedInput {
@@ -97,6 +98,10 @@ const setSuggestionApplied = withAuthorization<
           : { type: "comment.thread_reopened", data: { threadID } }
       };
     });
+
+    if (input.applied) {
+      void notifyThreadAuthor(workspaceID, resolved, "suggestion_applied", auth);
+    }
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);
   }

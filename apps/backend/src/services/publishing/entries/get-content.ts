@@ -12,8 +12,11 @@ import { loadPublishedEntryVersion } from "#backend/lib/publishing/entry-version
 import { getVersionDetails } from "#backend/lib/versioning/details";
 import {
   encodeEntryMDX,
+  getMemberIDs,
+  loadMemberNames,
   loadPublishedEntryPaths,
-  resolvePublishedLinks
+  resolvePublishedLinks,
+  resolvePublishedMentions
 } from "#backend/lib/content";
 import { createImageURLResolver } from "@andesine/converters";
 import { type ContentSchemaMetadata } from "@andesine/contracts/schema";
@@ -78,9 +81,12 @@ const getPublishedEntryContent = withPublicWorkspace<
     source.contributorIDs,
     input.expectedSchemaHash
   );
-  const document = resolvePublishedLinks(
-    versionDocument,
-    await loadPublishedEntryPaths(database, workspaceID, source.snapshot.id)
+  const document = resolvePublishedMentions(
+    resolvePublishedLinks(
+      versionDocument,
+      await loadPublishedEntryPaths(database, workspaceID, source.snapshot.id)
+    ),
+    await loadMemberNames(database, workspaceID, getMemberIDs(versionDocument))
   );
   const { fragments, properties } = getContentBlocks(document);
   const entryID = toEntryID(source.version.entryID);

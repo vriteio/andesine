@@ -6,17 +6,17 @@ import { eq } from "drizzle-orm";
 import {
   type CommentTarget,
   fetchCommentThread,
-  filterWorkspaceMembershipIDs,
   isCommentAuthor,
+  prepareCommentMentions,
   resolveCommentTarget,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notifyComment } from "#backend/lib/notifications";
 import { withAuthorization } from "#backend/lib/policy";
 
 interface UpdateCommentInput {
   id: string;
   content: string;
-  mentionIDs?: string[];
 }
 
 const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, CommentThread>(
@@ -35,19 +35,12 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
       throw new ORPCError("FORBIDDEN", { message: "Only the author can edit" });
     }
 
-    const mentionIDs = auth.visitor
-      ? undefined
-      : input.mentionIDs && (await filterWorkspaceMembershipIDs(workspaceID, input.mentionIDs));
+    const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
 
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
       await transaction
         .update(comments)
-        .set({
-          content: input.content,
-          // Drizzle skips undefined fields, so omitted ones stay unchanged.
-          mentionIDs,
-          updatedAt: new Date()
-        })
+        .set({ content, mentionIDs, updatedAt: new Date() })
         .where(eq(comments.id, resolved.commentID));
       // Bumps the thread, so a pending join sees the change.
       await transaction
@@ -65,6 +58,16 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
           }
         }
       };
+    });
+
+    void notifyComment({
+      workspaceID,
+      entryID: resolved.entryID,
+      threadID: resolved.threadID,
+      commentID: resolved.commentID,
+      authorID: resolved.authorID,
+      visitorID: resolved.visitorID,
+      mentionIDs
     });
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);

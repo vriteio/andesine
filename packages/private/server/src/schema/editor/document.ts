@@ -1,5 +1,6 @@
 import {
   normalizeContentElements,
+  normalizePropertyType,
   findDisallowedElementBlock,
   type ContentNode
 } from "@andesine/document";
@@ -30,13 +31,9 @@ const getSchemaFieldID = (node: ContentNode): string => {
   return crypto.randomUUID();
 };
 const createPropertyDefinition = (node: ContentNode): SchemaProperty => {
-  const parsedType = node.attrs?.type;
-  const type = ["text", "number", "checkbox", "date", "url", "select", "multi-select"].includes(
-    String(parsedType)
-  )
-    ? (parsedType as SchemaProperty["type"])
-    : "text";
+  const type = normalizePropertyType(node.attrs?.type);
   const options = normalizeStringArray(node.attrs?.options);
+  const multiple = type === "people" && node.attrs?.multiple === true;
   const rawValue = node.attrs?.value;
   let initialValue: boolean | string | string[] = "";
 
@@ -44,6 +41,8 @@ const createPropertyDefinition = (node: ContentNode): SchemaProperty => {
     initialValue = rawValue === true;
   } else if (type === "multi-select") {
     initialValue = normalizeStringArray(rawValue).filter((value) => options.includes(value));
+  } else if (multiple) {
+    initialValue = normalizeStringArray(rawValue);
   } else if (typeof rawValue === "string") {
     initialValue = type === "select" && !options.includes(rawValue) ? "" : rawValue;
   }
@@ -55,6 +54,7 @@ const createPropertyDefinition = (node: ContentNode): SchemaProperty => {
     type,
     initialValue,
     options,
+    ...(multiple && { multiple }),
     ...(node.attrs?.optional === true && { optional: true })
   };
 };
@@ -103,7 +103,8 @@ const createSchemaEditorFieldNode = (
         label: field.label,
         type: field.type,
         value: field.initialValue,
-        options: field.options
+        options: field.options,
+        multiple: field.multiple ?? false
       }
     };
   }

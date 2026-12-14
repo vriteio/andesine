@@ -30,7 +30,8 @@ type PublicIDPrefix =
   | "cth"
   | "cmt"
   | "shr"
-  | "vis";
+  | "vis"
+  | "ntf";
 const id = (options?: Exclude<Parameters<typeof z.regex>[1], string>) => {
   return z.string().regex(ID_REGEX, { error: "invalid id", ...options });
 };
@@ -94,6 +95,7 @@ const toCommentThreadID = (value: string) => fromUUID(value, "cth");
 const toCommentID = (value: string) => fromUUID(value, "cmt");
 const toShareID = (value: string) => fromUUID(value, "shr");
 const toVisitorID = (value: string) => fromUUID(value, "vis");
+const toNotificationID = (value: string) => fromUUID(value, "ntf");
 export {
   fromUUID,
   id,
@@ -109,6 +111,7 @@ export {
   toInviteID,
   toKeyID,
   toMembershipID,
+  toNotificationID,
   toRoleID,
   toSchemaID,
   toSchemaMigrationID,

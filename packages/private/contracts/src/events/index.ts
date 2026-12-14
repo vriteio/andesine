@@ -15,6 +15,8 @@ export type { PublishingEvent } from "./publishing";
 export { collectionEventType } from "./collections";
 export { commentThreadEventType } from "./comments";
 export type { CommentThreadEvent } from "./comments";
+export { notificationEventType } from "./notifications";
+export type { NotificationEvent } from "./notifications";
 export type { CollectionEvent } from "./collections";
 export { schemaEventType } from "./schemas";
 export type { SchemaEvent } from "./schemas";

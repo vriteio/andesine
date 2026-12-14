@@ -1139,26 +1139,10 @@ const commands: APICommand[] = [
         schema: {
           type: "string",
           description:
-            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
+            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
         },
         flag: "content",
         kind: "string",
-        nullable: false
-      },
-      {
-        name: "mentionIDs",
-        location: "body",
-        required: false,
-        schema: {
-          type: "array",
-          items: {
-            type: "string"
-          },
-          default: [],
-          description: "Memberships to mention"
-        },
-        flag: "mention-ids",
-        kind: "json",
         nullable: false
       },
       {
@@ -1404,26 +1388,10 @@ const commands: APICommand[] = [
         schema: {
           type: "string",
           description:
-            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
+            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
         },
         flag: "content",
         kind: "string",
-        nullable: false
-      },
-      {
-        name: "mentionIDs",
-        location: "body",
-        required: false,
-        schema: {
-          type: "array",
-          items: {
-            type: "string"
-          },
-          default: [],
-          description: "Memberships to mention"
-        },
-        flag: "mention-ids",
-        kind: "json",
         nullable: false
       }
     ],
@@ -1685,26 +1653,10 @@ const commands: APICommand[] = [
         schema: {
           type: "string",
           default: "",
-          description: "Text of the comment"
+          description: "Text of the comment; @[ms_...] mentions a member or guest"
         },
         flag: "content",
         kind: "string",
-        nullable: false
-      },
-      {
-        name: "mentionIDs",
-        location: "body",
-        required: false,
-        schema: {
-          type: "array",
-          items: {
-            type: "string"
-          },
-          default: [],
-          description: "Memberships to mention"
-        },
-        flag: "mention-ids",
-        kind: "json",
         nullable: false
       }
     ],
@@ -1719,7 +1671,7 @@ const commands: APICommand[] = [
     path: "/comments/{id}",
     summary: "Update a comment",
     description:
-      "Changes your own comment. Omitted mentions stay unchanged.\n\nRequired API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.",
+      "Changes your own comment.\n\nRequired API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.",
     example: {
       id: "cmt_example",
       content: "Please check this again."
@@ -1765,25 +1717,10 @@ const commands: APICommand[] = [
         schema: {
           type: "string",
           description:
-            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
+            "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
         },
         flag: "content",
         kind: "string",
-        nullable: false
-      },
-      {
-        name: "mentionIDs",
-        location: "body",
-        required: false,
-        schema: {
-          type: "array",
-          items: {
-            type: "string"
-          },
-          description: "Memberships to mention; unchanged when omitted"
-        },
-        flag: "mention-ids",
-        kind: "json",
         nullable: false
       }
     ],
@@ -4573,6 +4510,152 @@ const commands: APICommand[] = [
           description: "Deactivate (false) or reactivate (true) a guest"
         },
         flag: "active",
+        kind: "boolean",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "empty"
+  },
+  {
+    id: "notifications.list",
+    group: "notifications",
+    command: "list",
+    method: "get",
+    path: "/notifications",
+    summary: "List notifications",
+    description:
+      "Lists your notifications in the workspace, newest first: mentions, replies in your threads, your resolved threads and suggestions, and people properties you were added to. Signed-in users only; API keys can't call it.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "cursor",
+        location: "query",
+        required: false,
+        schema: {
+          type: "string",
+          description: "Cursor from the previous page; keep the same filters"
+        },
+        flag: "cursor",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "limit",
+        location: "query",
+        required: false,
+        schema: {
+          type: "number",
+          default: 50
+        },
+        flag: "limit",
+        kind: "number",
+        nullable: false
+      },
+      {
+        name: "unread",
+        location: "query",
+        required: false,
+        schema: {
+          type: "boolean",
+          description: "True for unread only, false for read only; both by default"
+        },
+        flag: "unread",
+        kind: "boolean",
+        nullable: false
+      },
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json",
+    pagination: "cursor"
+  },
+  {
+    id: "notifications.markRead",
+    group: "notifications",
+    command: "mark-read",
+    method: "post",
+    path: "/notifications/read",
+    summary: "Mark notifications as read or unread",
+    description:
+      "Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "ids",
+        location: "body",
+        required: false,
+        schema: {
+          type: "array",
+          items: {
+            type: "string"
+          },
+          description: "IDs of the notifications"
+        },
+        flag: "ids",
+        kind: "json",
+        nullable: false
+      },
+      {
+        name: "threadID",
+        location: "body",
+        required: false,
+        schema: {
+          type: "string",
+          description: "ID of a comment thread"
+        },
+        flag: "thread-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "read",
+        location: "body",
+        required: false,
+        schema: {
+          type: "boolean",
+          description: "False to mark as unread; true by default"
+        },
+        flag: "read",
         kind: "boolean",
         nullable: false
       }
@@ -10597,7 +10680,7 @@ const schemas: Record<string, JSONSchema> = {
         type: "string"
       },
       type: {
-        enum: ["text", "number", "checkbox", "date", "url", "select", "multi-select"],
+        enum: ["text", "number", "checkbox", "date", "url", "select", "multi-select", "people"],
         type: "string"
       },
       initialValue: {
@@ -10608,6 +10691,9 @@ const schemas: Record<string, JSONSchema> = {
         items: {
           type: "string"
         }
+      },
+      multiple: {
+        type: "boolean"
       },
       optional: {
         type: "boolean"

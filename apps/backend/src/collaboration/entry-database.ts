@@ -41,6 +41,7 @@ import { getDocumentTitle, setDocumentTitle } from "./document";
 import { emitEntryContentReset, emitStoredEntryUpdates } from "./entry-events";
 import type { CollaborationContext } from "./types";
 import { recordVersionActivity } from "./version-activity";
+import { notifyContentChange } from "#backend/lib/notifications";
 
 interface FetchEntryDocumentInput {
   documentName: string;
@@ -274,9 +275,9 @@ const storeEntryDocument = async ({
 
     if (content?.state) applyUpdate(persistedDocument, new Uint8Array(content.state));
 
-    const previousHash =
-      content?.hash ??
-      hashContentDocument(content?.document ?? serializeContentDocument(persistedDocument));
+    // From the state when the stored document is missing, so old mentions aren't new.
+    const previousDocument = content?.document ?? serializeContentDocument(persistedDocument);
+    const previousHash = content?.hash ?? hashContentDocument(previousDocument);
 
     applyUpdate(persistedDocument, state);
 
@@ -408,6 +409,8 @@ const storeEntryDocument = async ({
 
     return {
       contentChanged,
+      previousDocument,
+      document,
       contentNormalized: Boolean(normalizedContent?.changed || assetContent.changed),
       entry,
       publishingEntry,
@@ -435,7 +438,20 @@ const storeEntryDocument = async ({
   // Not awaited: the save is done, and Redis errors are only logged.
   void clearPendingContributors(documentName, pendingContributorIDs);
 
-  if (stored) emitStoredEntryUpdates(stored);
+  if (!stored) return;
+
+  emitStoredEntryUpdates(stored);
+
+  if (stored.contentChanged) {
+    void notifyContentChange({
+      workspaceID,
+      entryID,
+      actorID: webhookActor && "memberID" in webhookActor ? toUUID(webhookActor.memberID) : null,
+      contributorIDs,
+      previous: stored.previousDocument,
+      document: stored.document
+    });
+  }
 };
 
 export { fetchEntryDocument, storeEntryDocument };

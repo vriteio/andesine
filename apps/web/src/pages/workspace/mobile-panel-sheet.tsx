@@ -1,4 +1,4 @@
-import { Dropdown } from "@andesine/components";
+import { Dropdown, useDropdown } from "@andesine/components";
 import { onCleanup, onMount, type ParentComponent } from "solid-js";
 
 interface MobilePanelSheetProps {
@@ -11,6 +11,8 @@ interface MobilePanelSheetProps {
 
 // The bottom navigation's panel sheet; it closes when a link or an entry in it opens.
 const MobilePanelSheet: ParentComponent<MobilePanelSheetProps> = (props) => {
+  const { closeMobileDropdowns } = useDropdown();
+
   onMount(() => {
     const closeOnNavigation = (event: MouseEvent): void => {
       const target = event.target;
@@ -20,7 +22,8 @@ const MobilePanelSheet: ParentComponent<MobilePanelSheetProps> = (props) => {
         target instanceof Element && target.closest("[data-explorer-menu-trigger]");
       const mobilePanelTarget = target instanceof Element && target.closest("[data-mobile-panel]");
 
-      if (navigationTarget && mobilePanelTarget && !menuTriggerTarget) props.setOpened(false);
+      // With the sheets below it, e.g. the account menu it opened from.
+      if (navigationTarget && mobilePanelTarget && !menuTriggerTarget) closeMobileDropdowns();
     };
 
     document.addEventListener("click", closeOnNavigation, true);

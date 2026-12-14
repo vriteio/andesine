@@ -7,7 +7,13 @@ import {
 import { mapVersionSummary } from "@andesine/server/data";
 import { assertRecordedContentRevision, mapSchemaRevision } from "@andesine/server/schema";
 import { getContentBlocks } from "@andesine/document";
-import { loadPublishedEntryPaths, resolvePublishedLinks } from "#backend/lib/content";
+import {
+  getMemberIDs,
+  loadMemberNames,
+  loadPublishedEntryPaths,
+  resolvePublishedLinks,
+  resolvePublishedMentions
+} from "#backend/lib/content";
 import { toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { and, eq, inArray } from "drizzle-orm";
@@ -57,6 +63,11 @@ const loadPublishedContentItems = async (
     : [];
   const assets = await loadPublishedAssets(database, workspaceID, snapshotID, versions);
   const entryPaths = await loadPublishedEntryPaths(database, workspaceID, snapshotID);
+  const mentionNames = await loadMemberNames(
+    database,
+    workspaceID,
+    versions.flatMap((version) => getMemberIDs(version.document))
+  );
   const versionsByID = new Map(versions.map((version) => [version.id, version]));
   const revisionsByID = new Map(
     revisions.map((revision) => [revision.id, mapSchemaRevision(revision)])
@@ -84,7 +95,10 @@ const loadPublishedContentItems = async (
       },
       version.schemaRevisionID ? revisionsByID.get(version.schemaRevisionID) || null : null
     );
-    const content = resolvePublishedLinks(version.document, entryPaths);
+    const content = resolvePublishedMentions(
+      resolvePublishedLinks(version.document, entryPaths),
+      mentionNames
+    );
     const { fragments, properties } = getContentBlocks(content);
 
     return {

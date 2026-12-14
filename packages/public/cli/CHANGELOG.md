@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0
+
+- New `api notifications list` and `api notifications mark-read` commands, for signed-in people.
+  `--read false` marks notifications as unread; `list --unread false` lists read ones.
+- Comment mentions are inline: `@[ms_...]` in `--content`. `--mention-ids` is gone.
+- New `people` schema property type, with `multiple` for a list of people.
+- `andesine mcp`: `add_comment` and `suggest_edit` take mentions inline in `content` as
+  `@[email]` or `@[ms_...]`, instead of `mentions`. New read-only `list_notifications` tool, for
+  OAuth sessions. MDX supports `<Mention id="ms_..." />`.
+
 ## 0.20.0
 
 - `extensions build` and `dev` support dark mode in extension styles: `base-*` colors (`base-0` to

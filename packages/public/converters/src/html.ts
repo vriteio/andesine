@@ -87,6 +87,11 @@ const htmlAdapter: FormatAdapter<HTMLNode> = {
         });
       case "hardBreak":
         return tag("br");
+      case "mention":
+        return tag("span", [{ type: "text", value: "@" }], {
+          dataType: "mention",
+          dataId: String(attrs.id ?? "")
+        });
       case "horizontalRule":
         return tag("hr");
       case "codeBlock":
@@ -272,6 +277,12 @@ const htmlAdapter: FormatAdapter<HTMLNode> = {
         };
       case "br":
         return { type: "hardBreak" };
+      case "span":
+        if (props.dataType !== "mention") {
+          throw new ConversionError(`Unsupported HTML element: ${name}`, context.path);
+        }
+
+        return { type: "mention", attrs: { id: String(props.dataId ?? "") } };
       case "hr":
         return { type: "horizontalRule" };
       case "table":

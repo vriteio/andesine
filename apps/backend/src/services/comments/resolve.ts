@@ -1,6 +1,6 @@
 import { retainSuggestionAssets } from "@andesine/server/assets";
 import { type CommentSuggestionData, commentThreads } from "@andesine/server/database";
-import { type CommentThread } from "@andesine/contracts/entities";
+import { type CommentThread, type NotificationKind } from "@andesine/contracts/entities";
 import { toCommentThreadID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -13,6 +13,7 @@ import {
   resolveCommentThreadTarget,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notifyThreadAuthor } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 
 interface ResolveCommentThreadResult {
@@ -21,6 +22,11 @@ interface ResolveCommentThreadResult {
   changed: boolean;
 }
 
+const getResolutionKind = (resolve: boolean, thread: CommentThreadTarget): NotificationKind => {
+  if (!resolve) return "thread_reopened";
+
+  return thread.suggestion && !thread.appliedAt ? "suggestion_rejected" : "thread_resolved";
+};
 const resolveCommentThread = withAuthorization<
   { id: string; resolved: boolean },
   CommentThreadTarget,
@@ -97,6 +103,13 @@ const resolveCommentThread = withAuthorization<
           : { type: "comment.thread_reopened", data: { threadID } }
       };
     });
+
+    void notifyThreadAuthor(
+      workspaceID,
+      resolved,
+      getResolutionKind(input.resolved, resolved),
+      auth
+    );
 
     return {
       thread: await fetchCommentThread(database, workspaceID, resolved.threadID),

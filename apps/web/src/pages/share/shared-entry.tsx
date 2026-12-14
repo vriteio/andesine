@@ -4,6 +4,7 @@ import {
   Editor,
   type EditorComments,
   type EditorImages,
+  type EditorPeople,
   type EditorSuggesting
 } from "@andesine/editor";
 import {
@@ -133,7 +134,9 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
   // Members who comment while the page is open aren't in the loaded names yet.
   const loadMemberNames = (loaded: CommentThread[]) => {
     const unknownIDs = new Set(
-      loaded.flatMap(({ comments }) => comments.map(({ authorID }) => authorID ?? ""))
+      loaded.flatMap(({ comments }) => {
+        return comments.flatMap(({ authorID, mentionIDs }) => [authorID ?? "", ...mentionIDs]);
+      })
     );
 
     for (const id of unknownIDs) {
@@ -152,6 +155,14 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
         console.error(error);
       }
     );
+  };
+  // Visitors can't mention, so there's no list to pick from.
+  const people: EditorPeople = {
+    get: (id) => {
+      const name = memberNames().get(id);
+
+      return name ? { id, name } : undefined;
+    }
   };
   // After a member changes the share's access, e.g. from comment to view.
   const loadAccess = () => {
@@ -485,6 +496,7 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
               beforeProviderAttach={() => ({ renderImmediately: false })}
               editable={Boolean(editorSuggesting())}
               comments={comments()}
+              people={people}
               suggesting={editorSuggesting()}
               collaborationUser={getCollaborationUser({ id: visitorID, name: savedName() })}
               notify={(type, text) => notify({ type, text })}

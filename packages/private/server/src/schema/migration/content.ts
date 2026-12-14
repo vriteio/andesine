@@ -60,6 +60,7 @@ const createPropertyNode = (
         [SCHEMA_FIELD_ID_ATTRIBUTE]: property.id,
         label: property.label,
         options: [...property.options],
+        multiple: property.multiple ?? false,
         type: property.type,
         value: Array.isArray(migration.value) ? [...migration.value] : migration.value
       }

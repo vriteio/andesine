@@ -1,8 +1,10 @@
 import {
   findDisallowedElementBlock,
   contentNodeType,
+  isMembershipID,
   type ContentNode,
-  type PropertyType
+  type PropertyType,
+  isArrayPropertyType
 } from "@andesine/document";
 import * as z from "zod";
 import { getSchemaFieldKeyConflicts } from "./keys";
@@ -14,6 +16,7 @@ interface SchemaProperty {
   type: PropertyType;
   initialValue: SchemaPropertyValue;
   options: string[];
+  multiple?: boolean;
   optional?: boolean;
 }
 interface SchemaFragment {
@@ -54,13 +57,17 @@ const schemaPropertyType: z.ZodType<SchemaProperty> = z
     id: z.string().min(1),
     kind: z.literal("property"),
     label: z.string().max(MAX_SCHEMA_FIELD_LABEL_LENGTH),
-    type: z.enum(["text", "number", "checkbox", "date", "url", "select", "multi-select"]),
+    type: z.enum(["text", "number", "checkbox", "date", "url", "select", "multi-select", "people"]),
     initialValue: schemaPropertyValueType,
     options: z.array(z.string()),
+    multiple: z.boolean().optional(),
     optional: z.boolean().optional()
   })
   .superRefine((property, context) => {
     const value = property.initialValue;
+    const arrayValue = isArrayPropertyType(property.type, property.multiple);
+    const hasInvalidPeople =
+      property.type === "people" && [value].flat().some((id) => id && !isMembershipID(id));
 
     if (property.type === "checkbox" && typeof value !== "boolean") {
       context.addIssue({
@@ -70,19 +77,15 @@ const schemaPropertyType: z.ZodType<SchemaProperty> = z
       });
     }
 
-    if (property.type === "multi-select" && !Array.isArray(value)) {
+    if (arrayValue && !Array.isArray(value)) {
       context.addIssue({
         code: "custom",
-        message: "Multi-select initial values must be string arrays",
+        message: "Multi-select and multiple people initial values must be string arrays",
         path: ["initialValue"]
       });
     }
 
-    if (
-      property.type !== "checkbox" &&
-      property.type !== "multi-select" &&
-      typeof value !== "string"
-    ) {
+    if (property.type !== "checkbox" && !arrayValue && typeof value !== "string") {
       context.addIssue({
         code: "custom",
         message: `${property.type} initial values must be strings`,
@@ -107,6 +110,22 @@ const schemaPropertyType: z.ZodType<SchemaProperty> = z
         code: "custom",
         message: "Multi-select initial values must match available options",
         path: ["initialValue"]
+      });
+    }
+
+    if (hasInvalidPeople) {
+      context.addIssue({
+        code: "custom",
+        message: "People initial values must be membership IDs",
+        path: ["initialValue"]
+      });
+    }
+
+    if (property.multiple && property.type !== "people") {
+      context.addIssue({
+        code: "custom",
+        message: "Only people properties can have multiple values",
+        path: ["multiple"]
       });
     }
   });
@@ -188,9 +207,11 @@ const schemaDefinitionType: z.ZodType<SchemaDefinition> = schemaDraftDefinitionT
 
 const createEmptySchemaDefinition = (): SchemaDefinition => ({ formatVersion: 1, fields: [] });
 
-const getEmptyPropertyValue = (property: Pick<SchemaProperty, "type">): SchemaPropertyValue => {
+const getEmptyPropertyValue = (
+  property: Pick<SchemaProperty, "type" | "multiple">
+): SchemaPropertyValue => {
   if (property.type === "checkbox") return false;
-  if (property.type === "multi-select") return [];
+  if (isArrayPropertyType(property.type, property.multiple)) return [];
 
   return "";
 };

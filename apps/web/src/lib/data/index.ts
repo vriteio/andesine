@@ -13,3 +13,4 @@ export * from "./webhooks";
 export * from "./extensions";
 export * from "./comments";
 export * from "./shares";
+export * from "./notifications";

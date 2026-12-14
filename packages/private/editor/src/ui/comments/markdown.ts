@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { MENTION_PATTERN } from "@andesine/document";
 import { validateURL } from "@andesine/document/tiptap";
 
 interface CommentMark {
@@ -8,6 +9,7 @@ interface CommentMark {
 
 const DELIMITERS = { bold: "**", italic: "_", strike: "~~" } as const;
 const ESCAPED = /[\\*_~`[\]]/g;
+const MENTION = new RegExp(`^${MENTION_PATTERN.source}`);
 
 type DelimitedMark = keyof typeof DELIMITERS;
 
@@ -17,6 +19,8 @@ const getHref = (node: JSONContent) => {
 };
 const serializeText = (node: JSONContent): string => {
   if (node.type === "hardBreak") return "\n";
+
+  if (node.type === "mention") return `@[${node.attrs?.id}]`;
 
   const marks = new Set(node.marks?.map(({ type }) => type));
   const href = getHref(node);
@@ -70,6 +74,7 @@ const parseComment = (source: string): JSONContent => {
     const link = /^\[([^\]]*)\]\(([^)\s]+)\)/.exec(rest);
     const href = link && validateURL(link[2]);
     const code = /^`([^`]+)`/.exec(rest);
+    const mention = MENTION.exec(rest);
     const opensItalic = !marks.has("italic") && !isWordCharacter(source[index - 1]);
     const closesItalic = marks.has("italic") && !isWordCharacter(source[index + 1]);
 
@@ -80,6 +85,10 @@ const parseComment = (source: string): JSONContent => {
       flush();
       content.push({ type: "hardBreak" });
       index += 1;
+    } else if (mention) {
+      flush();
+      content.push({ type: "mention", attrs: { id: mention[1] } });
+      index += mention[0].length;
     } else if (code) {
       flush();
       text = code[1];

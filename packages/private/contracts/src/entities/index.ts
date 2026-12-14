@@ -47,3 +47,10 @@ export type {
 } from "./comments";
 export { visitorNameType, visitorType, shareAccessType, shareKindType, shareType } from "./shares";
 export type { Visitor, Share, ShareAccess, ShareKind, SharingPolicy } from "./shares";
+export {
+  getNotificationText,
+  notificationEmailType,
+  notificationKindType,
+  notificationType
+} from "./notifications";
+export type { Notification, NotificationEmail, NotificationKind } from "./notifications";

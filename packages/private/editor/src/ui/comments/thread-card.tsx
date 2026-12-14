@@ -18,13 +18,11 @@ import {
 } from "@andesine/components";
 import type { EditorComment, EditorComments, EditorCommentThread } from "#editor/client-types";
 import { canToggleResolved } from "#editor/lib/suggestion-status";
+import { PeopleContextProvider, PersonIcon } from "#editor/ui/people";
 import { CommentEditor } from "./comment-editor";
 import { CommentText } from "./comment-text";
 import { SuggestionChange } from "./suggestion-change";
 
-interface AuthorIconProps {
-  image?: string;
-}
 interface ThreadDraft {
   create(content: string): Promise<void>;
   cancel(): void;
@@ -58,6 +56,9 @@ interface CommentCardProps {
   /** Its deletion deletes the thread. */
   first: boolean;
   onResolve?(): void;
+  /** First comment only. */
+  onMute?(): void;
+  muted?: boolean;
   floating?: boolean;
   onPanel?: boolean;
   /** Below the text, e.g. a suggested change. */
@@ -72,18 +73,6 @@ const FIRST_COMMENT_CENTER = 4 + 12;
 // Marks the menu, which is outside the card, as part of the thread.
 const MENU_CARD_PROPS = { "class": "min-w-48", "data-comment-menu": "" };
 
-const AuthorIcon: Component<AuthorIconProps> = (props) => {
-  return (
-    <div class="flex h-6 w-6 shrink-0 items-center justify-center">
-      <Show
-        when={props.image}
-        fallback={<div class="i-lucide:circle-user h-5 w-5 text-base-400" />}
-      >
-        {(image) => <img src={image()} alt="" class="h-5 w-5 rounded-md object-cover" />}
-      </Show>
-    </div>
-  );
-};
 const CommentCard: Component<CommentCardProps> = (props) => {
   const [menuOpened, setMenuOpened] = createSignal(false);
   const [editing, setEditing] = createSignal(false);
@@ -97,6 +86,14 @@ const CommentCard: Component<CommentCardProps> = (props) => {
         label: "Resolve thread",
         icon: "i-lucide:check",
         onClick: () => props.onResolve?.()
+      });
+    }
+
+    if (props.onMute) {
+      items.push({
+        label: props.muted ? "Unmute thread" : "Mute thread",
+        icon: props.muted ? "i-lucide:bell" : "i-lucide:bell-off",
+        onClick: () => props.onMute?.()
       });
     }
 
@@ -149,7 +146,7 @@ const CommentCard: Component<CommentCardProps> = (props) => {
           )}
         />
         <div class="flex h-6 items-center gap-1 min-w-0">
-          <AuthorIcon image={props.comment.authorImage} />
+          <PersonIcon image={props.comment.authorImage} />
           <span class="min-w-0 flex-1 text-base font-medium leading-tight text-base-900 truncate text-row">
             {props.comment.authorName}
           </span>
@@ -219,6 +216,11 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
     return hiddenCount() ? [comments[0], comments[comments.length - 1]] : comments;
   };
   const canReply = () => props.comments.canComment && !props.thread.resolved;
+  const toggleMuted = () => {
+    const muted = !props.comments.isMuted?.(props.thread.id);
+
+    props.comments.mute?.(props.thread.id, muted);
+  };
   const resolve = async () => {
     setResolving(true);
 
@@ -302,6 +304,8 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
                   floating={props.floating}
                   onPanel={props.onPanel}
                   onResolve={props.thread.resolved ? undefined : () => resolve()}
+                  onMute={index() === 0 && props.comments.mute ? toggleMuted : undefined}
+                  muted={props.comments.isMuted?.(props.thread.id)}
                   continues={index() < shownComments().length - 1 || (props.focused && canReply())}
                   first={index() === 0}
                 >
@@ -359,7 +363,7 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
                 )}
               />
               <div class="flex h-6 items-center gap-1 min-w-0">
-                <AuthorIcon image={props.comments.authorImage} />
+                <PersonIcon image={props.comments.authorImage} />
                 <span class="min-w-0 flex-1 text-base font-medium leading-tight text-base-900 truncate text-row">
                   {props.comments.authorName}
                 </span>
@@ -387,4 +391,10 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
   );
 };
 
-export { FIRST_COMMENT_CENTER, THREAD_CARD_WIDTH, THREAD_HEADER_SPACE, ThreadCard };
+export {
+  FIRST_COMMENT_CENTER,
+  PeopleContextProvider,
+  THREAD_CARD_WIDTH,
+  THREAD_HEADER_SPACE,
+  ThreadCard
+};

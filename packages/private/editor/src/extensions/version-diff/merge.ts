@@ -28,7 +28,7 @@ interface FinalizedNode {
   size: number;
 }
 
-const LEAF_NODE_TYPES = new Set(["hardBreak", "horizontalRule", "property", "image"]);
+const LEAF_NODE_TYPES = new Set(["hardBreak", "mention", "horizontalRule", "property", "image"]);
 
 const appendContentMerge = (target: VersionDiffContentMerge, source: VersionDiffContentMerge) => {
   target.current.push(...source.current);

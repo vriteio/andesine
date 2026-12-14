@@ -33,7 +33,7 @@ const sharedEntryType = z.object({
   visitor: visitorType,
   members: z
     .array(z.object({ id: id(), name: z.string() }))
-    .describe("Members who commented on the entry, for the comments' author names")
+    .describe("Members who commented on or are mentioned in the entry, for their names")
 });
 const joinedShareType = z.discriminatedUnion("type", [
   z.object({

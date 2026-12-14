@@ -30,7 +30,8 @@ const ELEMENT_TAG_NAME = /^[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)*$/
 // Formats like MDX write fields with these names, so elements can't use them.
 const FRAGMENT_ELEMENT_NAME = "Fragment";
 const PROPERTY_ELEMENT_NAME = "Property";
-const RESERVED_ELEMENT_NAMES = [FRAGMENT_ELEMENT_NAME, PROPERTY_ELEMENT_NAME];
+const MENTION_ELEMENT_NAME = "Mention";
+const RESERVED_ELEMENT_NAMES = [FRAGMENT_ELEMENT_NAME, PROPERTY_ELEMENT_NAME, MENTION_ELEMENT_NAME];
 const getElementTagName = (source: string): string => {
   return /^\s*<([A-Za-z][A-Za-z0-9_.-]*)?/.exec(source)?.[1] || "";
 };
@@ -68,7 +69,8 @@ const ELEMENT_STRUCTURE = [
   "tableCell",
   "tableHeader",
   "text",
-  "hardBreak"
+  "hardBreak",
+  "mention"
 ];
 const isElementValue = (value: unknown): value is ElementValue => {
   if (value === null || typeof value === "string" || typeof value === "boolean") {

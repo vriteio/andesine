@@ -14,7 +14,12 @@ import {
 } from "solid-js";
 import { Card, IconButton } from "@andesine/components";
 import clsx from "clsx";
-import type { EditorComments, EditorCommentThread, ElementViews } from "#editor/client-types";
+import type {
+  EditorComments,
+  EditorCommentThread,
+  EditorLinkedThread,
+  ElementViews
+} from "#editor/client-types";
 import {
   type CommentTargetDraft,
   DRAFT_THREAD_ID,
@@ -74,6 +79,9 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
   // From a highlight, so it doesn't take the focus from the text.
   const [focusedFromText, setFocusedFromText] = createSignal(false);
   const [draft, setDraft] = createSignal<CommentTargetDraft | null>(null);
+
+  let handledLink: EditorLinkedThread | null = null;
+
   const threads = () => props.comments.threads.filter(({ resolved }) => !resolved);
   const panel = () => props.comments.panel;
   const shownLayout = createMemo((): CommentLayout | null => {
@@ -289,6 +297,18 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
       document.removeEventListener("pointermove", hover);
       link(hovered, false);
     });
+  });
+  // Once its card is placed, as a link can come before the content loads.
+  createEffect(() => {
+    const link = props.comments.linkedThread;
+    const hasAnchor = shownLayout()?.anchors.some(({ thread }) => thread.id === link?.threadID);
+    const isNewLink = link && link !== handledLink;
+
+    if (!isNewLink || !hasAnchor) return;
+
+    handledLink = link;
+    setFocusedFromText(false);
+    setFocusedThread(link.threadID);
   });
   const activeThread = createMemo(() => {
     const opened = openedGroup();

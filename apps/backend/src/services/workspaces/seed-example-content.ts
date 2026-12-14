@@ -107,7 +107,6 @@ const seedEntries = async (context: SeedContext): Promise<void> => {
         await Comments.createThread({
           auth: context.auth,
           entryID: entry.id,
-          mentionIDs: [],
           ...comment
         });
       }

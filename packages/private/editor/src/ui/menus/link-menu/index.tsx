@@ -14,6 +14,15 @@ import {
 } from "solid-js";
 import { Dynamic, Portal } from "solid-js/web";
 import type { EditorLinks } from "#editor/client-types";
+import {
+  CARD_DURATION,
+  HOVER_HIDE_DELAY,
+  HOVER_SHOW_DELAY,
+  hasActiveInlineCard,
+  isCursorInLink,
+  releaseHoverCard,
+  takeHoverCard
+} from "#editor/lib";
 import { openLink } from "#editor/extensions/links";
 import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
 import { LinkMenu } from "#editor/ui/menus/bubble-menu/link";
@@ -134,13 +143,8 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
   const [opened, setOpened] = createSignal(false);
   const [editing, setEditing] = createSignal(false);
   const [href, setHref] = createSignal("");
-  const isCursorInLink = () => {
-    const { editor } = props;
-    const { selection } = editor.state;
-    const isCodeBlock = selection.$from.parent.type.name === "codeBlock";
-
-    return editor.isEditable && selection.empty && !isCodeBlock && editor.isActive("link");
-  };
+  // Starts hidden on each show, so the menu fades in; fades out before a hover's hide.
+  const [visible, setVisible] = createSignal(false);
   // The link's element, so the menu lines up with the link, not with the cursor.
   const getCursorLink = (): HTMLElement | null => {
     const { node } = props.editor.view.domAtPos(props.editor.state.selection.from);
@@ -153,34 +157,67 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
   };
 
   let hoveredLink: HTMLElement | null = null;
+  let pendingLink: HTMLElement | null = null;
+  let showTimer: number | undefined;
   let leaveTimer: number | undefined;
+  let hideTimer: number | undefined;
 
+  const clearTimers = () => {
+    clearTimeout(showTimer);
+    clearTimeout(leaveTimer);
+    clearTimeout(hideTimer);
+  };
+  // After a moment, so passing over links shows no menus.
   const hover = (link: HTMLElement) => {
     clearTimeout(leaveTimer);
 
-    if (editing() || link === hoveredLink) return;
+    if (editing() || link === hoveredLink || link === pendingLink) return;
 
-    hoveredLink = link;
-    setHref(link.getAttribute("href") || "");
-    // Placed once it's on the page; "show" alone places it before adding it.
-    setMenu("show");
+    takeHoverCard(endHoverNow);
+    pendingLink = link;
+    clearTimeout(showTimer);
+    showTimer = window.setTimeout(() => {
+      clearTimeout(hideTimer);
+      pendingLink = null;
+      hoveredLink = link;
+      setHref(link.getAttribute("href") || "");
+      // Placed once it's on the page; "show" alone places it before adding it.
+      setMenu("show");
+      setMenu("updatePosition");
+    }, HOVER_SHOW_DELAY);
+  };
+  // The cursor's link keeps the menu, e.g. one clicked into while the hovered one's fades.
+  const showCursorLink = () => {
+    setHref(props.editor.getAttributes("link").href || "");
+    setVisible(true);
     setMenu("updatePosition");
   };
+  const endHover = (animate: boolean) => {
+    clearTimers();
+    pendingLink = null;
+
+    if (editing() || !hoveredLink) return;
+
+    hoveredLink = null;
+
+    if (isCursorInLink(props.editor)) return showCursorLink();
+
+    if (!animate) return setMenu("hide");
+
+    setVisible(false);
+    hideTimer = window.setTimeout(() => {
+      if (isCursorInLink(props.editor)) showCursorLink();
+      else setMenu("hide");
+    }, CARD_DURATION[1]);
+  };
+  // Without the animation, e.g. as a mention's card shows.
+  const endHoverNow = () => endHover(false);
   // After a moment, so the pointer can move from the link into the menu.
   const leave = () => {
+    clearTimeout(showTimer);
+    pendingLink = null;
     clearTimeout(leaveTimer);
-    leaveTimer = window.setTimeout(() => {
-      if (editing()) return;
-
-      hoveredLink = null;
-
-      if (isCursorInLink()) {
-        setHref(props.editor.getAttributes("link").href || "");
-        setMenu("updatePosition");
-      } else {
-        setMenu("hide");
-      }
-    }, 150);
+    leaveTimer = window.setTimeout(() => endHover(true), HOVER_HIDE_DELAY);
   };
   // A hovered link is edited with the cursor in it, so the whole link changes.
   const edit = () => {
@@ -201,14 +238,18 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
       const target = event.target instanceof Element ? event.target : null;
       const link = target?.closest<HTMLElement>("a[href]");
       // Not while selecting, e.g. while the format menu shows for a selection.
-      const canHover = event.buttons === 0 && props.editor.state.selection.empty;
+      const canHover =
+        event.buttons === 0 &&
+        props.editor.state.selection.empty &&
+        !hasActiveInlineCard(props.editor);
 
       if (link && editorElement.contains(link) && canHover) hover(link);
     };
     const handleMouseOut = (event: MouseEvent) => {
       const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+      const link = hoveredLink ?? pendingLink;
 
-      if (hoveredLink && !hoveredLink.contains(related)) leave();
+      if (link && !link.contains(related)) leave();
     };
 
     element.setAttribute("data-link-menu", "true");
@@ -235,7 +276,12 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
         options: {
           placement: "bottom-start",
           offset: 6,
-          onShow: () => setOpened(true),
+          onShow: () => {
+            setOpened(true);
+            setVisible(false);
+            // After the hidden state is drawn, so the change animates.
+            requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
+          },
           onHide: () => {
             hoveredLink = null;
             setOpened(false);
@@ -248,14 +294,15 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
 
           if (hoveredLink?.isConnected && state.selection.empty) return true;
 
-          if (isCursorInLink()) setHref(editor.getAttributes("link").href || "");
+          if (isCursorInLink(editor)) setHref(editor.getAttributes("link").href || "");
 
-          return isCursorInLink();
+          return isCursorInLink(editor);
         }
       })
     );
     onCleanup(() => {
-      clearTimeout(leaveTimer);
+      clearTimers();
+      releaseHoverCard(endHoverNow);
       editorElement.removeEventListener("mouseover", handleMouseOver);
       editorElement.removeEventListener("mouseout", handleMouseOut);
     });
@@ -268,20 +315,26 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
   return (
     <Show when={wrapper()}>
       <Portal mount={wrapper()!}>
-        <Switch>
-          <Match when={editing()}>
-            <LinkMenu
-              editor={props.editor}
-              links={props.links}
-              opened={opened()}
-              cursorLink
-              setMode={() => setEditing(false)}
-            />
-          </Match>
-          <Match when={href()}>
-            <LinkDetails href={href()} links={props.links} onEdit={edit} />
-          </Match>
-        </Switch>
+        <div
+          data-state={visible() ? "visible" : "hidden"}
+          class="transition data-[state=hidden]:-translate-y-1 data-[state=hidden]:opacity-0"
+          style={{ "transition-duration": `${CARD_DURATION[visible() ? 0 : 1]}ms` }}
+        >
+          <Switch>
+            <Match when={editing()}>
+              <LinkMenu
+                editor={props.editor}
+                links={props.links}
+                opened={opened()}
+                cursorLink
+                setMode={() => setEditing(false)}
+              />
+            </Match>
+            <Match when={href()}>
+              <LinkDetails href={href()} links={props.links} onEdit={edit} />
+            </Match>
+          </Switch>
+        </div>
       </Portal>
     </Show>
   );

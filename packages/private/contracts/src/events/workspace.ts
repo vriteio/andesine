@@ -4,6 +4,7 @@ import { keyEventType } from "./keys";
 import { membershipEventType } from "./memberships";
 import { collectionEventType } from "./collections";
 import { commentThreadEventType } from "./comments";
+import { notificationEventType } from "./notifications";
 import { roleEventType } from "./roles";
 import { schemaVersionEventType } from "./schema-versions";
 import { schemaMigrationEventType } from "./schema-migrations";
@@ -19,6 +20,7 @@ const workspaceEventType = z.union([
   entryEventType,
   collectionEventType,
   commentThreadEventType,
+  notificationEventType,
   groupEventType,
   membershipEventType,
   roleEventType,

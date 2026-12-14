@@ -1,5 +1,5 @@
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
-import { type Component, For, type JSX, Show } from "solid-js";
+import { type Component, createEffect, For, type JSX, on, onCleanup, Show } from "solid-js";
 import clsx from "clsx";
 import { useWorkspace } from "#web/context/workspace";
 import { useLayout } from "#web/context/layout";
@@ -7,7 +7,8 @@ import { createMediaQuery } from "@solid-primitives/media";
 import { type PrimaryPanel } from "./side-panel";
 import { ExtensionIconScope } from "#web/components/extensions/panel-view";
 import { getAvailablePagePath, getExtensionPages, getExtensionPanels } from "#web/lib/extensions";
-import { useLocation, useNavigate, useParams } from "@solidjs/router";
+import { createAsync, revalidate, useLocation, useNavigate, useParams } from "@solidjs/router";
+import { notificationsQuery } from "#web/lib/data";
 
 type MenuItem =
   | {
@@ -16,7 +17,10 @@ type MenuItem =
       /** The extension whose icon CSS styles `icon`. */
       extension?: string;
       active?: boolean;
+      count?: number;
       onlineOnly?: boolean;
+      /** In the account menu on mobile. */
+      desktopOnly?: boolean;
       link?: string;
       shortcut?: string;
       onClick?: () => void;
@@ -35,6 +39,19 @@ interface IconScopeProps {
   extension?: string;
   children: JSX.Element;
 }
+interface CountBadgeProps {
+  count: number;
+  class?: string;
+}
+
+// Notifications of deleted entries are hidden, so deletes change the inbox too.
+const INBOX_ACTIONS = new Set([
+  "comment-thread:delete",
+  "entry:delete",
+  "entry:restore",
+  "collection:delete",
+  "collection:restore"
+]);
 
 // Extension icons come from their manifest icon CSS, which applies only inside the scope.
 const IconScope: Component<IconScopeProps> = (props) => (
@@ -44,9 +61,31 @@ const IconScope: Component<IconScopeProps> = (props) => (
     )}
   </Show>
 );
+// On the menu's gray, so the icon doesn't show through the tint.
+const CountBadge: Component<CountBadgeProps> = (props) => {
+  return (
+    <span
+      class={clsx(
+        "pointer-events-none absolute z-2 rounded bg-base-50",
+        props.class ?? "right-0 top-0"
+      )}
+    >
+      <span class="relative flex h-3.5 min-w-3.5 items-center justify-center overflow-hidden rounded px-0.5 font-mono text-[0.625rem] font-semibold leading-none">
+        <span class="absolute inset-0 bg-gradient-to-tr opacity-10" />
+        <span class="relative bg-gradient-to-tr bg-clip-text text-transparent">
+          {props.count > 9 ? "9+" : props.count}
+        </span>
+      </span>
+    </span>
+  );
+};
 const Menu: Component<MenuProps> = (props) => {
   const { layout } = useLayout();
-  const { currentEntryID, content } = useWorkspace();
+  const { currentEntryID, content, subscribeToUpdates } = useWorkspace();
+  const notifications = createAsync(
+    async () => (content.offline() ? null : notificationsQuery(true)),
+    { initialValue: null }
+  );
   const md = createMediaQuery("(min-width: 768px)");
   const navigate = useNavigate();
   const location = useLocation();
@@ -95,6 +134,21 @@ const Menu: Component<MenuProps> = (props) => {
       }
     },
     {
+      label: "Notifications",
+      icon: "i-lucide:inbox",
+      onlineOnly: true,
+      desktopOnly: true,
+      get count() {
+        return notifications.latest?.unreadCount;
+      },
+      get active() {
+        return props.activePanel === "notifications" && (!md() || layout.leftSidePanelWidth > 0);
+      },
+      onClick() {
+        props.openPanel("notifications");
+      }
+    },
+    {
       label: "Settings",
       onlineOnly: true,
       shortcut: "$mod+,",
@@ -136,6 +190,33 @@ const Menu: Component<MenuProps> = (props) => {
     ...pageItems(),
     ...baseMenu.slice(2)
   ];
+  const isShown = (item: MenuItem) => {
+    if ("separator" in item) return true;
+
+    const isOfflineHidden = item.onlineOnly && content.offline();
+    const isMobileHidden = item.desktopOnly && props.bottomNavigation;
+
+    return !isOfflineHidden && !isMobileHidden;
+  };
+
+  // Events sent while offline are missed.
+  createEffect(
+    on(
+      content.offline,
+      (offline) => {
+        if (!offline) void revalidate(notificationsQuery.key);
+      },
+      { defer: true }
+    )
+  );
+  onCleanup(
+    subscribeToUpdates((event) => {
+      const isInboxChange =
+        event.action.startsWith("notification:") || INBOX_ACTIONS.has(event.action);
+
+      if (isInboxChange) void revalidate(notificationsQuery.key);
+    })
+  );
 
   return (
     <div
@@ -146,11 +227,7 @@ const Menu: Component<MenuProps> = (props) => {
         props.class
       )}
     >
-      <For
-        each={menu().filter(
-          (item) => !("onlineOnly" in item && item.onlineOnly && content.offline())
-        )}
-      >
+      <For each={menu().filter(isShown)}>
         {(item) => (
           <Show
             when={"separator" in item ? null : item}
@@ -186,6 +263,9 @@ const Menu: Component<MenuProps> = (props) => {
                   <Show when={item().active && !props.bottomNavigation}>
                     <div class="bg-gradient-to-tr opacity-10 dark:opacity-20 h-full w-full absolute top-0 left-0 rounded-lg" />
                   </Show>
+                  <Show when={!item().active && item().count}>
+                    {(count) => <CountBadge count={count()} />}
+                  </Show>
                   <Show
                     when={props.bottomNavigation}
                     fallback={
@@ -194,6 +274,8 @@ const Menu: Component<MenuProps> = (props) => {
                           // The active item shows a gradient icon on its highlight.
                           variant={item().active ? "link" : "ghost"}
                           hover={!item().active}
+                          // The ghost hover matches the side panel's gray.
+                          class="@hover:bg-base-200 focus-visible:bg-base-200"
                           iconProps={{ class: "h-5 w-5" }}
                           onClick={item().onClick}
                           icon={item().icon}
@@ -230,4 +312,4 @@ const Menu: Component<MenuProps> = (props) => {
   );
 };
 
-export { Menu };
+export { CountBadge, Menu };

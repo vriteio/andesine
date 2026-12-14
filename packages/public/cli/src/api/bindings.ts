@@ -119,6 +119,10 @@ const bindings: Record<
     client.memberships.setAccess(input as OperationInput<"memberships.setAccess">, options),
   "memberships.update": (client, input, options) =>
     client.memberships.update(input as OperationInput<"memberships.update">, options),
+  "notifications.list": (client, input, options) =>
+    client.notifications.list(input as OperationInput<"notifications.list">, options),
+  "notifications.markRead": (client, input, options) =>
+    client.notifications.markRead(input as OperationInput<"notifications.markRead">, options),
   "publishing.bulkPublishCollections": (client, input, options) =>
     client.publishing.bulkPublishCollections(
       input as OperationInput<"publishing.bulkPublishCollections">,

@@ -47,6 +47,16 @@ header[data-type="title"] {
   }
 }
 
+// Inline cards
+// A mention's card fades and slides in; tippy sets its state and duration.
+.tippy-box[data-animation="inline-card"] {
+  transition-property: opacity, transform;
+
+  &[data-state="hidden"] {
+    @apply opacity-0 -translate-y-1;
+  }
+}
+
 // Links
 // Light gray underlines and icons, a step darker on hover, as the link menu's icon. An icon widget
 // at the link's start: a file (i-lucide:file) for an entry link, a globe (i-lucide:globe) for
@@ -79,6 +89,15 @@ header[data-type="title"] {
 
 .prose-editor a:hover > .link-icon {
   @apply text-base-500;
+}
+
+// While the cursor is in the link, as its card shows; the gradient covers the icon's color.
+.prose-editor .link-icon[data-active] {
+  @apply bg-gradient-to-tr;
+}
+
+.prose-editor a:has(> .link-icon[data-active]) {
+  @apply decoration-tertiary/20 dark:decoration-tertiary/40;
 }
 
 .prose-editor a:has([data-unavailable]) {

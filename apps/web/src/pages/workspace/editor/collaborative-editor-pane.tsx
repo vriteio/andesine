@@ -8,6 +8,7 @@ import { IconButton } from "@andesine/components";
 import {
   Editor,
   type EditorComments,
+  type EditorPeople,
   type EditorSuggesting,
   type EditorInstance,
   type EditorMode,
@@ -45,6 +46,7 @@ interface CollaborativeEditorPaneProps {
   editable: boolean;
   comments?: EditorComments;
   suggesting?: EditorSuggesting;
+  people?: EditorPeople;
   emptyTitle: string;
   emptyDescription: string;
   loading: boolean;
@@ -291,6 +293,7 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
                   blockActions={extensionActions?.blockActions}
                   comments={props.comments}
                   suggesting={props.suggesting}
+                  people={props.people}
                   staticTitle={props.staticTitle}
                   notify={(type, text) => notify({ type, text })}
                   collaborationUser={collaborationUser()}

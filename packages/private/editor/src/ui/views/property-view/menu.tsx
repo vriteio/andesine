@@ -3,14 +3,19 @@ import type { Editor } from "@tiptap/core";
 import clsx from "clsx";
 import { createEffect, createSignal, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { getResourceNameDetails } from "#editor/extensions/resource-name-tracker";
-import { createRequiredMenuItem } from "#editor/ui/views/required-menu-item";
+import {
+  createCheckboxMenuItem,
+  createRequiredMenuItem
+} from "#editor/ui/views/required-menu-item";
 import { MAX_PROPERTY_NAME_LENGTH } from "@andesine/document";
 
 interface PropertyAttrs {
-  type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select";
+  type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
   label: string;
   value: string | boolean | string[];
   options: string[];
+  /** People properties only. */
+  multiple?: boolean;
   optional?: boolean;
   inherited?: boolean;
   schemaFieldID?: string | null;
@@ -37,7 +42,8 @@ const propertyTypeDetails = {
   "date": { icon: "i-lucide:calendar", label: "Date", value: "" },
   "url": { icon: "i-lucide:link", label: "URL", value: "" },
   "select": { icon: "i-lucide:circle-chevron-down", label: "Select", value: "" },
-  "multi-select": { icon: "i-lucide:list-collapse", label: "Multi-select", value: [] }
+  "multi-select": { icon: "i-lucide:list-collapse", label: "Multi-select", value: [] },
+  "people": { icon: "i-lucide:users", label: "People", value: "" }
 } satisfies Record<
   PropertyAttrs["type"],
   { icon: string; label: string; value: PropertyAttrs["value"] }
@@ -83,7 +89,12 @@ const PropertyMenu = (props: PropertyMenuProps): JSX.Element => {
   };
   const setType = (type: PropertyAttrs["type"]) => {
     commitConfiguration();
-    props.updateAttributes({ type, value: propertyTypeDetails[type].value });
+    props.updateAttributes({ type, value: propertyTypeDetails[type].value, multiple: false });
+  };
+  const setMultiple = (multiple: boolean) => {
+    const values = [props.attrs.value].flat().filter((value): value is string => Boolean(value));
+
+    props.updateAttributes({ multiple, value: multiple ? values : (values[0] ?? "") });
   };
   const typeItem = (type: PropertyAttrs["type"]): MenuItem => ({
     icon: propertyTypeDetails[type].icon,
@@ -154,6 +165,12 @@ const PropertyMenu = (props: PropertyMenuProps): JSX.Element => {
       ]);
     }
 
+    if (props.attrs.type === "people") {
+      configurationItems.push([
+        createCheckboxMenuItem("Multiple people", props.attrs.multiple === true, setMultiple)
+      ]);
+    }
+
     if (["select", "multi-select"].includes(props.attrs.type)) {
       configurationItems.push([
         () => (
@@ -182,7 +199,8 @@ const PropertyMenu = (props: PropertyMenuProps): JSX.Element => {
             typeItem("date"),
             typeItem("url"),
             typeItem("select"),
-            typeItem("multi-select")
+            typeItem("multi-select"),
+            typeItem("people")
           ]
         }
       ],

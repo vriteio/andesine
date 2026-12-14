@@ -65,7 +65,10 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
   };
 
   onMount(() => {
-    setTimeout(() => inputRef()?.focus(), 50);
+    setTimeout(() => {
+      inputRef()?.focus();
+      inputRef()?.select();
+    }, 50);
   });
 
   return (

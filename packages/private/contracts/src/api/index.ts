@@ -23,6 +23,7 @@ import { versionsContract } from "./versions";
 import { typeMetadataContract } from "./type-metadata";
 import { workspacesContract } from "./workspaces";
 import { webhooksContract } from "./webhooks";
+import { notificationsContract } from "./notifications";
 
 interface APIContractOptions {
   maxUploadBytes?: number;
@@ -48,6 +49,7 @@ const createAPIContract = (options: APIContractOptions = {}) => ({
   schemaMigrations: schemaMigrationsContract,
   schemaVersions: schemaVersionsContract,
   memberships: membershipsContract,
+  notifications: notificationsContract,
   publishing: publishingContract,
   workspaces: workspacesContract,
   versions: versionsContract,

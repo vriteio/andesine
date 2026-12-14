@@ -1,11 +1,11 @@
 import { checkSession, signedIn } from "./auth";
-import { openFeature, signIn } from "./feature-menu";
+import { signIn } from "./feature-menu";
 import { ShellProviders } from "./shell-providers";
 import { links } from "../../links";
 import { starFormat } from "../shared/github-stars";
 import { Button, IconButton, Tooltip } from "@andesine/components";
 import { onDraftsChange, readWorkspace } from "./drafts";
-import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { type Component, createSignal, onCleanup, onMount } from "solid-js";
 
 interface ToolbarProps {
   page: string;
@@ -68,23 +68,14 @@ const Toolbar: Component<ToolbarProps> = (props) => {
             <Show when={props.stars}>{(stars) => starFormat.format(stars())}</Show>
           </Button>
         </Tooltip>
-        <Show
-          when={props.draft}
-          fallback={
-            <IconButton
-              variant="primary"
-              class="flex-row-reverse gap-1 whitespace-nowrap pr-1.5"
-              icon="i-lucide:log-in"
-              iconProps={{ class: "h-4.5 w-4.5 opacity-50" }}
-              label={signedIn() ? "Open app" : "Sign in"}
-              onClick={signIn}
-            />
-          }
-        >
-          <Button variant="primary" onClick={() => openFeature("draft")}>
-            Sign up to keep it
-          </Button>
-        </Show>
+        <IconButton
+          variant="primary"
+          class="flex-row-reverse gap-1 whitespace-nowrap pr-1.5"
+          icon="i-lucide:log-in"
+          iconProps={{ class: "h-4.5 w-4.5 opacity-50" }}
+          label={signedIn() ? "Open app" : "Sign in"}
+          onClick={signIn}
+        />
       </div>
     </ShellProviders>
   );

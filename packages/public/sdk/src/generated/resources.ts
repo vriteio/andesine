@@ -471,7 +471,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Update a comment
      *
-     * Changes your own comment. Omitted mentions stay unchanged.
+     * Changes your own comment.
      *
      * Required API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.
      *
@@ -1314,6 +1314,24 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      * });
      */
     revokeInvite: Operation<"memberships.revokeInvite", Workspace>;
+  };
+  notifications: {
+    /**
+     * List notifications
+     *
+     * Lists your notifications in the workspace, newest first: mentions, replies in your threads, your resolved threads and suggestions, and people properties you were added to. Signed-in users only; API keys can't call it.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    list: Operation<"notifications.list", Workspace>;
+    /**
+     * Mark notifications as read or unread
+     *
+     * Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    markRead: Operation<"notifications.markRead", Workspace>;
   };
   publishing: {
     /**
@@ -2839,6 +2857,28 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       pathParams: ["id"],
       queryParams: [],
       body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    })
+  },
+  notifications: {
+    list: operation<"notifications.list", Workspace>(request, {
+      method: "get",
+      path: "/notifications",
+      pathParams: [],
+      queryParams: ["cursor", "limit", "unread"],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    markRead: operation<"notifications.markRead", Workspace>(request, {
+      method: "post",
+      path: "/notifications/read",
+      pathParams: [],
+      queryParams: [],
+      body: true,
       multipart: false,
       binary: false,
       anonymous: false

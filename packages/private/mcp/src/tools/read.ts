@@ -315,6 +315,7 @@ const toFieldSummary = (field: ResolvedSchemaField) => {
     ...shared,
     type: field.type,
     ...(field.options.length > 0 && { options: field.options }),
+    ...(field.multiple && { multiple: true }),
     ...(field.initialValue !== "" && { initialValue: field.initialValue })
   };
 };

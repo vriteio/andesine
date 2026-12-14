@@ -1,4 +1,4 @@
-import { membershipKindType } from "@andesine/contracts/entities";
+import { membershipKindType, notificationEmailType } from "@andesine/contracts/entities";
 import {
   boolean,
   foreignKey,
@@ -16,6 +16,7 @@ import { users } from "./users";
 import { workspaces } from "./workspaces";
 
 const membershipKindEnum = pgEnum("membership_kind", membershipKindType.enum);
+const notificationEmailEnum = pgEnum("notification_email", notificationEmailType.enum);
 
 const memberships = pgTable(
   "memberships",
@@ -38,6 +39,7 @@ const memberships = pgTable(
     currentEntryID: uuid("current_entry_id").references(() => entries.id, {
       onDelete: "set null"
     }),
+    notificationEmail: notificationEmailEnum("notification_email").notNull().default("all"),
     ...timestamps
   },
   (table) => [
@@ -53,4 +55,4 @@ const memberships = pgTable(
   ]
 );
 
-export { membershipKindEnum, memberships };
+export { membershipKindEnum, memberships, notificationEmailEnum };

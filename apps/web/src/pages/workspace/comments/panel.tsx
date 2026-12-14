@@ -1,7 +1,7 @@
 import { Button, createRef, ToggleGroup } from "@andesine/components";
 import { PanelLayout } from "@andesine/components/fragments";
 import type { EditorCommentThread } from "@andesine/editor";
-import { ThreadCard } from "@andesine/editor/comments";
+import { PeopleContextProvider, ThreadCard } from "@andesine/editor/comments";
 import clsx from "clsx";
 import { type Component, createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import { useComments } from "./context";
@@ -22,6 +22,8 @@ const CommentsPanel: Component = () => {
   // Title hovered, or chosen with the arrow keys.
   const [selectedThread, setSelectedThread] = createSignal<string | null>(null);
   const [scrollContainer, setScrollContainer] = createRef<HTMLElement | null>(null);
+  // Activated from outside; kept in view as the cards move, until the user scrolls.
+  const [followedThread, setFollowedThread] = createSignal<string | null>(null);
 
   let panel: HTMLDivElement | undefined;
 
@@ -94,6 +96,7 @@ const CommentsPanel: Component = () => {
       const threadID = threadIDsShown[index];
 
       event.preventDefault();
+      setFollowedThread(null);
       setSelectedThread(threadID ?? null);
       panel
         ?.querySelector(`[data-comment-panel-thread="${threadID}"]`)
@@ -143,13 +146,26 @@ const CommentsPanel: Component = () => {
       }
     })
   );
+  // Follows a thread activated outside, on its tab.
   createEffect(
     on(active, (threadID) => {
-      if (!threadID || activatedInPanel()) return;
+      const thread = comments()?.threads.find(({ id }) => id === threadID);
 
-      const card = scrollContainer()?.querySelector(`[data-comment-thread-card="${threadID}"]`);
+      setFollowedThread(activatedInPanel() ? null : threadID);
 
-      card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (thread) setFilter(thread.resolved ? "resolved" : "open");
+    })
+  );
+  // Also on new orders, as the editor may still place the threads.
+  createEffect(
+    on([followedThread, order], ([threadID]) => {
+      if (!threadID) return;
+
+      requestAnimationFrame(() => {
+        const card = scrollContainer()?.querySelector(`[data-comment-thread-card="${threadID}"]`);
+
+        card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
     })
   );
 
@@ -159,6 +175,8 @@ const CommentsPanel: Component = () => {
       class="relative flex min-h-0 w-full flex-1 outline-none"
       tabindex="-1"
       onKeyDown={handleKeyDown}
+      onWheel={() => setFollowedThread(null)}
+      onTouchMove={() => setFollowedThread(null)}
       // By path, as opening a thread can remove the target.
       onPointerDown={(event) => {
         const isOnThread = event.composedPath().some((element) => {
@@ -167,6 +185,8 @@ const CommentsPanel: Component = () => {
             element.matches("[data-comment-panel-thread], [data-comment-menu]")
           );
         });
+
+        setFollowedThread(null);
 
         if (!isOnThread) activate(null, false);
       }}
@@ -212,7 +232,7 @@ const CommentsPanel: Component = () => {
                     <Show when={filter() === "open" && current().canComment && startComment()}>
                       {(start) => (
                         <Button
-                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row"
+                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row hover-shade"
                           variant="ghost"
                           size="medium"
                           onClick={() => start()()}
@@ -266,19 +286,22 @@ const CommentsPanel: Component = () => {
                             activate(threadID, true);
                           }}
                         />
-                        <ThreadCard
-                          thread={thread()}
-                          comments={current()}
-                          focused={active() === threadID}
-                          autofocus={activatedInPanel()}
-                          draft={
-                            threadID === draft()?.threadID ? (draft() ?? undefined) : undefined
-                          }
-                          onEscape={() => closeFromReply(threadID)}
-                          hideHeader
-                          onPanel
-                          fluid
-                        />
+                        {/* The app's panel is outside the editor's context. */}
+                        <PeopleContextProvider value={() => current().people}>
+                          <ThreadCard
+                            thread={thread()}
+                            comments={current()}
+                            focused={active() === threadID}
+                            autofocus={activatedInPanel()}
+                            draft={
+                              threadID === draft()?.threadID ? (draft() ?? undefined) : undefined
+                            }
+                            onEscape={() => closeFromReply(threadID)}
+                            hideHeader
+                            onPanel
+                            fluid
+                          />
+                        </PeopleContextProvider>
                       </div>
                     )}
                   </Show>

@@ -12,6 +12,7 @@ import {
   withEntryDocument,
   writeCommentChange
 } from "#backend/lib/comments";
+import { notifyThreadAuthor } from "#backend/lib/notifications";
 import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 import { Entries } from "#backend/services/entries";
 
@@ -143,6 +144,8 @@ const applyCommentSuggestion = withAuthorization<
         }
       };
     });
+
+    void notifyThreadAuthor(workspaceID, resolved, "suggestion_applied", auth);
 
     return fetchCommentThread(database, workspaceID, resolved.threadID);
   }

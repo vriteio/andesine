@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from "@tiptap/core";
+import { isArrayPropertyType } from "../blocks";
 
 const parseJSONAttribute = <T>(value: string | null, fallback: T): T => {
   if (!value) return fallback;
@@ -37,10 +38,14 @@ const Property = Node.create({
           const type = element.getAttribute("data-property-type") || "text";
           const value = element.getAttribute("data-value") || "";
           const parsedValue = parseJSONAttribute<unknown>(value, value);
+          const multiple = isArrayPropertyType(
+            type,
+            element.getAttribute("data-multiple") === "true"
+          );
 
           if (type === "checkbox") return parsedValue === true;
 
-          if (type === "multi-select") return Array.isArray(parsedValue) ? parsedValue : [];
+          if (multiple) return Array.isArray(parsedValue) ? parsedValue : [];
 
           return typeof parsedValue === "string" ? parsedValue : value;
         },
@@ -55,6 +60,11 @@ const Property = Node.create({
         renderHTML: (attributes) => {
           return { "data-options": JSON.stringify(attributes.options) };
         }
+      },
+      multiple: {
+        default: false,
+        parseHTML: (element) => element.getAttribute("data-multiple") === "true",
+        renderHTML: (attributes) => ({ "data-multiple": String(attributes.multiple) })
       },
       schemaFieldID: {
         default: null,

@@ -20,6 +20,7 @@ export type { ElementData, ElementValue, ElementToken, ElementContent } from "./
 export { normalizeResourceName } from "./normalize-resource-name";
 export { normalizeSourceName } from "./normalize-source-name";
 export { normalizeContentElements } from "./elements";
+export { CODE_SPAN_PATTERN, getMentionIDs, MENTION_PATTERN } from "./mentions";
 export { rebaseBlocks, rebaseText } from "./rebase";
 export type { RebaseOptions } from "./rebase";
 export { contentMarkType, contentNodeType } from "./validation";
@@ -28,6 +29,9 @@ export {
   getContentFieldKey,
   getContentFieldName,
   getContentTitle,
+  getPeopleValues,
+  isArrayPropertyType,
+  isMembershipID,
   normalizePropertyType
 } from "./blocks";
 export type {

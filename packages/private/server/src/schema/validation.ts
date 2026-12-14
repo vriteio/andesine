@@ -10,6 +10,7 @@ import {
 import {
   findDisallowedElementBlock,
   getContentFieldKey,
+  isMembershipID,
   type ContentNode,
   contentNodeType
 } from "@andesine/document";
@@ -25,6 +26,10 @@ const hasSameOptions = (value: unknown, expected: string[]): boolean => {
 };
 const isValidPropertyValue = (property: SchemaProperty, value: unknown): boolean => {
   if (property.type === "checkbox") return typeof value === "boolean";
+
+  if (property.type === "people" && property.multiple) {
+    return Array.isArray(value) && value.every(isMembershipID);
+  }
 
   if (property.type === "multi-select") {
     return (
@@ -43,6 +48,7 @@ const isValidPropertyValue = (property: SchemaProperty, value: unknown): boolean
   if (typeof value !== "string") return false;
   if (value === "") return true;
   if (property.type === "select") return property.options.includes(value);
+  if (property.type === "people") return isMembershipID(value);
   if (property.type === "date") return normalizePropertyDate(value) !== undefined;
 
   return true;
@@ -154,6 +160,8 @@ const validateContentSchema = (
     }
 
     if (field.kind === "property") {
+      const hasSameMultiple = (node.attrs?.multiple ?? false) === (field.multiple ?? false);
+
       if (node.attrs?.type !== field.type) {
         addIssue(
           "property_type_mismatch",
@@ -175,6 +183,14 @@ const validateContentSchema = (
           "invalid_field_options",
           `Options of property "${field.label}" do not match the recorded schema`,
           "options"
+        );
+      }
+
+      if (!hasSameMultiple) {
+        addIssue(
+          "invalid_field_options",
+          `Multiple option of property "${field.label}" does not match the recorded schema`,
+          "multiple"
         );
       }
 

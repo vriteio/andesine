@@ -3538,7 +3538,7 @@
           "mentionIDs": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Memberships mentioned in the comment"
+            "description": "Memberships mentioned in the comment, from its @[ms_...] mentions"
           },
           "createdAt": { "type": "string", "description": "Time when the comment was created" },
           "updatedAt": { "type": "string", "description": "Time when the comment was last updated" }
@@ -3940,11 +3940,21 @@
           "kind": { "const": "property" },
           "label": { "type": "string" },
           "type": {
-            "enum": ["text", "number", "checkbox", "date", "url", "select", "multi-select"],
+            "enum": [
+              "text",
+              "number",
+              "checkbox",
+              "date",
+              "url",
+              "select",
+              "multi-select",
+              "people"
+            ],
             "type": "string"
           },
           "initialValue": { "$ref": "#/components/schemas/SchemaPropertyValue" },
           "options": { "type": "array", "items": { "type": "string" } },
+          "multiple": { "type": "boolean" },
           "optional": { "type": "boolean" }
         },
         "required": ["id", "kind", "label", "type", "initialValue", "options"]
@@ -4084,7 +4094,16 @@
         "properties": {
           "name": { "type": "string", "description": "Source property name" },
           "type": {
-            "enum": ["text", "number", "checkbox", "date", "url", "select", "multi-select"],
+            "enum": [
+              "text",
+              "number",
+              "checkbox",
+              "date",
+              "url",
+              "select",
+              "multi-select",
+              "people"
+            ],
             "type": "string",
             "description": "Property type"
           },
@@ -4093,7 +4112,7 @@
         "required": ["name", "type", "value"]
       },
       "EntryPropertyKind": {
-        "enum": ["text", "number", "checkbox", "date", "url", "select", "multi-select"],
+        "enum": ["text", "number", "checkbox", "date", "url", "select", "multi-select", "people"],
         "type": "string"
       },
       "EntryPropertyValue": {
@@ -22047,13 +22066,7 @@
                 "properties": {
                   "content": {
                     "type": "string",
-                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
-                  },
-                  "mentionIDs": {
-                    "type": "array",
-                    "items": { "type": "string" },
-                    "default": [],
-                    "description": "Memberships to mention"
+                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
                   },
                   "blockID": { "type": "string", "description": "ID of the block" },
                   "quote": { "type": "string", "description": "Commented text" },
@@ -22387,13 +22400,7 @@
                 "properties": {
                   "content": {
                     "type": "string",
-                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
-                  },
-                  "mentionIDs": {
-                    "type": "array",
-                    "items": { "type": "string" },
-                    "default": [],
-                    "description": "Memberships to mention"
+                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
                   }
                 },
                 "required": ["content"]
@@ -22688,7 +22695,7 @@
       "patch": {
         "operationId": "comments.update",
         "summary": "Update a comment",
-        "description": "Changes your own comment. Omitted mentions stay unchanged.\n\nRequired API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.",
+        "description": "Changes your own comment.\n\nRequired API key permissions: read:entries, comments. Write permissions also grant read access for the same resource.",
         "tags": ["comments"],
         "parameters": [
           {
@@ -22715,12 +22722,7 @@
                 "properties": {
                   "content": {
                     "type": "string",
-                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
-                  },
-                  "mentionIDs": {
-                    "type": "array",
-                    "items": { "type": "string" },
-                    "description": "Memberships to mention; unchanged when omitted"
+                    "description": "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
                   }
                 },
                 "required": ["content"]
@@ -23690,13 +23692,7 @@
                   "content": {
                     "type": "string",
                     "default": "",
-                    "description": "Text of the comment"
-                  },
-                  "mentionIDs": {
-                    "type": "array",
-                    "items": { "type": "string" },
-                    "default": [],
-                    "description": "Memberships to mention"
+                    "description": "Text of the comment; @[ms_...] mentions a member or guest"
                   }
                 },
                 "required": ["blockIDs"]
@@ -45356,6 +45352,728 @@
             "lang": "typescript",
             "label": "SDK",
             "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.memberships.revokeInvite({\n  id: \"inv_example\"\n});"
+          }
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "notifications.list",
+        "summary": "List notifications",
+        "description": "Lists your notifications in the workspace, newest first: mentions, replies in your threads, your resolved threads and suggestions, and people properties you were added to. Signed-in users only; API keys can't call it.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+        "tags": ["notifications"],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Cursor from the previous page; keep the same filters"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "number", "default": 50 },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "True for unread only, false for read only; both by default"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "ID of the notification" },
+                          "kind": {
+                            "enum": [
+                              "mention",
+                              "reply",
+                              "thread_resolved",
+                              "thread_reopened",
+                              "suggestion_applied",
+                              "suggestion_rejected",
+                              "assigned"
+                            ],
+                            "type": "string",
+                            "description": "mention: mentioned in a comment or the entry content; reply: a new comment in a thread you're in; thread_resolved, thread_reopened: your thread; suggestion_applied, suggestion_rejected: your suggestion; assigned: added to a people property"
+                          },
+                          "entryID": { "type": "string", "description": "ID of the entry" },
+                          "entryName": { "type": "string", "description": "Name of the entry" },
+                          "threadID": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "ID of the comment thread, or null for the entry"
+                          },
+                          "commentID": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "ID of the comment, or null"
+                          },
+                          "property": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "Label of the people property, for assigned"
+                          },
+                          "actorID": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "Membership that caused the notification, or null"
+                          },
+                          "visitor": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "description": "ID of the visitor" },
+                                  "name": {
+                                    "anyOf": [{ "type": "string" }, { "type": "null" }],
+                                    "description": "Name of the visitor, or null for an anonymous visitor"
+                                  }
+                                },
+                                "required": ["id", "name"]
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Visitor that caused the notification, or null"
+                          },
+                          "excerpt": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "Start of the comment, or null"
+                          },
+                          "readAt": {
+                            "anyOf": [{ "type": "string" }, { "type": "null" }],
+                            "description": "Time when the notification was read"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Time when the notification was created"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "entryID",
+                          "entryName",
+                          "threadID",
+                          "commentID",
+                          "property",
+                          "actorID",
+                          "visitor",
+                          "excerpt",
+                          "readAt",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" },
+                    "unreadCount": {
+                      "type": "number",
+                      "description": "Number of unread notifications"
+                    }
+                  },
+                  "required": ["data", "pagination", "unreadCount"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/read": {
+      "post": {
+        "operationId": "notifications.markRead",
+        "summary": "Mark notifications as read or unread",
+        "description": "Marks your notifications as read, or as unread with `read: false`: the given ones, those of a comment thread, or all when neither is set.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+        "tags": ["notifications"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "IDs of the notifications"
+                  },
+                  "threadID": { "type": "string", "description": "ID of a comment thread" },
+                  "read": {
+                    "type": "boolean",
+                    "description": "False to mark as unread; true by default"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "anyOf": [{ "not": {} }, { "not": {} }] } }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
           }
         ]
       }

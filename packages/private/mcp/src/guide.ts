@@ -24,11 +24,15 @@ The first line is the title as a level 1 heading: \`# Entry title\`. Use level 2
 - \`[Text](entry:/Collection/Entry)\` links to another entry by path. Paths become entry IDs when saved, so links survive renames and moves.
 - Reads return \`[Text](entry:ent_...)\`; the \`references\` of a read list the linked entries with their paths.
 
+## Mentions
+
+- \`<Mention id="ms_..." />\` in a paragraph mentions a workspace member, e.g. \`Ask <Mention id="ms_..." /> to review.\` IDs are membership IDs from list_members. Published content shows the member's name.
+
 ## Schema fields
 
 Collections can have a schema with fields. Read it with get_schema or the \`andesine://collections/{path}/schema\` resource.
 
-- Properties: \`<Property name="Field name" value={...} />\`, where the value is static JSON of the field type, for example \`value="Draft"\`, \`value={3}\`, \`value={true}\`, or \`value={["a", "b"]}\`.
+- Properties: \`<Property name="Field name" value={...} />\`, where the value is static JSON of the field type, for example \`value="Draft"\`, \`value={3}\`, \`value={true}\`, or \`value={["a", "b"]}\`. People properties take membership IDs from list_members: \`<Property name="Owner" value="ms_..." />\`, or \`value={["ms_...", "ms_..."]}\` for many people.
 - Fragments: \`<Fragment name="Field name">\` with MDX content, closed with \`</Fragment>\`.
 - Keep the field names of the schema. Entries must keep required fields. Leave out optional fields that don't apply; to remove one from an entry, set its field to null with edit_entry.
 
@@ -42,7 +46,7 @@ Text with **Markdown**.
 </Callout>
 \`\`\`
 
-Self-closing elements, such as \`<Video src="https://example.com/a.mp4" />\`, also go on their own line. Attributes must be static JSON values (strings, numbers, booleans, arrays, or objects). Elements inside a paragraph aren't supported. Property and Fragment are reserved names.
+Self-closing elements, such as \`<Video src="https://example.com/a.mp4" />\`, also go on their own line. Attributes must be static JSON values (strings, numbers, booleans, arrays, or objects). Elements inside a paragraph aren't supported, except Mention. Property, Fragment, and Mention are reserved names.
 
 The workspace's extensions draw some elements in the editor, e.g. \`<Tabs>\` with \`<Tab>\` elements. Read \`andesine://guide/elements\` for them: their props and which blocks their content accepts.
 

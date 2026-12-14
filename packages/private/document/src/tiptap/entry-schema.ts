@@ -26,6 +26,7 @@ import { DOCUMENT_ID_NODE_TYPES, DocumentIDs } from "./ids";
 import { Bold } from "./marks/bold";
 import { Italic } from "./marks/italic";
 import { Link } from "./marks/link";
+import { Mention } from "./mention";
 import { Property } from "./property";
 import { Title } from "./title";
 
@@ -56,6 +57,7 @@ const documentExtensions = [
   Paragraph,
   Text,
   HardBreak,
+  Mention,
   Heading,
   Blockquote,
   BulletList,

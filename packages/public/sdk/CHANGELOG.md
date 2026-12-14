@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.0
+
+- Notifications: new `notifications.list` (newest first, `unread: true` or `false` filter, `unreadCount`) and
+  `notifications.markRead` (given IDs, a comment thread's, or all; `read: false` marks as unread). They are for signed-in people
+  (OAuth and CLI sign-in); API keys get `FORBIDDEN`. People get notifications for mentions,
+  replies in their threads, their resolved or reopened threads, their applied or rejected
+  suggestions, and being added to a people property.
+- Comment mentions are inline: `@[ms_...]` in `content` mentions a member or guest who can read
+  the entry. `mentionIDs` is no longer an input of `comments.createThread`, `reply`, `update` and
+  `suggest`; comments still return it, from the text.
+- New `people` schema property type: membership IDs (`ms_...`), one by default, or a list with
+  `multiple: true`. `SchemaProperty` has `multiple`.
+- Entry content has mention nodes (`<Mention id="ms_..." />` in MDX). Published content has the
+  person's name as text instead.
+
 ## 0.17.0
 
 - `assets.get` takes `urlExpiresIn`: the seconds its file URLs stay valid, from 60 (the default) to 3600.

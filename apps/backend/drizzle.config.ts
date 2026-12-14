@@ -19,6 +19,7 @@ export default defineConfig({
     "../../packages/private/server/src/database/invitations.ts",
     "../../packages/private/server/src/database/keys.ts",
     "../../packages/private/server/src/database/memberships.ts",
+    "../../packages/private/server/src/database/notifications.ts",
     "../../packages/private/server/src/database/publishing.ts",
     "../../packages/private/server/src/database/roles.ts",
     "../../packages/private/server/src/database/shares.ts",

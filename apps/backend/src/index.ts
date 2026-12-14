@@ -17,6 +17,7 @@ import { RATE_LIMITS, consumeRateLimit } from "#backend/lib/security";
 import { closeQueues } from "#backend/lib/queue";
 import { shutdownAnalytics } from "#backend/lib/analytics";
 import { startAutomaticVersionQueue, stopAutomaticVersionQueue } from "#backend/lib/versioning";
+import { startNotificationDelivery, stopNotificationDelivery } from "#backend/lib/notifications";
 
 const allowedOrigins = [...new Set([...config.APP_ORIGINS, config.PUBLIC_API_URL])];
 const allowedMethods = ["GET", "HEAD", "PUT", "POST", "DELETE", "PATCH", "OPTIONS"];
@@ -199,6 +200,7 @@ await app.listen({
   port
 });
 startAutomaticVersionQueue();
+startNotificationDelivery();
 
 console.log(`Server is running on ${httpsEnabled ? "https" : "http"}://${host}:${port}`);
 
@@ -219,6 +221,10 @@ const shutdown = (): Promise<void> => {
       exitCode = 1;
       console.error("Failed to stop the automatic version queue", error);
     });
+    const notificationDeliveryClose = stopNotificationDelivery().catch((error) => {
+      exitCode = 1;
+      console.error("Failed to stop notification delivery", error);
+    });
     try {
       const collaborationClosed = await shutdownCollaboration(SHUTDOWN_TIMEOUT_MS);
 
@@ -231,7 +237,7 @@ const shutdown = (): Promise<void> => {
       console.error("Failed to shut down collaboration", error);
     }
 
-    await Promise.all([appClose, versionQueueClose]);
+    await Promise.all([appClose, versionQueueClose, notificationDeliveryClose]);
     await shutdownAnalytics().catch((error) => {
       console.error("Failed to flush analytics events", error);
     });

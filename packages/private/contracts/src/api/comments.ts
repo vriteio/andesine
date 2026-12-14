@@ -8,9 +8,8 @@ import { pageInputType, paginationType } from "./schemas/pagination";
 
 const commentBodyType = z.object({
   content: commentContentType.describe(
-    "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url)"
-  ),
-  mentionIDs: z.array(id()).max(50).default([]).describe("Memberships to mention")
+    "Text of the comment, in Markdown: **bold**, _italic_, ~~strikethrough~~, `code`, [links](url); @[ms_...] mentions a member or guest who can read the entry"
+  )
 });
 const suggestionPatchType = z.object({
   blockIDs: z
@@ -107,7 +106,7 @@ const commentsContract = baseContract.router({
   update: authenticatedContract
     .route({
       summary: "Update a comment",
-      description: "Changes your own comment. Omitted mentions stay unchanged.",
+      description: "Changes your own comment.",
       tags: ["comments"],
       method: "PATCH",
       path: "/comments/{id}"
@@ -116,16 +115,7 @@ const commentsContract = baseContract.router({
     .meta({
       required: { guest: true, session: true, key: ["read:entries", "comments"], visitor: true }
     })
-    .input(
-      commentBodyType.extend({
-        id: id().describe("ID of the comment"),
-        mentionIDs: z
-          .array(id())
-          .max(50)
-          .optional()
-          .describe("Memberships to mention; unchanged when omitted")
-      })
-    )
+    .input(commentBodyType.extend({ id: id().describe("ID of the comment") }))
     .output(commentThreadType),
   delete: authenticatedContract
     .route({
@@ -179,8 +169,12 @@ const commentsContract = baseContract.router({
       suggestionPatchType
         .extend({
           entryID: id().describe("ID of the entry"),
-          content: z.string().trim().max(10000).default("").describe("Text of the comment"),
-          mentionIDs: z.array(id()).max(50).default([]).describe("Memberships to mention")
+          content: z
+            .string()
+            .trim()
+            .max(10000)
+            .default("")
+            .describe("Text of the comment; @[ms_...] mentions a member or guest")
         })
         .refine(hasOnePatchSource, patchSourceError)
     )

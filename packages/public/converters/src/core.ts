@@ -334,7 +334,16 @@ const createConverter = <T>(
   ...createExportConverter(adapter, defaults),
   ...createImportConverter(adapter, defaults)
 });
-const PROPERTY_TYPES = ["text", "number", "checkbox", "date", "url", "select", "multi-select"];
+const PROPERTY_TYPES = [
+  "text",
+  "number",
+  "checkbox",
+  "date",
+  "url",
+  "select",
+  "multi-select",
+  "people"
+];
 const getPropertyType = (value: unknown): string => {
   const stringArray = Array.isArray(value) && value.every((item) => typeof item === "string");
 
@@ -346,7 +355,9 @@ const getPropertyType = (value: unknown): string => {
 };
 const createProperty = (label: string, value: unknown, type?: unknown): ContentNode => {
   const propertyType = type === undefined ? getPropertyType(value) : type;
-  const textValue = !["number", "checkbox", "multi-select"].includes(String(propertyType));
+  const arrayValue = propertyType === "people" && Array.isArray(value);
+  const textValue =
+    !arrayValue && !["number", "checkbox", "multi-select"].includes(String(propertyType));
   const supportedType = typeof propertyType === "string" && PROPERTY_TYPES.includes(propertyType);
   const unsupportedValue =
     textValue && value !== null && value !== undefined && typeof value !== "string";
@@ -357,7 +368,10 @@ const createProperty = (label: string, value: unknown, type?: unknown): ContentN
 
   if (unsupportedValue) throw new ConversionError(`Property ${label} cannot represent this value`);
 
-  return { type: "property", attrs: { label, type: propertyType, value: value ?? "" } };
+  return {
+    type: "property",
+    attrs: { label, type: propertyType, value: value ?? "", ...(arrayValue && { multiple: true }) }
+  };
 };
 const setMetadata = (metadata: Record<string, unknown>, key: string, value: unknown): void => {
   if (Object.hasOwn(metadata, key))

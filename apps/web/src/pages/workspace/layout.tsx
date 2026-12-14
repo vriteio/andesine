@@ -24,6 +24,7 @@ import { listWorkspacesQuery, useWorkspace, WorkspaceProvider } from "#web/conte
 import { GuestAccessPaused } from "#web/components/guest-access-paused";
 import { EditorToolbar } from "./editor-toolbar";
 import { Menu } from "./menu";
+import { notificationsQuery } from "#web/lib/data";
 import { ProfileMenu } from "./profile-menu";
 import {
   findLeftExtensionPanel,
@@ -117,6 +118,9 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
   const workspacePath = () => `/${params.workspaceID || ""}`;
   const isSettingsRoute = () => location.pathname.startsWith(`${workspacePath()}/settings`);
   const rightSidePanelHidden = useRightSidePanelHidden();
+  const notifications = createAsync(async () => (isOffline() ? null : notificationsQuery(true)), {
+    initialValue: null
+  });
   const activePanel = () => (md() || !mobilePanelOpened() ? panel() : mobilePanel());
   const openPanel = (nextPanel: PrimaryPanel, currentEntryID?: string) => {
     if (nextPanel === "settings") {
@@ -142,8 +146,7 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
       navigate(`${workspacePath()}${currentEntryID ? `/${currentEntryID}` : ""}`);
     } else {
       setSearchParams({
-        [LEFT_SIDE_PANEL_PARAM]:
-          nextPanel === "help" || nextPanel.startsWith("ext:") ? nextPanel : undefined
+        [LEFT_SIDE_PANEL_PARAM]: nextPanel === "explorer" ? undefined : nextPanel
       });
     }
 
@@ -266,7 +269,14 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
                     openPanel={openPanel}
                     bottomNavigation
                   />
-                  <ProfileMenu class="h-full w-full p-0" compact />
+                  <ProfileMenu
+                    class="h-full w-full p-0"
+                    compact
+                    notifications={{
+                      count: notifications.latest?.unreadCount,
+                      open: () => openPanel("notifications")
+                    }}
+                  />
                 </nav>
               </div>
             </div>
@@ -275,16 +285,19 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
           <MobilePanelSheet
             title={
               findLeftExtensionPanel(mobilePanel())?.panel.name ??
-              { explorer: "Explorer", settings: "Settings", help: "Help" }[
-                mobilePanel() as string
-              ] ??
+              {
+                explorer: "Explorer",
+                settings: "Settings",
+                help: "Help",
+                notifications: "Notifications"
+              }[mobilePanel() as string] ??
               "Help"
             }
             explorer={mobilePanel() === "explorer"}
             opened={mobilePanelOpened()}
             setOpened={setMobilePanelOpened}
           >
-            <SidePanel selectedPanel={mobilePanel()} />
+            <SidePanel selectedPanel={mobilePanel()} close={() => setMobilePanelOpened(false)} />
           </MobilePanelSheet>
           <SearchDialog
             opened={searchOpened() && !isOffline()}

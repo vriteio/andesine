@@ -1,16 +1,26 @@
-import { type Component } from "solid-js";
+import { type Component, Show } from "solid-js";
+import { useWorkspace } from "#web/context/workspace";
 import { ProfileSection } from "./profile-section";
 import { SecuritySection } from "./security-section";
+import { NotificationsSection } from "../workspace/notifications-section";
 import { ConnectedAppsSection } from "./connected-apps-section";
 import { AccountDeleteSection } from "./delete-section";
 
-const PersonalSettingsPage: Component = () => (
-  <>
-    <ProfileSection />
-    <SecuritySection />
-    <ConnectedAppsSection />
-    <AccountDeleteSection />
-  </>
-);
+const PersonalSettingsPage: Component = () => {
+  const { currentWorkspace } = useWorkspace();
+
+  return (
+    <>
+      <ProfileSection />
+      <SecuritySection />
+      {/* Guests can't open the workspace page, so their setting stays here. */}
+      <Show when={currentWorkspace()?.guest}>
+        <NotificationsSection />
+      </Show>
+      <ConnectedAppsSection />
+      <AccountDeleteSection />
+    </>
+  );
+};
 
 export default PersonalSettingsPage;

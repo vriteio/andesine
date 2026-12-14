@@ -5,6 +5,7 @@ import type {
   EditorCommentsPanel,
   EditorCommentThread,
   EditorInstance,
+  EditorLinkedThread,
   EditorSchemaField,
   EditorSuggesting
 } from "@andesine/editor";
@@ -22,14 +23,23 @@ import {
   revalidate,
   useLocation,
   useNavigate,
-  useParams
+  useParams,
+  useSearchParams
 } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
+import { useLayout } from "#web/context/layout";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
 import { type CommentThread, commentThreadsQuery } from "#web/lib/data/comments";
+import {
+  entryPeopleQuery,
+  mutedThreadsQuery,
+  notificationsQuery,
+  useMarkReadMutation,
+  useMuteThreadMutation
+} from "#web/lib/data/notifications";
 import { membershipsQuery } from "#web/lib/data/people";
 import { formatRelativeTime } from "#web/lib/primitives";
 import {
@@ -38,11 +48,14 @@ import {
   type SearchNavigationTarget
 } from "#web/lib/search-navigation";
 import { schemaDraftQuery } from "#web/lib/data/schema-versions";
-import { useComments } from "../comments/context";
+import { COMMENTS_PANEL_ID, useComments } from "../comments/context";
 import { DeleteThreadDialog } from "../comments/delete-thread-dialog";
 import { getOwnSuggestions, mapThread, toSuggestionInput } from "../comments/mapping";
 import { CollaborativeEditorPane } from "../editor/collaborative-editor-pane";
 import type { DocumentLoadState } from "../editor/document-load-state";
+import { createEditorPeople } from "../editor/people";
+import { RIGHT_SIDE_PANEL_PARAM } from "../panel-navigation";
+import { DEFAULT_RIGHT_SIDE_PANEL_WIDTH } from "../right-side-panel";
 
 interface MappedThread {
   /** The loaded thread as JSON, to tell when it changes. */
@@ -62,8 +75,10 @@ const SILENT_SAVE_FAILURES = 3;
 const EditorPane: Component = () => {
   const { currentWorkspace, currentSession, content, subscribeToUpdates } = useWorkspace();
   const notify = useNotify();
+  const { layout, setLayout } = useLayout();
   const commentsPanel = useComments();
   const params = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [editorInstance, setEditorInstance] = createRef<EditorInstance | null>(null);
@@ -76,6 +91,7 @@ const EditorPane: Component = () => {
   const [openedEntryID, setOpenedEntryID] = createRef<string | null>(null);
   const [schemaFields, setSchemaFields] = createSignal<EditorSchemaField[]>();
   const [commentThreads, setCommentThreads] = createSignal<CommentThread[]>([]);
+  const [linkedThread, setLinkedThread] = createSignal<EditorLinkedThread | null>(null);
   const [members, setMembers] = createSignal(new Map<string, Member>());
   const [threadDeletion, setThreadDeletion] = createSignal<CommentThread | null>(null);
   const [deletingThread, setDeletingThread] = createSignal(false);
@@ -214,7 +230,7 @@ const EditorPane: Component = () => {
   const loadedCommentThreads = createAsync(async () => {
     const entryID = availableEntryID();
 
-    return entryID ? commentThreadsQuery(entryID) : [];
+    return { entryID, threads: entryID ? await commentThreadsQuery(entryID) : [] };
   });
   const loadedMembers = createAsync(() => membershipsQuery());
   const canResolve = () => {
@@ -224,6 +240,36 @@ const EditorPane: Component = () => {
     return !content.syncing() && content.canEntry(collectionID(), "comment:create");
   };
   const canUpdate = () => content.canEntry(collectionID(), "entry:update");
+  // With initial values, so these don't suspend the editor.
+  const loadedPeople = createAsync(
+    async () => {
+      const entryID = availableEntryID();
+      const canMention = canComment() || canUpdate();
+
+      return entryID && canMention ? entryPeopleQuery(entryID) : [];
+    },
+    { initialValue: [] }
+  );
+  const mutedThreadIDs = createAsync(
+    async (): Promise<string[]> => {
+      const entryID = availableEntryID();
+
+      return entryID ? mutedThreadsQuery(entryID) : [];
+    },
+    { initialValue: [] }
+  );
+  const inbox = createAsync(() => notificationsQuery(true), { initialValue: null });
+  const people = createEditorPeople(() => loadedPeople.latest);
+  const markReadMutation = useMarkReadMutation();
+  const muteMutation = useMuteThreadMutation();
+  const markThreadRead = (threadID: string) => {
+    const hasUnread = inbox.latest?.data.some((notification) => {
+      return notification.threadID === threadID && !notification.readAt;
+    });
+
+    // Also before the inbox loads, e.g. from an email link.
+    if (hasUnread !== false && !content.offline()) markReadMutation.mutate({ threadID });
+  };
   // Once their suggestions load; not syncing, which would rebuild the fork.
   const suggesting = () => {
     const canSuggest = content.canEntry(collectionID(), "comment:create");
@@ -329,6 +375,7 @@ const EditorPane: Component = () => {
   );
   const comments = createMemo((): EditorComments => ({
     threads: liveThreads(),
+    people,
     authorName: getAuthorName(ownMemberID()),
     authorImage: members().get(ownMemberID() ?? "")?.profile.image ?? undefined,
     canComment: canComment(),
@@ -353,8 +400,15 @@ const EditorPane: Component = () => {
     reopen: reopenThread,
     apply: applyInEditor,
     setApplied: (id, applied) => client.comments.setApplied({ id, applied }),
+    isMuted: (threadID) => mutedThreadIDs.latest.includes(threadID),
+    mute: (threadID, muted) => {
+      const entryID = availableEntryID();
+
+      if (entryID) muteMutation.mutate({ entryID, threadID, muted });
+    },
     // The panel replaces the cards while open, and always on mobile.
     panel: commentsPanel.panelOpened() || commentsPanel.mobile() ? editorCommentsPanel : undefined,
+    linkedThread: linkedThread(),
     formatTime: formatRelativeTime
   }));
   const ownSuggestions = createMemo(() => {
@@ -432,18 +486,59 @@ const EditorPane: Component = () => {
       setCommentThreads([]);
       commentsPanel.setLoading(true);
       commentsPanel.setSuggesting(undefined);
+      setLinkedThread(null);
     })
   );
   onCleanup(() => {
     commentsPanel.setComments(null);
     commentsPanel.setStartComment(null);
   });
+  createEffect(on(commentsPanel.active, (threadID) => threadID && markThreadRead(threadID)));
+  // Links from notifications open their thread in the shown panel, else in the editor's cards.
+  createEffect(() => {
+    const threadID = searchParams.thread;
+    // Until navigation ends, the threads can be the previous entry's.
+    const isLoaded =
+      !commentsPanel.loading() &&
+      loadedCommentThreads()?.entryID === params.slug &&
+      Boolean(liveDocument());
+
+    if (typeof threadID !== "string" || !isLoaded) return;
+
+    // Live, as suggestions that no longer apply resolve before the server's copy does.
+    const thread = liveThreads().find(({ id }) => id === threadID);
+    const isPanelShown = commentsPanel.panelOpened() || commentsPanel.mobile();
+    // The editor shows no resolved or orphaned threads, so the panel opens for them.
+    const isPanelOnly = thread?.resolved || thread?.status === "orphaned";
+
+    if (isPanelOnly && !isPanelShown) {
+      setSearchParams({ [RIGHT_SIDE_PANEL_PARAM]: COMMENTS_PANEL_ID }, { replace: true });
+
+      if (layout.rightSidePanelWidth === 0) {
+        setLayout("rightSidePanelWidth", DEFAULT_RIGHT_SIDE_PANEL_WIDTH);
+      }
+
+      return;
+    }
+
+    setSearchParams({ thread: undefined }, { replace: true });
+
+    if (!thread) return;
+
+    // In the panel, activating the thread marks it read.
+    if (isPanelShown) {
+      editorCommentsPanel.activate(threadID);
+    } else {
+      setLinkedThread({ threadID });
+      markThreadRead(threadID);
+    }
+  });
 
   // In effects, so loading doesn't suspend the editor.
   createEffect(() => {
     const loaded = loadedCommentThreads();
 
-    setCommentThreads(loaded ?? []);
+    setCommentThreads(loaded?.threads ?? []);
     commentsPanel.setLoading(loaded === undefined);
   });
   createEffect(() => {
@@ -534,6 +629,7 @@ const EditorPane: Component = () => {
         editable={editable()}
         comments={comments()}
         suggesting={editorSuggesting()}
+        people={people}
         schemaFields={schemaFields()}
         loading={loading()}
         workspaceID={workspaceID()}

@@ -1,9 +1,10 @@
 import { hasAuthorizationRequirements, isGuestAuthorization } from "./permissions";
-import type { SessionData } from "./session";
+import { getUserAuthorization, type SessionData } from "./session";
 
 const GUEST_EVENT_PREFIXES = [
   "entry:",
   "comment-thread:",
+  "notification:",
   "collection:",
   "version:",
   "schema-version:",
@@ -17,6 +18,7 @@ const isWorkspaceEventVisible = (
   auth: SessionData,
   event: {
     action: string;
+    recipientID?: string;
   }
 ) => {
   // Storage keys are extension data, which guests don't read.
@@ -29,6 +31,10 @@ const isWorkspaceEventVisible = (
 
   if (event.action.startsWith("entry:")) {
     return hasAuthorizationRequirements(auth, { session: true, key: ["read:entries"] });
+  }
+
+  if (event.action.startsWith("notification:")) {
+    return getUserAuthorization(auth)?.memberID === event.recipientID;
   }
 
   if (event.action.startsWith("comment-thread:")) {

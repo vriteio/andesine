@@ -1,4 +1,5 @@
 import { DropdownArea } from "@andesine/components";
+import { isArrayPropertyType } from "@andesine/document";
 import { type Component, Show } from "solid-js";
 import {
   createNodeViewRenderer,
@@ -27,7 +28,7 @@ const PropertyView: Component<PropertyViewProps> = (props) => {
   };
   const type = () => attrs().type;
   const isInput = () => ["text", "number", "checkbox"].includes(type());
-  const isMultiSelect = () => type() === "multi-select";
+  const isMultiSelect = () => isArrayPropertyType(type(), attrs().multiple);
   const selectOnFocus = (event: FocusEvent) => {
     const target = event.target;
 

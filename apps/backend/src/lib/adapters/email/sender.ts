@@ -9,6 +9,7 @@ type EmailSender = (
     subject: string;
     html: string;
     text?: string;
+    headers?: Record<string, string>;
   }
 ) => Promise<EmailDeliveryResult>;
 
@@ -35,7 +36,8 @@ const createEmailSender = (): {
             to,
             subject: email.subject,
             html: email.html,
-            text: email.text
+            text: email.text,
+            headers: email.headers
           });
         } catch (e) {
           console.error(e);
@@ -85,7 +87,8 @@ const createEmailSender = (): {
             to,
             subject: email.subject,
             html: email.html,
-            text: email.text
+            text: email.text,
+            headers: email.headers
           });
 
           return { status: "sent" };

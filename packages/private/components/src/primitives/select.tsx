@@ -1,15 +1,21 @@
 import { createListCollection, Select as ArkSelect } from "@ark-ui/solid/select";
 import clsx from "clsx";
 import { createMemo, For, type JSX, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { Button } from "./button";
 import { Card } from "./card";
 import { PresencePortal } from "./presence-portal";
 
 interface Option {
+  icon?: string | (() => JSX.Element);
   label: string;
   value: string;
 }
 
+interface OptionIconProps {
+  icon: string | (() => JSX.Element);
+  selected?: boolean;
+}
 interface SelectProps<O extends Option> {
   disabled?: boolean;
   opened?: boolean;
@@ -25,8 +31,28 @@ interface SelectProps<O extends Option> {
   setValue?(value: string): void;
 }
 
+const OptionIcon = (props: OptionIconProps): JSX.Element => {
+  const isMask = () => typeof props.icon === "string";
+
+  return (
+    <span
+      class={clsx(
+        "h-4.5 w-4.5 shrink-0",
+        isMask() && props.icon,
+        // Only icon masks take the gradient; an image, e.g. a person's, keeps its own colors.
+        isMask() &&
+          (props.selected
+            ? "bg-gradient-to-tr media-mouse:group-data-[highlighted]/select-item:bg-none media-mouse:group-data-[highlighted]/select-item:bg-white"
+            : "text-base-400")
+      )}
+    >
+      {typeof props.icon === "function" && <Dynamic component={props.icon} />}
+    </span>
+  );
+};
 const Select = <O extends Option>(props: SelectProps<O>): JSX.Element => {
   const collection = createMemo(() => createListCollection({ items: props.options }));
+  const selectedIcon = () => props.options.find(({ value }) => value === props.value)?.icon;
 
   return (
     <ArkSelect.Root
@@ -51,10 +77,16 @@ const Select = <O extends Option>(props: SelectProps<O>): JSX.Element => {
           asChild={(triggerProps) => (
             <Button
               {...triggerProps()}
-              class={clsx("group/select-trigger flex w-full items-center px-2", props.triggerClass)}
+              class={clsx(
+                "group/select-trigger flex w-full items-center gap-1 px-2",
+                props.triggerClass
+              )}
               variant="secondary"
               disabled={props.disabled}
             >
+              <Show when={selectedIcon()} keyed>
+                {(icon) => <OptionIcon icon={icon} />}
+              </Show>
               <ArkSelect.ValueText
                 class="min-w-0 flex-1 truncate pr-1 text-start group-data-[placeholder-shown]/select-trigger:text-base-400"
                 placeholder={props.placeholder || "Select"}
@@ -96,6 +128,9 @@ const Select = <O extends Option>(props: SelectProps<O>): JSX.Element => {
                           >
                             <Show when={selected()}>
                               <div class="absolute inset-0 -z-1 rounded-md bg-gradient-to-tr opacity-10 dark:opacity-20 media-mouse:group-data-[highlighted]/select-item:opacity-100 pointer-events-none" />
+                            </Show>
+                            <Show when={option.icon} keyed>
+                              {(icon) => <OptionIcon icon={icon} selected={selected()} />}
                             </Show>
                             <ArkSelect.ItemText
                               title={option.label}

@@ -116,7 +116,9 @@ const createAnchor = (document: Doc, input: CreateAnchorInput): CreatedAnchor =>
     throw new ORPCError("BAD_REQUEST", {
       message: "Quote not found",
       data: {
-        hints: ["Use plain text as readers see it, without MDX markup; separate blocks with \\n"]
+        hints: [
+          "Use plain text as readers see it, without MDX markup; separate blocks with \\n, and write mentions as @ alone"
+        ]
       }
     });
   }
@@ -144,7 +146,7 @@ const createAnchor = (document: Doc, input: CreateAnchorInput): CreatedAnchor =>
 
   if (input.singleText && positions.start.segment !== positions.end.segment) {
     throw new ORPCError("BAD_REQUEST", {
-      message: "A suggestion needs a quote within one paragraph, without line breaks"
+      message: "A suggestion needs a quote within one paragraph, without line breaks or mentions"
     });
   }
 
@@ -227,7 +229,7 @@ const replaceAnchoredText = (
 
   if (start.segment !== end.segment) {
     throw anchorConflict(
-      "A suggestion can replace only text within one paragraph, without line breaks"
+      "A suggestion can replace only text within one paragraph, without line breaks or mentions"
     );
   }
 
