@@ -14,7 +14,7 @@ const AuthFrame: ParentComponent = (props) => (
     <Logo class="top-4 left-4 absolute" />
     <div class="flex-1 relative flex overflow-y-auto scrollbar-contrast">
       <div class="p-4 lg:p-24 relative m-auto min-w-0">
-        <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-100 rounded-2xl" />
+        <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-50 md:bg-base-100 rounded-2xl" />
         <div class="relative flex flex-col w-80 max-w-full">{props.children}</div>
       </div>
     </div>
