@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest 
 import { AndesineAPIError, createClient } from "@andesine/sdk";
 import { createMCPServer, type CheckpointStore } from "@andesine/mcp";
 import { redis } from "#backend/lib/adapters";
+import { capture } from "#backend/lib/analytics";
 import { createHash, randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toUUID } from "@andesine/contracts/primitives";
@@ -77,6 +78,14 @@ const getResourceMetadataURL = (publicURL: string, workspaceID?: string): string
 };
 const isMCPRequest = (headers?: Headers): boolean => {
   return headers?.get(MCP_REQUEST_HEADER) === MCP_REQUEST_SECRET;
+};
+/** Names of the tools that a JSON-RPC message or batch calls. */
+const getToolNames = (body: unknown): string[] => {
+  return [body].flat().flatMap((message) => {
+    const { method, params } = (message ?? {}) as { method?: unknown; params?: { name?: unknown } };
+
+    return method === "tools/call" && typeof params?.name === "string" ? [params.name] : [];
+  });
 };
 const isSameWorkspace = (first: string, second: string): boolean => {
   try {
@@ -160,6 +169,18 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
     // Headers set on the reply (for example CORS) aren't sent after a hijack, so copy them.
     for (const [name, value] of Object.entries(reply.getHeaders())) {
       if (value !== undefined) reply.raw.setHeader(name, value);
+    }
+
+    for (const tool of getToolNames(request.body)) {
+      capture("mcp_tool_called", {
+        userID: identity.type === "key" ? undefined : identity.user.id,
+        workspaceID,
+        properties: {
+          tool,
+          credential: identity.type,
+          client_name: identity.type === "key" ? null : identity.client?.name
+        }
+      });
     }
 
     reply.hijack();

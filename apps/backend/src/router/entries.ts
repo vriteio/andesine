@@ -53,7 +53,7 @@ const entriesRouter = handlers.router({
       workspaceID: context.auth.workspaceID,
       entryIDs: [newEntry.id]
     });
-    trackEvent("entry_created", context.auth);
+    trackEvent("entry_created", context.auth, { entry_id: newEntry.id });
 
     return newEntry;
   }),

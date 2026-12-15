@@ -1,3 +1,4 @@
+import { trackEvent } from "#backend/lib/analytics";
 import { config } from "#backend/lib/config";
 import { enforceRateLimit, RATE_LIMITS } from "#backend/lib/security";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
@@ -18,8 +19,15 @@ const sharesRouter = handlers.router({
   listVisitors: authorizedHandlers.listVisitors.handler(({ context, input }) => {
     return Shares.listVisitors({ ...input, auth: context.auth });
   }),
-  createLink: authorizedHandlers.createLink.handler(({ context, input }) => {
-    return Shares.createLink({ ...input, auth: context.auth });
+  createLink: authorizedHandlers.createLink.handler(async ({ context, input }) => {
+    const share = await Shares.createLink({ ...input, auth: context.auth });
+
+    trackEvent("share_link_created", context.auth, {
+      access: input.access,
+      expires: input.expiresAt !== null
+    });
+
+    return share;
   }),
   invite: authorizedHandlers.invite.handler(async ({ context, input }) => {
     // Each invite sends an email; workspace invites share the budget.
@@ -31,7 +39,14 @@ const sharesRouter = handlers.router({
       headers: context.resHeaders
     });
 
-    return Shares.invite({ ...input, auth: context.auth });
+    const share = await Shares.invite({ ...input, auth: context.auth });
+
+    trackEvent("share_invited", context.auth, {
+      access: input.access,
+      expires: input.expiresAt !== null
+    });
+
+    return share;
   }),
   update: authorizedHandlers.update.handler(({ context, input }) => {
     return Shares.update({ ...input, auth: context.auth });

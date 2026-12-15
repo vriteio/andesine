@@ -68,4 +68,6 @@ const shutdownAnalytics = async (): Promise<void> => {
   await client?.shutdown(SHUTDOWN_TIMEOUT_MS);
 };
 
-export { capture, deleteAnalyticsPerson, shutdownAnalytics, trackEvent };
+const analyticsEnabled = client !== null;
+
+export { analyticsEnabled, capture, deleteAnalyticsPerson, shutdownAnalytics, trackEvent };

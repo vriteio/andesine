@@ -41,6 +41,7 @@ import { getDocumentTitle, setDocumentTitle } from "./document";
 import { emitEntryContentReset, emitStoredEntryUpdates } from "./entry-events";
 import type { CollaborationContext } from "./types";
 import { recordVersionActivity } from "./version-activity";
+import { trackEntryEdited } from "./edit-analytics";
 import { notifyContentChange } from "#backend/lib/notifications";
 
 interface FetchEntryDocumentInput {
@@ -451,6 +452,11 @@ const storeEntryDocument = async ({
       previous: stored.previousDocument,
       document: stored.document
     });
+    void trackEntryEdited({
+      entryID,
+      workspaceID,
+      contributorIDs: pendingContributorIDs
+    }).catch((error) => console.error("Failed to track the entry edit", { error }));
   }
 };
 

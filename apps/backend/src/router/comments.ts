@@ -16,8 +16,19 @@ const emitThreadUpdate = (auth: SessionData, thread: CommentThread): CommentThre
 
   return thread;
 };
-const trackComment = (auth: SessionData, reply: boolean, suggestion: boolean) => {
-  trackEvent("comment_created", auth, { reply, suggestion });
+const trackComment = (auth: SessionData, thread: CommentThread, reply: boolean) => {
+  trackEvent("comment_created", auth, {
+    reply,
+    suggestion: !reply && thread.suggestion !== null,
+    thread_id: thread.id
+  });
+};
+const trackResolved = (auth: SessionData, thread: CommentThread, reason: string) => {
+  trackEvent("comment_thread_resolved", auth, {
+    reason,
+    suggestion: thread.suggestion !== null,
+    thread_id: thread.id
+  });
 };
 // Against spam through public links; per IP for the share, so one visitor can't block the others.
 const limitVisitorWrites = async (auth: SessionData, headers?: Headers) => {
@@ -51,7 +62,7 @@ const commentsRouter = handlers.router({
 
     const thread = await Comments.createThread({ ...input, auth: context.auth });
 
-    trackComment(context.auth, false, input.suggestion !== undefined);
+    trackComment(context.auth, thread, false);
 
     return emitThreadUpdate(context.auth, thread);
   }),
@@ -60,7 +71,7 @@ const commentsRouter = handlers.router({
 
     const thread = await Comments.reply({ ...input, auth: context.auth });
 
-    trackComment(context.auth, true, false);
+    trackComment(context.auth, thread, true);
 
     return emitThreadUpdate(context.auth, thread);
   }),
@@ -69,7 +80,7 @@ const commentsRouter = handlers.router({
 
     const thread = await Comments.suggest({ ...input, auth: context.auth });
 
-    trackComment(context.auth, false, true);
+    trackComment(context.auth, thread, false);
 
     return emitThreadUpdate(context.auth, thread);
   }),
@@ -105,23 +116,21 @@ const commentsRouter = handlers.router({
 
     if (!changed) return thread;
 
-    if (input.resolved) trackEvent("comment_thread_resolved", context.auth, { reason: "resolved" });
+    if (input.resolved) trackResolved(context.auth, thread, "resolved");
 
     return emitThreadUpdate(context.auth, thread);
   }),
   apply: authorizedHandlers.apply.handler(async ({ context, input }) => {
     const thread = await Comments.apply({ id: input.id, auth: context.auth });
 
-    trackEvent("comment_thread_resolved", context.auth, { reason: "suggestion_applied" });
+    trackResolved(context.auth, thread, "suggestion_applied");
 
     return emitThreadUpdate(context.auth, thread);
   }),
   setApplied: authorizedHandlers.setApplied.handler(async ({ context, input }) => {
     const thread = await Comments.setApplied({ ...input, auth: context.auth });
 
-    if (input.applied) {
-      trackEvent("comment_thread_resolved", context.auth, { reason: "suggestion_applied" });
-    }
+    if (input.applied) trackResolved(context.auth, thread, "suggestion_applied");
 
     return emitThreadUpdate(context.auth, thread);
   })

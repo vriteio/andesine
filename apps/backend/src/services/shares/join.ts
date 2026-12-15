@@ -9,6 +9,7 @@ import {
 import {
   publicID,
   toEntryID,
+  toShareID,
   toUserID,
   toUUID,
   toWorkspaceID
@@ -16,6 +17,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
+import { capture } from "#backend/lib/analytics";
 import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
 import { getEffectivePlan } from "#backend/lib/billing";
 import { loadAuthorizedCollectionTree } from "#backend/lib/policy";
@@ -191,6 +193,16 @@ const joinShare = async (input: JoinShareInput): Promise<JoinedShare> => {
         )
       );
   }
+
+  capture("share_joined", {
+    userID: user ? toUserID(user.id) : undefined,
+    workspaceID: toWorkspaceID(share.workspaceID),
+    properties: {
+      account: Boolean(user),
+      returning: Boolean(existing),
+      share_id: toShareID(share.id)
+    }
+  });
 
   return { type: "visitor", token: token.raw };
 };

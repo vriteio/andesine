@@ -144,7 +144,10 @@ const membershipsRouter = handlers.router({
       memberID: getUserAuthorization(context.auth)?.memberID,
       data: newInviteDetails.invite
     });
-    trackEvent("member_invited", context.auth);
+    trackEvent("member_invited", context.auth, {
+      kind: input.kind ?? "member",
+      link: input.email === undefined
+    });
 
     return newInviteDetails;
   }),
