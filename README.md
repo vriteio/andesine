@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-### Versatile
+### Versatile Content Workspace
 
 Docs, knowledge, and structured content in one open-source workspace. Write with your team and AI
 agents, and publish anywhere. Self-host, extend, or use in our cloud.
