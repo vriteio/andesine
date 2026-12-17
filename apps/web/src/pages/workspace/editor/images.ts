@@ -1,4 +1,4 @@
-import { createComponent } from "solid-js";
+import { createComponent, createMemo } from "solid-js";
 import { ImagePicker } from "../image-search";
 import type { EditorImageAsset, EditorImages } from "@andesine/editor";
 import { client } from "#web/lib/api";
@@ -19,7 +19,8 @@ interface EntryImagesOptions {
 const createEntryImages = (options: EntryImagesOptions): EditorImages => {
   const databaseName = getWorkspaceDatabaseName(options.workspaceID, options.userID);
   const context = { headers: { "x-workspace-id": options.workspaceID } };
-  const enabled = () => !isOffline() && options.enabled();
+  // Image views reload on change; without the memo, each sync state update refetches every image.
+  const enabled = createMemo(() => !isOffline() && options.enabled());
   const assertEnabled = () => {
     if (!enabled()) throw new Error("Connect to upload, insert, or replace images");
   };
