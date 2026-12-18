@@ -2,6 +2,7 @@ import { createAsync, revalidate } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { createSignal } from "solid-js";
 import { useNotify } from "#web/context/notifications";
+import { useAccess } from "#web/context/access";
 import { client } from "#web/lib/api";
 import { groupsQuery, membershipAccessQuery, membershipsQuery } from "#web/lib/data";
 import { getErrorMessage } from "#web/lib/primitives";
@@ -34,7 +35,7 @@ const toToggles = (loaded: string[], next: string[]): Map<string, boolean> => {
 const usePersonForm = (membershipID: () => string, texts: PersonFormTexts, onSaved: () => void) => {
   const notify = useNotify();
   const access = createAsync(() => membershipAccessQuery(membershipID()));
-  const groups = createAsync(() => groupsQuery());
+  const { groups } = useAccess();
   const [editedGrants, setGrants] = createSignal<CollectionGrant[]>();
   const [groupToggles, setGroupToggles] = createSignal(new Map<string, boolean>());
   const grants = () => editedGrants() ?? access()?.collections ?? [];

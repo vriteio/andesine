@@ -42,7 +42,7 @@ const membershipsRouter = handlers.router({
     return Memberships.list({ ...input, auth: context.auth });
   }),
   update: authorizedHandlers.update.handler(async ({ context, input }) => {
-    const { userID, seatsChanged } = await Memberships.update({
+    const { userID, seatsChanged, member } = await Memberships.update({
       id: input.id,
       auth: context.auth,
       roleID: input.roleID,
@@ -58,11 +58,7 @@ const membershipsRouter = handlers.router({
     emitMembershipEvent(context.auth.workspaceID, {
       action: "membership:update",
       memberID: getUserAuthorization(context.auth)?.memberID,
-      data: {
-        id: input.id,
-        roleID: input.roleID,
-        kind: input.kind
-      }
+      data: member
     });
 
     if (seatsChanged) await Billing.updateSeats({ workspaceID: context.auth.workspaceID });
@@ -204,12 +200,13 @@ const membershipsRouter = handlers.router({
 
     if (result.joined) {
       await Billing.updateSeats({ workspaceID: result.workspaceID });
+      emitMembershipEvent(result.workspaceID, { action: "invite:revoke", data: { id: input.id } });
 
       // An existing guest's further invite only adds grants and groups.
-      if (result.added) {
+      if (result.member) {
         emitMembershipEvent(result.workspaceID, {
           action: "membership:add",
-          data: result.membership
+          data: result.member
         });
       }
 

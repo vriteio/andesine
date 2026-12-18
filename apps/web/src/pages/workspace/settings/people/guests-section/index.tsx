@@ -6,14 +6,9 @@ import { type Component, Show, Suspense, useTransition } from "solid-js";
 import { TreeSkeleton } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
+import { useAccess } from "#web/context/access";
 import { client } from "#web/lib/api";
-import {
-  guestPolicyQuery,
-  invitesQuery,
-  isMembershipKind,
-  membershipsQuery,
-  rolesQuery
-} from "#web/lib/data";
+import { guestPolicyQuery, isMembershipKind, membershipsQuery } from "#web/lib/data";
 import { Setting } from "../../setting";
 import { SettingsSection } from "../../settings-section";
 import { InvitationsSubsection } from "../members-section";
@@ -58,9 +53,7 @@ const GuestsSection: Component = () => {
   const params = useParams<{ workspaceID?: string }>();
   // Before the queries that call it.
   const canManage = () => hasPermission("memberships");
-  const members = createAsync(() => membershipsQuery());
-  const invites = createAsync(async () => (canManage() ? invitesQuery() : []));
-  const roles = createAsync(() => rolesQuery());
+  const { members, invites, roles } = useAccess();
   const policy = createAsync(async () => (canManage() ? guestPolicyQuery() : undefined));
   const filters = createListFilters(() => FILTERS);
   const [guestsRefreshing, startGuestsRefresh] = useTransition();

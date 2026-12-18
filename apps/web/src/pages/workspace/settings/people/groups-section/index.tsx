@@ -1,5 +1,5 @@
 import { Card, IconButton } from "@andesine/components";
-import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
+import { revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createSignal, Show, Suspense, useTransition } from "solid-js";
 import {
@@ -15,8 +15,9 @@ import {
 } from "#web/components/action-confirmation-dialog";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
+import { useAccess } from "#web/context/access";
 import { client } from "#web/lib/api";
-import { groupsQuery, invitesQuery, membershipsQuery } from "#web/lib/data";
+import { groupsQuery } from "#web/lib/data";
 import { settleBulkAction } from "#web/lib/primitives";
 import { Setting } from "../../setting";
 import { SettingsSection } from "../../settings-section";
@@ -28,15 +29,8 @@ const GroupsSection: Component = () => {
   const notify = useNotify();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
-  const groups = createAsync(async () => {
-    return currentWorkspace()?.subscriptionPlan === "pro" ? groupsQuery() : [];
-  });
-  const invitations = createAsync(async () => {
-    return currentWorkspace()?.subscriptionPlan === "pro" && hasPermission("memberships")
-      ? invitesQuery()
-      : [];
-  });
-  const members = createAsync(() => membershipsQuery());
+  const { groups, invites, members } = useAccess();
+  const invitations = () => (currentWorkspace()?.subscriptionPlan === "pro" ? invites() : []);
   const [, startRefresh] = useTransition();
   const [pendingDeleteIDs, setPendingDeleteIDs] = createSignal<string[]>([]);
   const canManage = () => {

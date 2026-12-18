@@ -17,6 +17,13 @@ import { hasPermission as hasGrantedPermission } from "#web/lib/policy";
 import { isWorkspaceEvent } from "#web/lib/validation";
 import { clearPersistenceData } from "./indexeddb";
 import { isOffline, readOfflineState, saveOfflineWorkspace } from "#web/lib/offline";
+import {
+  apiKeysQuery,
+  groupsQuery,
+  invitesQuery,
+  membershipsQuery,
+  rolesQuery
+} from "#web/lib/data";
 
 interface WorkspaceInfo {
   id: string;
@@ -66,6 +73,13 @@ interface WorkspaceContextValue {
   content: ReturnType<typeof useWorkspaceContent>;
 }
 
+const ACCESS_QUERY_KEYS = [
+  membershipsQuery.key,
+  invitesQuery.key,
+  rolesQuery.key,
+  groupsQuery.key,
+  apiKeysQuery.key
+];
 const listSessionsQuery = query(async () => {
   const offlineUser = readOfflineState()?.user;
 
@@ -271,6 +285,7 @@ const WorkspaceProvider: ParentComponent = (props) => {
     void (async () => {
       let retryDelay = 1_000;
       let pauseShown = false;
+      let reconnecting = false;
 
       while (!abortController.signal.aborted && workspaceID() === currentWorkspaceID) {
         try {
@@ -281,6 +296,11 @@ const WorkspaceProvider: ParentComponent = (props) => {
           try {
             await content.syncWorkspaceContent(currentWorkspaceID);
             retryDelay = 1_000;
+
+            // Events sent while disconnected are lost.
+            if (reconnecting) void revalidate(ACCESS_QUERY_KEYS);
+
+            reconnecting = true;
 
             for await (const event of updates) {
               if (abortController.signal.aborted || workspaceID() !== currentWorkspaceID) {

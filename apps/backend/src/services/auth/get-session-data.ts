@@ -8,6 +8,7 @@ import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
 import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
 import { getEffectivePlan } from "#backend/lib/billing";
 import { loadGuestPolicy } from "#backend/lib/guests";
+import { loadMemberDetails } from "@andesine/server/data";
 import { ORPCError } from "@orpc/server";
 import { getExtensionSessionData, isExtensionToken } from "./get-extension-session-data";
 import { getVisitorSessionData } from "./get-visitor-session-data";
@@ -75,11 +76,13 @@ const resolveDeactivatedGuest = async (data: SessionData): Promise<SessionData> 
   await Billing.updateSeats({ workspaceID: data.workspaceID }).catch((error: unknown) => {
     console.error("Failed to update guest seats on reactivation", { error });
   });
-  // Sessions resolve outside routers, so the reactivation's event is sent here.
-  emitMembershipEvent(data.workspaceID, {
-    action: "membership:update",
-    data: { id: user.memberID }
+  const member = await loadMemberDetails(db, {
+    workspaceID: data.workspaceID,
+    membershipID: user.memberID
   });
+
+  // Sessions resolve outside routers, so the reactivation's event is sent here.
+  if (member) emitMembershipEvent(data.workspaceID, { action: "membership:update", data: member });
 
   return toActiveSession(data);
 };

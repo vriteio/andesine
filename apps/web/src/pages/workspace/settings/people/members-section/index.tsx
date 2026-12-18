@@ -1,7 +1,8 @@
 import { IconButton } from "@andesine/components";
-import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
+import { revalidate, useNavigate, useParams } from "@solidjs/router";
 import { type Component, Show, Suspense, useTransition } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
+import { useAccess } from "#web/context/access";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
 import { TreeSkeleton } from "@andesine/components/tree";
 import { Setting } from "../../setting";
@@ -10,13 +11,7 @@ import { InviteList } from "./invite-list";
 import { AddListFilter, createListFilters, ListFilterChips } from "../../list-filters";
 import { includesText, PERSON_FILTERS } from "../search";
 import { WorkspaceMemberList } from "./member-list";
-import {
-  FREE_MEMBER_LIMIT,
-  invitesQuery,
-  isMembershipKind,
-  membershipsQuery,
-  rolesQuery
-} from "#web/lib/data";
+import { FREE_MEMBER_LIMIT, invitesQuery, isMembershipKind, membershipsQuery } from "#web/lib/data";
 import type { InvitationSubsectionProps } from "./types";
 
 const InvitationsSubsection: Component<InvitationSubsectionProps> = (props) => {
@@ -57,12 +52,10 @@ const MembersSection: Component = () => {
   const { canGrantRole } = useDelegationPermissions();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
-  const members = createAsync(() => membershipsQuery());
+  const { members, invites, roles } = useAccess();
   const canManage = () => hasPermission("memberships");
   const isPro = () => currentWorkspace()?.subscriptionPlan === "pro";
   const canManageProFeatures = () => canManage() && isPro();
-  const invites = createAsync(async () => (canManage() ? invitesQuery() : []));
-  const roles = createAsync(() => rolesQuery());
   const filters = createListFilters(() => [
     ...PERSON_FILTERS,
     {

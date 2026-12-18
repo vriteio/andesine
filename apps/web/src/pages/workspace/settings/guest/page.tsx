@@ -1,9 +1,10 @@
 import { ToggleGroup } from "@andesine/components";
-import { createAsync, useNavigate, useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import { type Component, createEffect, createSignal, Show } from "solid-js";
 import { TimeAgo } from "#web/components/time-ago";
 import { useNotify } from "#web/context/notifications";
-import { isMembershipKind, membershipsQuery, rolesQuery } from "#web/lib/data";
+import { useAccess } from "#web/context/access";
+import { isMembershipKind } from "#web/lib/data";
 import { Notice } from "../extension/notice";
 import { FormFooter } from "../form-footer";
 import { Setting } from "../setting";
@@ -21,8 +22,7 @@ const GuestSettingsPage: Component = () => {
   const notify = useNotify();
   const navigate = useNavigate();
   const params = useParams<{ membershipID: string; workspaceID?: string }>();
-  const members = createAsync(() => membershipsQuery());
-  const roles = createAsync(() => rolesQuery());
+  const { members, roles } = useAccess();
   const [editedActive, setActive] = createSignal<boolean>();
   const navigateBack = () => navigate(`/${params.workspaceID || ""}/settings/guests`);
   const form = usePersonForm(

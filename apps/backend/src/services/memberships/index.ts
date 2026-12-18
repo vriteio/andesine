@@ -1,4 +1,5 @@
-import { type MemberDetails, listMembers } from "./list";
+import { listMembers } from "./list";
+import { type MemberDetails } from "@andesine/contracts/memberships";
 import { type UserMembership, listUserMemberships } from "./list-for-user";
 import { updateMember } from "./update";
 import { removeMember } from "./remove";

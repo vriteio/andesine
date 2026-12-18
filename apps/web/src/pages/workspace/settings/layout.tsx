@@ -99,26 +99,6 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
       queryKeys.add("workspaces");
     }
 
-    if (["members", "guests", "groups", "roles"].includes(route)) {
-      if (event.action.startsWith("membership:") || event.action.startsWith("invite:")) {
-        queryKeys.add("memberships");
-        queryKeys.add("invites");
-      }
-
-      if (event.action.startsWith("role:")) {
-        queryKeys.add("roles");
-        queryKeys.add("memberships");
-      }
-
-      if (event.action.startsWith("group:")) {
-        queryKeys.add("groups");
-      }
-    }
-
-    if (route === "invite" && event.action.startsWith("role:")) {
-      queryKeys.add("roles");
-    }
-
     const isPersonPageEvent =
       ["guest", "member"].includes(route) &&
       (event.action.startsWith("membership:") ||
@@ -126,38 +106,7 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
         event.action.startsWith("role:") ||
         event.action === "restricted-assignments:update");
 
-    if (isPersonPageEvent) {
-      queryKeys.add("memberships");
-      queryKeys.add("membership-access");
-      queryKeys.add("groups");
-      queryKeys.add("roles");
-    }
-
-    if (
-      route === "group" &&
-      (event.action.startsWith("group:") ||
-        event.action.startsWith("invite:") ||
-        event.action.startsWith("membership:") ||
-        event.action.startsWith("role:"))
-    ) {
-      queryKeys.add("groups");
-      queryKeys.add("invites");
-      queryKeys.add("memberships");
-      queryKeys.add("roles");
-    }
-
-    if (
-      route === "role" &&
-      (event.action.startsWith("role:") || event.action.startsWith("membership:"))
-    ) {
-      queryKeys.add("roles");
-      queryKeys.add("memberships");
-    }
-
-    // Extensions manage some keys.
-    if (route === "api" && (event.action.startsWith("key:") || isExtensionChange(event.action))) {
-      queryKeys.add("api-keys");
-    }
+    if (isPersonPageEvent) queryKeys.add("membership-access");
 
     if (route === "api" && event.action.startsWith("webhook:")) {
       queryKeys.add("webhooks");
@@ -192,10 +141,7 @@ const SettingsLayout: Component<RouteSectionProps> = (props) => {
       queryKeys.add("publishing-channels-with-usage");
     }
 
-    if (route === "key" && event.action.startsWith("key:")) {
-      queryKeys.add("api-keys");
-      queryKeys.add("api-key");
-    }
+    if (route === "key" && event.action.startsWith("key:")) queryKeys.add("api-key");
 
     if (route === "billing" && event.action.startsWith("membership:")) {
       queryKeys.add("billing-subscription");

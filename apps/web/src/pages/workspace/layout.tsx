@@ -18,6 +18,7 @@ import {
 } from "solid-js";
 import { useLayout } from "#web/context/layout";
 import { config } from "#web/lib/api";
+import { AccessProvider } from "#web/context/access";
 import { PublishingProvider } from "#web/context/publishing";
 import { CommentsProvider } from "./comments/context";
 import { listWorkspacesQuery, useWorkspace, WorkspaceProvider } from "#web/context/workspace";
@@ -205,113 +206,115 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
 
   return (
     <WorkspaceProvider>
-      <PublishingProvider>
-        <CommentsProvider>
-          <WorkspaceAnalytics />
-          {/* Tint Safari's top and bottom bars; the bottom one stays below the toolbar's shadow */}
-          <div class="pointer-events-none fixed left-0 top-0 z-100 h-1.5 w-full bg-base-50 md:hidden" />
-          <div
-            data-safari-bottom-tint
-            class="pointer-events-none fixed bottom-0 left-0 z-10 h-1.5 w-full bg-base-50 md:hidden"
-          />
-          <div class="flex h-full min-h-0 w-full">
-            <aside class="hidden h-full shrink-0 py-3 md:flex">
-              <Show when={layout.leftSidePanelWidth === 0}>
-                <Menu
-                  class="p-3 py-2"
-                  activePanel={activePanel()}
-                  openSearch={() => setSearchOpened(true)}
-                  openPanel={openPanel}
-                  direction="vertical"
-                />
-              </Show>
-              <SidePanelFrame width={`${layout.leftSidePanelWidth || 0}px`}>
-                <Menu
-                  activePanel={activePanel()}
-                  openSearch={() => setSearchOpened(true)}
-                  openPanel={openPanel}
-                  class="w-full pl-1 pr-2"
-                />
-                <SidePanel />
-                <ProfileMenu class="p-1 pr-2" />
-              </SidePanelFrame>
-              <VerticalResizeHandle
-                width={layout.leftSidePanelWidth}
-                resize={(size) => setLayout("leftSidePanelWidth", size)}
-              />
-            </aside>
-            <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col md:py-3">
-              <Card
-                class="z-1 @container/editor relative flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden p-0 max-md:!border-0 max-md:!rounded-none max-md:!shadow-none"
-                shade
-              >
-                <EditorToolbar />
-                <Suspense
-                  fallback={
-                    <div class="flex w-full flex-1 items-center justify-center text-base-200">
-                      <Spinner />
-                    </div>
-                  }
-                >
-                  {props.children}
-                </Suspense>
-              </Card>
-              <div class="relative z-20 shrink-0 ml-[var(--mobile-floating-left)] mr-[var(--mobile-floating-right)] mb-[var(--mobile-floating-bottom)] md:hidden">
-                <div data-mobile-sheet-anchor="surface" class="absolute inset-0" />
-                <nav
-                  data-mobile-sheet-anchor="content"
-                  class="min-h-12 relative grid grid-flow-col auto-cols-fr items-center overflow-hidden rounded-2xl"
-                  aria-label="Workspace navigation"
-                >
+      <AccessProvider>
+        <PublishingProvider>
+          <CommentsProvider>
+            <WorkspaceAnalytics />
+            {/* Tint Safari's top and bottom bars; the bottom one stays below the toolbar's shadow */}
+            <div class="pointer-events-none fixed left-0 top-0 z-100 h-1.5 w-full bg-base-50 md:hidden" />
+            <div
+              data-safari-bottom-tint
+              class="pointer-events-none fixed bottom-0 left-0 z-10 h-1.5 w-full bg-base-50 md:hidden"
+            />
+            <div class="flex h-full min-h-0 w-full">
+              <aside class="hidden h-full shrink-0 py-3 md:flex">
+                <Show when={layout.leftSidePanelWidth === 0}>
+                  <Menu
+                    class="p-3 py-2"
+                    activePanel={activePanel()}
+                    openSearch={() => setSearchOpened(true)}
+                    openPanel={openPanel}
+                    direction="vertical"
+                  />
+                </Show>
+                <SidePanelFrame width={`${layout.leftSidePanelWidth || 0}px`}>
                   <Menu
                     activePanel={activePanel()}
                     openSearch={() => setSearchOpened(true)}
                     openPanel={openPanel}
-                    bottomNavigation
+                    class="w-full pl-1 pr-2"
                   />
-                  <ProfileMenu
-                    class="h-full w-full p-0"
-                    compact
-                    notifications={{
-                      count: notifications.latest?.unreadCount,
-                      open: () => openPanel("notifications")
-                    }}
-                  />
-                </nav>
+                  <SidePanel />
+                  <ProfileMenu class="p-1 pr-2" />
+                </SidePanelFrame>
+                <VerticalResizeHandle
+                  width={layout.leftSidePanelWidth}
+                  resize={(size) => setLayout("leftSidePanelWidth", size)}
+                />
+              </aside>
+              <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col md:py-3">
+                <Card
+                  class="z-1 @container/editor relative flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-hidden p-0 max-md:!border-0 max-md:!rounded-none max-md:!shadow-none"
+                  shade
+                >
+                  <EditorToolbar />
+                  <Suspense
+                    fallback={
+                      <div class="flex w-full flex-1 items-center justify-center text-base-200">
+                        <Spinner />
+                      </div>
+                    }
+                  >
+                    {props.children}
+                  </Suspense>
+                </Card>
+                <div class="relative z-20 shrink-0 ml-[var(--mobile-floating-left)] mr-[var(--mobile-floating-right)] mb-[var(--mobile-floating-bottom)] md:hidden">
+                  <div data-mobile-sheet-anchor="surface" class="absolute inset-0" />
+                  <nav
+                    data-mobile-sheet-anchor="content"
+                    class="min-h-12 relative grid grid-flow-col auto-cols-fr items-center overflow-hidden rounded-2xl"
+                    aria-label="Workspace navigation"
+                  >
+                    <Menu
+                      activePanel={activePanel()}
+                      openSearch={() => setSearchOpened(true)}
+                      openPanel={openPanel}
+                      bottomNavigation
+                    />
+                    <ProfileMenu
+                      class="h-full w-full p-0"
+                      compact
+                      notifications={{
+                        count: notifications.latest?.unreadCount,
+                        open: () => openPanel("notifications")
+                      }}
+                    />
+                  </nav>
+                </div>
               </div>
+              <WorkspaceRightSidePanel hidden={rightSidePanelHidden()} />
             </div>
-            <WorkspaceRightSidePanel hidden={rightSidePanelHidden()} />
-          </div>
-          <MobilePanelSheet
-            title={
-              findLeftExtensionPanel(mobilePanel())?.panel.name ??
-              {
-                explorer: "Explorer",
-                settings: "Settings",
-                help: "Help",
-                notifications: "Notifications"
-              }[mobilePanel() as string] ??
-              "Help"
-            }
-            explorer={mobilePanel() === "explorer"}
-            opened={mobilePanelOpened()}
-            setOpened={setMobilePanelOpened}
-          >
-            <SidePanel selectedPanel={mobilePanel()} close={() => setMobilePanelOpened(false)} />
-          </MobilePanelSheet>
-          <SearchDialog
-            opened={searchOpened() && !isOffline()}
-            onClose={() => setSearchOpened(false)}
-          />
-          <SnapshotErrorDialog />
-          <LandingDraftsDialog />
-          <Show when={config.PUBLIC_EXTENSIONS_ENABLED}>
-            <ExtensionMember />
-            <ExtensionLoader />
-            <ExtensionNotices />
-          </Show>
-        </CommentsProvider>
-      </PublishingProvider>
+            <MobilePanelSheet
+              title={
+                findLeftExtensionPanel(mobilePanel())?.panel.name ??
+                {
+                  explorer: "Explorer",
+                  settings: "Settings",
+                  help: "Help",
+                  notifications: "Notifications"
+                }[mobilePanel() as string] ??
+                "Help"
+              }
+              explorer={mobilePanel() === "explorer"}
+              opened={mobilePanelOpened()}
+              setOpened={setMobilePanelOpened}
+            >
+              <SidePanel selectedPanel={mobilePanel()} close={() => setMobilePanelOpened(false)} />
+            </MobilePanelSheet>
+            <SearchDialog
+              opened={searchOpened() && !isOffline()}
+              onClose={() => setSearchOpened(false)}
+            />
+            <SnapshotErrorDialog />
+            <LandingDraftsDialog />
+            <Show when={config.PUBLIC_EXTENSIONS_ENABLED}>
+              <ExtensionMember />
+              <ExtensionLoader />
+              <ExtensionNotices />
+            </Show>
+          </CommentsProvider>
+        </PublishingProvider>
+      </AccessProvider>
     </WorkspaceProvider>
   );
 };

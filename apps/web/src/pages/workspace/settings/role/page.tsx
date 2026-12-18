@@ -1,6 +1,7 @@
+import { useAccess } from "#web/context/access";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
 import { Input, Skeleton, ToggleGroup, Tooltip } from "@andesine/components";
-import { createAsync, useNavigate, useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import { type Component, createEffect, createSignal, For, Show } from "solid-js";
 
 import { useNotify } from "#web/context/notifications";
@@ -8,7 +9,7 @@ import { config, type Permission } from "#web/lib/api";
 import { FormFooter } from "../form-footer";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
-import { rolesQuery, useRoleMutations } from "#web/lib/data";
+import { useRoleMutations } from "#web/lib/data";
 import { type AccessLevel, createPermissionAccessMapper } from "#web/lib/permissions";
 
 type Resource =
@@ -128,15 +129,7 @@ const RoleSettingsPage: Component = () => {
   const params = useParams<{ workspaceID?: string; roleID?: string }>();
   const roleID = () => params.roleID || null;
   const navigateBack = () => navigate(`/${params.workspaceID || ""}/settings/roles`);
-  const roles = createAsync(async () => {
-    try {
-      return await rolesQuery();
-    } catch (error) {
-      console.error(error);
-
-      return null;
-    }
-  });
+  const { roles } = useAccess();
   const currentRole = () => {
     return roleID() ? roles()?.find((role) => role.id === roleID()) : null;
   };

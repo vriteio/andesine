@@ -1,5 +1,5 @@
 import { Card, IconButton } from "@andesine/components";
-import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
+import { revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createMemo, createSignal, Show, Suspense, useTransition } from "solid-js";
 
@@ -12,6 +12,7 @@ import {
 } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
+import { useAccess } from "#web/context/access";
 import { settleBulkAction } from "#web/lib/primitives";
 import { client, type Role } from "#web/lib/api";
 import type { InviteDetails, WorkspaceMember } from "../members-section/types";
@@ -182,13 +183,8 @@ const RolesSection: Component = () => {
   const { currentWorkspace, hasPermission } = useWorkspace();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
-  const invites = createAsync(async () => {
-    return currentWorkspace()?.subscriptionPlan === "pro" && hasPermission("memberships")
-      ? invitesQuery()
-      : [];
-  });
-  const members = createAsync(() => membershipsQuery());
-  const roles = createAsync(() => rolesQuery());
+  const { invites: accessInvites, members, roles } = useAccess();
+  const invites = () => (currentWorkspace()?.subscriptionPlan === "pro" ? accessInvites() : []);
   const [refreshing, startRefresh] = useTransition();
   const canManage = () => {
     return hasPermission("roles") && currentWorkspace()?.subscriptionPlan === "pro";

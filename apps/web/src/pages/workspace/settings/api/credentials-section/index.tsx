@@ -1,3 +1,4 @@
+import { useAccess } from "#web/context/access";
 import { Card, IconButton } from "@andesine/components";
 import {
   PAGE_TREE_SIZE,
@@ -8,7 +9,7 @@ import {
 } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { client, type Key, type KeyKind, type KeyPermission } from "#web/lib/api";
-import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
+import { revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import clsx from "clsx";
 import {
@@ -248,7 +249,7 @@ const CredentialsSection: Component = () => {
   const { hasPermission } = useWorkspace();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
-  const keys = createAsync(() => apiKeysQuery(), { initialValue: [] });
+  const { apiKeys: keys } = useAccess();
   const [keysRefreshing, startKeysRefresh] = useTransition();
   const refreshKeys = (onRevalidate = () => {}) => {
     void startKeysRefresh(() => {

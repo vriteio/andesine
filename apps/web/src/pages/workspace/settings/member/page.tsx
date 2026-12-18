@@ -1,9 +1,10 @@
 import { Select } from "@andesine/components";
-import { createAsync, useNavigate, useParams } from "@solidjs/router";
+import { useNavigate, useParams } from "@solidjs/router";
 import { type Component, createEffect, createSignal, Show } from "solid-js";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
-import { isMembershipKind, membershipsQuery, rolesQuery } from "#web/lib/data";
+import { useAccess } from "#web/context/access";
+import { isMembershipKind } from "#web/lib/data";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
 import {
   accessesAllRestricted,
@@ -23,8 +24,7 @@ const MemberSettingsPage: Component = () => {
   const notify = useNotify();
   const navigate = useNavigate();
   const params = useParams<{ membershipID: string; workspaceID?: string }>();
-  const members = createAsync(() => membershipsQuery());
-  const roles = createAsync(() => rolesQuery());
+  const { members, roles } = useAccess();
   const [editedRoleID, setRoleID] = createSignal<string>();
   const navigateBack = () => navigate(`/${params.workspaceID || ""}/settings/members`);
   const form = usePersonForm(

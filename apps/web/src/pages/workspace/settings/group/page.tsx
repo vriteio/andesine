@@ -1,16 +1,11 @@
+import { useAccess } from "#web/context/access";
 import { Checkbox, Input, Skeleton, Tooltip } from "@andesine/components";
 import { createAsync, revalidate, useNavigate, useParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createEffect, createSignal, For, Show, Suspense } from "solid-js";
 import { useNotify } from "#web/context/notifications";
 import { client } from "#web/lib/api";
-import {
-  groupAccessQuery,
-  groupsQuery,
-  invitesQuery,
-  membershipsQuery,
-  rolesQuery
-} from "#web/lib/data";
+import { groupAccessQuery, groupsQuery } from "#web/lib/data";
 import { getErrorMessage } from "#web/lib/primitives";
 import { applyToggles } from "../people/person-form";
 import {
@@ -65,18 +60,7 @@ const GroupSettingsPage: Component = () => {
   const [editedGrants, setGrants] = createSignal<CollectionGrant[]>();
   const groupID = () => params.groupID || createdID() || null;
   const navigateBack = () => navigate(`/${params.workspaceID || ""}/settings/groups`);
-  const groups = createAsync(async () => {
-    try {
-      return await groupsQuery();
-    } catch (error) {
-      console.error(error);
-
-      return null;
-    }
-  });
-  const members = createAsync(() => membershipsQuery());
-  const invitations = createAsync(() => invitesQuery());
-  const roles = createAsync(() => rolesQuery());
+  const { groups, members, invites: invitations, roles } = useAccess();
   const currentGroup = () => {
     return groupID() ? groups()?.find((group) => group.id === groupID()) : null;
   };

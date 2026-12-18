@@ -12,6 +12,21 @@ import { type ExtensionIconSource } from "#web/components/extensions/extension-i
 import { findExtensionPage, getExtensionPagePath } from "#web/lib/extensions";
 import { useRouteEntityName } from "./route-entity";
 import { useRouteExtension } from "./route-extension";
+import {
+  connectedAppsQuery,
+  extensionCatalogQuery,
+  extensionsQuery,
+  groupAccessQuery,
+  historyQuery,
+  membershipAccessQuery,
+  notificationSettingsQuery,
+  passkeysQuery,
+  publishingChannelsWithUsageQuery,
+  sharingPolicyQuery,
+  subscriptionQuery,
+  usageQuery,
+  webhooksQuery
+} from "#web/lib/data";
 
 import CollectionPage from "../../pages/workspace/collection/page";
 import SettingsLayout from "../../pages/workspace/settings/layout";
@@ -278,15 +293,18 @@ const routes: RouteDefinition[] = [
           },
           {
             path: "/personal",
-            component: PersonalSettingsPage
+            component: PersonalSettingsPage,
+            preload: () => [passkeysQuery(), connectedAppsQuery()]
           },
           {
             path: "/workspace",
-            component: WorkspaceSettingsPage
+            component: WorkspaceSettingsPage,
+            preload: () => notificationSettingsQuery()
           },
           {
             path: "/publishing",
-            component: PublishingSettingsPage
+            component: PublishingSettingsPage,
+            preload: () => publishingChannelsWithUsageQuery()
           },
           { path: "/members", component: MembersSection },
           { path: "/guests", component: GuestsSection },
@@ -294,7 +312,8 @@ const routes: RouteDefinition[] = [
           { path: "/roles", component: RolesSection },
           {
             path: "/sharing",
-            component: SharingSettingsPage
+            component: SharingSettingsPage,
+            preload: () => sharingPolicyQuery()
           },
           {
             path: "/invite",
@@ -306,23 +325,28 @@ const routes: RouteDefinition[] = [
           },
           {
             path: "/group/:groupID?",
-            component: GroupSettingsPage
+            component: GroupSettingsPage,
+            preload: ({ params }) => params.groupID && groupAccessQuery(params.groupID)
           },
           {
             path: "/guest/:membershipID",
-            component: GuestSettingsPage
+            component: GuestSettingsPage,
+            preload: ({ params }) => membershipAccessQuery(params.membershipID!)
           },
           {
             path: "/member/:membershipID",
-            component: MemberSettingsPage
+            component: MemberSettingsPage,
+            preload: ({ params }) => membershipAccessQuery(params.membershipID!)
           },
           {
             path: "/billing",
-            component: BillingSettingsPage
+            component: BillingSettingsPage,
+            preload: () => [subscriptionQuery(), usageQuery(), historyQuery()]
           },
           {
             path: "/api",
-            component: APISettingsPage
+            component: APISettingsPage,
+            preload: ({ params }) => webhooksQuery(params.workspaceID || "")
           },
           {
             path: "/key/:keyID?",
@@ -330,7 +354,12 @@ const routes: RouteDefinition[] = [
           },
           {
             path: "/extensions",
-            component: ExtensionsSettingsPage
+            component: ExtensionsSettingsPage,
+            preload: ({ params }) => {
+              const workspaceID = params.workspaceID || "";
+
+              return [extensionsQuery(workspaceID), extensionCatalogQuery(workspaceID)];
+            }
           },
           {
             path: "/extension/:extensionID/webhook/:webhookID/events",

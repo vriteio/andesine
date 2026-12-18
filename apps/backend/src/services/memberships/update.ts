@@ -7,6 +7,8 @@ import {
 import { type MembershipKind } from "@andesine/contracts/entities";
 import { assertRoleDelegation } from "#backend/lib/policy/delegation";
 import { loadGuestRoleID } from "#backend/lib/guests";
+import { type MemberDetails } from "@andesine/contracts/memberships";
+import { loadMemberDetails } from "@andesine/server/data";
 import { toUUID, toUserID } from "@andesine/contracts/primitives";
 import { withAuthorization } from "#backend/lib/policy";
 import { and, eq, sql } from "drizzle-orm";
@@ -21,6 +23,7 @@ interface UpdateMemberInput {
 interface UpdateMemberResult {
   userID: string;
   seatsChanged: boolean;
+  member: MemberDetails;
 }
 
 const assertAnotherAdmin = async (tx: DatabaseTransaction, workspaceID: string): Promise<void> => {
@@ -124,7 +127,13 @@ const updateMember = withAuthorization<UpdateMemberInput, undefined, UpdateMembe
 
     await tx.update(memberships).set(updates).where(eq(memberships.id, memberID));
 
-    return { userID: toUserID(membership.userID), seatsChanged: switchesKind || changesActivity };
+    const member = await loadMemberDetails(tx, { workspaceID, membershipID: memberID });
+
+    return {
+      userID: toUserID(membership.userID),
+      seatsChanged: switchesKind || changesActivity,
+      member: member!
+    };
   }
 );
 

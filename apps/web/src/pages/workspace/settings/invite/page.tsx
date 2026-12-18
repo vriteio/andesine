@@ -1,6 +1,7 @@
+import { useAccess } from "#web/context/access";
 import { useDelegationPermissions } from "#web/lib/policy/delegation";
 import { Input, Select, Skeleton, ToggleGroup } from "@andesine/components";
-import { createAsync, revalidate, useNavigate, useParams, useSearchParams } from "@solidjs/router";
+import { revalidate, useNavigate, useParams, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createEffect, createSignal, on, Show } from "solid-js";
 
@@ -11,7 +12,7 @@ import { FormFooter } from "../form-footer";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 import { NewInviteDialog, type InviteDialogDelivery } from "./new-invite-dialog";
-import { groupsQuery, rolesQuery } from "#web/lib/data";
+import { groupsQuery } from "#web/lib/data";
 import {
   accessesAllRestricted,
   type CollectionGrant,
@@ -77,10 +78,7 @@ const InviteSettingsPage: Component = () => {
   const params = useParams<{ workspaceID?: string }>();
   // In the URL, so the page title follows it.
   const [searchParams, setSearchParams] = useSearchParams<{ kind?: string; type?: string }>();
-  const roles = createAsync(() => rolesQuery());
-  const groups = createAsync(async () => {
-    return currentWorkspace()?.subscriptionPlan === "pro" ? groupsQuery() : [];
-  });
+  const { roles, groups } = useAccess();
   const [email, setEmail] = createSignal("");
   const [emailText, setEmailText] = createSignal("");
   const [editedRoleID, setSelectedRoleID] = createSignal<string>();

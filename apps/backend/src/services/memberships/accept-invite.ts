@@ -14,16 +14,11 @@ import {
   getEffectivePlan,
   throwFreeMemberLimit
 } from "#backend/lib/billing";
-import {
-  toMembershipID,
-  toRoleID,
-  toUUID,
-  toUserID,
-  toWorkspaceID
-} from "@andesine/contracts/primitives";
+import { toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
 import { verifyInviteLink } from "#backend/lib/messaging";
 import { loadGroupMembersUpdates } from "#backend/lib/data";
+import { loadMemberDetails } from "@andesine/server/data";
 import { and, eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 
@@ -258,18 +253,19 @@ const acceptInvite = async (input: {
     return { workspace, membership, updatedGroups, joined: true, added: !existingMembership };
   });
 
+  const member = result.added
+    ? await loadMemberDetails(db, {
+        workspaceID: result.workspace.id,
+        membershipID: result.membership.id
+      })
+    : undefined;
+
   return {
     workspaceID: toWorkspaceID(result.workspace.id),
     workspaceName: result.workspace.name,
     updatedGroups: result.updatedGroups,
     joined: result.joined,
-    added: result.added,
-    membership: {
-      id: toMembershipID(result.membership.id),
-      userID: toUserID(result.membership.userID),
-      roleID: toRoleID(result.membership.roleID),
-      kind: result.membership.kind
-    }
+    member
   };
 };
 
