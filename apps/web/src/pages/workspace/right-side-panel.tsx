@@ -283,6 +283,8 @@ const RightSidePanel: Component = () => {
                       // The selected option shows a gradient icon on its highlight.
                       variant={selected() ? "link" : "ghost"}
                       hover={!selected()}
+                      // The ghost hover matches the side panel's gray.
+                      class="@hover:bg-base-200 focus-visible:bg-base-200"
                       iconProps={{ class: "h-5 w-5" }}
                       icon={option.icon}
                       onClick={() => selectOption(option)}

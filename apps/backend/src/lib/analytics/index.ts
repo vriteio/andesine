@@ -7,6 +7,8 @@ interface CaptureInput {
   workspaceID?: string;
   properties?: AnalyticsProperties;
   personProperties?: AnalyticsProperties;
+  /** Set only when the person has no value yet. */
+  personPropertiesOnce?: AnalyticsProperties;
 }
 
 type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
@@ -31,6 +33,7 @@ const capture = (event: string, input: CaptureInput): void => {
     properties: {
       ...input.properties,
       ...(input.personProperties && { $set: input.personProperties }),
+      ...(input.personPropertiesOnce && { $set_once: input.personPropertiesOnce }),
       ...(!input.userID && { $process_person_profile: false })
     },
     ...(input.workspaceID && { groups: { workspace: input.workspaceID } })

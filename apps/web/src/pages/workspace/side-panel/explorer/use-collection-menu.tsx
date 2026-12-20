@@ -27,10 +27,74 @@ const useCollectionMenu = (collectionID: string) => {
   const extensionPageItems = useExtensionPageItems("collection");
   const [{ selection }, { setExpanded, setRenaming, setSelection }] = useTree();
   const [menuOpened, setMenuOpened] = createSignal(false);
+  const [createMenuOpened, setCreateMenuOpened] = createSignal(false);
   const startRenaming = (id: string) => {
     setMenuOpened(false);
+    setCreateMenuOpened(false);
     queueMicrotask(() => setRenaming(id));
   };
+  const getCreateOptions = (): MenuItem[] => {
+    const collection = content.collections.get({ collectionID });
+    const canCreateCollection = Boolean(
+      collection && content.canCollection(collection.id, "collection:create-child")
+    );
+    const canCreateEntry = Boolean(collection && content.canEntry(collection.id, "entry:create"));
+    const createOptions: MenuItem[] = [];
+
+    if (canCreateEntry) {
+      createOptions.push({
+        label: "New entry",
+        icon: "i-lucide:file-plus-2",
+        disabled: content.hasActiveSchemaMigration(collectionID)
+          ? "Schema migration in progress"
+          : false,
+        onClick: () => {
+          if (!collection || content.readOnly(collection.id)) return;
+
+          const entry = content.entries.create({ collectionID });
+
+          startRenaming(markCreated(entry?.id));
+          setExpanded((prev) => {
+            return prev.includes(collectionID) ? prev : [...prev, collectionID];
+          });
+        },
+        shortcut: "$mod+e"
+      });
+    }
+
+    if (canCreateCollection) {
+      createOptions.push({
+        label: "New collection",
+        icon: "i-material-symbols:create-new-folder-outline-rounded",
+        disabled: content.hasActiveSchemaMigration(collectionID)
+          ? "Schema migration in progress"
+          : false,
+        onClick: () => {
+          if (!collection || content.readOnly(collection.id)) return;
+
+          const newCollection = content.collections.create({ parentID: collectionID });
+
+          startRenaming(markCreated(newCollection?.id));
+          setExpanded((prev) => {
+            return prev.includes(collectionID) ? prev : [...prev, collectionID];
+          });
+        },
+        shortcut: "$mod+shift+c"
+      });
+    }
+
+    return createOptions;
+  };
+  const canCreate = () => {
+    return (
+      !content.offline() &&
+      (content.canEntry(collectionID, "entry:create") ||
+        content.canCollection(collectionID, "collection:create-child"))
+    );
+  };
+  const createDropdownOptions = createMemo(() => {
+    return createMenuOpened() ? [getCreateOptions()] : [];
+  });
   // Built only while the menu is open; every row's queries would otherwise run on each change.
   const dropdownOptions = createMemo(() => {
     if (!menuOpened()) return [];
@@ -118,10 +182,6 @@ const useCollectionMenu = (collectionID: string) => {
       const canEditCollection = Boolean(
         collection && content.canCollection(collection.id, "collection:update")
       );
-      const canCreateCollection = Boolean(
-        collection && content.canCollection(collection.id, "collection:create-child")
-      );
-      const canCreateEntry = Boolean(collection && content.canEntry(collection.id, "entry:create"));
       const schema = collection ? content.schemas.get(collection.id) : null;
 
       if (!content.offline() && content.getSchemaMigration(collectionID)) {
@@ -211,49 +271,7 @@ const useCollectionMenu = (collectionID: string) => {
 
       if (schemaOptions.length > 0) opts.push(schemaOptions);
 
-      const createOptions: MenuItem[] = [];
-
-      if (canCreateEntry) {
-        createOptions.push({
-          label: "New entry",
-          icon: "i-lucide:file-plus-2",
-          disabled: content.hasActiveSchemaMigration(collectionID)
-            ? "Schema migration in progress"
-            : false,
-          onClick: () => {
-            if (!collection || content.readOnly(collection.id)) return;
-
-            const entry = content.entries.create({ collectionID });
-
-            startRenaming(markCreated(entry?.id));
-            setExpanded((prev) => {
-              return prev.includes(collectionID) ? prev : [...prev, collectionID];
-            });
-          },
-          shortcut: "$mod+e"
-        });
-      }
-
-      if (canCreateCollection) {
-        createOptions.push({
-          label: "New collection",
-          icon: "i-material-symbols:create-new-folder-outline-rounded",
-          disabled: content.hasActiveSchemaMigration(collectionID)
-            ? "Schema migration in progress"
-            : false,
-          onClick: () => {
-            if (!collection || content.readOnly(collection.id)) return;
-
-            const newCollection = content.collections.create({ parentID: collectionID });
-
-            startRenaming(markCreated(newCollection?.id));
-            setExpanded((prev) => {
-              return prev.includes(collectionID) ? prev : [...prev, collectionID];
-            });
-          },
-          shortcut: "$mod+shift+c"
-        });
-      }
+      const createOptions = getCreateOptions();
 
       if (createOptions.length > 0) opts.push(createOptions);
 
@@ -426,14 +444,22 @@ const useCollectionMenu = (collectionID: string) => {
   });
 
   createEffect(
-    on(menuOpened, (opened) => {
-      if (!opened || selection().includes(collectionID)) return;
+    on([menuOpened, createMenuOpened], (opened) => {
+      if (!opened.some(Boolean) || selection().includes(collectionID)) return;
 
       setSelection([collectionID]);
     })
   );
 
-  return { dropdownOptions, menuOpened, setMenuOpened };
+  return {
+    canCreate,
+    createDropdownOptions,
+    createMenuOpened,
+    dropdownOptions,
+    menuOpened,
+    setCreateMenuOpened,
+    setMenuOpened
+  };
 };
 
 export { useCollectionMenu };

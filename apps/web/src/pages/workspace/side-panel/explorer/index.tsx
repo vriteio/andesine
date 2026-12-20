@@ -8,22 +8,20 @@ import {
 import { PanelLayout } from "@andesine/components/fragments";
 import { useWorkspace } from "#web/context/workspace";
 import {
-  type Card,
   createDebounced,
   createRef,
   DropdownArea,
-  DropdownMenu,
-  IconButton,
   type MenuItem,
   Shortcut,
   Button
 } from "@andesine/components";
-import { type ComponentProps, createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ExplorerCollection } from "./explorer-collection";
 import { ExplorerProvider } from "./explorer-context";
 import { EXPLORER_GESTURE_PROPS } from "./explorer-dnd";
 import { ExplorerEntry } from "./explorer-entry";
+import { ExplorerHeaderMenu } from "./explorer-item-parts";
 import { ExplorerSyncStatusIndicator } from "./explorer-sync-status-indicator";
 import { useExplorerActions } from "./use-explorer-actions";
 import { useEntryPreload } from "./use-entry-preload";
@@ -52,6 +50,7 @@ const Explorer = () => {
   const [pointerInside, setPointerInside] = createSignal(false);
   const [focusInside, setFocusInside] = createSignal(false);
   const [menuOpened, setMenuOpened] = createSignal(false);
+  const [createMenuOpened, setCreateMenuOpened] = createSignal(false);
   const debouncedLoading = createDebounced(content.loading, 100);
   const loading = () => !mounted() || content.loading() || debouncedLoading();
   const getSelectionGroup = (id: string) => {
@@ -167,6 +166,7 @@ const Explorer = () => {
     return [createOptions(), publishingOptions].filter((group) => group.length > 0);
   };
   const hasHeaderOptions = () => headerOptions().length > 0;
+  const hasMoreOptions = () => headerOptions().flat().length > createOptions().length;
   const { collections, entries } = content.tree.getLevel({ parentID: null });
   const collectionOverlays = () => publishing.getCollectionOverlaysInParent(null);
   const pendingCollectionOverlays = () => {
@@ -234,7 +234,7 @@ const Explorer = () => {
                 <div
                   class={clsx(
                     hasHeaderOptions() && "media-mouse:group-hover/explorer-header:opacity-0",
-                    menuOpened() && "opacity-0"
+                    (menuOpened() || createMenuOpened()) && "opacity-0"
                   )}
                 >
                   <ExplorerSyncStatusIndicator
@@ -248,31 +248,27 @@ const Explorer = () => {
                   />
                 </div>
                 <Show when={mounted() && hasHeaderOptions()}>
-                  <div class="md:absolute right-0">
-                    <DropdownMenu
-                      title="Explorer"
-                      cardProps={
-                        {
-                          "class": "w-52",
-                          "data-tree-interaction": ""
-                        } as Partial<ComponentProps<typeof Card>>
-                      }
-                      items={headerOptions()}
-                      mobileSheetDragFromContent={false}
-                      opened={menuOpened()}
-                      portal={false}
-                      setOpened={setMenuOpened}
-                      trigger={() => (
-                        <div
-                          class={clsx(
-                            !menuOpened() &&
-                              "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/explorer-header:opacity-100 md:relative"
-                          )}
-                        >
-                          <IconButton icon="i-lucide:ellipsis-vertical" variant="ghost" />
-                        </div>
-                      )}
-                    />
+                  <div class="flex gap-px md:absolute right-0">
+                    <Show when={createOptions().length > 0}>
+                      <ExplorerHeaderMenu
+                        items={[createOptions()]}
+                        icon="i-lucide:plus"
+                        label="Add"
+                        opened={createMenuOpened()}
+                        setOpened={setCreateMenuOpened}
+                        locked={menuOpened()}
+                      />
+                    </Show>
+                    <Show when={hasMoreOptions()}>
+                      <ExplorerHeaderMenu
+                        items={headerOptions()}
+                        icon="i-lucide:ellipsis-vertical"
+                        label="Explorer options"
+                        opened={menuOpened()}
+                        setOpened={setMenuOpened}
+                        locked={createMenuOpened()}
+                      />
+                    </Show>
                   </div>
                 </Show>
               </>

@@ -55,7 +55,15 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
   ] = useTree();
   const { content } = useWorkspace();
   const publishing = usePublishing();
-  const { dropdownOptions, menuOpened, setMenuOpened } = useCollectionMenu(props.collection.id);
+  const {
+    canCreate,
+    createDropdownOptions,
+    createMenuOpened,
+    dropdownOptions,
+    menuOpened,
+    setCreateMenuOpened,
+    setMenuOpened
+  } = useCollectionMenu(props.collection.id);
   const swipe = useExplorerItemSwipe({
     enabled: () => !publishing.isCollectionReverting(props.collection.id),
     onOpen: () => setMenuOpened(true)
@@ -289,6 +297,7 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
           !content.syncing() &&
           canEditSelection() &&
           !menuOpened() &&
+          !createMenuOpened() &&
           !swipe.swiping(),
         getInitialData: () => {
           const sel = selection();
@@ -423,8 +432,11 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
 
   return {
     BoundaryDropTarget,
+    canCreate,
     closestEdge,
     content,
+    createDropdownOptions,
+    createMenuOpened,
     dropdownOptions,
     isDraggedOver,
     isExpanded,
@@ -434,6 +446,7 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
     renderBottomDropLineAfterSubtree,
     selection,
     setElementRef,
+    setCreateMenuOpened,
     setIsChildOrderDraggedOver,
     setMenuOpened,
     setSubtreeRef,

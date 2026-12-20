@@ -27,8 +27,11 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
   const pageHighlight = useExtensionPageHighlight();
   const {
     BoundaryDropTarget,
+    canCreate,
     closestEdge,
     content,
+    createDropdownOptions,
+    createMenuOpened,
     dropdownOptions,
     isDraggedOver,
     isExpanded,
@@ -37,6 +40,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
     menuOpened,
     renderBottomDropLineAfterSubtree,
     selection,
+    setCreateMenuOpened,
     setElementRef,
     setIsChildOrderDraggedOver,
     setMenuOpened,
@@ -58,6 +62,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
   const schemaOpened = () => Boolean(params.slug) && params.slug === schema()?.id;
   const highlighted = () => schemaOpened() || props.collection.id === pageHighlight();
   const collectionEditorOpened = () => props.collection.id === params.slug || highlighted();
+  const menusOpened = () => menuOpened() || createMenuOpened();
   const schemaMigration = () => content.getSchemaMigration(props.collection.id);
   const restricted = createMemo(() => {
     return content.collections.isRestricted({ collectionID: props.collection.id });
@@ -217,23 +222,39 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                   </div>
                 }
               >
-                <ExplorerItemMenu
-                  title={props.collection.name}
-                  items={dropdownOptions()}
-                  swipe={swipe}
-                  menuOpened={menuOpened()}
-                  setMenuOpened={setMenuOpened}
-                  pinned={collectionEditorOpened() || Boolean(schemaMigration())}
-                  hidden={selection().length > 1}
-                  class={
-                    schemaMigration()
-                      ? "flex w-20 justify-end"
-                      : collectionEditorOpened()
-                        ? "w-7"
-                        : undefined
-                  }
-                />
-                <Show when={!menuOpened() ? schemaMigration() : null} keyed>
+                <div class="flex shrink-0 gap-px">
+                  <Show when={canCreate()}>
+                    <ExplorerItemMenu
+                      title={props.collection.name}
+                      items={createDropdownOptions()}
+                      swipe={swipe}
+                      menuOpened={createMenuOpened()}
+                      setMenuOpened={setCreateMenuOpened}
+                      hidden={selection().length > 1}
+                      icon="i-lucide:plus"
+                      label={`Add to ${props.collection.name}`}
+                      locked={menusOpened()}
+                    />
+                  </Show>
+                  <ExplorerItemMenu
+                    title={props.collection.name}
+                    items={dropdownOptions()}
+                    swipe={swipe}
+                    menuOpened={menuOpened()}
+                    setMenuOpened={setMenuOpened}
+                    locked={menusOpened()}
+                    pinned={collectionEditorOpened() || Boolean(schemaMigration())}
+                    hidden={selection().length > 1}
+                    class={
+                      schemaMigration()
+                        ? "flex w-20 justify-end"
+                        : collectionEditorOpened()
+                          ? "w-7"
+                          : undefined
+                    }
+                  />
+                </div>
+                <Show when={!menusOpened() ? schemaMigration() : null} keyed>
                   {(migration) => (
                     <div
                       class={clsx(
@@ -245,7 +266,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                     </div>
                   )}
                 </Show>
-                <Show when={!schemaMigration() && collectionEditorOpened() && !menuOpened()}>
+                <Show when={!schemaMigration() && collectionEditorOpened() && !menusOpened()}>
                   <ExplorerOpenedIndicator
                     icon="i-lucide:pencil"
                     hideOnHover={selection().length <= 1}

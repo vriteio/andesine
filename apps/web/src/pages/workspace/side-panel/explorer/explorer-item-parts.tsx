@@ -29,8 +29,22 @@ interface ExplorerItemMenuProps {
   class?: string;
   /** The sub-menus' card props; the menu's fixed-width card by default. */
   subMenuCardProps?: ComponentProps<typeof DropdownMenu>["subMenuCardProps"];
+  /** Keeps the trigger visible, e.g. while a sibling menu is open. */
+  locked?: boolean;
+  /** The trigger's icon and accessible label; the options menu by default. */
+  icon?: string;
+  label?: string;
 }
 
+interface ExplorerHeaderMenuProps {
+  items: ComponentProps<typeof DropdownMenu>["items"];
+  icon: string;
+  label: string;
+  opened: boolean;
+  setOpened(opened: boolean): void;
+  /** Keeps the trigger visible, e.g. while a sibling menu is open. */
+  locked?: boolean;
+}
 interface ExplorerOpenedIndicatorProps {
   icon: string;
   /** Shows the menu trigger in its place on hover. */
@@ -55,6 +69,8 @@ interface ExplorerDropHighlightProps {
 const MENU_CARD_PROPS = { "class": "w-52", "data-tree-interaction": "" } as Partial<
   ComponentProps<typeof Card>
 >;
+// The ghost hover matches the side panel's gray, as in the workspace menu.
+const ICON_BUTTON_HOVER = "@hover:bg-base-200 focus-visible:bg-base-200";
 const BADGE_POSITIONS = {
   "top-left": "-top-0.5 -left-0.5",
   "bottom-left": "-bottom-0.5 -left-0.5",
@@ -124,6 +140,7 @@ const ExplorerItemMenu: Component<ExplorerItemMenuProps> = (props) => (
             props.swipe.swiping() && "flex",
             !props.swipe.swiping() &&
               !props.menuOpened &&
+              !props.locked &&
               (props.pinned
                 ? "opacity-20 media-mouse:opacity-0 media-mouse:group-hover:opacity-100"
                 : "opacity-20 media-mouse:hidden media-mouse:group-hover:flex media-mouse:group-hover:opacity-100"),
@@ -135,14 +152,42 @@ const ExplorerItemMenu: Component<ExplorerItemMenuProps> = (props) => (
           }}
         >
           <IconButton
-            aria-label={`${props.title} options`}
-            icon="i-lucide:ellipsis-vertical"
-            class="h-7 w-7"
+            aria-label={props.label ?? `${props.title} options`}
+            icon={props.icon ?? "i-lucide:ellipsis-vertical"}
+            class={clsx("h-7 w-7", ICON_BUTTON_HOVER)}
             iconProps={{ class: "h-4.5 w-4.5" }}
             variant="ghost"
           />
         </div>
       </Show>
+    )}
+  />
+);
+// The explorer header's menu trigger shows on hover with a mouse, and dimmed on touch.
+const ExplorerHeaderMenu: Component<ExplorerHeaderMenuProps> = (props) => (
+  <DropdownMenu
+    title="Explorer"
+    cardProps={MENU_CARD_PROPS}
+    items={props.items}
+    mobileSheetDragFromContent={false}
+    opened={props.opened}
+    portal={false}
+    setOpened={props.setOpened}
+    trigger={() => (
+      <div
+        class={clsx(
+          !props.opened &&
+            !props.locked &&
+            "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/explorer-header:opacity-100 md:relative"
+        )}
+      >
+        <IconButton
+          icon={props.icon}
+          variant="ghost"
+          class={ICON_BUTTON_HOVER}
+          aria-label={props.label}
+        />
+      </div>
     )}
   />
 );
@@ -199,6 +244,7 @@ const ExplorerDropHighlight: Component<ExplorerDropHighlightProps> = (props) => 
 
 export {
   ExplorerDropHighlight,
+  ExplorerHeaderMenu,
   ExplorerIconBadge,
   ExplorerItemIcon,
   ExplorerItemMenu,

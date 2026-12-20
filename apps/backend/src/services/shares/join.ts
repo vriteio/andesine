@@ -201,7 +201,8 @@ const joinShare = async (input: JoinShareInput): Promise<JoinedShare> => {
       account: Boolean(user),
       returning: Boolean(existing),
       share_id: toShareID(share.id)
-    }
+    },
+    personPropertiesOnce: { joined_via: "share" }
   });
 
   return { type: "visitor", token: token.raw };

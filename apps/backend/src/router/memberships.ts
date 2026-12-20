@@ -216,7 +216,8 @@ const membershipsRouter = handlers.router({
       });
       capture("invite_accepted", {
         userID: context.auth.session.userID,
-        workspaceID: result.workspaceID
+        workspaceID: result.workspaceID,
+        personPropertiesOnce: { joined_via: "invite" }
       });
     }
 
