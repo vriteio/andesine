@@ -82,7 +82,7 @@ const identifyAnalytics = (user: AnalyticsUser, workspace: AnalyticsWorkspace): 
     user.createdAt && Date.now() - new Date(user.createdAt).getTime() < NEW_USER_WINDOW_MS
   );
 
-  client.identify(user.id, { name: user.name, email: user.email });
+  client.identify(user.id, { name: user.name, email: user.email, created_at: user.createdAt });
 
   // Client-side sign-up for ad pixels (e.g. X); sign-ins on a new browser also send `$identify`.
   if (firstIdentify && newUser) client.capture("sign_up_converted");

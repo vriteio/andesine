@@ -2482,6 +2482,10 @@
             "type": "string",
             "description": "ID of the collection with the example content"
           },
+          "onboardingPending": {
+            "type": "boolean",
+            "description": "Whether the workspace waits for the welcome page to add its first content"
+          },
           "permissions": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/Permission" },
@@ -2516,6 +2520,7 @@
           "id",
           "name",
           "userID",
+          "onboardingPending",
           "permissions",
           "admin",
           "guest",

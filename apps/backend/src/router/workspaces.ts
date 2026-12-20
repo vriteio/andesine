@@ -5,7 +5,7 @@ import { toUserID, toUUID } from "@andesine/contracts/primitives";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
 import { Workspaces } from "#backend/services/workspaces";
 import { api } from "./implement";
-import { trackEvent } from "#backend/lib/analytics";
+import { capture, trackEvent } from "#backend/lib/analytics";
 
 const handlers = api.workspaces;
 const authorizedHandlers = handlers.use(authorized);
@@ -79,6 +79,19 @@ const workspacesRouter = handlers.router({
       }
     });
     trackEvent("workspace_deleted", context.auth);
+
+    return result;
+  }),
+  applyTemplate: authorizedHandlers.applyTemplate.handler(async ({ context, input }) => {
+    const result = await Workspaces.applyTemplate({ auth: context.auth, template: input.template });
+
+    // Server-side: template entries aren't the user's own, and ad blockers can't drop use_case.
+    capture("template_applied", {
+      userID: getUserAuthorization(context.auth)?.userID,
+      workspaceID: context.auth.workspaceID,
+      properties: { template: input.template, source: context.auth.type },
+      personProperties: { use_case: input.template === "guide" ? "skipped" : input.template }
+    });
 
     return result;
   }),

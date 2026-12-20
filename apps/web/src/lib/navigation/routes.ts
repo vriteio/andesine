@@ -60,6 +60,7 @@ const ConnectPage = lazy(() => import("../../pages/auth/connect/page"));
 const EmailPage = lazy(() => import("../../pages/auth/email/page"));
 const SignInPage = lazy(() => import("../../pages/auth/sign-in/page"));
 const SignUpPage = lazy(() => import("../../pages/auth/sign-up/page"));
+const WelcomePage = lazy(() => import("../../pages/auth/welcome/page"));
 const InvitePage = lazy(() => import("../../pages/invite/page"));
 const SharePage = lazy(() => import("../../pages/share/page"));
 const UnsubscribePage = lazy(() => import("../../pages/unsubscribe/page"));
@@ -269,6 +270,7 @@ const routes: RouteDefinition[] = [
     children: [
       { path: "/sign-in", component: SignInPage },
       { path: "/sign-up", component: SignUpPage },
+      { path: "/welcome", component: WelcomePage },
       { path: "/email", component: EmailPage },
       { path: "/device", component: DevicePage },
       { path: "/connect", component: ConnectPage }

@@ -1,5 +1,5 @@
 import { permissionType } from "../entities/roles";
-import { workspaceType } from "../entities/workspaces";
+import { workspaceTemplateType, workspaceType } from "../entities/workspaces";
 import { id } from "../primitives/id";
 import * as z from "zod";
 import { baseContract, sessionContract, guestContract } from "./base";
@@ -13,6 +13,9 @@ const workspaceListItemType = workspaceSummaryType.extend({
   userID: id().describe("ID of the user associated with this workspace membership"),
   currentEntryID: id().optional().describe("ID of the member's latest active entry"),
   exampleCollectionID: id().optional().describe("ID of the collection with the example content"),
+  onboardingPending: z
+    .boolean()
+    .describe("Whether the workspace waits for the welcome page to add its first content"),
   permissions: z.array(permissionType).describe("Permissions granted to the current member"),
   admin: z.boolean().describe("Whether the current member has the system admin role"),
   guest: z
@@ -61,6 +64,12 @@ const workspacesContract = baseContract.router({
   delete: sessionContract.output(
     z.object({
       workspaceID: id().nullable().describe("The user's fallback workspace after deletion")
+    })
+  ),
+  applyTemplate: sessionContract.input(z.object({ template: workspaceTemplateType })).output(
+    z.object({
+      collectionID: id().describe("ID of the template collection"),
+      entryID: id().describe("ID of the first template entry")
     })
   ),
   switch: guestContract

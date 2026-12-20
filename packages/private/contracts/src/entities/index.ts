@@ -26,8 +26,8 @@ export {
 export type { GuestPolicy, Membership, MembershipKind } from "./memberships";
 export { inviteStatusType, inviteType } from "./invitations";
 export type { Invite } from "./invitations";
-export { workspaceType } from "./workspaces";
-export type { Workspace } from "./workspaces";
+export { workspaceTemplateType, workspaceType } from "./workspaces";
+export type { Workspace, WorkspaceTemplate } from "./workspaces";
 export { usageRecordType } from "./usage";
 export type { UsageRecord } from "./usage";
 export {

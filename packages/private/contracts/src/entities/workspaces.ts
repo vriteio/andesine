@@ -11,6 +11,10 @@ const workspaceType = z.object({
   subscriptionData: z.string().optional().describe("JSON-stringified subscription data"),
   subscriptionExpiresAt: z.iso.datetime().optional().describe("Billing cycle expiration")
 });
+const workspaceTemplateType = z
+  .enum(["docs", "knowledge_base", "headless_cms", "central_hub", "guide"])
+  .describe("First content of a new workspace: a use-case template, or the general guide");
 type Workspace = z.infer<typeof workspaceType>;
-export { workspaceType };
-export type { Workspace };
+type WorkspaceTemplate = z.infer<typeof workspaceTemplateType>;
+export { workspaceTemplateType, workspaceType };
+export type { Workspace, WorkspaceTemplate };

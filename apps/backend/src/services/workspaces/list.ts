@@ -20,6 +20,7 @@ interface WorkspaceListItem extends Pick<Workspace, "id" | "name" | "logo"> {
   userID: string;
   currentEntryID?: string;
   exampleCollectionID?: string;
+  onboardingPending: boolean;
   permissions: Permission[];
   admin: boolean;
   guest: boolean;
@@ -55,7 +56,8 @@ const listWorkspaces = async (input: {
       accessRequestedAt: memberships.accessRequestedAt,
       guestReactivation: workspaces.guestReactivation,
       subscriptionPlan: workspaces.subscriptionPlan,
-      exampleCollectionID: workspaces.exampleCollectionID
+      exampleCollectionID: workspaces.exampleCollectionID,
+      onboardingPending: workspaces.onboardingPending
     })
     .from(memberships)
     .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceID))
@@ -115,6 +117,7 @@ const listWorkspaces = async (input: {
         // Guests may not see the example collection.
         exampleCollectionID:
           row.exampleCollectionID && !guest ? toCollectionID(row.exampleCollectionID) : undefined,
+        onboardingPending: row.onboardingPending,
         permissions,
         admin: !guest && row.baseRole === "admin",
         guest,

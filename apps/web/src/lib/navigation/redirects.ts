@@ -2,6 +2,15 @@ import { config } from "#web/lib/api";
 import { authClient } from "#web/lib/api";
 import { validateWorkspaceID } from "#web/lib/validation";
 
+interface WelcomeWorkspace {
+  admin: boolean;
+  onboardingPending: boolean;
+}
+
+/** A new workspace waits for its admin to pick its first content on the welcome page. */
+const needsWelcome = (workspace?: WelcomeWorkspace): boolean => {
+  return Boolean(workspace?.admin && workspace.onboardingPending);
+};
 const normalizeRedirectTo = (value?: string | null): string | null => {
   const redirectTo = value?.trim();
 
@@ -62,5 +71,6 @@ export {
   getPostAuthRedirectPath,
   normalizeRedirectTo,
   redirectAfterAuth,
+  needsWelcome,
   toCallbackURL
 };

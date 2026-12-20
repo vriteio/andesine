@@ -1,28 +1,12 @@
-import { memberships, workspaces } from "@andesine/server/database";
-import { toUUID } from "@andesine/contracts/primitives";
 import { type SchemaDefinition } from "@andesine/contracts/schema";
-import { db } from "#backend/lib/adapters";
-import { enqueueCurrentEntrySync } from "#backend/lib/queue";
-import { config } from "#backend/lib/config";
-import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
-import {
-  createExampleGuide,
-  type ExampleCollection,
-  type ExampleEntry
-} from "#backend/lib/onboarding";
-import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
+import { type SessionData } from "#backend/lib/policy";
 import { Collections } from "#backend/services/collections";
 import { Comments } from "#backend/services/comments";
 import { Entries } from "#backend/services/entries";
-import { Memberships } from "#backend/services/memberships";
 import { Publishing } from "#backend/services/publishing";
 import { Schema } from "#backend/services/schemas";
-import { count, eq } from "drizzle-orm";
+import { type ExampleCollection, type ExampleEntry } from "#backend/lib/onboarding";
 
-interface SeedExampleContentInput {
-  workspaceID: string;
-  userID: string;
-}
 interface SeededCollection {
   id: string;
   entries: ExampleEntry[];
@@ -57,6 +41,7 @@ const applyExampleSchema = async (
     const stopped = status === "failed" || Date.now() > deadline;
 
     if (status === "completed") return;
+
     if (stopped) {
       throw new Error(`Example schema migration didn't complete (${status})`);
     }
@@ -116,49 +101,5 @@ const seedEntries = async (context: SeedContext): Promise<void> => {
   }
 };
 
-/** Adds the example content to the user's first workspace (every workspace outside production). */
-const seedExampleContent = async (input: SeedExampleContentInput): Promise<boolean> => {
-  const [{ value: membershipCount }] = await db
-    .select({ value: count() })
-    .from(memberships)
-    .where(eq(memberships.userID, toUUID(input.userID)));
-
-  const firstWorkspace = membershipCount === 1;
-  const development = config.NODE_ENV !== "production";
-
-  if (!firstWorkspace && !development) return false;
-
-  const auth = await resolveUserAuthorization({
-    userID: input.userID,
-    type: "session",
-    headers: new Headers({ "x-workspace-id": input.workspaceID })
-  });
-  const context: SeedContext = {
-    auth,
-    contributorIDs: [getUserAuthorization(auth)!.memberID],
-    collections: [],
-    entryIDs: []
-  };
-
-  for (const example of createExampleGuide(config.PUBLIC_API_URL)) {
-    await seedCollection(context, example);
-  }
-
-  await seedEntries(context);
-  // The welcome entry is created last; without a current entry, the app opens any entry.
-  await Memberships.setCurrentEntry({
-    auth,
-    entryID: context.entryIDs[context.entryIDs.length - 1]
-  });
-
-  await db
-    .update(workspaces)
-    .set({ exampleCollectionID: toUUID(context.collections[0].id) })
-    .where(eq(workspaces.id, toUUID(input.workspaceID)));
-
-  await enqueueCurrentEntrySync({ workspaceID: input.workspaceID, entryIDs: context.entryIDs });
-
-  return true;
-};
-
-export { seedExampleContent };
+export { seedCollection, seedEntries };
+export type { SeedContext };

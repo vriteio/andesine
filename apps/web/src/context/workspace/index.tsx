@@ -32,6 +32,7 @@ interface WorkspaceInfo {
   userID: string;
   currentEntryID?: string;
   exampleCollectionID?: string;
+  onboardingPending: boolean;
   permissions: Permission[];
   admin: boolean;
   guest: boolean;

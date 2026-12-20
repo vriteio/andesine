@@ -5,10 +5,10 @@ import { db } from "#backend/lib/adapters";
 import { createInitialPublishingChannel } from "#backend/lib/publishing";
 import { PUBLISHED_CHANNEL_CODE } from "@andesine/contracts/publishing";
 import { ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { capture } from "#backend/lib/analytics";
-import { seedExampleContent } from "./seed-example-content";
+import { config } from "#backend/lib/config";
 
 const DEFAULT_ROLES: Array<{
   name: string;
@@ -26,7 +26,16 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
   const userID = toUUID(input.userID);
 
   const workspace = await db.transaction(async (tx) => {
-    const [workspace] = await tx.insert(workspaces).values({ name: input.name }).returning();
+    const [{ value: membershipCount }] = await tx
+      .select({ value: count() })
+      .from(memberships)
+      .where(eq(memberships.userID, userID));
+    // The welcome page adds content to the user's first workspace (every workspace outside production).
+    const onboardingPending = membershipCount === 0 || config.NODE_ENV !== "production";
+    const [workspace] = await tx
+      .insert(workspaces)
+      .values({ name: input.name, onboardingPending })
+      .returning();
 
     const createdRoles = await tx
       .insert(roles)
@@ -70,22 +79,17 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
       .set({ currentWorkspaceID: workspace.id, updatedAt: new Date() })
       .where(eq(users.id, userID));
 
-    return { id: toWorkspaceID(workspace.id), name: workspace.name };
+    return {
+      id: toWorkspaceID(workspace.id),
+      name: workspace.name,
+      onboardingPending: workspace.onboardingPending
+    };
   });
-
-  let exampleContent = false;
-
-  // The workspace is usable without the example content, so a failed seed is only logged.
-  try {
-    exampleContent = await seedExampleContent({ workspaceID: workspace.id, userID: input.userID });
-  } catch (error) {
-    console.error("Failed to add example content", { workspaceID: workspace.id, error });
-  }
 
   capture("workspace_created", {
     userID: input.userID,
     workspaceID: workspace.id,
-    properties: { example_content: exampleContent }
+    properties: { onboarding_pending: workspace.onboardingPending }
   });
 
   return workspace;

@@ -18,7 +18,7 @@ import { LayoutProvider } from "./context/layout";
 import { GuestAccessPaused } from "./components/guest-access-paused";
 import { authClient, client, config } from "./lib/api";
 import { getRequestEvent } from "solid-js/web";
-import { appendRedirectTo, normalizeRedirectTo, routes } from "./lib/navigation";
+import { appendRedirectTo, needsWelcome, normalizeRedirectTo, routes } from "./lib/navigation";
 import { validateWorkspaceID } from "./lib/validation";
 import { isOffline, readOfflineState } from "./lib/offline";
 
@@ -63,6 +63,7 @@ const rootRedirectQuery = query(async () => {
   if (error && isOffline() && offlineState) return { success: true };
   const isAuthRoute = url.pathname.startsWith("/auth");
   const isInviteRoute = url.pathname === "/invite";
+  const isWelcomeRoute = pathname === "/auth/welcome";
   const isNewWorkspaceRoute = url.pathname === "/new-workspace";
   const pathSegments = url.pathname.split("/").filter(Boolean);
   const workspaceID = pathSegments[0] || "";
@@ -76,7 +77,7 @@ const rootRedirectQuery = query(async () => {
 
     if (isOAuthSignIn) throw redirect(appendRedirectTo("/auth/sign-in", consentPath));
 
-    if (!isAuthRoute || isConnectRoute) {
+    if (!isAuthRoute || isConnectRoute || isWelcomeRoute) {
       throw redirect(appendRedirectTo("/auth/sign-in", `${url.pathname}${url.search}`));
     }
 
@@ -94,6 +95,16 @@ const rootRedirectQuery = query(async () => {
       return { success: true };
     }
 
+    if (isWelcomeRoute) {
+      const welcomeWorkspaceID = url.searchParams.get("workspaceID") || currentWorkspaceID || "";
+      const workspaces = await client.workspaces.list();
+      const welcomeWorkspace = workspaces.find(({ id }) => id === welcomeWorkspaceID);
+
+      if (needsWelcome(welcomeWorkspace)) return { success: true };
+
+      throw redirect(`/${welcomeWorkspace?.id ?? currentWorkspaceID ?? ""}`);
+    }
+
     if (redirectTo) {
       throw redirect(redirectTo);
     }
@@ -105,7 +116,10 @@ const rootRedirectQuery = query(async () => {
     if (workspaceID && validateWorkspaceID(workspaceID)) {
       if (isWorkspaceEditor) {
         const workspaces = await client.workspaces.list();
-        const currentEntryID = workspaces.find(({ id }) => id === workspaceID)?.currentEntryID;
+        const workspace = workspaces.find(({ id }) => id === workspaceID);
+        const currentEntryID = workspace?.currentEntryID;
+
+        if (needsWelcome(workspace)) throw redirect(`/auth/welcome?workspaceID=${workspaceID}`);
 
         if (currentEntryID) {
           throw redirect(`/${workspaceID}/${currentEntryID}`);

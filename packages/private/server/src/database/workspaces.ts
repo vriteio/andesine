@@ -65,6 +65,8 @@ const workspaces = pgTable(
     maxShareExpiryDays: integer("max_share_expiry_days"),
     deactivateInactiveGuests: boolean("deactivate_inactive_guests").notNull().default(true),
     guestReactivation: guestReactivationEnum("guest_reactivation").notNull().default("automatic"),
+    /** Set on a new workspace that waits for the welcome page to add its first content. */
+    onboardingPending: boolean("onboarding_pending").notNull().default(false),
     exampleCollectionID: uuid("example_collection_id").references(
       (): AnyPgColumn => collections.id,
       { onDelete: "set null" }

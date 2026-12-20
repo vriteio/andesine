@@ -1,3 +1,4 @@
+import { applyWorkspaceTemplate } from "./apply-template";
 import { beginWorkspaceDeletion } from "./begin-deletion";
 import { cancelWorkspaceDeletion } from "./cancel-deletion";
 import { listWorkspaces } from "./list";
@@ -9,6 +10,7 @@ import { destroyWorkspace } from "./destroy";
 import { switchWorkspace } from "./switch";
 
 const Workspaces = {
+  applyTemplate: applyWorkspaceTemplate,
   beginDeletion: beginWorkspaceDeletion,
   cancelDeletion: cancelWorkspaceDeletion,
   list: listWorkspaces,
