@@ -4,7 +4,8 @@ import { rankBetweenNeighbors, toUUID, toWorkspaceID } from "@andesine/contracts
 import { db } from "#backend/lib/adapters";
 import { createInitialPublishingChannel } from "#backend/lib/publishing";
 import { PUBLISHED_CHANNEL_CODE } from "@andesine/contracts/publishing";
-import { ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
+import { HIDDEN_COLLECTION_NAMES, ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
+import { HIDDEN_COLLECTION_RANKS } from "#backend/lib/content";
 import { count, eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { capture } from "#backend/lib/analytics";
@@ -56,12 +57,26 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
       });
     }
 
-    await tx.insert(collections).values({
-      workspaceID: workspace.id,
-      parentID: null,
-      name: ROOT_COLLECTION_NAME,
-      rank: rankBetweenNeighbors()
-    });
+    const [root] = await tx
+      .insert(collections)
+      .values({
+        workspaceID: workspace.id,
+        parentID: null,
+        name: ROOT_COLLECTION_NAME,
+        rank: rankBetweenNeighbors()
+      })
+      .returning({ id: collections.id });
+
+    await tx.insert(collections).values(
+      HIDDEN_COLLECTION_NAMES.map((name, index) => {
+        return {
+          workspaceID: workspace.id,
+          parentID: root.id,
+          name,
+          rank: HIDDEN_COLLECTION_RANKS[index]
+        };
+      })
+    );
     await createInitialPublishingChannel(tx, {
       workspaceID: workspace.id,
       code: PUBLISHED_CHANNEL_CODE,

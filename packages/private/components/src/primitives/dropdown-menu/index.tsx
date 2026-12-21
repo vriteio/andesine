@@ -144,7 +144,7 @@ const MenuItems = <O extends MenuItem>(props: MenuItemsProps<O>) => (
                       shade={props.cardProps?.shade ?? true}
                       class={clsx(
                         `:base-2: z-50 flex flex-col p-1 transform min-w-32 rounded-[0.625rem] pointer-events-auto transition duration-150 shadow-gray-900/8 dark:shadow-black/40 min-w-48 bg-base-0`,
-                        props.cardProps?.class
+                        option.subMenuClass ?? props.cardProps?.class
                       )}
                       style={{
                         "transform-origin": "var(--transform-origin)",

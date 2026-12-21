@@ -52,6 +52,8 @@ export type {
   EditorCommentThread,
   EditorImages,
   EditorLinks,
+  EditorTemplate,
+  EditorTemplates,
   EditorPeople,
   EditorPerson,
   EditorImageAsset,

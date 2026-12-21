@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from "@solidjs/router";
+import { createAsync, useParams, useSearchParams } from "@solidjs/router";
 import { type Component, createMemo, createSignal, For, Show, Suspense } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
 import { useRouteData } from "#web/lib/navigation";
@@ -9,8 +9,11 @@ import { RightSidePanelToggle, useRightSidePanelOptions } from "./right-side-pan
 import {
   createPublishedVersionDetailsResponse,
   createSchemaVersionDetailsResponse,
-  createVersionDetailsResponse
+  createVersionDetailsResponse,
+  trashEntryQuery
 } from "#web/lib/data";
+import { TrashEntryActions } from "./entry/trash-entry-actions";
+import { TimeAgo } from "#web/components/time-ago";
 import { PublishingMenu } from "./publishing-menu";
 import { EditingModeMenu } from "./editing-mode-menu";
 import { ShareButton } from "./share-dialog";
@@ -31,6 +34,9 @@ const EditorToolbar: Component = () => {
   const snapshotID = () => {
     return typeof searchParams.snapshotID === "string" ? searchParams.snapshotID : "";
   };
+  const trashView = () => Boolean(searchParams.trash);
+  // Read-only views have no editing, publishing or sharing.
+  const readOnlyView = () => Boolean(versionID() || trashView());
   const comparing = () => Boolean(searchParams.compare);
   const inlineComparison = () => searchParams.compareView === "inline";
   const comparisonLayoutLabel = () => (inlineComparison() ? "Show side by side" : "Show inline");
@@ -48,6 +54,14 @@ const EditorToolbar: Component = () => {
     return snapshotID() ? publishedVersionResponse()?.result : versionResponse()?.result;
   };
   const schemaVersion = () => schemaVersionResponse()?.result;
+  const trashEntryResponse = createAsync(async () => {
+    return trashView() && params.slug ? trashEntryQuery(params.slug) : undefined;
+  });
+  const trashEntry = () => {
+    const result = trashEntryResponse.latest?.result;
+
+    return result?.id === params.slug ? result : undefined;
+  };
   const collection = createMemo(() => {
     if (!params.slug?.startsWith("coll_") || routeData()) return null;
 
@@ -85,7 +99,7 @@ const EditorToolbar: Component = () => {
   const rightSidePanelOptions = useRightSidePanelOptions();
   // No document is open, or it wasn't found; those views show their own message.
   const documentMissing = () => {
-    if (routeData() || versionID()) return false;
+    if (routeData() || readOnlyView()) return false;
     if (!params.slug) return true;
 
     const documentSlug = params.slug.startsWith("ent_") || params.slug.startsWith("sch_");
@@ -106,6 +120,7 @@ const EditorToolbar: Component = () => {
     }
 
     if (!params.slug) return [];
+    if (trashView()) return trashEntry() ? [{ label: trashEntry()!.name }] : [];
 
     const currentCollection = collection();
     const currentEntry = entry();
@@ -252,6 +267,20 @@ const EditorToolbar: Component = () => {
                 </Show>
               </Suspense>
             </Show>
+            <Show when={trashEntry()}>
+              {(deleted) => (
+                <>
+                  <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
+                  <Button badge variant="ghost" class="m-0.5 max-w-64 gap-1 p-0.5 text-sm">
+                    <span class="h-3.5 w-3.5 shrink-0 text-base-400 i-lucide:trash-2" />
+                    <span class="flex min-w-0 items-center">
+                      Deleted
+                      <TimeAgo class="ml-1" date={deleted().deletedAt} placement="bottom" />
+                    </span>
+                  </Button>
+                </>
+              )}
+            </Show>
             <div class="flex-1" />
           </span>
         </Show>
@@ -282,7 +311,10 @@ const EditorToolbar: Component = () => {
             />
           </Tooltip>
         </Show>
-        <Show when={!versionID() && hasSuggestions() && !canSuggest()}>
+        <Show when={trashView()}>
+          <TrashEntryActions />
+        </Show>
+        <Show when={!readOnlyView() && hasSuggestions() && !canSuggest()}>
           <Tooltip
             content={comments.suggestionsShown() ? "Hide suggestions" : "Show suggestions"}
             placement="bottom"
@@ -297,14 +329,14 @@ const EditorToolbar: Component = () => {
             />
           </Tooltip>
         </Show>
-        <Show when={!versionID() && entry()}>
+        <Show when={!readOnlyView() && entry()}>
           {(currentEntry) => (
             <div class="hidden md:block">
               <PublishingMenu entryID={currentEntry().id} onShownChange={setPublishingShown} />
             </div>
           )}
         </Show>
-        <Show when={!versionID() && canSuggest()}>
+        <Show when={!readOnlyView() && canSuggest()}>
           <EditingModeMenu
             suggesting={suggesting()}
             canEdit={canUpdate()}
@@ -314,7 +346,7 @@ const EditorToolbar: Component = () => {
             setSuggestionsShown={comments.setSuggestionsShown}
           />
         </Show>
-        <Show when={!content.offline() && !versionID() && schema() && schemaCollection()}>
+        <Show when={!content.offline() && !readOnlyView() && schema() && schemaCollection()}>
           <SchemaApplication
             schemaID={schema()!.id}
             collectionID={schemaCollection()!.id}
@@ -322,12 +354,12 @@ const EditorToolbar: Component = () => {
             hasUnappliedChanges={schema()!.hasUnappliedChanges}
           />
         </Show>
-        <Show when={!versionID() && !content.offline() && canShare()}>
+        <Show when={!readOnlyView() && !content.offline() && canShare()}>
           <ShareButton entryID={entry()!.id} entryName={entry()!.name} />
         </Show>
         <RightSidePanelToggle />
         <MobileRightSidePanelMenu
-          entryID={!versionID() ? entry()?.id : undefined}
+          entryID={!readOnlyView() ? entry()?.id : undefined}
           entryTitle={items().at(-1)?.label}
         />
       </div>

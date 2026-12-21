@@ -583,6 +583,7 @@ const EditorContent: Component<EditorProps> = (props) => {
             elementViews={props.elementViews}
             links={props.links}
             icons={props.icons}
+            templates={props.templates}
             menuContainerRef={menuContainerRef}
             notify={(type, text) => props.notify?.(type, text)}
           >
@@ -601,6 +602,7 @@ const EditorContent: Component<EditorProps> = (props) => {
                         menuContainerRef={menuContainerRef}
                         mode={props.mode || "entry"}
                         elementViews={props.elementViews}
+                        templates={props.templates}
                       />
                       <BubbleMenu
                         editor={currentEditor}

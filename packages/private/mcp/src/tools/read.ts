@@ -6,6 +6,7 @@ import {
   entryURL,
   resolveEntryID,
   runTool,
+  TRASH_PATH,
   type ToolContext
 } from "../context";
 import { getSchemaFieldName, type ResolvedSchemaField } from "@andesine/contracts/schema";
@@ -15,6 +16,7 @@ interface TreeCollection {
   id: string;
   name: string;
   path: string;
+  hidden?: boolean;
   // Missing when the schema state is unavailable, e.g. during a schema migration.
   schemaEnabled?: boolean;
   // Missing when the depth limit stopped the listing.
@@ -200,7 +202,7 @@ const registerFetch = (server: McpServer, context: ToolContext) => {
   );
 };
 const listCollections = async (context: ToolContext, path: string) => {
-  const collections: Array<{ id: string; name: string; path: string }> = [];
+  const collections: Array<{ id: string; name: string; path: string; hidden: boolean }> = [];
 
   let cursor: string | undefined;
 
@@ -208,7 +210,8 @@ const listCollections = async (context: ToolContext, path: string) => {
     const page = await context.client.collections.list({
       collectionPath: path,
       cursor,
-      limit: PAGE_SIZE
+      limit: PAGE_SIZE,
+      includeHidden: true
     });
 
     collections.push(...page.data);
@@ -223,7 +226,7 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
     {
       title: "List collections and entries",
       description:
-        "Lists the collections and entries under a collection path, to the given depth. schemaEnabled tells whether a collection has a schema, also an inherited one. A collection at the depth limit has no collections or entries fields, because they weren't listed. Large trees are cut at 300 items with truncated set; narrow the path to see more.",
+        "Lists the collections and entries under a collection path, to the given depth. schemaEnabled tells whether a collection has a schema, also an inherited one. A collection at the depth limit has no collections or entries fields, because they weren't listed. Large trees are cut at 300 items with truncated set; narrow the path to see more. hidden marks the built-in collections (.Agent, .Templates, .Trash) and their content, which are never published. /.Trash lists deleted items with their old paths; move restores one, and delete removes it for good.",
       inputSchema: {
         path: z.string().default("/").describe("Collection path, or / for the top level"),
         depth: z.number().int().min(1).max(MAX_TREE_DEPTH).default(1)
@@ -238,6 +241,17 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
         collections: [],
         entries: []
       };
+
+      if (root.path === TRASH_PATH) {
+        const { data } = await context.client.trash.list({});
+        const items = data
+          .filter(({ parentID }) => !parentID)
+          .map(({ id, kind, name, path: oldPath, deletedAt, published }) => {
+            return { id, kind, name, path: `${TRASH_PATH}${oldPath}`, deletedAt, published };
+          });
+
+        return { path: root.path, items, truncated: false };
+      }
 
       const metadata = await context.client.typeMetadata
         .getCurrent(root.path === "/" ? {} : { collections: [root.path] })
@@ -272,11 +286,14 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
                 MAX_TREE_ITEMS - items - listedCollections.length
               );
 
-              node.collections = listedCollections.map(({ id, name, path: collectionPath }) => {
+              node.collections = listedCollections.map((collection) => {
+                const { id, name, hidden, path: collectionPath } = collection;
+
                 return {
                   id,
                   name,
                   path: collectionPath,
+                  ...(hidden && { hidden }),
                   schemaEnabled: schemaEnabled.get(collectionPath)
                 };
               });

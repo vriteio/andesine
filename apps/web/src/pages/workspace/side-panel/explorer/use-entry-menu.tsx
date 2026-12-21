@@ -5,11 +5,13 @@ import { useExtensionPageItems } from "#web/components/extensions/page-menu-item
 import { useClipboard } from "#web/context/clipboard";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
+import { useNotify } from "#web/context/notifications";
 import { usePublishingActions } from "./publishing-actions";
 
 const useEntryMenu = (entryID: string) => {
   const { copyText } = useClipboard();
   const { content } = useWorkspace();
+  const notify = useNotify();
   const publishing = usePublishing();
   const publishingActions = usePublishingActions();
   const extensionPageItems = useExtensionPageItems("entry");
@@ -105,6 +107,31 @@ const useEntryMenu = (entryID: string) => {
           shortcut: "f2",
           onClick: () => {
             if (canEdit && !content.readOnly(entry?.collectionID || null)) startRenaming();
+          }
+        });
+      }
+
+      const templatesID = content.collections.getBuiltInID({ name: ".Templates" });
+      const canSaveAsTemplate =
+        entry &&
+        templatesID &&
+        !content.collections.getBuiltInName({ collectionID: entry.collectionID ?? null }) &&
+        content.canEntry(templatesID, "entry:create");
+
+      if (canSaveAsTemplate && !content.offline()) {
+        entryOptions.push({
+          label: "Save as template",
+          icon: "i-lucide:layout-template",
+          onClick: () => {
+            const template = content.entries.create({
+              collectionID: templatesID,
+              templateID: entryID
+            });
+
+            // Templates are hidden by default, so the copy shows nowhere else.
+            if (template) {
+              notify({ type: "success", text: `Saved to templates as ${template.name}` });
+            }
           }
         });
       }

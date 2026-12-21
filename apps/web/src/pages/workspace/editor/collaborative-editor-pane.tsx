@@ -1,5 +1,6 @@
 import { createEntryImages } from "./images";
 import { useEditorLinks } from "./links";
+import { useEditorTemplates } from "./templates";
 import { ICON_PICKER_SETS, loadIconSet } from "#web/lib/extensions/icon-masks";
 import { pruneCachedImages } from "#web/context/workspace/image-cache";
 import { getWorkspaceDatabaseName } from "#web/context/workspace/indexeddb";
@@ -118,7 +119,11 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
   };
   // Read in editor transactions; a ternary in the prop would create a memo outside a root.
   const schemaFields = () => (editable() ? props.schemaFields : undefined);
-  const links = useEditorLinks(() => props.workspaceID);
+  const links = useEditorLinks(
+    () => props.workspaceID,
+    () => props.documentID
+  );
+  const templates = useEditorTemplates(() => props.documentID);
   const images = createMemo(() => {
     const entryID = props.documentID;
     const userID = props.user?.id;
@@ -281,6 +286,7 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
                 <Editor
                   images={images()}
                   links={props.mode === "schema" ? undefined : links}
+                  templates={props.mode === "schema" || !editable() ? undefined : templates}
                   icons={EDITOR_ICONS}
                   class={EDITOR_CONTENT_PADDING}
                   doc={documentID}

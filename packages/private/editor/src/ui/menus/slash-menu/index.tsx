@@ -8,8 +8,13 @@ import {
 } from "solid-js";
 import { createSlashMenuPlugin, slashMenuPluginKey } from "./plugin";
 import { type Editor } from "@tiptap/core";
-import { createElementViewItems, createSlashMenuItems, withElementItems } from "./items";
-import type { EditorMode, ElementViews } from "#editor/client-types";
+import {
+  createElementViewItems,
+  createSlashMenuItems,
+  createTemplateItems,
+  withElementItems
+} from "./items";
+import type { EditorMode, EditorTemplates, ElementViews } from "#editor/client-types";
 import { MobileSlashMenuTrigger } from "./mobile-trigger";
 
 interface SlashMenuProps {
@@ -17,12 +22,14 @@ interface SlashMenuProps {
   menuContainerRef: Accessor<HTMLElement | null>;
   mode: EditorMode;
   elementViews?: ElementViews;
+  templates?: EditorTemplates;
 }
 
 const SlashMenu: Component<SlashMenuProps> = (props) => {
   const menuItems = createSlashMenuItems();
   const elementItems = createMemo(() => createElementViewItems(props.elementViews?.list() ?? []));
-  const items = () => withElementItems(menuItems, elementItems());
+  const templateItems = createMemo(() => createTemplateItems(props.templates));
+  const items = () => [...withElementItems(menuItems, elementItems()), ...templateItems()];
 
   createEffect(() => {
     const slashMenuPlugin = createSlashMenuPlugin({

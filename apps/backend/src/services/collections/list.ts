@@ -9,6 +9,7 @@ import { withAuthorization } from "#backend/lib/policy";
 interface ListCollectionsInput extends CollectionSelector {
   cursor?: string;
   limit?: number;
+  includeHidden?: boolean;
 }
 
 const listCollections = withAuthorization<
@@ -39,8 +40,9 @@ const listCollections = withAuthorization<
     const parent = collectionsByID.get(parentID);
     const siblings = (parent?.descendants || []).flatMap((collectionID) => {
       const collection = collectionsByID.get(collectionID);
+      const included = collection && (!collection.hidden || parent?.hidden || input.includeHidden);
 
-      return collection ? [collection] : [];
+      return included ? [collection] : [];
     });
     let startIndex = 0;
 

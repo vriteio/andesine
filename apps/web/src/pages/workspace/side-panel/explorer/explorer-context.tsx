@@ -1,4 +1,13 @@
-import { createMemo, type ParentComponent } from "solid-js";
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  type ParentComponent,
+  useContext
+} from "solid-js";
 import { useParams } from "@solidjs/router";
 import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "@andesine/components/tree";
 import { getRequestEvent } from "solid-js/web";
@@ -6,8 +15,17 @@ import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
 import { sortExplorerCollectionIDs } from "./sort-collections";
 import { sortExplorerEntryIDs } from "./sort-entries";
+import { createExplorerTrash, ExplorerTrashProvider, TRASH_ID_PREFIX } from "./trash-context";
+
+interface ExplorerView {
+  /** Whether the built-ins, e.g. `.Trash`, show at the root. */
+  showHidden: Accessor<boolean>;
+  setShowHidden(show: boolean): void;
+}
 
 const EXPLORER_STATE_COOKIE = "explorer-state";
+const SHOW_HIDDEN_COOKIE_PREFIX = "explorer-show-hidden-";
+const ExplorerViewContext = createContext<ExplorerView>();
 
 const readCookieValue = (cookieHeader: string, name: string) => {
   const prefix = `${name}=`;
@@ -44,26 +62,21 @@ const parseExpandedCookie = (value: string | undefined | null) => {
   }
 };
 
-const readExplorerStateCookie = () => {
+/** A cookie from the request on the server, or from the document in the browser. */
+const readCookie = (name: string) => {
   const event = getRequestEvent();
+  const cookieHeader = event
+    ? event.request.headers.get("cookie") || ""
+    : typeof document === "undefined"
+      ? ""
+      : document.cookie;
 
-  if (event) {
-    return parseExpandedCookie(
-      readCookieValue(event.request.headers.get("cookie") || "", EXPLORER_STATE_COOKIE)
-    );
-  }
-
-  if (typeof document === "undefined") {
-    return {} as Record<string, string[]>;
-  }
-
-  const cookieValue = readCookieValue(document.cookie, EXPLORER_STATE_COOKIE);
-
-  return parseExpandedCookie(cookieValue);
+  return readCookieValue(cookieHeader, name);
 };
+const readExplorerStateCookie = () => parseExpandedCookie(readCookie(EXPLORER_STATE_COOKIE));
 
 const ExplorerProvider: ParentComponent = (props) => {
-  const { content, currentWorkspace } = useWorkspace();
+  const { content, currentSession, currentWorkspace } = useWorkspace();
   const publishing = usePublishing();
   const params = useParams<{ workspaceID?: string }>();
   const currentWorkspaceID = () => params.workspaceID || null;
@@ -81,7 +94,23 @@ const ExplorerProvider: ParentComponent = (props) => {
 
     return readExplorerStateCookie()[workspaceID] ?? (collectionID ? [collectionID] : []);
   };
+  const [changedExpanded, setChangedExpanded] = createSignal<string[]>();
+  const [showHiddenChoice, setShowHiddenChoice] = createSignal<boolean>();
+  // A cookie for each user, so the server renders it and other sign-ins keep their own.
+  const showHiddenCookie = () => `${SHOW_HIDDEN_COOKIE_PREFIX}${currentSession()?.user.id ?? ""}`;
+  // Not a memo: server memos compute once, maybe before the session that names the cookie loads.
+  const showHidden = () => showHiddenChoice() ?? readCookie(showHiddenCookie()) === "1";
+  // Hidden, .Trash counts as collapsed, so its list doesn't load.
+  const trash = createExplorerTrash(() => {
+    return showHidden() ? (changedExpanded() ?? initialExpanded()) : [];
+  });
+  const setShowHidden = (show: boolean) => {
+    setShowHiddenChoice(show);
+    document.cookie = `${showHiddenCookie()}=${show ? "1" : "0"}; path=/; max-age=31536000; SameSite=Lax`;
+  };
   const persistExpanded = (expanded: string[]) => {
+    setChangedExpanded(expanded);
+
     if (typeof document === "undefined") {
       return;
     }
@@ -95,12 +124,28 @@ const ExplorerProvider: ParentComponent = (props) => {
     const nextExpandedState = readExplorerStateCookie();
 
     // An empty state is kept, so collapsed collections don't expand again.
-    nextExpandedState[workspaceID] = expanded;
+    // Built-ins and trash rows stay expanded only until a reload.
+    nextExpandedState[workspaceID] = expanded.filter((id) => {
+      return !id.startsWith(TRASH_ID_PREFIX) && !content.collections.isHidden({ collectionID: id });
+    });
 
     // A year, so it outlasts browser restarts, unlike a session cookie.
     document.cookie = `${EXPLORER_STATE_COOKIE}=${encodeURIComponent(
       JSON.stringify(nextExpandedState)
     )}; path=/; max-age=31536000; SameSite=Lax`;
+  };
+  // Clicks, marquees and ranges select only within the group they start in.
+  const getSelectionGroup = (id: string) => {
+    if (trash.getItem(id)) return "trash";
+    // Each built-in is selected alone, as none shares an action with content or each other.
+    if (content.collections.isBuiltIn({ collectionID: id })) return `built-in:${id}`;
+
+    return publishing.getCollectionOverlay(id) ||
+      publishing.getPendingCollectionOverlay(id) ||
+      publishing.getEntryOverlay(id) ||
+      publishing.getPendingEntryOverlay(id)
+      ? "removed"
+      : "normal";
   };
   const levelIDs = createMemo(() => {
     return {
@@ -113,6 +158,9 @@ const ExplorerProvider: ParentComponent = (props) => {
           collectionID,
           true
         ])
+      ),
+      ...Object.fromEntries(
+        Object.keys(trash.tree()).flatMap((id) => (trash.getItem(id) ? [[id, true]] : []))
       )
     };
   });
@@ -190,8 +238,21 @@ const ExplorerProvider: ParentComponent = (props) => {
       };
     }
 
-    return nextTree;
+    const root = nextTree[TREE_ROOT_ID];
+
+    // Hidden built-ins leave the tree too, so keyboard moves and selection skip them.
+    if (root && !showHidden()) {
+      nextTree[TREE_ROOT_ID] = {
+        ...root,
+        levels: root.levels.filter((id) => !content.collections.isBuiltIn({ collectionID: id }))
+      };
+    }
+
+    return { ...nextTree, ...trash.tree() };
   });
+
+  createEffect(on(showHiddenCookie, () => setShowHiddenChoice(undefined), { defer: true }));
+  createEffect(on(currentWorkspaceID, () => setChangedExpanded(undefined), { defer: true }));
 
   return (
     <TreeProvider
@@ -201,11 +262,15 @@ const ExplorerProvider: ParentComponent = (props) => {
       expandedSourceKey={expandedSourceKey}
       persistExpandedReady={() => !content.loading() && !publishing.explorerOverlayLoading()}
       onExpandedChange={persistExpanded}
+      getSelectionGroup={getSelectionGroup}
     >
-      {props.children}
+      <ExplorerViewContext.Provider value={{ showHidden, setShowHidden }}>
+        <ExplorerTrashProvider trash={trash}>{props.children}</ExplorerTrashProvider>
+      </ExplorerViewContext.Provider>
     </TreeProvider>
   );
 };
 const useExplorer = useTree;
+const useExplorerView = () => useContext(ExplorerViewContext)!;
 
-export { ExplorerProvider, useExplorer };
+export { ExplorerProvider, useExplorer, useExplorerView };

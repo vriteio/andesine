@@ -1,6 +1,6 @@
 {
   "name": "@andesine/sdk",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "TypeScript API client for Andesine",
   "type": "module",
   "license": "MIT",

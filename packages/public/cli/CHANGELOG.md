@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.0
+
+- New `api trash list`, `api trash get-entry`, `api trash restore` and `api trash delete` commands.
+  `api entries list` and `api collections list` take `--include-hidden`; `api entries create`
+  takes `--template-id`.
+- `andesine mcp`: `get_tree` shows the hidden built-ins (`.Agent`, `.Templates`, `.Trash`) and
+  lists `/.Trash` with old paths. `move` restores a trash item; `delete` of a `/.Trash/<old path>`
+  or `/.Trash/<ID>` target removes it for good, and a bare ID is never removed for good.
+  `create_entry` takes `template`, an ID or a path in `/.Templates`. Agents are told to read and
+  keep the `.Agent` notes current.
+
 ## 0.22.0
 
 - `extensions build` and `dev`: `dark:` classes and the `base-*` dark palette follow the theme

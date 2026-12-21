@@ -1,11 +1,25 @@
 import { entries, type DatabaseTransaction as Database } from "@andesine/server/database";
 import { type SearchDocument } from "@andesine/server/search";
-import type { ContentPaths } from "#backend/lib/content";
+import { type ContentPaths } from "#backend/lib/content";
 import type { AuthorizedCollectionTree } from "#backend/lib/policy";
-import { toEntryID, toUUID } from "@andesine/contracts/primitives";
+import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { SearchDocumentAuthorizer } from "./retrieval";
 
+/** Collections for the query's own filter, so results fill the limit; hidden ones only inside a built-in. */
+const getSearchCollectionIDs = (
+  authorization: AuthorizedCollectionTree,
+  scopeID?: string | null
+): string[] => {
+  const scope = scopeID ? toCollectionID(scopeID) : undefined;
+  const includeHidden = authorization.collections.some(({ id, hidden }) => {
+    return id === scope && hidden;
+  });
+
+  return authorization.collections.flatMap(({ id, hidden }) => {
+    return includeHidden || !hidden ? [id] : [];
+  });
+};
 const createDocumentAuthorizer = (
   authorization: AuthorizedCollectionTree,
   database: Database,
@@ -63,4 +77,4 @@ const createGuestDocumentMapper = (paths: ContentPaths) => {
   };
 };
 
-export { createDocumentAuthorizer, createGuestDocumentMapper };
+export { createDocumentAuthorizer, createGuestDocumentMapper, getSearchCollectionIDs };

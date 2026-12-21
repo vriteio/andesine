@@ -49,7 +49,14 @@ const collections = pgTable(
       "collections_root_not_restricted",
       sql`${table.parentID} is not null or not ${table.restricted}`
     ),
-    index("collections_workspace_parent_rank_idx").on(table.workspaceID, table.parentID, table.rank)
+    index("collections_workspace_parent_rank_idx").on(
+      table.workspaceID,
+      table.parentID,
+      table.rank
+    ),
+    index("collections_deleted_idx")
+      .on(table.deletedAt)
+      .where(sql`${table.deletedAt} is not null`)
   ]
 );
 

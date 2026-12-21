@@ -1,6 +1,6 @@
 {
   "name": "@andesine/pages",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "description": "Astro documentation framework for Andesine and local content",
   "type": "module",
   "license": "MIT",

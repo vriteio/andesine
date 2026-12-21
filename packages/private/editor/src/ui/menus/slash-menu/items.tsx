@@ -1,5 +1,6 @@
 import { createRef } from "@andesine/components";
-import type { ElementViewOption, EditorMode } from "#editor/client-types";
+import type { ElementViewOption, EditorMode, EditorTemplates } from "#editor/client-types";
+import { getTemplateBlocks, insertTemplateBlocks } from "#editor/lib/templates";
 import { acceptsType, getAccepts, getElementViews } from "#editor/lib/element-content";
 import { capitalize, normalizeCategory } from "#editor/lib/labels";
 import {
@@ -334,6 +335,26 @@ const createElementViewItems = (options: ElementViewOption[]): SlashMenuItem[] =
     }
   }));
 };
+/** Template items; a template that fails to load or doesn't fit inserts nothing. */
+const createTemplateItems = (templates: EditorTemplates | undefined): SlashMenuItem[] => {
+  return (templates?.list() ?? []).map((template) => ({
+    label: template.name,
+    icon: "i-lucide:layout-grid-plus",
+    group: "Templates",
+    schemaKind: "block",
+    schemaBlockType: "template",
+    ref: createRef<HTMLElement | null>(null),
+    async command({ editor, range }) {
+      editor.chain().focus().deleteRange(range).run();
+
+      try {
+        return insertTemplateBlocks(editor, getTemplateBlocks(await templates!.load(template.id)));
+      } catch {
+        return false;
+      }
+    }
+  }));
+};
 /** Places the element items after the block items. */
 const withElementItems = (
   items: SlashMenuItem[],
@@ -423,6 +444,7 @@ const getAvailableSlashMenuItems = (
     return (
       item.schemaKind === "block" &&
       (item.schemaBlockType === "paragraph" ||
+        item.schemaBlockType === "template" ||
         allowedBlocks.includes(item.schemaBlockType as FragmentBlockType))
     );
   });
@@ -431,6 +453,7 @@ const getAvailableSlashMenuItems = (
 export {
   createElementViewItems,
   createSlashMenuItems,
+  createTemplateItems,
   getAvailableSlashMenuItems,
   isInsideTableCell,
   withElementItems

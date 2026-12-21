@@ -21,7 +21,8 @@ import {
   canOrderEntries,
   createDragData,
   getDraggedEntryIDs,
-  getExplorerDragPreviewOffset
+  getExplorerDragPreviewOffset,
+  getDraggedContent
 } from "./explorer-dnd";
 import { useEntryMenu } from "./use-entry-menu";
 import { useExplorerItemSwipe } from "./use-explorer-item-swipe";
@@ -189,7 +190,11 @@ const useExplorerEntry = (props: ExplorerEntryProps) => {
           return (
             !publishing.isEntryReverting(props.entry.id) &&
             !content.readOnly(props.entry.collectionID || null) &&
-            canOrderEntries(source.data)
+            canOrderEntries(source.data) &&
+            content.tree.canMove({
+              ...getDraggedContent(source.data),
+              collectionID: props.entry.collectionID || null
+            })
           );
         },
         getData: ({ input }) => {

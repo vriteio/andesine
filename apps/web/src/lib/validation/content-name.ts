@@ -1,4 +1,5 @@
 import { toContentSlug } from "@andesine/sdk/slug";
+import { getHiddenCollectionSlug } from "@andesine/contracts/content";
 import type { Collection, Entry } from "#web/lib/api";
 
 interface ContentNameInput {
@@ -15,8 +16,19 @@ interface ContentNameTree {
 const MAX_CONTENT_NAME_LENGTH = 300;
 const normalizeEntryName = (name: string) => name.normalize("NFC").trim() || "Untitled";
 const normalizeCollectionName = (name: string) => name.normalize("NFC").trim();
+const toSiblingSlug = (name: string, id: string, rootLevel: boolean): string => {
+  const hiddenSlug = id.startsWith("coll_") ? getHiddenCollectionSlug(name, rootLevel) : undefined;
+
+  return hiddenSlug ?? toContentSlug(name, id);
+};
+const getRootID = (tree: ContentNameTree) => {
+  return tree.collections.find((item) => item.name === "~" && !item.ancestors.length)?.id;
+};
+const isRootLevel = (tree: ContentNameTree, input: ContentNameInput): boolean => {
+  return !input.parentID || input.parentID === getRootID(tree);
+};
 const getSiblingContentNames = (tree: ContentNameTree, input: ContentNameInput): Set<string> => {
-  const rootID = tree.collections.find((item) => item.name === "~" && !item.ancestors.length)?.id;
+  const rootID = getRootID(tree);
   const level = (parentID?: string | null) => (parentID === rootID ? null : parentID || null);
   const parentID = level(input.parentID);
   const siblings = [
@@ -34,7 +46,7 @@ const getSiblingContentNames = (tree: ContentNameTree, input: ContentNameInput):
 
   return new Set(
     siblings.flatMap((item) => [
-      toContentSlug(item.name, item.id),
+      toSiblingSlug(item.name, item.id, parentID === null),
       `name:${item.name.normalize("NFC").trim()}`
     ])
   );
@@ -63,18 +75,20 @@ const getContentNameError = (
   }
 
   const names = getSiblingContentNames(tree, input);
+  const slug = toSiblingSlug(name, input.id, isRootLevel(tree, input));
 
-  if (names.has(toContentSlug(name, input.id)) || names.has(`name:${name}`)) {
+  if (names.has(slug) || names.has(`name:${name}`)) {
     return "An entry or collection already uses this name or URL slug at this level";
   }
 };
 const getAvailableContentName = (tree: ContentNameTree, input: ContentNameInput): string => {
   const names = getSiblingContentNames(tree, input);
+  const rootLevel = isRootLevel(tree, input);
 
   let name = input.name;
   let number = 2;
 
-  while (names.has(toContentSlug(name, input.id)) || names.has(`name:${name}`)) {
+  while (names.has(toSiblingSlug(name, input.id, rootLevel)) || names.has(`name:${name}`)) {
     const suffix = ` (${number})`;
 
     let prefix = "";

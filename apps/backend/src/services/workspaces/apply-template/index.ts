@@ -6,11 +6,17 @@ import { and, eq } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
 import { config } from "#backend/lib/config";
 import { enqueueCurrentEntrySync } from "#backend/lib/queue";
-import { workspaceTemplates } from "#backend/lib/onboarding";
+import {
+  AGENT_NOTES_PATH,
+  createAgentNotes,
+  TEMPLATE_SEEDS,
+  TEMPLATES_PATH,
+  workspaceTemplates
+} from "#backend/lib/onboarding";
 import { getUserAuthorization, isAdminAuthorization, type SessionData } from "#backend/lib/policy";
 import { Extensions } from "#backend/services/extensions";
 import { Memberships } from "#backend/services/memberships";
-import { seedCollection, seedEntries, type SeedContext } from "./seed";
+import { seedBuiltInEntries, seedCollection, seedEntries, type SeedContext } from "./seed";
 
 interface ApplyWorkspaceTemplateInput {
   auth: SessionData;
@@ -64,6 +70,9 @@ const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
       await seedCollection(context, example);
     }
 
+    // Before the template's entries, so the last entry created is still the template's first.
+    await seedBuiltInEntries(context, TEMPLATES_PATH, TEMPLATE_SEEDS[input.template]);
+    await seedBuiltInEntries(context, AGENT_NOTES_PATH, createAgentNotes(input.template));
     await seedEntries(context);
   } catch (error) {
     // shortcut: content added before the failure stays, so a retry can duplicate it; clean up if failures show up.

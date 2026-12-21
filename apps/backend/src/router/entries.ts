@@ -23,7 +23,8 @@ const entriesRouter = handlers.router({
     const {
       entry: newEntry,
       createdCollections,
-      publishingEntries
+      publishingEntries,
+      builtIn
     } = await Entries.create({
       ...input,
       auth: context.auth
@@ -54,6 +55,14 @@ const entriesRouter = handlers.router({
       entryIDs: [newEntry.id]
     });
     trackEvent("entry_created", context.auth, { entry_id: newEntry.id });
+
+    if (builtIn === ".Templates") {
+      trackEvent("template_created", context.auth, {
+        from: input.templateID ? "entry" : input.document || input.mdx ? "content" : "empty"
+      });
+    } else if (input.templateID) {
+      trackEvent("template_used", context.auth, { surface: "new_entry" });
+    }
 
     return newEntry;
   }),
@@ -286,7 +295,8 @@ const entriesRouter = handlers.router({
       collectionSlugPath: input.collectionSlugPath,
       collectionPath: input.collectionPath,
       cursor: input.cursor,
-      limit: input.limit
+      limit: input.limit,
+      includeHidden: input.includeHidden
     });
 
     return {

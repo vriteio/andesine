@@ -5,6 +5,7 @@ import { billingRouter } from "./billing";
 import { collectionsRouter } from "./collections";
 import { contentRouter } from "./content";
 import { entriesRouter } from "./entries";
+import { trashRouter } from "./trash";
 import { extensionsRouter } from "./extensions";
 import { groupsRouter } from "./groups";
 import { api } from "./implement";
@@ -30,6 +31,7 @@ const router = api.router({
   auth: authRouter,
   instance: instanceRouter,
   entries: entriesRouter,
+  trash: trashRouter,
   extensions: extensionsRouter,
   groups: groupsRouter,
   collections: collectionsRouter,

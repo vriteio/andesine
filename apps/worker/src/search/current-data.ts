@@ -2,6 +2,7 @@ import { collections, contents, entries } from "@andesine/server/database";
 import { type CurrentSearchDocumentSource } from "@andesine/server/search";
 import { toContentSlug } from "@andesine/sdk/slug";
 import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
+import { toCollectionSlug } from "@andesine/server/content";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../database";
 
@@ -102,7 +103,7 @@ const loadCurrentEntrySource = async (
       .map((collection) => toCollectionID(collection.id)),
     collectionPath: visibleLineage.map((collection) => collection.name),
     path: `/${[...visibleLineage.map((collection) => collection.name), entry.name].join("/")}`,
-    slugPath: `/${[...visibleLineage.map((collection) => toContentSlug(collection.name, toCollectionID(collection.id))), toContentSlug(entry.name, toEntryID(entry.id))].join("/")}`,
+    slugPath: `/${[...visibleLineage.map((collection) => toCollectionSlug(collection.name, collection.id, collection.parentID === root.id)), toContentSlug(entry.name, toEntryID(entry.id))].join("/")}`,
     title: entry.name,
     content: entry.document || { type: "doc", content: [] },
     updatedAt: entry.updatedAt

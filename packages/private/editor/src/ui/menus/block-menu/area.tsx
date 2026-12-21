@@ -3,6 +3,7 @@ import type {
   BlockActions,
   EditorComments,
   EditorIcons,
+  EditorTemplates,
   EditorLinks,
   ElementViews
 } from "#editor/client-types";
@@ -37,6 +38,7 @@ interface BlockMenuAreaProps {
   elementViews?: ElementViews;
   links?: EditorLinks;
   icons?: EditorIcons;
+  templates?: EditorTemplates;
   menuContainerRef: Accessor<HTMLElement | null>;
   notify(type: "success" | "error", text: string): void;
 }
@@ -294,6 +296,7 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
                 elementViews={props.elementViews}
                 links={props.links}
                 icons={props.icons}
+                templates={props.templates}
                 menuOpened={menuOpened()}
                 setMenuOpened={handleMenuOpenedChange}
                 textMenuSelectionRange={textMenuSelectionRange()}

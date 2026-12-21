@@ -101,5 +101,22 @@ const seedEntries = async (context: SeedContext): Promise<void> => {
   }
 };
 
-export { seedCollection, seedEntries };
+/** Entries in a built-in, e.g. `.Agent` notes, first entry first. */
+const seedBuiltInEntries = async (
+  context: SeedContext,
+  collectionPath: string,
+  examples: ExampleEntry[]
+): Promise<void> => {
+  for (const example of [...examples].reverse()) {
+    const { entry } = await Entries.create({
+      auth: context.auth,
+      collectionPath,
+      mdx: example.mdx
+    });
+
+    context.entryIDs.push(entry.id);
+  }
+};
+
+export { seedBuiltInEntries, seedCollection, seedEntries };
 export type { SeedContext };

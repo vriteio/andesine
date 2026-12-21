@@ -20,6 +20,19 @@ import { useExtensionPageHighlight } from "#web/lib/navigation/extension-page-hi
 import { ExplorerSchemaMigrationIndicator } from "./explorer-schema-migration";
 import { OverlayCollection } from "./overlay-collection";
 import { OverlayEntry } from "./overlay-entry";
+import { useExplorerTrash } from "./trash-context";
+import { TrashDeleteDialog, TrashNode } from "./trash-items";
+
+interface BuiltInDetails {
+  icon: string;
+  label: string;
+}
+
+const BUILT_INS: Record<string, BuiltInDetails> = {
+  ".Agent": { icon: "i-material-symbols:magic-button-outline", label: "Built in, agent notes" },
+  ".Templates": { icon: "i-lucide:layout-template", label: "Built in, templates" },
+  ".Trash": { icon: "i-lucide:trash-2", label: "Built in, trash" }
+};
 
 const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
   const publishing = usePublishing();
@@ -111,6 +124,13 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
 
     return defaultChannel ? label : `${label} in ${channelName}`;
   };
+  const trashState = useExplorerTrash();
+  const trash = () => trashState.collectionID() === props.collection.id;
+  const builtIn = () => {
+    if (!content.collections.isBuiltIn({ collectionID: props.collection.id })) return;
+
+    return BUILT_INS[props.collection.name];
+  };
   const publishingBadge = (): boolean => {
     const unpublished = unpublishedCount() > 0 || hasUnpublishedStructure();
 
@@ -132,7 +152,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
           dropEdge={renderBottomDropLineAfterSubtree() ? null : closestEdge()}
         >
           <TreeItem
-            class="!overflow-visible text-row"
+            class={clsx("!overflow-visible text-row", builtIn() && "opacity-65")}
             id={props.collection.id}
             label={props.collection.name}
             topLevel={props.topLevel}
@@ -187,6 +207,15 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                           : "text-amber-500")
                     )}
                   />
+                </Show>
+                <Show when={builtIn()}>
+                  {(details) => (
+                    <ExplorerIconBadge
+                      label={details().label}
+                      position="top-right"
+                      icon={clsx("h-2.5 w-2.5 text-base-500", details().icon)}
+                    />
+                  )}
                 </Show>
                 <Show when={restricted()}>
                   <ExplorerIconBadge
@@ -277,69 +306,87 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
           />
         </ExplorerItemRow>
         <div ref={setSubtreeRef}>
-          <TreeLevel
-            levelID={props.collection.id}
-            tree={treeMap}
-            emptyMessage="Collection empty"
-            highlighted={isDraggedOver()}
-            highlightBackground={!isExpandedEmpty()}
-            renderCollectionBoundary={() => <BoundaryDropTarget type="collection" />}
-            renderEntryBoundary={() => <BoundaryDropTarget type="entry" />}
-            renderLevel={(id) => {
-              const collection = () => content.collections.get({ collectionID: id });
-              const collectionOverlay = () => {
-                return (
-                  publishing.getCollectionOverlay(id) ?? publishing.getPendingCollectionOverlay(id)
-                );
-              };
+          <Show
+            when={!trash()}
+            fallback={
+              <>
+                <TreeLevel
+                  levelID={props.collection.id}
+                  tree={trashState.tree}
+                  emptyMessage={trashState.loaded() ? "Trash empty" : "Loading"}
+                  renderLevel={(id) => <TrashNode treeID={id} />}
+                  renderItem={(id) => <TrashNode treeID={id} />}
+                />
+                <TrashDeleteDialog />
+              </>
+            }
+          >
+            <TreeLevel
+              levelID={props.collection.id}
+              tree={treeMap}
+              emptyMessage="Collection empty"
+              highlighted={isDraggedOver()}
+              highlightBackground={!isExpandedEmpty()}
+              renderCollectionBoundary={() => <BoundaryDropTarget type="collection" />}
+              renderEntryBoundary={() => <BoundaryDropTarget type="entry" />}
+              renderLevel={(id) => {
+                const collection = () => content.collections.get({ collectionID: id });
+                const collectionOverlay = () => {
+                  return (
+                    publishing.getCollectionOverlay(id) ??
+                    publishing.getPendingCollectionOverlay(id)
+                  );
+                };
 
-              return (
-                <Show
-                  when={collection()}
-                  fallback={
-                    <Show when={collectionOverlay()}>
-                      {(overlay) => <OverlayCollection collection={overlay()} />}
-                    </Show>
-                  }
-                >
-                  {(workingCollection) => (
-                    <ExplorerCollection
-                      collection={workingCollection()}
-                      onParentDragHighlightChange={setIsChildOrderDraggedOver}
-                    />
-                  )}
-                </Show>
-              );
-            }}
-            renderItem={(entryID) => {
-              const entry = () => content.entries.get({ entryID });
-              const entryOverlay = () => {
                 return (
-                  publishing.getEntryOverlay(entryID) ?? publishing.getPendingEntryOverlay(entryID)
-                );
-              };
-
-              return (
-                <Show
-                  when={entry()}
-                  fallback={
-                    <Show when={entryOverlay()}>
-                      {(overlay) => <OverlayEntry entry={overlay()} />}
-                    </Show>
-                  }
-                >
-                  {(workingEntry) => (
-                    <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-                      <ExplorerEntry
-                        entry={workingEntry()}
+                  <Show
+                    when={collection()}
+                    fallback={
+                      <Show when={collectionOverlay()}>
+                        {(overlay) => <OverlayCollection collection={overlay()} />}
+                      </Show>
+                    }
+                  >
+                    {(workingCollection) => (
+                      <ExplorerCollection
+                        collection={workingCollection()}
                         onParentDragHighlightChange={setIsChildOrderDraggedOver}
                       />
-                    </DropdownArea>
-                  )}
-                </Show>
-              );
-            }}
-          />
+                    )}
+                  </Show>
+                );
+              }}
+              renderItem={(entryID) => {
+                const entry = () => content.entries.get({ entryID });
+                const entryOverlay = () => {
+                  return (
+                    publishing.getEntryOverlay(entryID) ??
+                    publishing.getPendingEntryOverlay(entryID)
+                  );
+                };
+
+                return (
+                  <Show
+                    when={entry()}
+                    fallback={
+                      <Show when={entryOverlay()}>
+                        {(overlay) => <OverlayEntry entry={overlay()} />}
+                      </Show>
+                    }
+                  >
+                    {(workingEntry) => (
+                      <DropdownArea {...EXPLORER_GESTURE_PROPS}>
+                        <ExplorerEntry
+                          entry={workingEntry()}
+                          onParentDragHighlightChange={setIsChildOrderDraggedOver}
+                        />
+                      </DropdownArea>
+                    )}
+                  </Show>
+                );
+              }}
+            />
+          </Show>
         </div>
         <Show when={renderBottomDropLineAfterSubtree()}>
           <div class="relative h-0">

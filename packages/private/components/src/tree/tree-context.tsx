@@ -40,6 +40,8 @@ interface TreeContextValue {
   getItemHeight(id: string): number;
   flattenedOrder(): string[];
   flattenedLayout(): TreeLayoutItem[];
+  /** Items of different groups are never selected together. */
+  getSelectionGroup(id: string): string | null;
 }
 
 interface TreeContextActions {
@@ -67,6 +69,7 @@ interface TreeProviderProps {
   expandedSourceKey?: Accessor<string | null>;
   persistExpandedReady?: Accessor<boolean>;
   onExpandedChange?(expanded: string[]): void;
+  getSelectionGroup?(id: string): string | null;
 }
 
 const TreeProvider: ParentComponent<TreeProviderProps> = (props) => {
@@ -231,7 +234,8 @@ const TreeProvider: ParentComponent<TreeProviderProps> = (props) => {
           isExpanded,
           getItemHeight,
           flattenedOrder,
-          flattenedLayout
+          flattenedLayout,
+          getSelectionGroup: (id) => props.getSelectionGroup?.(id) ?? null
         },
         {
           setSelection,

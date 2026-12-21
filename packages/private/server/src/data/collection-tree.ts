@@ -1,5 +1,6 @@
 import { collections, type DatabaseClient } from "@andesine/server/database";
 import { type Collection } from "@andesine/contracts/entities";
+import { isHiddenCollectionName } from "@andesine/contracts/content";
 import { toCollectionID, toUUID } from "@andesine/contracts/primitives";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
@@ -20,9 +21,11 @@ const mapCollectionTree = (rows: CollectionRow[]): Collection[] => {
   return rows.map((row) => {
     const ancestors: string[] = [];
     let parent = row.parentID ? byID.get(row.parentID) : undefined;
+    let topLevel = row.parentID ? row : undefined;
 
     while (parent?.parentID) {
       ancestors.unshift(toCollectionID(parent.id));
+      topLevel = parent;
       parent = byID.get(parent.parentID);
     }
 
@@ -30,6 +33,7 @@ const mapCollectionTree = (rows: CollectionRow[]): Collection[] => {
       id: toCollectionID(row.id),
       name: row.name,
       restricted: row.restricted,
+      hidden: Boolean(topLevel && isHiddenCollectionName(topLevel.name)),
       ancestors,
       descendants: (children.get(row.id) || []).map((child) => toCollectionID(child.id))
     };

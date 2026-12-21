@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { AndesineAPIError, createClient } from "@andesine/sdk";
 import { createMCPServer, type CheckpointStore } from "@andesine/mcp";
-import { redis } from "#backend/lib/adapters";
-import { capture } from "#backend/lib/analytics";
+import { db, redis } from "#backend/lib/adapters";
+import { analyticsEnabled, capture } from "#backend/lib/analytics";
+import { getEntryBuiltIn } from "#backend/lib/content";
+import { AGENT_NOTES_PATH } from "#backend/lib/onboarding";
 import { createHash, randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toUUID } from "@andesine/contracts/primitives";
@@ -20,6 +22,10 @@ interface MCPRouteOptions {
 }
 interface MCPRouteParams {
   workspaceID?: string;
+}
+interface ToolCall {
+  name: string;
+  arguments: Record<string, unknown>;
 }
 
 const CHECKPOINT_TTL_SECONDS = 60 * 60;
@@ -79,13 +85,33 @@ const getResourceMetadataURL = (publicURL: string, workspaceID?: string): string
 const isMCPRequest = (headers?: Headers): boolean => {
   return headers?.get(MCP_REQUEST_HEADER) === MCP_REQUEST_SECRET;
 };
-/** Names of the tools that a JSON-RPC message or batch calls. */
-const getToolNames = (body: unknown): string[] => {
+/** The tools that a JSON-RPC message or batch calls. */
+const getToolCalls = (body: unknown): ToolCall[] => {
   return [body].flat().flatMap((message) => {
-    const { method, params } = (message ?? {}) as { method?: unknown; params?: { name?: unknown } };
+    const { method, params } = (message ?? {}) as {
+      method?: unknown;
+      params?: { name?: unknown; arguments?: unknown };
+    };
+    const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
 
-    return method === "tools/call" && typeof params?.name === "string" ? [params.name] : [];
+    return method === "tools/call" && typeof params?.name === "string"
+      ? [{ name: params.name, arguments: args as Record<string, unknown> }]
+      : [];
   });
+};
+/** Whether a `fetch` reads an entry in `.Agent`, by path or ID. */
+const readsAgentNotes = async (call: ToolCall, workspaceID: string): Promise<boolean> => {
+  const target = call.arguments.id;
+
+  if (call.name !== "fetch" || typeof target !== "string") return false;
+  if (target.toLowerCase().startsWith(`${AGENT_NOTES_PATH.toLowerCase()}/`)) return true;
+  if (!target.startsWith("ent_")) return false;
+
+  try {
+    return (await getEntryBuiltIn(db, toUUID(workspaceID), toUUID(target))) === ".Agent";
+  } catch {
+    return false;
+  }
 };
 const isSameWorkspace = (first: string, second: string): boolean => {
   try {
@@ -171,16 +197,22 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
       if (value !== undefined) reply.raw.setHeader(name, value);
     }
 
-    for (const tool of getToolNames(request.body)) {
-      capture("mcp_tool_called", {
-        userID: identity.type === "key" ? undefined : identity.user.id,
-        workspaceID,
-        properties: {
-          tool,
-          credential: identity.type,
-          client_name: identity.type === "key" ? null : identity.client?.name
-        }
-      });
+    for (const call of getToolCalls(request.body)) {
+      const captureCall = (agentNotes: boolean) => {
+        capture("mcp_tool_called", {
+          userID: identity.type === "key" ? undefined : identity.user.id,
+          workspaceID,
+          properties: {
+            tool: call.name,
+            ...(agentNotes && { agent_notes: true }),
+            credential: identity.type,
+            client_name: identity.type === "key" ? null : identity.client?.name
+          }
+        });
+      };
+
+      // The lookup doesn't delay the tool call.
+      if (analyticsEnabled) void readsAgentNotes(call, workspaceID).then(captureCall);
     }
 
     reply.hijack();

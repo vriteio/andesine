@@ -802,6 +802,18 @@ const commands: APICommand[] = [
         nullable: false
       },
       {
+        name: "includeHidden",
+        location: "query",
+        required: false,
+        schema: {
+          type: "boolean",
+          description: "Include the hidden built-ins (.Agent, .Templates, .Trash) at the root"
+        },
+        flag: "include-hidden",
+        kind: "boolean",
+        nullable: false
+      },
+      {
         name: "x-workspace-id",
         location: "header",
         required: false,
@@ -935,7 +947,8 @@ const commands: APICommand[] = [
         required: false,
         schema: {
           type: "number",
-          description: "New zero-based index in the parent collection's descendants array"
+          description:
+            "New zero-based index among the parent's visible collections; the built-ins, e.g. .Templates, aren't counted"
         },
         flag: "index",
         kind: "number",
@@ -3115,6 +3128,18 @@ const commands: APICommand[] = [
         nullable: false
       },
       {
+        name: "templateID",
+        location: "body",
+        required: false,
+        schema: {
+          type: "string",
+          description: "An entry to copy, usually from /.Templates"
+        },
+        flag: "template-id",
+        kind: "string",
+        nullable: false
+      },
+      {
         name: "path",
         location: "body",
         required: false,
@@ -3387,6 +3412,19 @@ const commands: APICommand[] = [
         },
         flag: "limit",
         kind: "number",
+        nullable: false
+      },
+      {
+        name: "includeHidden",
+        location: "query",
+        required: false,
+        schema: {
+          type: "boolean",
+          description:
+            "Include entries in the hidden built-ins (.Agent, .Templates, .Trash) when collectionID is omitted"
+        },
+        flag: "include-hidden",
+        kind: "boolean",
         nullable: false
       },
       {
@@ -8545,6 +8583,196 @@ const commands: APICommand[] = [
     ],
     conditional: false,
     response: "json"
+  },
+  {
+    id: "trash.delete",
+    group: "trash",
+    command: "delete",
+    method: "post",
+    path: "/trash/delete",
+    summary: "Delete from the trash permanently",
+    description:
+      "Removes items, with what was deleted with them, for good. Items in a published version can't be removed until a publish removes them.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
+    example: {
+      ids: ["ent_example"]
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "ids",
+        location: "body",
+        required: true,
+        schema: {
+          type: "array",
+          items: {
+            type: "string"
+          },
+          description: "IDs of trash items; children of a selected collection come with it"
+        },
+        flag: "ids",
+        kind: "json",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "empty"
+  },
+  {
+    id: "trash.getEntry",
+    group: "trash",
+    command: "get-entry",
+    method: "get",
+    path: "/trash/entries/{id}",
+    summary: "Read a deleted entry",
+    description:
+      "Returns the content of an entry in the trash, read-only.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+    example: {
+      id: "ent_example"
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "id",
+        location: "path",
+        required: true,
+        schema: {
+          type: "string"
+        },
+        flag: "id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json"
+  },
+  {
+    id: "trash.list",
+    group: "trash",
+    command: "list",
+    method: "get",
+    path: "/trash",
+    summary: "List the trash",
+    description:
+      "Lists deleted entries and collections, newest first. Items deleted with a collection have its ID as parentID. Items are removed for good 30 days after the delete.\n\nRequired API key permissions: read:entries, read:collections. Write permissions also grant read access for the same resource.",
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json"
+  },
+  {
+    id: "trash.restore",
+    group: "trash",
+    command: "restore",
+    method: "post",
+    path: "/trash/restore",
+    summary: "Restore from the trash",
+    description:
+      "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
+    example: {
+      ids: ["ent_example"]
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "ids",
+        location: "body",
+        required: true,
+        schema: {
+          type: "array",
+          items: {
+            type: "string"
+          },
+          description: "IDs of trash items; children of a selected collection come with it"
+        },
+        flag: "ids",
+        kind: "json",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "empty"
   },
   {
     id: "typeMetadata.getCurrent",

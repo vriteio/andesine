@@ -255,7 +255,8 @@ const collectionsRouter = handlers.router({
       collectionSlugPath: input.collectionSlugPath,
       collectionPath: input.collectionPath,
       cursor: input.cursor,
-      limit: input.limit
+      limit: input.limit,
+      includeHidden: input.includeHidden
     });
 
     return {

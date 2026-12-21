@@ -7,7 +7,7 @@ import { getPublishingEntryOverlayID } from "#web/lib/data";
 
 interface ExplorerKeyboardInput {
   active(): boolean;
-  getSelectionGroup(id: string): string;
+  getSelectionGroup(id: string): string | null;
   scrollItemIntoView(id: string): void;
 }
 

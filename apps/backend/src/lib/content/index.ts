@@ -7,3 +7,8 @@ export * from "./preconditions";
 export * from "./collection-target";
 export * from "./bulk-errors";
 export * from "./paths";
+export * from "./hidden";
+export * from "./stored-content";
+export * from "./templates";
+export * from "./entry-schemas";
+export * from "./trash";

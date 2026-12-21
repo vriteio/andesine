@@ -59,7 +59,7 @@ interface ExplorerItemIconProps {
 interface ExplorerIconBadgeProps {
   label: string;
   icon: string;
-  position: "top-left" | "bottom-left" | "bottom-right";
+  position: "top-left" | "top-right" | "bottom-left" | "bottom-right";
 }
 
 interface ExplorerDropHighlightProps {
@@ -73,6 +73,7 @@ const MENU_CARD_PROPS = { "class": "w-52", "data-tree-interaction": "" } as Part
 const ICON_BUTTON_HOVER = "@hover:bg-base-200 focus-visible:bg-base-200";
 const BADGE_POSITIONS = {
   "top-left": "-top-0.5 -left-0.5",
+  "top-right": "-top-0.5 -right-0.5",
   "bottom-left": "-bottom-0.5 -left-0.5",
   "bottom-right": "-bottom-0.5 -right-0.5"
 };

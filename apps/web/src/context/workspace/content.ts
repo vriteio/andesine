@@ -542,6 +542,7 @@ const useWorkspaceContent = (workspaceID: Accessor<string>, userID: Accessor<str
         id: TREE_ROOT_ID,
         name: TREE_ROOT_ID,
         restricted: false,
+        hidden: false,
         ancestors: [],
         descendants: tree.topLevelCollectionIDs
       }

@@ -239,6 +239,59 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      */
     list: Operation<"entries.list", Workspace>;
   };
+  trash: {
+    /**
+     * List the trash
+     *
+     * Lists deleted entries and collections, newest first. Items deleted with a collection have its ID as parentID. Items are removed for good 30 days after the delete.
+     *
+     * Required API key permissions: read:entries, read:collections. Write permissions also grant read access for the same resource.
+     */
+    list: Operation<"trash.list", Workspace>;
+    /**
+     * Read a deleted entry
+     *
+     * Returns the content of an entry in the trash, read-only.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.trash.getEntry({
+     *   "id": "ent_example"
+     * });
+     */
+    getEntry: Operation<"trash.getEntry", Workspace>;
+    /**
+     * Restore from the trash
+     *
+     * Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.
+     *
+     * Required API key permissions: entries, collections. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.trash.restore({
+     *   "ids": [
+     *     "ent_example"
+     *   ]
+     * });
+     */
+    restore: Operation<"trash.restore", Workspace>;
+    /**
+     * Delete from the trash permanently
+     *
+     * Removes items, with what was deleted with them, for good. Items in a published version can't be removed until a publish removes them.
+     *
+     * Required API key permissions: entries, collections. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.trash.delete({
+     *   "ids": [
+     *     "ent_example"
+     *   ]
+     * });
+     */
+    delete: Operation<"trash.delete", Workspace>;
+  };
   extensions: {
     /**
      * Get the extension
@@ -1883,8 +1936,57 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       method: "get",
       path: "/entries/list",
       pathParams: [],
-      queryParams: ["collectionID", "collectionPath", "collectionSlugPath", "cursor", "limit"],
+      queryParams: [
+        "collectionID",
+        "collectionPath",
+        "collectionSlugPath",
+        "cursor",
+        "limit",
+        "includeHidden"
+      ],
       body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    })
+  },
+  trash: {
+    list: operation<"trash.list", Workspace>(request, {
+      method: "get",
+      path: "/trash",
+      pathParams: [],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    getEntry: operation<"trash.getEntry", Workspace>(request, {
+      method: "get",
+      path: "/trash/entries/{id}",
+      pathParams: ["id"],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    restore: operation<"trash.restore", Workspace>(request, {
+      method: "post",
+      path: "/trash/restore",
+      pathParams: [],
+      queryParams: [],
+      body: true,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    delete: operation<"trash.delete", Workspace>(request, {
+      method: "post",
+      path: "/trash/delete",
+      pathParams: [],
+      queryParams: [],
+      body: true,
       multipart: false,
       binary: false,
       anonymous: false
@@ -2097,7 +2199,14 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       method: "get",
       path: "/collections/list",
       pathParams: [],
-      queryParams: ["collectionID", "collectionPath", "collectionSlugPath", "cursor", "limit"],
+      queryParams: [
+        "collectionID",
+        "collectionPath",
+        "collectionSlugPath",
+        "cursor",
+        "limit",
+        "includeHidden"
+      ],
       body: false,
       multipart: false,
       binary: false,

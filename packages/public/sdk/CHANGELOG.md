@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.0
+
+- Trash: deleted entries and collections stay in `.Trash` for 30 days. New `trash.list` (newest
+  first, with old paths), `trash.getEntry` (a deleted entry's content, read-only),
+  `trash.restore` (back to the old place, or the top level when it's gone; a taken name gets a
+  number) and `trash.delete` (removes items for good; `CONFLICT` while a published version still
+  has them).
+- Hidden built-in collections: every workspace has `.Agent` (notes for agents), `.Templates` and
+  `.Trash` at the root. They are never published, can't be renamed, moved, deleted or given a
+  schema, and nothing moves into or out of them. Collections have `hidden`.
+  `collections.list` and `entries.list` leave them out unless `includeHidden: true`, or the
+  request is scoped to a collection inside one; search leaves them out unless scoped to one.
+- `entries.create` takes `templateID`: an entry to copy, usually from `.Templates`, fitted to the
+  target collection's schema. It can't be combined with `mdx` or `document`.
+- Links to `.Agent` and `.Templates` entries are refused, except between `.Agent` entries.
+- `collections.move` `index` counts only visible collections; the built-ins aren't counted.
+- Workspaces have `onboardingPending`, set while the welcome page adds the first content.
+
 ## 0.18.0
 
 - Notifications: new `notifications.list` (newest first, `unread: true` or `false` filter, `unreadCount`) and

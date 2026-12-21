@@ -7,7 +7,11 @@ import { type Collection } from "@andesine/contracts/entities";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { normalizeCollectionName, ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
-import { assertExpectedValue } from "#backend/lib/content";
+import {
+  assertExpectedValue,
+  assertNotBuiltInCollection,
+  loadHiddenScope
+} from "#backend/lib/content";
 import { withAuthorization } from "#backend/lib/policy";
 
 interface UpdateCollectionInput extends Partial<Pick<Collection, "name">> {
@@ -58,6 +62,12 @@ const updateCollection = withAuthorization<UpdateCollectionInput>(
     );
 
     if (collection.name === name) return;
+
+    assertNotBuiltInCollection(
+      await loadHiddenScope(database, workspaceID),
+      toUUID(input.id),
+      "renamed"
+    );
 
     const webhooks = await createStructureWebhookRecorder({
       retentionPolicy: webhookRetentionPolicy,

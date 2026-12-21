@@ -27,3 +27,4 @@ export * from "./extensions";
 export * from "./outbound-events";
 export * from "./outbound-deliveries";
 export * from "./client";
+export * from "./errors";

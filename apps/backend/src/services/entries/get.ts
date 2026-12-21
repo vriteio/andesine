@@ -1,29 +1,20 @@
 import { loadAccessibleContentPaths } from "#backend/lib/content";
 import { contents, entries } from "@andesine/server/database";
-import {
-  hashContentDocument,
-  resolveEntrySlugID,
-  serializeContentDocument
-} from "@andesine/server/content";
+import { hashContentDocument, resolveEntrySlugID } from "@andesine/server/content";
 import { assertRecordedContent } from "@andesine/server/schema";
-import {
-  getContentBlocks,
-  normalizeContentElements,
-  type ContentBlocks,
-  type ContentNode
-} from "@andesine/document";
+import { getContentBlocks, type ContentBlocks, type ContentNode } from "@andesine/document";
 import { assertSelector, type EntrySelector } from "@andesine/contracts/content";
 import { type ContentSchemaMetadata } from "@andesine/contracts/schema";
 import { type Entry } from "@andesine/contracts/entities";
 import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull, or } from "drizzle-orm";
-import { applyUpdate, Doc } from "yjs";
 import { type ServiceResolveContext, withAuthorization } from "#backend/lib/policy";
 import {
   encodeEntryMDX,
   getContentBlockDetails,
   loadEntryReferences,
+  readStoredContent,
   withEntryLinkPaths,
   type ContentBlockDetails,
   type EntryReferences
@@ -106,20 +97,6 @@ async function resolveGetEntry({
   };
 }
 
-const getStoredContent = (resolved: ResolvedGetEntry): ContentNode => {
-  const document = new Doc();
-
-  if (resolved.contentState) applyUpdate(document, new Uint8Array(resolved.contentState));
-
-  // Normalized as live snapshots are, so the hash matches the one that writes compare against.
-  const content = normalizeContentElements(
-    resolved.contentDocument || serializeContentDocument(document)
-  );
-
-  document.destroy();
-
-  return content;
-};
 const getEntry = withAuthorization<GetEntryInput, ResolvedGetEntry, EntryDetails>(
   {
     actions: ({ resolved }) => ({
@@ -132,7 +109,8 @@ const getEntry = withAuthorization<GetEntryInput, ResolvedGetEntry, EntryDetails
   async ({ authorization, database, input, resolved, workspaceID }) => {
     // An open document has edits that aren't saved yet; content writes compare against it.
     const loaded = await getOpenDocumentContent(toEntryID(resolved.id), workspaceID);
-    const content = loaded?.document ?? getStoredContent(resolved);
+    const content =
+      loaded?.document ?? readStoredContent(resolved.contentState, resolved.contentDocument);
 
     const schema = await assertRecordedContent(database, workspaceID, {
       document: content,

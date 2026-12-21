@@ -19,7 +19,7 @@ import {
   type AssetStorage
 } from "@andesine/server/assets";
 import { ASSET_PROCESS_JOB_NAME, PROFILE_IMAGE_JOB_NAME } from "@andesine/server/queue";
-import { and, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Queue } from "bullmq";
 import { config } from "../config";
 import { db } from "../database";
@@ -161,25 +161,8 @@ const maintainAssets = async (
     }
   }
 
-  // Soft deletion does not run foreign-key cascades. Release current references,
-  // but keep saved-version references until those versions are removed.
-  await db.delete(entryAssets).where(
-    or(
-      lte(entryAssets.pendingUntil, new Date()),
-      exists(
-        db
-          .select({ id: entries.id })
-          .from(entries)
-          .where(
-            and(
-              eq(entries.workspaceID, entryAssets.workspaceID),
-              eq(entries.id, entryAssets.entryID),
-              isNotNull(entries.deletedAt)
-            )
-          )
-      )
-    )
-  );
+  // Entries in the trash keep their images for restore; the trash purge removes them by cascade.
+  await db.delete(entryAssets).where(lte(entryAssets.pendingUntil, new Date()));
 
   const processing = await db
     .select({ assetID: assets.id, workspaceID: assets.workspaceID })

@@ -255,6 +255,14 @@ const bindings: Record<
     client.shares.listVisitors(input as OperationInput<"shares.listVisitors">, options),
   "shares.update": (client, input, options) =>
     client.shares.update(input as OperationInput<"shares.update">, options),
+  "trash.delete": (client, input, options) =>
+    client.trash.delete(input as OperationInput<"trash.delete">, options),
+  "trash.getEntry": (client, input, options) =>
+    client.trash.getEntry(input as OperationInput<"trash.getEntry">, options),
+  "trash.list": (client, input, options) =>
+    client.trash.list(input as OperationInput<"trash.list">, options),
+  "trash.restore": (client, input, options) =>
+    client.trash.restore(input as OperationInput<"trash.restore">, options),
   "typeMetadata.getCurrent": (client, input, options) =>
     client.typeMetadata.getCurrent(input as OperationInput<"typeMetadata.getCurrent">, options),
   "typeMetadata.getPublished": (client, input, options) =>

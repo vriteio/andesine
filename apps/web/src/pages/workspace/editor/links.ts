@@ -43,12 +43,29 @@ const useLinkEntries = (rootID?: () => string | undefined) => {
  * Links to the workspace's entries, from its local content tree: the editor's link menu, entry
  * link titles, and opening them.
  */
-const useEditorLinks = (workspaceID: () => string): EditorLinks => {
+const useEditorLinks = (
+  workspaceID: () => string,
+  entryID?: () => string | undefined
+): EditorLinks => {
   const navigate = useNavigate();
-  const entries = useLinkEntries();
+  const { content } = useWorkspace();
+  const allEntries = useLinkEntries();
+  const getBuiltIn = (id?: string) => {
+    const collectionID = id ? content.entries.get({ entryID: id })?.collectionID : undefined;
+
+    return content.collections.getBuiltInName({ collectionID: collectionID ?? null });
+  };
+  // Hidden entries never publish, so only agent notes may link to them, and only from each other.
+  const canLinkTo = (targetID: string) => {
+    const target = getBuiltIn(targetID);
+
+    return !target || (target === getBuiltIn(entryID?.()) && target === ".Agent");
+  };
+  const entries = createMemo(() => allEntries().filter(({ id }) => canLinkTo(id)));
 
   return {
     entries,
+    canLinkTo,
     openEntry: (entryID, newTab) => {
       const path = `/${workspaceID()}/${entryID}`;
 

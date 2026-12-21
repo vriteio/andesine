@@ -1,3 +1,4 @@
+import { isHiddenCollectionName } from "@andesine/contracts/content";
 import { type Collection } from "#web/lib/api";
 import { ROOT_COLLECTION_NAME, type WorkspaceContentOperationsInput } from "./types";
 
@@ -26,26 +27,38 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
   const getVisibleCollections = () => {
     return getCollections().filter((collection) => !isRootCollection(collection));
   };
+  const isBuiltInCollection = (collection: Collection) =>
+    collection.ancestors.length === 0 && isHiddenCollectionName(collection.name);
   const sortCollections = (collections: Collection[], orderedIDs?: string[]) => {
     const fallback = (a: Collection, b: Collection) =>
       a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
-    if (!orderedIDs?.length) return [...collections].sort(fallback);
-
-    const order = new Map(orderedIDs.map((id, index) => [id, index]));
-    return [...collections].sort((a, b) => {
+    const order = new Map((orderedIDs ?? []).map((id, index) => [id, index]));
+    const compare = (a: Collection, b: Collection) => {
       const aIndex = order.get(a.id);
       const bIndex = order.get(b.id);
       if (aIndex !== undefined && bIndex !== undefined) return aIndex - bIndex;
       if (aIndex !== undefined) return -1;
       if (bIndex !== undefined) return 1;
       return fallback(a, b);
-    });
+    };
+
+    // Built-ins stay after the other root collections.
+    return [...collections].sort(
+      (a, b) => Number(isBuiltInCollection(a)) - Number(isBuiltInCollection(b)) || compare(a, b)
+    );
   };
   const getCollectionParentID = (collection: Collection) => collection.ancestors.at(-1) ?? null;
   const getCollection = (id: string) => {
     const collection = getCollections().find((item) => item.id === id);
 
     return collection && !isRootCollection(collection) ? collection : undefined;
+  };
+  /** The ID of the built-in that is or holds the collection. */
+  const getHiddenCollectionID = (collectionID: string | null) => {
+    const collection = collectionID ? getCollection(collectionID) : undefined;
+    const topLevel = collection && getCollection(collection.ancestors[0] ?? collection.id);
+
+    return topLevel && isBuiltInCollection(topLevel) ? topLevel.id : undefined;
   };
   const isCollectionRestricted = (collectionID: string) => {
     const collection = getCollection(collectionID);
@@ -117,7 +130,10 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
     collectionIDs: string[];
   }) => {
     const moving = new Set(drop.collectionIDs);
-    const siblings = getCollectionsInParent(drop.parentID).filter(({ id }) => !moving.has(id));
+    // Indexes count visible collections only, as the server does.
+    const siblings = getCollectionsInParent(drop.parentID).filter((collection) => {
+      return !moving.has(collection.id) && !isBuiltInCollection(collection);
+    });
     const index = drop.targetCollectionID
       ? siblings.findIndex(({ id }) => id === drop.targetCollectionID)
       : -1;
@@ -133,11 +149,13 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
     getCollectionParentID,
     getCollectionsInParent,
     getEntryIDsInCollections,
+    getHiddenCollectionID,
     getRootCollection,
     getVisibleCollections,
     collectionContainsRestrictionRoot,
     isCollectionRestricted,
     isCollectionRestrictionRoot,
+    isBuiltInCollection,
     isRootCollection,
     sortCollections
   };

@@ -18,7 +18,7 @@ import {
 import { createSignal, For, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ExplorerCollection } from "./explorer-collection";
-import { ExplorerProvider } from "./explorer-context";
+import { ExplorerProvider, useExplorerView } from "./explorer-context";
 import { EXPLORER_GESTURE_PROPS } from "./explorer-dnd";
 import { ExplorerEntry } from "./explorer-entry";
 import { ExplorerHeaderMenu } from "./explorer-item-parts";
@@ -38,8 +38,9 @@ import { sortExplorerCollectionIDs } from "./sort-collections";
 import { sortExplorerEntryIDs } from "./sort-entries";
 
 const Explorer = () => {
-  const [{ gap, itemHeight }, { setFocusedID }] = useTree();
+  const [{ gap, getSelectionGroup, itemHeight }, { setFocusedID }] = useTree();
   const { content, currentWorkspace } = useWorkspace();
+  const view = useExplorerView();
   const publishing = usePublishing();
   const actions = useExplorerActions();
   const [dropRef, setDropRef] = createRef<HTMLElement | null>(null);
@@ -53,14 +54,6 @@ const Explorer = () => {
   const [createMenuOpened, setCreateMenuOpened] = createSignal(false);
   const debouncedLoading = createDebounced(content.loading, 100);
   const loading = () => !mounted() || content.loading() || debouncedLoading();
-  const getSelectionGroup = (id: string) => {
-    return publishing.getCollectionOverlay(id) ||
-      publishing.getPendingCollectionOverlay(id) ||
-      publishing.getEntryOverlay(id) ||
-      publishing.getPendingEntryOverlay(id)
-      ? "removed"
-      : "normal";
-  };
 
   onMount(() => setMounted(true));
   useEntryPreload();
@@ -130,10 +123,20 @@ const Explorer = () => {
 
     return createOptions;
   };
+  const viewOptions = (): MenuItem[] => [
+    {
+      label: "Show hidden collections",
+      icon: "i-lucide:eye",
+      selected: view.showHidden(),
+      onClick: () => view.setShowHidden(!view.showHidden())
+    }
+  ];
   const headerOptions = (): MenuItem[][] => {
-    if (content.offline()) return [];
+    if (content.offline()) return [viewOptions()];
 
-    if (!hasVisiblePublishing()) return [createOptions()].filter((group) => group.length > 0);
+    if (!hasVisiblePublishing()) {
+      return [createOptions(), viewOptions()].filter((group) => group.length > 0);
+    }
 
     const publishingOptions: MenuItem[] = [
       ...(channelCodes().length > 1
@@ -163,7 +166,7 @@ const Explorer = () => {
         : [])
     ];
 
-    return [createOptions(), publishingOptions].filter((group) => group.length > 0);
+    return [createOptions(), publishingOptions, viewOptions()].filter((group) => group.length > 0);
   };
   const hasHeaderOptions = () => headerOptions().length > 0;
   const hasMoreOptions = () => headerOptions().flat().length > createOptions().length;
@@ -176,7 +179,11 @@ const Explorer = () => {
     return sortExplorerCollectionIDs({
       collectionOverlays: collectionOverlays(),
       pendingCollectionOverlays: pendingCollectionOverlays(),
-      workingCollectionIDs: collections().map((collection) => collection.id)
+      workingCollectionIDs: collections().flatMap(({ id }) => {
+        return view.showHidden() || !content.collections.isBuiltIn({ collectionID: id })
+          ? [id]
+          : [];
+      })
     });
   };
   const entryOverlays = () => publishing.getEntryOverlaysInCollection(null);

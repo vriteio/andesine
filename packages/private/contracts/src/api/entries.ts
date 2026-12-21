@@ -148,6 +148,7 @@ const entriesContract = baseContract.prefix("/entries").router({
             .record(z.string(), fieldValueType)
             .optional()
             .describe("Field values by name or key, set on the initial content"),
+          templateID: id().optional().describe("An entry to copy, usually from /.Templates"),
           path: z
             .string()
             .optional()
@@ -384,7 +385,13 @@ const entriesContract = baseContract.prefix("/entries").router({
             .min(1)
             .max(MAX_PAGE_SIZE)
             .optional()
-            .describe("Maximum entries to return")
+            .describe("Maximum entries to return"),
+          includeHidden: z
+            .boolean()
+            .optional()
+            .describe(
+              "Include entries in the hidden built-ins (.Agent, .Templates, .Trash) when collectionID is omitted"
+            )
         })
         .refine(hasOptionalCollectionSelector, {
           message: "Use only one collectionID, collectionPath, or collectionSlugPath"

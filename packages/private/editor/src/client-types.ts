@@ -229,6 +229,20 @@ interface EditorLinks {
   getEntryURL(entryID: string): string;
   /** The `entry:` link for a URL of the app that opens an entry, e.g. a pasted entry URL. */
   toEntryLink(url: string): string | null;
+  /** False for entries this entry can't link to; such pasted links become plain text. */
+  canLinkTo?(entryID: string): boolean;
+}
+interface EditorTemplate {
+  id: string;
+  name: string;
+}
+/** Reusable content: the slash menu inserts a template's body, the block menu saves blocks as one. */
+interface EditorTemplates {
+  /** Reactive. */
+  list(): EditorTemplate[];
+  /** The template's document, e.g. an entry's content. */
+  load(id: string): Promise<JSONContent>;
+  save(name: string, blocks: JSONContent[]): Promise<void>;
 }
 interface EditorPerson {
   id: string;
@@ -416,6 +430,7 @@ interface EditorSuggesting {
 interface EditorProps {
   images?: EditorImages;
   links?: EditorLinks;
+  templates?: EditorTemplates;
   people?: EditorPeople;
   icons?: EditorIcons;
   class?: string;
@@ -481,6 +496,8 @@ export type {
   EditorImageAsset,
   EditorImages,
   EditorLinks,
+  EditorTemplate,
+  EditorTemplates,
   EditorPeople,
   EditorPerson,
   EditorCleanup,

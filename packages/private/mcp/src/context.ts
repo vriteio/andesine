@@ -22,6 +22,7 @@ interface APIError extends Error {
 type AndesineClient = ReturnType<typeof createClient>;
 
 const COLLECTION_PAGE_SIZE = 100;
+const TRASH_PATH = "/.Trash";
 
 const toolResult = (value: Record<string, unknown>): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
@@ -135,8 +136,40 @@ const saveCheckpoint = async (context: ToolContext, entryID: string): Promise<vo
     .create({ entryID, name: `Before ${context.clientName()} edits`.slice(0, 100) })
     .catch(() => undefined);
 };
+/** A trash item by /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
+const findTrashItem = async (
+  context: ToolContext,
+  target: string,
+  kind: "entry" | "collection",
+  byID = false
+) => {
+  const trashPath = target.startsWith(`${TRASH_PATH}/`);
+  const trashID = byID && /^(ent|coll)_/.test(target);
 
+  if (!trashPath && !trashID) return undefined;
+
+  // shortcut: lists the whole trash; use a lookup by ID or path when trashes get large.
+  const { data } = await context.client.trash.list({});
+  const matches = data.filter(({ id, path }) => {
+    return [id, `${TRASH_PATH}/${id}`, `${TRASH_PATH}${path}`].includes(target);
+  });
+  const [item] = matches;
+
+  if (trashPath && !item) throw new Error(`${target} isn't in the trash`);
+
+  if (matches.length > 1) {
+    const ids = matches.map(({ id }) => `${TRASH_PATH}/${id}`).join(", ");
+
+    throw new Error(`Several trash items have this path; use one of ${ids}`);
+  }
+
+  if (item && item.kind !== kind) throw new Error(`${target} is a ${item.kind}, not a ${kind}`);
+
+  return item;
+};
 export {
+  TRASH_PATH,
+  findTrashItem,
   collectionTarget,
   createMemoryCheckpointStore,
   entrySelector,

@@ -8,7 +8,11 @@ import { type Collection } from "@andesine/contracts/entities";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { loadAuthorizedCollectionTree, withAuthorization } from "#backend/lib/policy";
-import { resolveCollectionTarget } from "#backend/lib/content";
+import {
+  assertCanAddToCollection,
+  loadHiddenScope,
+  resolveCollectionTarget
+} from "#backend/lib/content";
 import { normalizeCollectionName, ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
 
 interface CreateCollectionInput extends Partial<Pick<Collection, "id" | "name" | "restricted">> {
@@ -87,6 +91,8 @@ const createCollection = withAuthorization<
       );
 
     if (!parent) throw new ORPCError("BAD_REQUEST", { message: "Parent collection not found" });
+
+    assertCanAddToCollection(await loadHiddenScope(database, workspaceID), parentID);
 
     const name = await getAvailableContentName(database, workspaceID, {
       kind: "collection",

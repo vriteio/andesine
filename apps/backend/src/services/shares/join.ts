@@ -4,7 +4,8 @@ import {
   users,
   visitors,
   visitorTokens,
-  workspaces
+  workspaces,
+  isForeignKeyViolation
 } from "@andesine/server/database";
 import {
   publicID,
@@ -38,12 +39,6 @@ type JoinedShare =
   { type: "visitor"; token: string } | { type: "member"; workspaceID: string; entryID: string };
 type ShareRow = typeof entryShares.$inferSelect;
 
-/** Drizzle wraps the database error in `cause`. */
-const isForeignKeyViolation = (error: unknown) => {
-  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: { code?: unknown } };
-
-  return code === "23503" || cause?.code === "23503";
-};
 const notFoundError = () => {
   return new ORPCError("NOT_FOUND", { message: "The share was removed or has expired" });
 };

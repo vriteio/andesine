@@ -34,7 +34,8 @@ import {
   createDragData,
   getDraggedCollectionIDs,
   getDraggedEntryIDs,
-  getExplorerDragPreviewOffset
+  getExplorerDragPreviewOffset,
+  getDraggedContent
 } from "./explorer-dnd";
 import { CollectionBoundaryDropTarget } from "./collection-boundary-drop-target";
 import { useCollectionMenu } from "./use-collection-menu";
@@ -110,6 +111,13 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
     ) {
       return false;
     }
+
+    const canMove = content.tree.canMove({
+      ...getDraggedContent(source.data),
+      collectionID: props.collection.id
+    });
+
+    if (!canMove) return false;
 
     return canTargetCollection(source.data, props.collection.id, getCollectionAncestors);
   };
@@ -295,6 +303,7 @@ const useExplorerCollection = (props: ExplorerCollectionProps) => {
         canDrag: () =>
           !content.offline() &&
           !content.syncing() &&
+          !content.collections.isBuiltIn({ collectionID: props.collection.id }) &&
           canEditSelection() &&
           !menuOpened() &&
           !createMenuOpened() &&

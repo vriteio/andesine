@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+
+- No changes; released with `@andesine/sdk` 0.19.0.
+
 ## 0.12.0
 
 - `createTabIndicator` scrolls only the tab row to the current tab, not the page, so a URL hash

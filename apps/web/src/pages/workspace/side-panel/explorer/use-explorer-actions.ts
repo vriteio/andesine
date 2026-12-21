@@ -6,6 +6,7 @@ import { usePublishing } from "#web/context/publishing";
 import { getOverlayEntryPath } from "./overlay-entry";
 import { markCreated } from "./created-items";
 import { withWorkspacePanelParams } from "../../panel-navigation";
+import { useExplorerTrash } from "./trash-context";
 
 const useExplorerActions = () => {
   const { copyText } = useClipboard();
@@ -14,6 +15,7 @@ const useExplorerActions = () => {
   const [{ focusedID, selection, flattenedOrder }, tree] = useTree();
   const { workspaceID, content } = useWorkspace();
   const publishing = usePublishing();
+  const trash = useExplorerTrash();
 
   const getFocusedVisibleID = () => {
     const focused = focusedID();
@@ -70,8 +72,16 @@ const useExplorerActions = () => {
 
     tree.setRenaming(markCreated(content.collections.create({ parentID: collectionID })?.id));
   };
+  // Built-ins and trash rows have their own menus; shortcuts don't change them.
+  const isFixed = (id: string) => {
+    return Boolean(trash.getItem(id)) || content.collections.isBuiltIn({ collectionID: id });
+  };
   const createForCommandTarget = (type: "entry" | "collection") => {
     const targetID = getCommandTargetID();
+    const fixedTarget = targetID && (trash.getItem(targetID) || targetID === trash.collectionID());
+
+    if (fixedTarget) return true;
+
     const targetCollection = targetID
       ? content.collections.get({ collectionID: targetID })
       : undefined;
@@ -108,6 +118,7 @@ const useExplorerActions = () => {
     const ids = selected.length ? selected : focused ? [focused] : [];
 
     if (!ids.length) return false;
+    if (ids.some(isFixed)) return true;
 
     const selectedContent = content.tree.splitIDs({ ids });
 
@@ -152,6 +163,7 @@ const useExplorerActions = () => {
     );
 
     if (reverting || (targetID && publishing.getEntryOverlay(targetID))) return false;
+    if (targetID && isFixed(targetID)) return false;
 
     const canRename = collection
       ? content.canCollection(collection.id, "collection:update") &&
@@ -168,6 +180,16 @@ const useExplorerActions = () => {
 
     if (!id) return false;
     tree.setExactSelection([]);
+
+    const trashItem = trash.getItem(id);
+
+    if (trashItem) {
+      if (trashItem.kind === "collection") tree.toggleExpanded(id);
+      else trash.open(trashItem);
+
+      return true;
+    }
+
     if (
       content.collections.get({ collectionID: id }) ||
       publishing.getCollectionOverlay(id) ||

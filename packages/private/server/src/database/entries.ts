@@ -44,7 +44,10 @@ const entries = pgTable(
       table.workspaceID,
       table.collectionID,
       table.rank
-    )
+    ),
+    index("entries_deleted_idx")
+      .on(table.deletedAt)
+      .where(sql`${table.deletedAt} is not null`)
   ]
 );
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.2
+
+- Uses `@andesine/sdk` 0.19.0 and `@andesine/converters` 0.12.1.
+
 ## 0.12.1
 
 - The development server serves images from Andesine sources and the search index on sites with a

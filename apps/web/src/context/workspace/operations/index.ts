@@ -3,6 +3,12 @@ import { createCollectionOperations } from "./collections";
 import { createEntryOperations } from "./entries";
 import { type ContentTree, type WorkspaceContentOperationsInput } from "./types";
 
+interface ContentMove {
+  entryIDs: string[];
+  collectionIDs: string[];
+  collectionID: string | null;
+}
+
 const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput) => {
   const entryOperations = createEntryOperations(input);
   const collectionOperations = createCollectionOperations(input);
@@ -25,6 +31,43 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       },
       { entries: [] as string[], collections: [] as string[] }
     );
+  };
+  const getBuiltInID = (name: string) => {
+    return collectionOperations
+      .getVisibleCollections()
+      .find((collection) => collection.ancestors.length === 0 && collection.name === name)?.id;
+  };
+  /** The name of the built-in that is or holds the collection. */
+  const getBuiltInName = (collectionID: string | null) => {
+    const builtInID = collectionOperations.getHiddenCollectionID(collectionID);
+
+    return builtInID ? collectionOperations.getCollection(builtInID)?.name : undefined;
+  };
+  const getTemplates = () => {
+    return input
+      .entriesCollection()
+      .find()
+      .fetch()
+      .filter((entry) => getBuiltInName(entry.collectionID ?? null) === ".Templates")
+      .sort((a, b) => a.name.localeCompare(b.name));
+  };
+  // Items move only within one built-in, or among visible collections, and never into .Trash.
+  const canMoveContent = (move: ContentMove) => {
+    const targetID = collectionOperations.getHiddenCollectionID(move.collectionID);
+    const sourceIDs = [
+      ...move.collectionIDs.map(collectionOperations.getHiddenCollectionID),
+      ...move.entryIDs.map((entryID) => {
+        return collectionOperations.getHiddenCollectionID(
+          entryOperations.getEntry(entryID)?.collectionID ?? null
+        );
+      })
+    ];
+    const movesBuiltIn = move.collectionIDs.some((id) => {
+      return collectionOperations.getHiddenCollectionID(id) === id;
+    });
+    const intoTrash = getBuiltInName(move.collectionID) === ".Trash";
+
+    return !movesBuiltIn && !intoTrash && sourceIDs.every((sourceID) => sourceID === targetID);
   };
   const deleteContent = (ids: string[]) => {
     const { entries, collections } = splitContentIDs(ids);
@@ -87,6 +130,7 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       getLevel: ({ parentID }: { parentID: string | null }) => getContentTreeLevel(parentID),
       getMap: getContentTree,
       splitIDs: ({ ids }: { ids: string[] }) => splitContentIDs(ids),
+      canMove: canMoveContent,
       delete: ({ ids }: { ids: string[] }) => deleteContent(ids)
     },
     entries: {
@@ -94,8 +138,12 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       getInCollection: ({ collectionID }: { collectionID: string | null }) =>
         entryOperations.getEntriesInCollection(collectionID),
       getDropOrders: entryOperations.getEntryDropOrders,
-      create: ({ collectionID }: { collectionID?: string } = {}) =>
-        entryOperations.createEntry(collectionID),
+      create: ({ collectionID, templateID }: { collectionID?: string; templateID?: string } = {}) =>
+        entryOperations.createEntry(
+          collectionID,
+          templateID ? entryOperations.getEntry(templateID) : undefined
+        ),
+      getTemplates,
       update: ({
         entryID,
         updates,
@@ -120,6 +168,13 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
         collectionOperations.collectionContainsRestrictionRoot(collectionID),
       isRestricted: ({ collectionID }: { collectionID: string }) =>
         collectionOperations.isCollectionRestricted(collectionID),
+      isBuiltIn: ({ collectionID }: { collectionID: string }) =>
+        collectionOperations.getHiddenCollectionID(collectionID) === collectionID,
+      isHidden: ({ collectionID }: { collectionID: string | null }) =>
+        Boolean(collectionOperations.getHiddenCollectionID(collectionID)),
+      getBuiltInName: ({ collectionID }: { collectionID: string | null }) =>
+        getBuiltInName(collectionID),
+      getBuiltInID: ({ name }: { name: string }) => getBuiltInID(name),
       isRestrictionRoot: ({ collectionID }: { collectionID: string }) =>
         collectionOperations.isCollectionRestrictionRoot(collectionID),
       create: ({ parentID }: { parentID?: string } = {}) =>

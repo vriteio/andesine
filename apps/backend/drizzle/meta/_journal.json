@@ -428,6 +428,13 @@
       "when": 1797846481909,
       "tag": "0060_add-user-theme",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797863939040,
+      "tag": "0061_add-hidden-collections",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitive
 import { type VersionSummary } from "@andesine/contracts/versions";
 import { ORPCError } from "@orpc/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { createHiddenScope, HIDDEN_COLLECTION_LABELS } from "#backend/lib/content";
 import { unpublishCollection } from "./unpublish";
 
 interface SetCollectionPublishingResult {
@@ -163,6 +164,17 @@ const commitCollectionsPublishing = withAuthorization<
     }
 
     const tree = await loadPublishingTree(database, workspaceID);
+    const hiddenScope = createHiddenScope(tree.collections);
+    const hiddenCollection = input.enabled
+      ? collectionIDs.map(hiddenScope.getHiddenCollection).find(Boolean)
+      : undefined;
+
+    if (hiddenCollection) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: `The ${HIDDEN_COLLECTION_LABELS[hiddenCollection]} can't be published`
+      });
+    }
+
     const collectionsByID = new Map(
       currentCollections.map((collection) => [collection.id, collection])
     );

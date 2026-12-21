@@ -1,3 +1,4 @@
+import { type HiddenCollectionName } from "@andesine/contracts/content";
 import { createContentState } from "#backend/collaboration";
 import {
   collections,
@@ -22,8 +23,12 @@ import { webhookRetentionPolicy } from "#backend/lib/webhooks/policy";
 import { syncEntryAssets } from "@andesine/server/assets";
 import { Asset } from "#backend/services/assets";
 import {
+  assertCanAddToCollection,
+  loadHiddenScope,
   applyContentOperations,
+  applyTemplateContent,
   decodeEntryMDX,
+  loadTemplateContent,
   prepareEntryContent,
   resolveCollectionTarget,
   setContentTitle
@@ -63,11 +68,14 @@ interface CreateEntryInput extends Partial<Entry> {
   path?: string;
   collectionPath?: string;
   collectionSlugPath?: string;
+  templateID?: string;
 }
 interface CreateEntryResult {
   entry: Entry & { path: string; slugPath: string };
   createdCollections: CreatedCollection[];
   publishingEntries: PublishingEntryStatus[];
+  /** The built-in that holds the entry, e.g. `.Templates`. */
+  builtIn: HiddenCollectionName | undefined;
 }
 interface EnsureEntryPathInput {
   auth: SessionData;
@@ -214,6 +222,11 @@ const createEntryInTransaction = withAuthorization<
             path: input.path
           });
     const collectionID = pathTarget ? pathTarget.collectionID : resolved.collectionID;
+
+    const hiddenScope = await loadHiddenScope(database, workspaceID);
+
+    assertCanAddToCollection(hiddenScope, collectionID);
+
     const operation = createWebhookOperation(toWorkspaceID(workspaceID));
     const recorder = await createWebhookRecorder({
       retentionPolicy: webhookRetentionPolicy,
@@ -247,9 +260,22 @@ const createEntryInTransaction = withAuthorization<
         state: null
       });
     };
+    const createTemplateContent = async (templateID: string) => {
+      const template = await loadTemplateContent(database, workspaceID, authorization, templateID);
+
+      return setContentTitle(applyTemplateContent(template, activeSchema), input.name ?? "");
+    };
+
+    const multipleSources = input.templateID && (input.mdx !== undefined || input.document);
+
+    if (multipleSources) {
+      throw new ORPCError("BAD_REQUEST", { message: "Use templateID, mdx, or document, not more" });
+    }
+
     // MDX fields are restored from the initial schema content.
-    const suppliedDocument =
-      input.mdx === undefined
+    const suppliedDocument = input.templateID
+      ? await createTemplateContent(input.templateID)
+      : input.mdx === undefined
         ? input.document
         : await decodeEntryMDX(
             input.mdx,
@@ -360,6 +386,8 @@ const createEntryInTransaction = withAuthorization<
         const initialContent = initialDocument
           ? await prepareEntryContent(database, workspaceID, {
               authorization,
+              collectionID: created.collectionID,
+              hiddenScope,
               schemaRevisionID: activeRevision?.id ?? null,
               document: await applyContentOperations(
                 initialDocument,
@@ -439,6 +467,7 @@ const createEntryInTransaction = withAuthorization<
     };
 
     return {
+      builtIn: hiddenScope.getHiddenCollection(collectionID),
       entry: mappedEntry,
       createdCollections: pathTarget?.createdCollections ?? [],
       content,

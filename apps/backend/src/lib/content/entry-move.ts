@@ -33,6 +33,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { assertExpectedValue } from "./preconditions";
 import { resolveCollectionTarget } from "./collection-target";
+import { assertHiddenScopeMove, createHiddenScope } from "./hidden";
 import { withAuthorization } from "#backend/lib/policy";
 
 interface MoveEntryInput {
@@ -133,6 +134,13 @@ const planEntryMove = withAuthorization<MoveEntryInput, ResolvedMoveEntry, MoveE
     });
 
     const publishingTree = await loadPublishingTree(database, workspaceID);
+
+    assertHiddenScopeMove(
+      createHiddenScope(publishingTree.collections),
+      sourceCollectionID,
+      destinationCollectionID
+    );
+
     const wasPublishingEnabled = isCollectionPublishingEnabled(publishingTree, sourceCollectionID);
     const willBePublishingEnabled = isCollectionPublishingEnabled(
       publishingTree,

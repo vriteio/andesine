@@ -12,8 +12,9 @@ import {
   parseContentPath,
   assertSelector
 } from "@andesine/contracts/content";
+import { toCollectionSlug } from "./names";
 import { toContentSlug } from "@andesine/sdk/slug";
-import { toUUID, toCollectionID, toEntryID } from "@andesine/contracts/primitives";
+import { toUUID, toEntryID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { type NodePgDatabase } from "drizzle-orm/node-postgres";
@@ -38,12 +39,15 @@ const createContentPaths = (rows: CollectionPathRow[], rootID?: string) => {
   const slugPaths = new Map<string, string>();
   const childrenBySlug = new Map<string, string | null>();
   const parentKey = (parentID: string | null, name: string) => JSON.stringify([parentID, name]);
+  const collectionSlug = (row: CollectionPathRow) => {
+    return toCollectionSlug(row.name, row.id, row.parentID === null);
+  };
 
   for (const row of collectionsByID.values()) {
     const nameKey = parentKey(row.parentID, row.name);
 
     childrenByName.set(nameKey, childrenByName.has(nameKey) ? null : row.id);
-    const slugKey = parentKey(row.parentID, toContentSlug(row.name, toCollectionID(row.id)));
+    const slugKey = parentKey(row.parentID, collectionSlug(row));
 
     childrenBySlug.set(slugKey, childrenBySlug.has(slugKey) ? null : row.id);
   }
@@ -63,7 +67,7 @@ const createContentPaths = (rows: CollectionPathRow[], rootID?: string) => {
       if (!row || visited.has(current))
         throw new ORPCError("NOT_FOUND", { message: "Collection path is unavailable" });
       visited.add(current);
-      names.unshift(slug ? toContentSlug(row.name, toCollectionID(row.id)) : row.name);
+      names.unshift(slug ? collectionSlug(row) : row.name);
       current = row.parentID;
     }
 

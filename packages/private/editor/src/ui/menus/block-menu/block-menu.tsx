@@ -3,6 +3,7 @@ import type {
   EditorComments,
   EditorIcons,
   EditorLinks,
+  EditorTemplates,
   ElementViews
 } from "#editor/client-types";
 import { isBlockSelection } from "#editor/extensions/block-selection";
@@ -11,8 +12,17 @@ import { isSharedBlock } from "#editor/extensions/suggesting";
 import { DropdownMenu, IconButton, type MenuItem } from "@andesine/components";
 import type { Editor } from "@tiptap/core";
 import { Selection } from "@tiptap/pm/state";
-import { createSignal, mergeProps, type JSX, type ParentComponent, Show } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  mergeProps,
+  on,
+  type JSX,
+  type ParentComponent,
+  Show
+} from "solid-js";
 import { useBlockMenuContext } from "./context";
+import { createTemplateMenuItems } from "./template";
 import { useMenuItems, type BlockMenuItems } from "./use-menu-items";
 import { useTrigger } from "./use-trigger";
 import {
@@ -35,6 +45,7 @@ interface BlockMenuProps {
   elementViews?: ElementViews;
   links?: EditorLinks;
   icons?: EditorIcons;
+  templates?: EditorTemplates;
   textMenuSelectionRange: BlockControlRange | null;
   anchorPoint: { x: number; y: number } | null;
   /** The last context menu's point, which the dropdown keeps internally. */
@@ -58,6 +69,7 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
   const [contextMenuMode, setContextMenuMode] = createSignal(false);
   // Menus of block actions, which open in the menu's place, keep the trigger like the open menu.
   const [triggerHolds, setTriggerHolds] = createSignal(0);
+  const [templateName, setTemplateName] = createSignal("");
   const {
     imageItems,
     codeItems,
@@ -99,6 +111,15 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
       ? [{ label: "Copy", icon: "i-lucide:copy", onClick: handleCopy, shortcut: "$mod+c" }]
       : [];
     const commentItems = createCommentItems();
+    const templateItems =
+      props.editor && props.templates
+        ? createTemplateMenuItems(props.editor, props.templates, {
+            name: templateName,
+            setName: setTemplateName,
+            notify: props.notify,
+            closeMenu: () => handleOpenedChange(false)
+          })
+        : [];
     const items: MenuItem[] = [
       ...copyItems,
       ...(deletable
@@ -140,6 +161,7 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
       ...getMenuGroups(elementItems()),
       ...getMenuGroups(extensionItems()),
       commentItems,
+      templateItems,
       ...getMenuGroups(items)
     ].filter((group) => group.length);
   };
@@ -176,6 +198,15 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
 
     requestAnimationFrame(isTouch ? releaseBlockSelection : refocusEditor);
   };
+
+  createEffect(
+    on(
+      () => props.menuOpened,
+      (opened) => {
+        if (!opened) setTemplateName("");
+      }
+    )
+  );
   // On touch, the block selection's text range would stay shown over the block, and iOS only
   // toggles its menu on taps in it; the selection becomes a caret, without opening the keyboard.
   const releaseBlockSelection = () => {

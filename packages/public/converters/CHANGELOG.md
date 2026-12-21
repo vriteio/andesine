@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+
+- No changes; released with `@andesine/sdk` 0.19.0.
+
 ## 0.12.0
 
 - Mentions: the `mention` node converts to and from `<Mention id="..." />` inside MDX

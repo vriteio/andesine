@@ -33,31 +33,35 @@ const useCollectionMenu = (collectionID: string) => {
     setCreateMenuOpened(false);
     queueMicrotask(() => setRenaming(id));
   };
+  const inTrash = () => content.collections.getBuiltInName({ collectionID }) === ".Trash";
   const getCreateOptions = (): MenuItem[] => {
     const collection = content.collections.get({ collectionID });
     const canCreateCollection = Boolean(
-      collection && content.canCollection(collection.id, "collection:create-child")
+      collection && !inTrash() && content.canCollection(collection.id, "collection:create-child")
     );
-    const canCreateEntry = Boolean(collection && content.canEntry(collection.id, "entry:create"));
+    const canCreateEntry = Boolean(
+      collection && !inTrash() && content.canEntry(collection.id, "entry:create")
+    );
+    const templates = canCreateEntry ? content.entries.getTemplates() : [];
+    const migrating = content.hasActiveSchemaMigration(collectionID);
     const createOptions: MenuItem[] = [];
+    const createEntry = (templateID?: string) => {
+      if (!collection || content.readOnly(collection.id)) return;
+
+      const entry = content.entries.create({ collectionID, templateID });
+
+      startRenaming(markCreated(entry?.id));
+      setExpanded((prev) => {
+        return prev.includes(collectionID) ? prev : [...prev, collectionID];
+      });
+    };
 
     if (canCreateEntry) {
       createOptions.push({
         label: "New entry",
         icon: "i-lucide:file-plus-2",
-        disabled: content.hasActiveSchemaMigration(collectionID)
-          ? "Schema migration in progress"
-          : false,
-        onClick: () => {
-          if (!collection || content.readOnly(collection.id)) return;
-
-          const entry = content.entries.create({ collectionID });
-
-          startRenaming(markCreated(entry?.id));
-          setExpanded((prev) => {
-            return prev.includes(collectionID) ? prev : [...prev, collectionID];
-          });
-        },
+        disabled: migrating ? "Schema migration in progress" : false,
+        onClick: () => createEntry(),
         shortcut: "$mod+e"
       });
     }
@@ -83,11 +87,25 @@ const useCollectionMenu = (collectionID: string) => {
       });
     }
 
+    if (templates.length) {
+      createOptions.push({
+        label: "New from template",
+        icon: "i-lucide:layout-grid-plus",
+        disabled: migrating ? "Schema migration in progress" : false,
+        items: templates.map((template) => ({
+          label: template.name,
+          icon: "i-lucide:file-text",
+          onClick: () => createEntry(template.id)
+        }))
+      });
+    }
+
     return createOptions;
   };
   const canCreate = () => {
     return (
       !content.offline() &&
+      !inTrash() &&
       (content.canEntry(collectionID, "entry:create") ||
         content.canCollection(collectionID, "collection:create-child"))
     );
@@ -202,7 +220,9 @@ const useCollectionMenu = (collectionID: string) => {
         }
       ];
 
-      if (canEditCollection && !content.offline()) {
+      const builtIn = content.collections.isBuiltIn({ collectionID });
+
+      if (canEditCollection && !builtIn && !content.offline()) {
         collectionOptions.push({
           label: "Rename collection",
           icon: "i-lucide:pencil",
@@ -247,7 +267,7 @@ const useCollectionMenu = (collectionID: string) => {
             }
           });
         }
-      } else if (canEditCollection && !content.offline() && !content.syncing()) {
+      } else if (canEditCollection && !builtIn && !content.offline() && !content.syncing()) {
         schemaOptions.push({
           label: "Add schema",
           icon: "i-tabler:pyramid-plus",
@@ -340,7 +360,11 @@ const useCollectionMenu = (collectionID: string) => {
       }
     }
 
-    if (collectionsOnly && content.publishing() !== null) {
+    const selectsHidden = selected.collections.some((id) => {
+      return content.collections.isHidden({ collectionID: id });
+    });
+
+    if (collectionsOnly && !selectsHidden && content.publishing() !== null) {
       const publishingOptions: MenuItem[] = [];
 
       if (!publishingEnabled && canConfigurePublishing) {
@@ -406,7 +430,10 @@ const useCollectionMenu = (collectionID: string) => {
     const canDelete =
       containsOnlyWorkingContent &&
       selected.collections.every((id) => {
-        return content.canCollection(id, "collection:delete");
+        return (
+          content.canCollection(id, "collection:delete") &&
+          !content.collections.isBuiltIn({ collectionID: id })
+        );
       }) &&
       selected.entries.every((id) => {
         const entry = content.entries.get({ entryID: id });

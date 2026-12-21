@@ -11,6 +11,7 @@ import { withAuthorization } from "#backend/lib/policy";
 interface ListEntriesInput extends CollectionSelector {
   cursor?: string;
   limit?: number;
+  includeHidden?: boolean;
 }
 interface ResolvedListEntries {
   scopeID: string | null | undefined;
@@ -115,7 +116,9 @@ const listEntries = withAuthorization<
     } else {
       // A guest's root holds only their collections, not its entries.
       const readableCollectionIDs = authorization.collections
-        .filter(({ id }) => authorization.canEntry(id, "entry:read"))
+        .filter(({ id, hidden }) => {
+          return authorization.canEntry(id, "entry:read") && (!hidden || input.includeHidden);
+        })
         .map(({ id }) => toUUID(id));
       const rootEntries = authorization.canEntry(null, "entry:read")
         ? isNull(entries.collectionID)

@@ -42,6 +42,11 @@ const getDraggedCollectionIDs = (data: ExplorerDragData) => {
   return [];
 };
 
+const getDraggedContent = (data: ExplorerDragData) => ({
+  entryIDs: getDraggedEntryIDs(data),
+  collectionIDs: getDraggedCollectionIDs(data)
+});
+
 const toStringIDs = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
 
@@ -169,6 +174,7 @@ const createDragData = (input: {
 };
 
 export {
+  getDraggedContent,
   COLLECTION_AUTO_EXPAND_DELAY,
   EXPLORER_GESTURE_PROPS,
   canOrderCollections,

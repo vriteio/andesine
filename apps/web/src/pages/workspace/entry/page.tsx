@@ -1,9 +1,11 @@
 import { Title } from "#web/components/title";
 import { useNavigate, useParams, useSearchParams } from "@solidjs/router";
-import { type Component, createEffect, Show } from "solid-js";
+import { type Component, createEffect, createMemo, on, Show } from "solid-js";
+import { captureEvent } from "#web/lib/analytics";
 import { useWorkspace } from "#web/context/workspace";
 import { EditorPane } from "./editor-pane";
 import { VersionPreviewPane } from "./version-preview-pane";
+import { TrashPreviewPane } from "./trash-preview-pane";
 import { usePublishing } from "#web/context/publishing";
 import { withWorkspacePanelParams } from "../panel-navigation";
 
@@ -29,6 +31,13 @@ const EntryPage: Component = () => {
 
     return `${entry?.name || deletedEntry?.name || currentWorkspace()?.name || "Workspace"} | Andesine`;
   };
+  const agentNotesID = createMemo(() => {
+    const entry = params.slug ? content.entriesCollection().findOne({ id: params.slug }) : null;
+    const builtIn =
+      entry && content.collections.getBuiltInName({ collectionID: entry.collectionID ?? null });
+
+    return builtIn === ".Agent" ? entry!.id : undefined;
+  });
 
   createEffect(() => {
     const currentEntryID = getFallbackEntryID();
@@ -66,12 +75,19 @@ const EntryPage: Component = () => {
 
     if (entryID && content.entriesCollection().findOne({ id: entryID })) setCurrentEntry(entryID);
   });
+  createEffect(
+    on(agentNotesID, (entryID) => {
+      if (entryID) captureEvent("agent_notes_opened");
+    })
+  );
 
   return (
     <>
       <Title>{title()}</Title>
-      <Show when={typeof searchParams.version === "string"} fallback={<EditorPane />}>
-        <VersionPreviewPane />
+      <Show when={!searchParams.trash} fallback={<TrashPreviewPane />}>
+        <Show when={typeof searchParams.version === "string"} fallback={<EditorPane />}>
+          <VersionPreviewPane />
+        </Show>
       </Show>
     </>
   );

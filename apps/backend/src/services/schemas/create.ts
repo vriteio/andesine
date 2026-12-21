@@ -1,3 +1,4 @@
+import { assertNotBuiltInCollection, loadHiddenScope } from "#backend/lib/content";
 import {
   collectionSchemas,
   schemaDraftContributors,
@@ -42,6 +43,12 @@ const createCollectionSchema = withAuthorization<
     transaction: "locked-workspace"
   },
   async ({ auth, database, input, resolved, workspaceID }) => {
+    assertNotBuiltInCollection(
+      await loadHiddenScope(database, workspaceID),
+      resolved.collection.id,
+      "given a schema"
+    );
+
     const definition = input.definition ?? createEmptySchemaDefinition();
     const document = new Doc();
 

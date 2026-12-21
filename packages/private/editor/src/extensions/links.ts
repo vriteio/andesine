@@ -310,7 +310,7 @@ const Links = Extension.create<LinksOptions>({
             }
           }
         },
-        // Pasted, typed, or auto-linked app URLs of entries become entry links.
+        // Pasted, typed, or auto-linked app URLs of entries become entry links, if allowed.
         appendTransaction: (transactions, oldState, newState) => {
           const links = options.links();
           const linkType = newState.schema.marks.link;
@@ -324,6 +324,15 @@ const Links = Extension.create<LinksOptions>({
             newState.doc.nodesBetween(newRange.from, newRange.to, (node, pos) => {
               const mark = node.isText ? linkType.isInSet(node.marks) : undefined;
               const href = mark && links.toEntryLink(mark.attrs.href);
+              const entryID = /^entry:(ent_[^?#]+)/.exec(
+                String(href ?? mark?.attrs.href ?? "")
+              )?.[1];
+
+              if (entryID && links.canLinkTo?.(entryID) === false) {
+                transaction.removeMark(pos, pos + node.nodeSize, linkType);
+
+                return;
+              }
 
               if (!mark || !href) return;
 

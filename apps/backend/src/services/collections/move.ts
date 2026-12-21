@@ -35,7 +35,13 @@ import {
 } from "#backend/lib/policy";
 import { prepareSchemaMigrationConnections } from "#backend/collaboration";
 import { submitSchemaMigration } from "#backend/lib/queue";
-import { assertExpectedValue, resolveCollectionTarget } from "#backend/lib/content";
+import {
+  assertExpectedValue,
+  assertHiddenScopeMove,
+  assertNotBuiltInCollection,
+  createHiddenScope,
+  resolveCollectionTarget
+} from "#backend/lib/content";
 
 interface MoveCollectionInput {
   confirmedDataLoss?: boolean;
@@ -185,6 +191,11 @@ const planCollectionMove = withAuthorization<
     });
 
     const publishingTree = await loadPublishingTree(database, workspaceID);
+    const hiddenScope = createHiddenScope(publishingTree.collections);
+
+    assertNotBuiltInCollection(hiddenScope, collectionID, "moved");
+    assertHiddenScopeMove(hiddenScope, collection.parentID, parentID);
+
     const wasPublishingEnabled = isCollectionPublishingEnabled(publishingTree, collectionID);
     const parentPublishingEnabled = isCollectionPublishingEnabled(publishingTree, parentID);
     const willBePublishingEnabled = collection.publishingEnabled || parentPublishingEnabled;
@@ -207,14 +218,18 @@ const planCollectionMove = withAuthorization<
         )
       )
       .orderBy(asc(collections.rank));
-    const destination = siblings.filter((sibling) => sibling.id !== collectionID);
-    const existingIndex = siblings.findIndex((sibling) => sibling.id === collectionID);
+    // Indexes count visible collections only; the built-ins stay first at the root.
+    const builtIns = siblings.filter(({ id }) => hiddenScope.isBuiltInCollection(id));
+    const visibleSiblings = siblings.filter(({ id }) => !hiddenScope.isBuiltInCollection(id));
+    const destination = visibleSiblings.filter((sibling) => sibling.id !== collectionID);
+    const existingIndex = visibleSiblings.findIndex((sibling) => sibling.id === collectionID);
     const requestedIndex = input.index ?? (existingIndex >= 0 ? existingIndex : destination.length);
     const index = Math.min(Math.max(requestedIndex, 0), destination.length);
+    const previousRank = destination[index - 1]?.rank ?? builtIns[builtIns.length - 1]?.rank;
     const rank =
       parentID === collection.parentID && index === existingIndex
         ? collection.rank
-        : rankBetweenNeighbors(destination[index - 1]?.rank, destination[index]?.rank);
+        : rankBetweenNeighbors(previousRank, destination[index]?.rank);
     const webhooks = await createStructureWebhookRecorder({
       retentionPolicy: webhookRetentionPolicy,
       database,

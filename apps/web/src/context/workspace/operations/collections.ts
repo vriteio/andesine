@@ -69,6 +69,7 @@ const createCollectionOperations = (input: WorkspaceContentOperationsInput) => {
         { id, kind: "collection", parentID: collectionID, name: "Untitled" }
       ),
       restricted: false,
+      hidden: Boolean(parent?.hidden),
       descendants: [],
       ancestors: collectionID ? [...(parent?.ancestors || []), collectionID] : []
     };
@@ -196,8 +197,14 @@ const createCollectionOperations = (input: WorkspaceContentOperationsInput) => {
       }
 
       const nextDescendants = newParent.descendants.filter((id) => id !== collectionID);
+      // The index counts visible collections; the built-ins come first in the root's descendants.
+      const builtInCount = nextDescendants.filter((id) => {
+        const descendant = getCollection(id);
+
+        return Boolean(descendant && queries.isBuiltInCollection(descendant));
+      }).length;
       const nextIndex = Math.min(
-        Math.max(index ?? nextDescendants.length, 0),
+        Math.max((index ?? nextDescendants.length) + builtInCount, builtInCount),
         nextDescendants.length
       );
 

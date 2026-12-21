@@ -3,7 +3,8 @@ import { type SearchInput, type SearchResult } from "@andesine/server/search";
 import { withAuthorization } from "#backend/lib/policy";
 import {
   createDocumentAuthorizer,
-  createGuestDocumentMapper
+  createGuestDocumentMapper,
+  getSearchCollectionIDs
 } from "#backend/lib/search/current-scope";
 import { search } from "#backend/lib/search/retrieval";
 import { toCollectionID } from "@andesine/contracts/primitives";
@@ -27,7 +28,7 @@ const searchCurrent = withAuthorization<SearchInput, undefined, SearchResult>(
       mapDocument: authorization.guest ? createGuestDocumentMapper(paths) : undefined,
       scope: "current",
       workspaceID: auth.workspaceID,
-      allowedCollectionIDs: authorization.collections.map((collection) => collection.id)
+      allowedCollectionIDs: getSearchCollectionIDs(authorization, scopeID)
     });
   }
 );

@@ -186,7 +186,9 @@ const collectionsContract = baseContract.prefix("/collections").router({
             .int()
             .min(0)
             .optional()
-            .describe("New zero-based index in the parent collection's descendants array"),
+            .describe(
+              "New zero-based index among the parent's visible collections; the built-ins, e.g. .Templates, aren't counted"
+            ),
           confirmedDataLoss: z
             .boolean()
             .default(false)
@@ -251,7 +253,11 @@ const collectionsContract = baseContract.prefix("/collections").router({
             .min(1)
             .max(MAX_PAGE_SIZE)
             .optional()
-            .describe("Maximum collections to return")
+            .describe("Maximum collections to return"),
+          includeHidden: z
+            .boolean()
+            .optional()
+            .describe("Include the hidden built-ins (.Agent, .Templates, .Trash) at the root")
         })
         .refine(hasOptionalCollectionSelector, {
           message: "Use only one collectionID, collectionPath, or collectionSlugPath"

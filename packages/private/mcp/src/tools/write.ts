@@ -3,6 +3,7 @@ import * as z from "zod";
 import {
   collectionTarget,
   entryURL,
+  findTrashItem,
   getMigrationSummary,
   resolveCollectionID,
   resolveEntryID,
@@ -54,13 +55,17 @@ const registerCreateEntry = (server: McpServer, context: ToolContext) => {
     {
       title: "Create an entry",
       description:
-        "Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. Images must be asset: references here; add images by URL later with edit_entry.",
+        "Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here; add images by URL later with edit_entry.",
       inputSchema: {
         path: z.string().optional().describe("Full path of the new entry"),
         collection: z.string().optional().describe("Existing parent collection ID or path"),
         name: z.string().optional(),
         mdx: z.string().optional(),
-        fields: z.record(z.string(), fieldValueSchema).optional()
+        fields: z.record(z.string(), fieldValueSchema).optional(),
+        template: z
+          .string()
+          .optional()
+          .describe("Template entry ID (ent_...) or path in /.Templates")
       },
       annotations: {
         title: "Create an entry",
@@ -70,7 +75,7 @@ const registerCreateEntry = (server: McpServer, context: ToolContext) => {
         openWorldHint: false
       }
     },
-    runTool(async ({ path, collection, name, mdx, fields }) => {
+    runTool(async ({ path, collection, name, mdx, fields, template }) => {
       if (name && mdx !== undefined) {
         throw new Error("Use name or mdx, not both: the MDX H1 is the entry's name");
       }
@@ -80,7 +85,8 @@ const registerCreateEntry = (server: McpServer, context: ToolContext) => {
         ...(collection ? collectionTarget(collection) : {}),
         ...(name ? { name } : {}),
         mdx,
-        fields
+        fields,
+        ...(template ? { templateID: await resolveEntryID(context, template) } : {})
       });
 
       // A new entry has nothing to restore.
@@ -188,7 +194,7 @@ const registerMove = (server: McpServer, context: ToolContext) => {
     {
       title: "Rename or move",
       description:
-        "Renames an entry or a collection, moves it to another collection (to; / is the top level), or both. A move that changes the schema can start a migration of the moved content, which fails until confirmedDataLoss is true. The result then has the migration; follow it with get_migration.",
+        "Renames an entry or a collection, moves it to another collection (to; / is the top level), or both. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move that changes the schema can start a migration of the moved content, which fails until confirmedDataLoss is true. The result then has the migration; follow it with get_migration.",
       inputSchema: {
         kind: kindSchema,
         target: z.string().describe("ID or path of the entry or collection"),
@@ -209,7 +215,15 @@ const registerMove = (server: McpServer, context: ToolContext) => {
         openWorldHint: false
       }
     },
-    runTool(async ({ kind, target, name, to, confirmedDataLoss }) => {
+    runTool(async ({ kind, target: input, name, to, confirmedDataLoss }) => {
+      const trashItem = await findTrashItem(context, input, kind, true);
+
+      if (trashItem) await context.client.trash.restore({ ids: [trashItem.id] });
+
+      const target = trashItem?.id ?? input;
+
+      if (trashItem && !name && !to) return { restored: target };
+
       if (kind === "entry") {
         const id = await resolveEntryID(context, target);
 
@@ -249,7 +263,8 @@ const registerDelete = (server: McpServer, context: ToolContext) => {
     "delete",
     {
       title: "Delete",
-      description: "Deletes an entry, or a collection with everything in it. This can't be undone.",
+      description:
+        "Deletes an entry, or a collection with everything in it, to /.Trash, where it stays for 30 days. move restores it. Delete a /.Trash/<old path> or /.Trash/<ID> target to remove it for good; this can't be undone. A bare ID is never removed for good.",
       inputSchema: {
         kind: kindSchema,
         target: z.string().describe("ID or path of the entry or collection")
@@ -263,6 +278,14 @@ const registerDelete = (server: McpServer, context: ToolContext) => {
       }
     },
     runTool(async ({ kind, target }) => {
+      const trashItem = await findTrashItem(context, target, kind);
+
+      if (trashItem) {
+        await context.client.trash.delete({ ids: [trashItem.id] });
+
+        return { deletedPermanently: trashItem.id };
+      }
+
       if (kind === "entry") {
         const id = await resolveEntryID(context, target);
 

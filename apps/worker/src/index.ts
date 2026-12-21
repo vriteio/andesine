@@ -28,6 +28,7 @@ import { startWebhookMaintenance } from "./webhooks/maintenance";
 import { removeUnusedOAuthClients } from "./oauth/maintenance";
 import { removeUnusedVisitors } from "./shares/maintenance";
 import { deactivateInactiveGuests } from "./guests/maintenance";
+import { purgeTrash } from "./trash/maintenance";
 import { createCurrentSearchJobHandlers } from "./search/current";
 import { createPublishedSearchJobHandlers } from "./search/published";
 import {
@@ -88,6 +89,7 @@ const maintenanceHandlers = new Map([
   ["schema-migration-recovery", () => recoverAbandonedSchemaMigrations(searchIndexingQueue)],
   ["oauth-client-cleanup", removeUnusedOAuthClients],
   ["share-visitor-cleanup", removeUnusedVisitors],
+  ["trash-purge", purgeTrash],
   [
     "guest-deactivation",
     () => {
@@ -101,7 +103,8 @@ const maintenanceHandlers = new Map([
 const maintenanceIntervals = new Map<string, number>([
   ["oauth-client-cleanup", 60 * 60 * 1000],
   ["share-visitor-cleanup", 60 * 60 * 1000],
-  ["guest-deactivation", 60 * 60 * 1000]
+  ["guest-deactivation", 60 * 60 * 1000],
+  ["trash-purge", 60 * 60 * 1000]
 ]);
 const reconciliations = new Set<Promise<void>>();
 

@@ -2,6 +2,7 @@ import { schemaMigrations, collections, entries } from "@andesine/server/databas
 import { toContentSlug } from "@andesine/sdk/slug";
 import { toCollectionID, toEntryID } from "@andesine/contracts/primitives";
 import {
+  getHiddenCollectionSlug,
   normalizeCollectionName,
   normalizeEntryName,
   MAX_CONTENT_NAME_LENGTH
@@ -16,28 +17,36 @@ interface ContentNameInput {
   parentID: string | null;
   name: string;
 }
+interface SiblingNames {
+  names: Set<string>;
+  rootLevel: boolean;
+}
 
 type NameDatabase = Pick<NodePgDatabase, "select">;
 
-const contentNameSlug = (input: ContentNameInput): string => {
-  return toContentSlug(
-    input.name,
-    input.kind === "entry" ? toEntryID(input.id) : toCollectionID(input.id)
-  );
+/** A collection's slug; root built-ins keep their dot name. */
+const toCollectionSlug = (name: string, id: string, rootLevel: boolean): string => {
+  return getHiddenCollectionSlug(name, rootLevel) ?? toContentSlug(name, toCollectionID(id));
 };
-const contentNameConflict = (input: ContentNameInput) =>
-  new ORPCError("CONTENT_NAME_CONFLICT", {
+const contentNameSlug = (input: ContentNameInput, rootLevel: boolean): string => {
+  if (input.kind === "entry") return toContentSlug(input.name, toEntryID(input.id));
+
+  return toCollectionSlug(input.name, input.id, rootLevel);
+};
+const contentNameConflict = (input: ContentNameInput, rootLevel: boolean) => {
+  return new ORPCError("CONTENT_NAME_CONFLICT", {
     status: 409,
     message: "An entry or collection already uses this name or URL slug at this level",
     data: {
       name: input.name,
-      slug: contentNameSlug(input),
+      slug: contentNameSlug(input, rootLevel),
       parentID: input.parentID ? toCollectionID(input.parentID) : null,
       hints: [
         "Choose a different name or move the item to another collection. URL slugs are derived from names and shared by entries and collections. Changing case or punctuation may produce the same slug."
       ]
     }
   });
+};
 const getReservedContentNames = async (
   database: NameDatabase,
   workspaceID: string
@@ -102,7 +111,7 @@ const getSiblingNames = async (
   database: NameDatabase,
   workspaceID: string,
   input: ContentNameInput
-): Promise<Set<string>> => {
+): Promise<SiblingNames> => {
   const [root] = await database
     .select({ id: collections.id })
     .from(collections)
@@ -148,40 +157,44 @@ const getSiblingNames = async (
       ...siblingEntries
         .filter(({ id }) => input.kind !== "entry" || id !== input.id)
         .map((row) => ({ ...row, kind: "entry" as const, parentID: input.parentID }))
-    ].flatMap((item) => [contentNameSlug(item), `name:${item.name.normalize("NFC").trim()}`])
+    ].flatMap((item) => [
+      contentNameSlug(item, rootLevel),
+      `name:${item.name.normalize("NFC").trim()}`
+    ])
   );
   const reserved = await getReservedContentNames(database, workspaceID);
 
   for (const item of reserved) {
     if (item.kind === input.kind && item.id === input.id) continue;
     if ((item.parentID || root?.id) === parentID) {
-      names.add(contentNameSlug(item));
+      names.add(contentNameSlug(item, rootLevel));
       names.add(`name:${item.name}`);
     }
   }
 
-  return names;
+  return { names, rootLevel };
 };
 const assertContentNameAvailable = async (
   database: NameDatabase,
   workspaceID: string,
   input: ContentNameInput
 ): Promise<void> => {
-  const names = await getSiblingNames(database, workspaceID, input);
+  const { names, rootLevel } = await getSiblingNames(database, workspaceID, input);
 
-  if (names.has(contentNameSlug(input)) || names.has(`name:${input.name}`))
-    throw contentNameConflict(input);
+  const taken = names.has(contentNameSlug(input, rootLevel)) || names.has(`name:${input.name}`);
+
+  if (taken) throw contentNameConflict(input, rootLevel);
 };
 const getAvailableContentName = async (
   database: NameDatabase,
   workspaceID: string,
   input: ContentNameInput
 ): Promise<string> => {
-  const names = await getSiblingNames(database, workspaceID, input);
+  const { names, rootLevel } = await getSiblingNames(database, workspaceID, input);
   let name = input.name;
   let number = 2;
 
-  while (names.has(contentNameSlug({ ...input, name })) || names.has(`name:${name}`)) {
+  while (names.has(contentNameSlug({ ...input, name }, rootLevel)) || names.has(`name:${name}`)) {
     const suffix = ` (${number})`;
     let prefix = "";
 
@@ -232,18 +245,24 @@ const assertContentTreeNames = async (
 
   for (const item of items) {
     const parentID = item.parentID === rootID ? null : item.parentID;
-    const keys = [contentNameSlug(item), `name:${item.name}`].map((name) =>
+    const keys = [contentNameSlug(item, parentID === null), `name:${item.name}`].map((name) =>
       JSON.stringify([parentID, name])
     );
 
     const owner = `${item.kind}:${item.id}`;
 
     for (const key of keys) {
-      if (names.has(key) && names.get(key) !== owner)
-        throw contentNameConflict({ ...item, parentID });
+      if (names.has(key) && names.get(key) !== owner) {
+        throw contentNameConflict({ ...item, parentID }, parentID === null);
+      }
       names.set(key, owner);
     }
   }
 };
 
-export { assertContentNameAvailable, assertContentTreeNames, getAvailableContentName };
+export {
+  assertContentNameAvailable,
+  assertContentTreeNames,
+  getAvailableContentName,
+  toCollectionSlug
+};

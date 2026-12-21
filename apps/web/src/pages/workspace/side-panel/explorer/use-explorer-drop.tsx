@@ -13,7 +13,8 @@ import {
   canOrderCollections,
   canOrderEntries,
   getDraggedCollectionIDs,
-  getDraggedEntryIDs
+  getDraggedEntryIDs,
+  getDraggedContent
 } from "./explorer-dnd";
 import { ExplorerMoveDialogs } from "./explorer-move-dialogs";
 import {
@@ -327,7 +328,8 @@ const useExplorerDrop = (element: () => HTMLElement | null) => {
             !content.syncing() &&
             (content.canEntry(null, "entry:create") ||
               content.canCollection(null, "collection:create-child")) &&
-            canChangeParent(source.data),
+            canChangeParent(source.data) &&
+            content.tree.canMove({ ...getDraggedContent(source.data), collectionID: null }),
           onDragEnter: ({ source }) => setIsDraggedOver(changesRootParent(source.data)),
           onDrag: ({ source }) => setIsDraggedOver(changesRootParent(source.data)),
           onDragLeave: () => setIsDraggedOver(false),

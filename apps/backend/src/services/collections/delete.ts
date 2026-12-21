@@ -5,6 +5,7 @@ import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitive
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { withAuthorization } from "#backend/lib/policy";
+import { assertNotBuiltInCollection, loadHiddenScope } from "#backend/lib/content";
 
 interface DeletedContent {
   collectionIDs: string[];
@@ -43,6 +44,10 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
       throw new ORPCError("NOT_FOUND");
     }
 
+    const hiddenScope = await loadHiddenScope(database, workspaceID);
+
+    for (const id of ids) assertNotBuiltInCollection(hiddenScope, id, "deleted");
+
     const idList = sql.join(
       ids.map((id) => sql`${id}::uuid`),
       sql`, `
@@ -55,6 +60,8 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
       collectionIDs: ids,
       includeDescendants: true
     });
+    // One time for the subtree, so restoring it brings back only what this delete removed.
+    const deletedAt = new Date();
     const deletedCollections = await database.execute<{ id: string }>(sql`
       with recursive subtree as (
         select id
@@ -70,7 +77,7 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
           and child.deleted_at is null
       )
       update ${collections}
-      set deleted_at = now(), updated_at = now()
+      set deleted_at = ${deletedAt}, updated_at = ${deletedAt}
       where workspace_id = ${workspaceID}::uuid
         and deleted_at is null
         and id in (select id from subtree)
@@ -82,7 +89,7 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
 
     const deletedEntries = await database
       .update(entries)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .set({ deletedAt, updatedAt: deletedAt })
       .where(
         and(
           eq(entries.workspaceID, workspaceID),

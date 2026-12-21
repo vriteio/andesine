@@ -3,7 +3,8 @@ import { type AskInput, type AskSource } from "@andesine/server/search";
 import { withAuthorization } from "#backend/lib/policy";
 import {
   createDocumentAuthorizer,
-  createGuestDocumentMapper
+  createGuestDocumentMapper,
+  getSearchCollectionIDs
 } from "#backend/lib/search/current-scope";
 import { prepareAnswer, type PreparedAnswer } from "#backend/lib/search/answers";
 import { toCollectionID } from "@andesine/contracts/primitives";
@@ -28,7 +29,7 @@ const prepareCurrentAnswer = withAuthorization<AskInput, undefined, PreparedAnsw
       query: input.question,
       scope: "current",
       workspaceID: auth.workspaceID,
-      allowedCollectionIDs: authorization.collections.map((collection) => collection.id)
+      allowedCollectionIDs: getSearchCollectionIDs(authorization, scopeID)
     });
   }
 );

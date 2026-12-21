@@ -7,6 +7,7 @@ import { collectionsContract } from "./collections";
 import { commentsContract } from "./comments";
 import { contentContract } from "./content";
 import { entriesContract } from "./entries";
+import { trashContract } from "./trash";
 import { extensionsContract } from "./extensions";
 import { groupsContract } from "./groups";
 import { keysContract } from "./keys";
@@ -34,6 +35,7 @@ const createAPIContract = (options: APIContractOptions = {}) => ({
   auth: authContract,
   instance: instanceContract,
   entries: entriesContract,
+  trash: trashContract,
   extensions: extensionsContract,
   groups: groupsContract,
   collections: collectionsContract,

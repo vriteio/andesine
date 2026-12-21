@@ -23,6 +23,8 @@ export {
   normalizeEntryName
 } from "./name";
 export { assertSelector, parseContentPath } from "./paths";
+export { HIDDEN_COLLECTION_NAMES, getHiddenCollectionSlug, isHiddenCollectionName } from "./hidden";
+export type { HiddenCollectionName } from "./hidden";
 export type { CollectionSelector, EntrySelector, PublishedEntrySelector } from "./paths";
 
 export { invalidPath } from "./paths";

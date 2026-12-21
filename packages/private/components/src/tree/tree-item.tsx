@@ -41,12 +41,26 @@ const TreeItem: Component<TreeItemProps> = (props) => {
   const keyboardItems = useTreeKeyboardItems();
   let element: HTMLElement | undefined;
   const [
-    { focusedSource, isFocused, isRenaming, isSelected, flattenedOrder, itemHeight },
+    {
+      focusedSource,
+      isFocused,
+      isRenaming,
+      isSelected,
+      flattenedOrder,
+      getSelectionGroup,
+      itemHeight
+    },
     { setFocusedItem, setSelection, setRenaming }
   ] = useTree();
   const [currentName, setCurrentName] = createSignal("");
   const [lastValidName, setLastValidName] = createSignal(props.label);
   const [cancelledRef, setCancelledRef] = createRef(false);
+  // An item of another group starts a new selection, as a marquee would.
+  const isOtherGroup = (selection: string[]) => {
+    const group = getSelectionGroup(props.id);
+
+    return selection.some((id) => getSelectionGroup(id) !== group);
+  };
   const selected = () => {
     return props.selectionState !== undefined
       ? props.selectionState === true
@@ -98,7 +112,7 @@ const TreeItem: Component<TreeItemProps> = (props) => {
             return sel.filter((id) => id !== props.id);
           }
 
-          return [...sel, props.id];
+          return isOtherGroup(sel) ? [props.id] : [...sel, props.id];
         });
       }
 
@@ -111,26 +125,27 @@ const TreeItem: Component<TreeItemProps> = (props) => {
       } else {
         setSelection((sel) => {
           if (event.shiftKey) {
-            if (sel.length === 0) {
+            if (sel.length === 0 || isOtherGroup(sel)) {
               return [props.id];
             }
 
+            const group = getSelectionGroup(props.id);
             const order = flattenedOrder();
             const index = order.indexOf(props.id);
             const startIndex = order.findIndex((id) => sel.includes(id));
             const endIndex = order.findLastIndex((id) => sel.includes(id));
+            const range =
+              index < startIndex
+                ? order.slice(index, endIndex + 1)
+                : order.slice(startIndex, index + 1);
 
-            if (index < startIndex) {
-              return order.slice(index, endIndex + 1);
-            }
-
-            return order.slice(startIndex, index + 1);
+            return range.filter((id) => getSelectionGroup(id) === group);
           } else if (event.metaKey || event.ctrlKey) {
             if (sel.includes(props.id)) {
               return sel.filter((id) => id !== props.id);
             }
 
-            return [...sel, props.id];
+            return isOtherGroup(sel) ? [props.id] : [...sel, props.id];
           }
 
           return [props.id];

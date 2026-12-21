@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- The README uses pnpm.
+
 ## 0.13.0
 
 - Guests see an extension's element views, and only the surfaces with `guests: true`: block

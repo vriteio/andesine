@@ -85,7 +85,7 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
 
     return orders;
   };
-  const createEntry = (collectionID?: string): Entry | undefined => {
+  const createEntry = (collectionID?: string, template?: Entry): Entry | undefined => {
     const firstSibling = getEntriesInCollection(collectionID ?? null)[0];
     const id = toEntryID(generateUUID());
     const entry: Entry = {
@@ -98,22 +98,24 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
           entries: input.entriesCollection().find({}, { reactive: false }).fetch(),
           collections: input.collectionsCollection().find({}, { reactive: false }).fetch()
         },
-        { id, kind: "entry", parentID: collectionID, name: "Untitled" }
+        { id, kind: "entry", parentID: collectionID, name: template?.name ?? "Untitled" }
       ),
       collectionID
     };
 
     applyEntryCreate(entry);
 
-    const createRequest = client.entries.create(entry).then((createdEntry) => {
-      const current = entriesCollection().findOne({ id: entry.id });
+    const createRequest = client.entries
+      .create({ ...entry, ...(template && { templateID: template.id }) })
+      .then((createdEntry) => {
+        const current = entriesCollection().findOne({ id: entry.id });
 
-      if (current?.name === entry.name) applyEntryUpdate(entry.id, { name: createdEntry.name });
+        if (current?.name === entry.name) applyEntryUpdate(entry.id, { name: createdEntry.name });
 
-      if (current?.order === entry.order && current.collectionID === entry.collectionID) {
-        applyEntryUpdate(entry.id, { order: createdEntry.order });
-      }
-    });
+        if (current?.order === entry.order && current.collectionID === entry.collectionID) {
+          applyEntryUpdate(entry.id, { order: createdEntry.order });
+        }
+      });
 
     pendingCreates.set(entry.id, createRequest);
     createRequest

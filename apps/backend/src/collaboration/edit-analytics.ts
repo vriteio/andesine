@@ -3,6 +3,7 @@ import { toEntryID, toUserID, toUUID, toWorkspaceID } from "@andesine/contracts/
 import { and, eq, inArray } from "drizzle-orm";
 import { db, incrementWithExpiry, redis } from "#backend/lib/adapters";
 import { analyticsEnabled, capture } from "#backend/lib/analytics";
+import { getEntryBuiltIn } from "#backend/lib/content";
 
 interface TrackEntryEditedInput {
   entryID: string;
@@ -13,7 +14,7 @@ interface TrackEntryEditedInput {
 
 const DAY_SECONDS = 24 * 60 * 60;
 
-/** Sends `entry_edited` once a day for each member who edits an entry. */
+/** Sends `entry_edited` (and `agent_notes_edited` in `.Agent`) once a day for each person who edits an entry. */
 const trackEntryEdited = async (input: TrackEntryEditedInput): Promise<void> => {
   const { entryID, workspaceID, contributorIDs } = input;
   const day = new Date().toISOString().slice(0, 10);
@@ -35,14 +36,20 @@ const trackEntryEdited = async (input: TrackEntryEditedInput): Promise<void> => 
     .from(memberships)
     .where(and(eq(memberships.workspaceID, workspaceID), inArray(memberships.id, memberIDs)));
 
+  const agentNotes = (await getEntryBuiltIn(db, workspaceID, entryID)) === ".Agent";
+
+  // Memberships without a user, e.g. the assistant's, send nothing.
   for (const { userID } of members) {
     if (!userID) continue;
 
-    capture("entry_edited", {
+    const event = {
       userID: toUserID(userID),
       workspaceID: toWorkspaceID(workspaceID),
       properties: { entry_id: toEntryID(entryID) }
-    });
+    };
+
+    capture("entry_edited", event);
+    if (agentNotes) capture("agent_notes_edited", event);
   }
 };
 
