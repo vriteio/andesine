@@ -179,9 +179,9 @@ const AppError = (props: AppErrorProps) => {
   return (
     <main class="relative flex h-full w-full items-center justify-center">
       <Title>Something went wrong | Andesine</Title>
-      <DotsBackground class="absolute mask-edge-fading-16" />
+      <DotsBackground class="absolute hidden md:block mask-edge-fading-16" />
       <div class="relative p-4 lg:p-24">
-        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-50 md:bg-base-100 mask-edge-fading-4 lg:mask-edge-fading-24" />
+        <div class="absolute left-0 top-0 h-full w-full rounded-2xl bg-base-50 md:bg-base-100 md:mask-edge-fading-4 lg:mask-edge-fading-24" />
         <div class="relative flex w-72 flex-col gap-4">
           <div>
             <h1 class="text-2xl font-semibold">Something went wrong</h1>

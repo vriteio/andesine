@@ -117,8 +117,11 @@ body {
   }
 }
 // With the thumb's 2px border, keeps the 10px gap of the welcome page's option list
-.scrollbar-card[data-overflowing] > * {
-  @apply pr-2;
+// Touch scrollbars draw over the content, so they need no gap
+@media (hover: hover) and (pointer: fine) {
+  .scrollbar-card[data-overflowing] > * {
+    @apply pr-2;
+  }
 }
 @screen md {
   .scrollbar-card {

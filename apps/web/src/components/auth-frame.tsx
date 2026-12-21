@@ -19,18 +19,18 @@ const AuthFrame: ParentComponent = (props) => {
 
   return (
     <div class="flex flex-row h-full w-full">
-      <DotsBackground class="absolute mask-edge-fading-16" />
+      <DotsBackground class="absolute hidden md:block mask-edge-fading-16" />
       <Logo class="top-4 left-4 absolute" />
       <div class="flex-1 flex min-w-0 min-h-0 mt-14 lg:mt-0">
         <div class="p-4 lg:p-24 relative m-auto flex flex-col min-w-0 max-h-full">
-          <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-50 md:bg-base-100 rounded-2xl" />
-          <div class="relative flex flex-col min-h-0 max-w-full">
+          <div class="absolute h-full w-full top-0 left-0 md:mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-50 md:bg-base-100 rounded-2xl" />
+          <div class="relative flex flex-col min-h-0 max-w-[calc(100%+1.5rem)] -mx-3">
             <div class="pointer-events-none absolute inset-y-0 left-0 right-3 overflow-hidden">
               <ScrollShadow color="card" scrollableContainerRef={scrollableContainerRef} />
             </div>
             <div
               ref={setScrollableContainerRef}
-              class="flex flex-col min-h-0 overflow-y-auto scrollbar-card scrollbar-hover"
+              class="flex flex-col min-h-0 px-3 media-mouse:data-[overflowing]:pr-0 overflow-y-auto scrollbar-card scrollbar-hover"
             >
               <div class="flex flex-col w-80 max-w-full">{props.children}</div>
             </div>
