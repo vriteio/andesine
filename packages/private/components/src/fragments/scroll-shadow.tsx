@@ -14,7 +14,7 @@ interface ScrollShadowProps {
   controller?: ScrollShadowController;
   direction?: "horizontal" | "vertical";
   /** The background the shadow fades from, e.g. `white` in a white card. */
-  color?: "contrast" | "base" | "white" | "panel";
+  color?: "contrast" | "base" | "white" | "panel" | "card";
   offset?: string | { top?: string; right?: string; bottom?: string; left?: string };
   show?: boolean | { top?: boolean; right?: boolean; bottom?: boolean; left?: boolean };
   onScrollEnd?(): void;
@@ -39,7 +39,9 @@ const shadowColors = {
   base: "from-base-50 to-base-50/0",
   white: "from-base-0 to-base-0/0",
   // Side panels are in white mobile sheets below `md`
-  panel: "from-base-0 to-base-0/0 md:from-base-100 md:to-base-100/0"
+  panel: "from-base-0 to-base-0/0 md:from-base-100 md:to-base-100/0",
+  // Auth cards are `base-50` below `md`
+  card: "from-base-50 to-base-50/0 md:from-base-100 md:to-base-100/0"
 };
 const ScrollShadow: Component<ScrollShadowProps> = (props) => {
   const controller = props.controller || createScrollShadowController();

@@ -107,6 +107,29 @@ body {
     }
   }
 }
+// Auth cards are `base-50` below `md` and `base-100` above
+.scrollbar-card {
+  &::-webkit-scrollbar {
+    @apply bg-base-50;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-base-100 shadow-inner border-2 border-solid border-base-50 rounded-lg;
+  }
+}
+// With the thumb's 2px border, keeps the 10px gap of the welcome page's option list
+.scrollbar-card[data-overflowing] > * {
+  @apply pr-2;
+}
+@screen md {
+  .scrollbar-card {
+    &::-webkit-scrollbar {
+      @apply bg-base-100;
+    }
+    &::-webkit-scrollbar-thumb {
+      @apply bg-base-200 shadow-inner border-2 border-solid border-base-100 rounded-lg;
+    }
+  }
+}
 ::-webkit-scrollbar-thumb:horizontal {
   box-shadow: inset 2px 0 4px 0 rgb(0 0 0 / 5%);
 }
