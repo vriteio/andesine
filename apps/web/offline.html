@@ -3,8 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e0e" />
+    <meta name="theme-color" content="#f9fafb" />
+    <script>
+      // Applies the theme cookie before the first paint; without it, the OS theme.
+      (() => {
+        const query = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+          const theme = document.cookie.match(/(?:^|; )theme=(light|dark)(?:;|$)/)?.[1];
+          const dark = theme ? theme === "dark" : query.matches;
+
+          document.documentElement.classList.toggle("dark", dark);
+          document.querySelector('meta[name="theme-color"]').content = dark ? "#0e0e0e" : "#f9fafb";
+        };
+
+        apply();
+        query.addEventListener("change", apply);
+      })();
+    </script>
     <title>Offline | Andesine</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/styles.scss" />
@@ -20,11 +35,9 @@
         color: #374151;
         font-family: system-ui, sans-serif;
       }
-      @media (prefers-color-scheme: dark) {
-        body:has(#app > main[data-offline-fallback]) {
-          background: #0e0e0e;
-          color: #d4d4d4;
-        }
+      html.dark body:has(#app > main[data-offline-fallback]) {
+        background: #0e0e0e;
+        color: #d4d4d4;
       }
       [data-offline-fallback] {
         max-width: 24rem;

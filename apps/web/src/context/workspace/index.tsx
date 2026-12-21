@@ -17,6 +17,8 @@ import { hasPermission as hasGrantedPermission } from "#web/lib/policy";
 import { isWorkspaceEvent } from "#web/lib/validation";
 import { clearPersistenceData } from "./indexeddb";
 import { isOffline, readOfflineState, saveOfflineWorkspace } from "#web/lib/offline";
+import { applyTheme } from "#web/lib/theme";
+import type { Theme } from "@andesine/contracts/entities";
 import {
   apiKeysQuery,
   groupsQuery,
@@ -53,6 +55,7 @@ interface SessionInfo {
     email: string;
     image?: string | null;
     createdAt?: Date;
+    theme?: Theme;
   };
   sessionToken: string;
 }
@@ -95,7 +98,14 @@ const listSessionsQuery = query(async () => {
   return data.map(
     (entry: {
       session: { token: string };
-      user: { id: string; name: string; email: string; image?: string | null; createdAt: Date };
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        image?: string | null;
+        createdAt: Date;
+        theme?: Theme;
+      };
     }) => ({
       user: {
         // entry.user.id returned from authClient is a UUID, convert it to the API user ID format
@@ -103,7 +113,8 @@ const listSessionsQuery = query(async () => {
         name: entry.user.name,
         email: entry.user.email,
         image: entry.user.image,
-        createdAt: entry.user.createdAt
+        createdAt: entry.user.createdAt,
+        theme: entry.user.theme
       },
       sessionToken: entry.session.token
     })
@@ -228,6 +239,12 @@ const WorkspaceProvider: ParentComponent = (props) => {
       saveOfflineWorkspace(session.user, workspace.id, workspaceList);
       content.persistOfflineAccess();
     }
+  });
+  // Syncs a theme changed on another device; the cookie keeps the next load from flashing.
+  createEffect(() => {
+    const theme = currentSession()?.user.theme;
+
+    if (theme) applyTheme(theme);
   });
   createEffect(
     on(isOffline, (offline, previous) => {

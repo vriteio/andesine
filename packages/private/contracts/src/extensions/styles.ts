@@ -115,12 +115,13 @@ const splitSelectors = (prelude: string): string[] => {
 
   return selectors;
 };
-/** Each selector descends from `prefix` (no bare prefix); sibling combinators escape the scope. */
+/** Each selector descends from `prefix` (not bare), maybe under `.dark`; siblings escape scope. */
 const isScopedSelectorList = (selectors: string, prefix: string): boolean => {
   return splitSelectors(selectors).every((selector) => {
-    const rest = selector.slice(prefix.length).trim();
+    const scopedSelector = selector.replace(/^\.dark\s+/, "");
+    const rest = scopedSelector.slice(prefix.length).trim();
 
-    return selector.startsWith(`${prefix} `) && rest.length > 0 && !/^[~+]/.test(rest);
+    return scopedSelector.startsWith(`${prefix} `) && rest.length > 0 && !/^[~+]/.test(rest);
   });
 };
 /** Values load nothing (only inline SVG icon URLs) and contain no escapes or nested blocks. */

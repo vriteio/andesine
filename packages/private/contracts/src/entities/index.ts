@@ -14,8 +14,8 @@ export {
 export type { Key, KeyKind, KeyPermission } from "./keys";
 export { baseRoleType, permissionType, roleType } from "./roles";
 export type { BaseRole, Permission, Role } from "./roles";
-export { userProfileType, userType } from "./users";
-export type { User, UserProfile } from "./users";
+export { themeType, userProfileType, userType } from "./users";
+export type { Theme, User, UserProfile } from "./users";
 export {
   GUEST_PERMISSIONS,
   guestPolicyType,

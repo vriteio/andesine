@@ -130,7 +130,7 @@ body:has([data-dropdown-mobile-sheet]) [data-mobile-sheet-anchor] {
   --syntax-deleted-bg: #ffeef0;
   --syntax-invalid: #cb2431;
 
-  @media (prefers-color-scheme: dark) {
+  &.dark {
     --syntax-text: #c9d1d9;
     --syntax-tag: #7ee787;
     --syntax-keyword: #ff7b72;

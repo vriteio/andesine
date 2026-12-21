@@ -1,7 +1,9 @@
+import { themeType } from "@andesine/contracts/entities";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  pgEnum,
   pgTable,
   text,
   timestamp,
@@ -13,6 +15,7 @@ import { timestamps } from "./shared";
 import { assets } from "./assets";
 import { workspaces } from "./workspaces";
 
+const userThemeEnum = pgEnum("user_theme", themeType.enum);
 const users = pgTable(
   "users",
   {
@@ -28,9 +31,10 @@ const users = pgTable(
     currentWorkspaceID: uuid("current_workspace_id").references((): AnyPgColumn => workspaces.id, {
       onDelete: "set null"
     }),
+    theme: userThemeEnum("theme").notNull().default("auto"),
     ...timestamps
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)]
 );
 
-export { users };
+export { userThemeEnum, users };

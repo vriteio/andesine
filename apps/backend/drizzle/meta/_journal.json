@@ -421,6 +421,13 @@
       "when": 1797795053508,
       "tag": "0059_add-workspace-onboarding-pending",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797846481909,
+      "tag": "0060_add-user-theme",
+      "breakpoints": true
     }
   ]
 }

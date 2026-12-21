@@ -5,8 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e0e" />
+    <meta name="theme-color" content="#f9fafb" />
+    <script>
+      // Applies the theme cookie before the first paint; without it, the OS theme.
+      (() => {
+        const query = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+          const theme = document.cookie.match(/(?:^|; )theme=(light|dark)(?:;|$)/)?.[1];
+          const dark = theme ? theme === "dark" : query.matches;
+
+          document.documentElement.classList.toggle("dark", dark);
+          document.querySelector('meta[name="theme-color"]').content = dark ? "#0e0e0e" : "#f9fafb";
+        };
+
+        apply();
+        query.addEventListener("change", apply);
+      })();
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link
       rel="apple-touch-startup-image"

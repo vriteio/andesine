@@ -59,7 +59,7 @@ const getBaseVariables = (rgb: Record<number, string>): string => {
   return baseLevels.map((level) => `--base-${level}:${rgb[level]};`).join("");
 };
 // The reset colors default borders (e.g. `<hr>`) with this variable.
-const basePreflight = `:root{--un-default-border-color:rgb(var(--base-200));${getBaseVariables(baseRGB)}}@media (prefers-color-scheme: dark){:root{${getBaseVariables(baseDarkRGB)}}}`;
+const basePreflight = `:root{--un-default-border-color:rgb(var(--base-200));${getBaseVariables(baseRGB)}}:root.dark{${getBaseVariables(baseDarkRGB)}}`;
 /** The typography preset's default shades, on the base scale; pass as `presetTypography`'s `colorScheme`. */
 const proseColors = {
   ...Object.fromEntries(

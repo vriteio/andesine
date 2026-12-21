@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+
+- `extensions build` and `dev`: `dark:` classes and the `base-*` dark palette follow the theme
+  that people choose in Andesine (System, Light, or Dark), not only the system's dark mode.
+  Rebuild and publish a new version for extensions to follow the theme.
+
 ## 0.21.0
 
 - New `api notifications list` and `api notifications mark-read` commands, for signed-in people.

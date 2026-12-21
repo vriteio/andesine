@@ -145,7 +145,12 @@ const authClient = createAuthClient({
     emailOTPClient(),
     passkeyClient(),
     multiSessionClient(),
-    inferAdditionalFields({ user: { currentWorkspaceID: { type: "string", required: false } } })
+    inferAdditionalFields({
+      user: {
+        currentWorkspaceID: { type: "string", required: false },
+        theme: { type: ["auto", "light", "dark"], required: false }
+      }
+    })
   ]
 });
 

@@ -53,6 +53,16 @@ const stars = await getStars();
 
       setSidePanelWidth();
       document.addEventListener("astro:after-swap", setSidePanelWidth);
+
+      // The shared styles switch to dark mode by class; the landing follows the OS.
+      const colorSchemeQuery = matchMedia("(prefers-color-scheme: dark)");
+      const setDarkClass = () => {
+        document.documentElement.classList.toggle("dark", colorSchemeQuery.matches);
+      };
+
+      setDarkClass();
+      colorSchemeQuery.addEventListener("change", setDarkClass);
+      document.addEventListener("astro:after-swap", setDarkClass);
     </script>
   </head>
   <body class="h-dvh overflow-hidden bg-base-50 md:bg-base-100">

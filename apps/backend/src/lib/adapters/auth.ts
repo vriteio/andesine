@@ -5,6 +5,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { emailOTP, multiSession } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
 import { toUserID, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
+import { themeType } from "@andesine/contracts/entities";
 import { db } from "./postgres";
 import { config } from "#backend/lib/config";
 import { sendEmail } from "./email";
@@ -12,7 +13,7 @@ import { Workspaces } from "#backend/services/workspaces";
 import { incrementWithExpiry, redis } from "./redis";
 import { createOTPToken, RATE_LIMITS } from "#backend/lib/security";
 import { add } from "date-fns";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { createOAuthPlugins, OAUTH_DISABLED_PATHS } from "#backend/lib/auth/oauth";
 import { Auth } from "#backend/services/auth";
 import { capture } from "#backend/lib/analytics";
@@ -24,6 +25,7 @@ interface AuthHookContext {
 }
 
 const OTP_EXPIRY_SECONDS = 300;
+const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // Sign-ups also create a session; their requests don't count as sign-ins.
 const signUpContexts = new WeakSet<object>();
@@ -154,8 +156,30 @@ const auth = betterAuth({
             return toWorkspaceID(value as string);
           }
         }
+      },
+      theme: {
+        type: [...themeType.options],
+        required: false,
+        defaultValue: "auto",
+        validator: { input: themeType }
       }
     }
+  },
+  hooks: {
+    // The web app reads the theme cookie before the first paint; signed-out pages follow the OS.
+    after: createAuthMiddleware(async (context) => {
+      const { authCookies, newSession } = context.context;
+      const attributes = { ...authCookies.sessionToken.attributes, httpOnly: false };
+
+      if (newSession) {
+        context.setCookie("theme", newSession.user.theme, {
+          ...attributes,
+          maxAge: THEME_COOKIE_MAX_AGE
+        });
+      } else if (context.path === "/sign-out") {
+        context.setCookie("theme", "", { ...attributes, maxAge: 0 });
+      }
+    })
   },
   databaseHooks: {
     user: {

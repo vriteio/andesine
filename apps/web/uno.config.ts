@@ -58,7 +58,7 @@ const config = defineConfig({
   ],
   presets: [
     presetIcons({ collections: { andesine: andesineIcons } }),
-    presetWind3({ dark: "media" }),
+    presetWind3({ dark: "class" }),
     presetTypography({ colorScheme: proseColors }),
     presetAndesine()
   ],

@@ -389,7 +389,7 @@ header[data-type="title"] {
 .version-diff-added {
   --version-diff-tint: rgb(34 197 94 / 0.1);
 
-  @media (prefers-color-scheme: dark) {
+  :root.dark & {
     --version-diff-tint: rgb(34 197 94 / 0.18);
   }
 }
@@ -397,7 +397,7 @@ header[data-type="title"] {
 .version-diff-removed {
   --version-diff-tint: rgb(239 68 68 / 0.1);
 
-  @media (prefers-color-scheme: dark) {
+  :root.dark & {
     --version-diff-tint: rgb(239 68 68 / 0.18);
   }
 }
@@ -405,7 +405,7 @@ header[data-type="title"] {
 .version-diff-modified {
   --version-diff-tint: rgb(59 130 246 / 0.1);
 
-  @media (prefers-color-scheme: dark) {
+  :root.dark & {
     --version-diff-tint: rgb(59 130 246 / 0.18);
   }
 }
@@ -521,7 +521,7 @@ header[data-type="title"] {
 .suggestion-added-block {
   --suggestion-tint: rgb(34 197 94 / 0.1);
 
-  @media (prefers-color-scheme: dark) {
+  :root.dark & {
     --suggestion-tint: rgb(34 197 94 / 0.18);
   }
 }
@@ -530,7 +530,7 @@ header[data-type="title"] {
   @apply line-through decoration-red-500;
   --suggestion-tint: rgb(239 68 68 / 0.1);
 
-  @media (prefers-color-scheme: dark) {
+  :root.dark & {
     --suggestion-tint: rgb(239 68 68 / 0.18);
   }
 }
@@ -600,7 +600,7 @@ hr.suggestion-removed-block {
   .suggestion-added-block {
     --suggestion-tint: rgb(34 197 94 / 0.04);
 
-    @media (prefers-color-scheme: dark) {
+    :root.dark & {
       --suggestion-tint: rgb(34 197 94 / 0.08);
     }
   }
@@ -610,7 +610,7 @@ hr.suggestion-removed-block {
     @apply decoration-red-500/70;
     --suggestion-tint: rgb(239 68 68 / 0.04);
 
-    @media (prefers-color-scheme: dark) {
+    :root.dark & {
       --suggestion-tint: rgb(239 68 68 / 0.08);
     }
   }
