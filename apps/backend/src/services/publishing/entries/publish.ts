@@ -84,7 +84,7 @@ const commitPublishEntry = withAuthorization<
         message: "Publishing is not enabled for this entry",
         data: {
           hints: [
-            "Enable publishing on a containing collection with publishing.setCollection before publishing the entry."
+            "Enable publishing on a containing collection with publishing.setCollection before publishing the entry. With the MCP publish tool, set enable to true."
           ]
         }
       });

@@ -9,7 +9,8 @@
   lists `/.Trash` with old paths. `move` restores a trash item; `delete` of a `/.Trash/<old path>`
   or `/.Trash/<ID>` target removes it for good, and a bare ID is never removed for good.
   `create_entry` takes `template`, an ID or a path in `/.Templates`. Agents are told to read and
-  keep the `.Agent` notes current.
+  keep the `.Agent` notes current. `publish` takes `enable`, which turns on publishing for the
+  collection first.
 
 ## 0.22.0
 

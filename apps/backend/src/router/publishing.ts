@@ -103,6 +103,10 @@ const publishingRouter = handlers.router({
         })
       )
     );
+    trackPublish(context.auth, {
+      publishedEntries: result.publishedEntries,
+      snapshot: result.snapshots[0]?.snapshot ?? null
+    });
 
     return { publishedEntries: result.publishedEntries };
   }),
@@ -138,6 +142,10 @@ const publishingRouter = handlers.router({
         result.createdVersions,
         getUserAuthorization(context.auth)?.memberID
       );
+      trackPublish(context.auth, {
+        publishedEntries: result.publishedEntries,
+        snapshot: result.snapshots[0]?.snapshot ?? null
+      });
     }
     await Promise.all(
       results

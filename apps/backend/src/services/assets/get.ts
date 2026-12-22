@@ -85,7 +85,7 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
         );
 
       if (!authorization.filterEntryIDs(historicalSources, "version:read").length) {
-        throw new ORPCError("NOT_FOUND");
+        throw new ORPCError("NOT_FOUND", { message: "Image asset not found" });
       }
     }
 
@@ -94,7 +94,9 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
       .from(assets)
       .where(and(eq(assets.id, assetID), eq(assets.workspaceID, workspaceID)));
 
-    if (!asset || asset.status === "deleting") throw new ORPCError("NOT_FOUND");
+    if (!asset || asset.status === "deleting") {
+      throw new ORPCError("NOT_FOUND", { message: "Image asset not found" });
+    }
 
     const [upload] = await database
       .select({ failureReason: assetUploads.failureReason })

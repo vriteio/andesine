@@ -1,6 +1,7 @@
 import { ConversionError, type ContentNode } from "@andesine/converters";
 import { fromMDX, toMDX, type MDXOptions } from "@andesine/converters/mdx";
 import { type SchemaDefinition } from "@andesine/contracts/schema";
+import { parseAssetID } from "@andesine/server/assets";
 import { addOptionalField } from "@andesine/server/schema";
 import {
   FRAGMENT_ELEMENT_NAME,
@@ -239,7 +240,16 @@ const createAssetIDResolver = (imageAssetIDs: ImageAssetIDs = new Map()) => {
   return ({ url }: { url: string }): string => {
     const importedID = imageAssetIDs.get(url);
 
-    if (url.startsWith(ASSET_URL_PREFIX)) return url.slice(ASSET_URL_PREFIX.length);
+    if (url.startsWith(ASSET_URL_PREFIX)) {
+      const assetID = url.slice(ASSET_URL_PREFIX.length);
+
+      if (parseAssetID(assetID)) return assetID;
+
+      throw new ConversionError(
+        `Image ${url} has an invalid asset ID; use the exact ID (ast_...) of an uploaded image, or remove the image`
+      );
+    }
+
     if (importedID) return importedID;
 
     throw new ConversionError(

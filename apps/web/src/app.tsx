@@ -22,6 +22,16 @@ import { appendRedirectTo, needsWelcome, normalizeRedirectTo, routes } from "./l
 import { validateWorkspaceID } from "./lib/validation";
 import { isOffline, readOfflineState } from "./lib/offline";
 
+// Errors the OAuth server reports when it can't send the person back to the application.
+const OAUTH_REQUEST_ERRORS = [
+  "client_disabled",
+  "invalid_client",
+  "invalid_redirect",
+  "invalid_request",
+  "unauthorized_client",
+  "unsupported_prompt_select_account",
+  "unsupported_response_type"
+];
 const rootRedirectQuery = query(async () => {
   const event = getRequestEvent();
 
@@ -38,9 +48,15 @@ const rootRedirectQuery = query(async () => {
     pathname === "/auth/sign-in" &&
     url.searchParams.has("sig") &&
     url.searchParams.has("client_id");
+  const isOAuthRequestError =
+    pathname === "/auth/sign-in" &&
+    OAUTH_REQUEST_ERRORS.includes(url.searchParams.get("error") || "");
   const consentPath = `/auth/connect${url.search}`;
   const offlineState = readOfflineState();
   const offlinePath = typeof window !== "undefined" ? window.location.pathname : "";
+
+  // The consent page explains requests that aren't valid.
+  if (isOAuthRequestError) throw redirect("/auth/connect");
 
   // The share page signs people in when needed.
   if (pathname.startsWith("/share/")) return { success: true };

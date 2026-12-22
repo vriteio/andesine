@@ -68,6 +68,7 @@ const auth = betterAuth({
     "/email-otp/request-email-change",
     "/email-otp/change-email"
   ],
+  onAPIError: { errorURL: `${config.PUBLIC_APP_URL}/auth/sign-in` },
   logger: { level: config.NODE_ENV === "production" ? "error" : "debug" },
   rateLimit: {
     enabled: true,

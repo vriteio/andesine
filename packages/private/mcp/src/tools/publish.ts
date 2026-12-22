@@ -14,22 +14,39 @@ const publishAnnotations = {
   openWorldHint: true
 };
 
+const enablePublishing = (context: ToolContext, collectionID: string) => {
+  return context.client.publishing.setCollection({ collectionID, enabled: true, publish: false });
+};
 const registerPublish = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "publish",
     {
       title: "Publish",
       description:
-        "Publishes the current content of an entry, or a collection tree, to a channel, where sites and readers see it. version publishes a saved entry version instead.",
+        "Publishes the current content of an entry, or a collection tree, to a channel, where sites and readers see it. version publishes a saved entry version instead. Publishing is off in new collections, and publish fails there unless enable is true.",
       inputSchema: {
         ...targetSchema,
-        version: z.string().optional().describe("Version ID (ver_...) of the entry to publish")
+        version: z.string().optional().describe("Version ID (ver_...) of the entry to publish"),
+        enable: z
+          .boolean()
+          .default(false)
+          .describe(
+            "Turns on publishing for the collection, or the entry's collection, before publishing. Set it only after publish fails because publishing is off, and only when the user wants that collection public"
+          )
       },
       annotations: { ...publishAnnotations, title: "Publish" }
     },
-    runTool(async ({ kind, target, channel, version }) => {
+    runTool(async ({ kind, target, channel, version, enable }) => {
       if (kind === "entry") {
         const entryID = await resolveEntryID(context, target);
+
+        if (enable) {
+          const { collectionID } = await context.client.entries.get({ id: entryID });
+
+          if (!collectionID) throw new Error("Move the entry into a collection to publish it");
+
+          await enablePublishing(context, collectionID);
+        }
 
         const result = await context.client.publishing.publishEntry({
           entryID,
@@ -41,6 +58,8 @@ const registerPublish = (server: McpServer, context: ToolContext) => {
       }
 
       const collectionID = await resolveCollectionID(context, target);
+
+      if (enable) await enablePublishing(context, collectionID);
 
       const result = await context.client.publishing.publishCollection({ collectionID, channel });
 

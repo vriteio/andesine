@@ -9,7 +9,7 @@ import {
 } from "@andesine/server/database";
 import type { ContentNode } from "@andesine/document";
 import { ORPCError } from "@orpc/server";
-import { publicID, toUUID } from "@andesine/contracts/primitives";
+import { publicID, toAssetID, toUUID } from "@andesine/contracts/primitives";
 import { and, eq, gt, inArray, isNotNull, isNull, or, exists } from "drizzle-orm";
 
 interface RetainVersionAssetsInput {
@@ -40,7 +40,11 @@ const parseAssetID = (value: unknown): string | null => {
   if (!assetIDType.safeParse(value).success) return null;
 
   try {
-    return toUUID(String(value));
+    const assetID = toUUID(String(value));
+
+    // The ID format also accepts values that don't decode to a valid UUID.
+    toAssetID(assetID);
+    return assetID;
   } catch {
     return null;
   }
@@ -315,4 +319,10 @@ const syncEntryAssets = async ({
   return { document: normalizedDocument, changed };
 };
 
-export { getContentAssetIDs, retainSuggestionAssets, retainVersionAssets, syncEntryAssets };
+export {
+  getContentAssetIDs,
+  parseAssetID,
+  retainSuggestionAssets,
+  retainVersionAssets,
+  syncEntryAssets
+};

@@ -79,7 +79,7 @@ const getPublishedPath = (
       message: "Publishing is not enabled for this collection",
       data: {
         hints: [
-          "Use publishing.setCollection to enable publishing on this collection or an ancestor before publishing it."
+          "Use publishing.setCollection to enable publishing on this collection or an ancestor before publishing it. With the MCP publish tool, set enable to true."
         ]
       }
     });

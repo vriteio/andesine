@@ -14,7 +14,10 @@ const SignUpPage: Component = () => {
     mutationFn: async (input: { provider: "google" | "github"; callbackURL: string }) => {
       const { error } = await authClient.signIn.social({
         provider: input.provider,
-        callbackURL: input.callbackURL
+        callbackURL: input.callbackURL,
+        errorCallbackURL: toCallbackURL(
+          appendRedirectTo("/auth/sign-in", redirectTo(), searchParams.addAccount === "true")
+        )
       });
 
       if (error) throw error;

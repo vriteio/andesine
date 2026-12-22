@@ -29,7 +29,10 @@ const SignInPage: Component = () => {
     mutationFn: async (input: { provider: "google" | "github"; callbackURL: string }) => {
       const { error } = await authClient.signIn.social({
         provider: input.provider,
-        callbackURL: input.callbackURL
+        callbackURL: input.callbackURL,
+        errorCallbackURL: toCallbackURL(
+          appendRedirectTo("/auth/sign-in", redirectTo(), searchParams.addAccount === "true")
+        )
       });
 
       if (error) throw error;
@@ -102,6 +105,11 @@ const SignInPage: Component = () => {
           </Button>
         </div>
       </div>
+      <Show when={searchParams.error}>
+        <div role="alert" class="text-sm text-red-500">
+          Sign-in wasn't completed. Try again or use another method.
+        </div>
+      </Show>
       <div class="flex flex-col gap-2.5">
         <Show when={config.PUBLIC_GOOGLE_AUTH_ENABLED}>
           <IconButton
