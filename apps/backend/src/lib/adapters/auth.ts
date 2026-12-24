@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { emailOTP, multiSession } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
+import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
 import { toUserID, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { themeType } from "@andesine/contracts/entities";
 import { db } from "./postgres";
@@ -177,6 +178,19 @@ const auth = betterAuth({
           ...attributes,
           maxAge: THEME_COOKIE_MAX_AGE
         });
+
+        const { token } = newSession.session;
+        const deviceCookie = `${authCookies.sessionToken.name}_multi-${token.toLowerCase()}`;
+
+        // The multi-session plugin only creates this cookie, so it would expire before the session's.
+        if (context.getCookie(deviceCookie)) {
+          await context.setSignedCookie(
+            deviceCookie,
+            token,
+            context.context.secret,
+            authCookies.sessionToken.attributes
+          );
+        }
       } else if (context.path === "/sign-out") {
         context.setCookie("theme", "", { ...attributes, maxAge: 0 });
       }
@@ -320,7 +334,7 @@ const auth = betterAuth({
       rpID: config.PASSKEY_RP_ID ?? new URL(config.PUBLIC_APP_URL).hostname,
       origin: config.PASSKEY_ORIGIN ?? config.APP_ORIGINS
     }),
-    multiSession()
+    multiSession({ maximumSessions: MAX_BROWSER_ACCOUNTS })
   ]
 });
 

@@ -19,7 +19,7 @@ const prepareAccountDeletion = async (
   input: PrepareAccountDeletionInput
 ): Promise<AccountDeletion> => {
   const [result, context] = await Promise.all([
-    auth.api.getSession({ headers: input.headers }),
+    auth.api.getSession({ headers: input.headers, query: { disableRefresh: true } }),
     auth.$context
   ]);
 

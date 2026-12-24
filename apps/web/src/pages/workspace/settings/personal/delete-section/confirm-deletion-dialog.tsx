@@ -5,7 +5,7 @@ import { createMutation } from "@tanstack/solid-query";
 import { ORPCError } from "@orpc/client";
 import { ActionConfirmationContent } from "#web/components/action-confirmation-dialog";
 import { useNotify } from "#web/context/notifications";
-import { useWorkspace } from "#web/context/workspace";
+import { listSessionsQuery, useWorkspace } from "#web/context/workspace";
 import { clearPersistenceData } from "#web/context/workspace/indexeddb";
 import { pauseAnalytics } from "#web/lib/analytics";
 import { authClient, client } from "#web/lib/api";
@@ -76,7 +76,22 @@ const AccountDeletionDialog: Component<AccountDeletionDialogProps> = (props) => 
       const workspaceID = currentWorkspace()?.id;
 
       if (isSessionNotFreshError(error)) {
-        openVerificationDialog(() => deleteAccountMutation.mutate(userID));
+        openVerificationDialog(async () => {
+          // Verification replaces the session, and its token is needed after the deletion.
+          await revalidate(listSessionsQuery.key);
+
+          // The list is empty when it fails to load.
+          if (!sessions().length) {
+            notify({
+              type: "error",
+              text: "Couldn't load your accounts. Reload the page and try again."
+            });
+
+            return;
+          }
+
+          deleteAccountMutation.mutate(userID);
+        });
 
         return;
       }
@@ -94,6 +109,7 @@ const AccountDeletionDialog: Component<AccountDeletionDialogProps> = (props) => 
       if (!workspaces().some(({ id }) => id === workspaceID)) navigate("/");
     },
     onSuccess: async (_, userID) => {
+      const deletedSession = sessions().find(({ user }) => user.id === userID);
       const otherSession = sessions().find(({ user }) => user.id !== userID);
       const otherWorkspace = workspaces().find(
         (workspace) => otherSession && workspace.userID === otherSession.user.id
@@ -103,6 +119,12 @@ const AccountDeletionDialog: Component<AccountDeletionDialogProps> = (props) => 
 
       if (otherSession) {
         await authClient.multiSession.setActive({ sessionToken: otherSession.sessionToken });
+
+        // Clears the deleted account's cookie, which counts toward the account limit.
+        if (deletedSession) {
+          await authClient.multiSession.revoke({ sessionToken: deletedSession.sessionToken });
+        }
+
         window.location.href = otherWorkspace ? `/${otherWorkspace.id}/` : "/new-workspace";
 
         return;

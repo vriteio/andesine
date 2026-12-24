@@ -23,10 +23,11 @@ const isRedirectResponse = (response: RenderResponse): boolean => {
 /** Renders a page with Web streams. */
 const render: Render = async (request, template) => {
   const url = new URL(request.url);
+  const initialHeaders = new Headers();
   // The router changes it or sets its own on redirects, so it's read from the event at the end.
   const event: { request: Request; response: RenderResponse } = {
     request,
-    response: { headers: new Headers() }
+    response: { headers: initialHeaders }
   };
   const [templateStart, templateEnd] = template
     .replace("<!--app-head-->", generateHydrationScript())
@@ -89,6 +90,13 @@ const render: Render = async (request, template) => {
 
   if (isRedirectResponse(response)) {
     void readable.cancel().catch(() => undefined);
+
+    // The router's redirects replace the response, which drops cookies set before them.
+    if (response.headers !== initialHeaders) {
+      for (const cookie of initialHeaders.getSetCookie()) {
+        response.headers.append("set-cookie", cookie);
+      }
+    }
 
     return new Response(null, { status: response.status, headers: response.headers });
   }

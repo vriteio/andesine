@@ -1,5 +1,6 @@
 import { authClient } from "#web/lib/api";
 import { DropdownArea, DropdownMenu, type MenuItem } from "@andesine/components";
+import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
 import { type Component, createMemo, createSignal, type JSX, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { type SessionInfo, type WorkspaceInfo, useWorkspace } from "#web/context/workspace";
@@ -238,13 +239,17 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
           navigate("/new-workspace");
         }
       },
-      {
-        label: "Add account",
-        icon: "i-lucide:user-plus",
-        onClick() {
-          navigate(appendRedirectTo("/auth/sign-in", props.returnPath, true));
-        }
-      }
+      ...(sessionList.length < MAX_BROWSER_ACCOUNTS
+        ? [
+            {
+              label: "Add account",
+              icon: "i-lucide:user-plus",
+              onClick() {
+                navigate(appendRedirectTo("/auth/sign-in", props.returnPath, true));
+              }
+            }
+          ]
+        : [])
     ]);
 
     // Logout

@@ -1,7 +1,8 @@
 import { IconButton } from "@andesine/components";
+import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
 import { toUserID } from "@andesine/contracts/primitives";
 import { createAsync, useLocation } from "@solidjs/router";
-import { type Component, createSignal, For } from "solid-js";
+import { type Component, createSignal, For, Show } from "solid-js";
 import { listSessionsQuery } from "#web/context/workspace";
 import { useNotify } from "#web/context/notifications";
 import { authClient } from "#web/lib/api";
@@ -65,13 +66,15 @@ const AccountOptions: Component<AccountOptionsProps> = (props) => {
           />
         )}
       </For>
-      <IconButton
-        {...ACTION_PROPS}
-        icon="i-lucide:user-plus"
-        label="Add account"
-        disabled={pending()}
-        link={appendRedirectTo("/auth/sign-in", location.pathname, true)}
-      />
+      <Show when={(sessions() ?? []).length < MAX_BROWSER_ACCOUNTS}>
+        <IconButton
+          {...ACTION_PROPS}
+          icon="i-lucide:user-plus"
+          label="Add account"
+          disabled={pending()}
+          link={appendRedirectTo("/auth/sign-in", location.pathname, true)}
+        />
+      </Show>
       <IconButton
         {...ACTION_PROPS}
         icon="i-lucide:log-out"

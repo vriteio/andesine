@@ -21,10 +21,8 @@ const workspacesRouter = handlers.router({
 
     const { workspaces } = await Workspaces.list({
       activeUserID: userID,
-      userIDs:
-        context.auth.type === "oauth"
-          ? [userID]
-          : sessions.map((session) => toUserID(toUUID(session.user.id)))
+      // The active account's device cookie can expire before its session.
+      userIDs: [userID, ...sessions.map((session) => toUserID(toUUID(session.user.id)))]
     });
 
     context.resHeaders?.set("Cache-Control", "private, no-store");

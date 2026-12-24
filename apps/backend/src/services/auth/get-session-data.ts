@@ -105,9 +105,10 @@ const getSessionData = async (input: GetSessionDataInput): Promise<SessionData> 
       data = await getKeySessionData(token);
     }
   } else {
+    // Only /auth/get-session renews sessions, as API responses can't return the renewed cookie.
     const result = await auth.api.getSession({
       headers: input.headers,
-      ...(input.passive && { query: { disableRefresh: true } })
+      query: { disableRefresh: true }
     });
 
     if (!result?.session) throw new ORPCError("UNAUTHORIZED");

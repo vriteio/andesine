@@ -117,7 +117,7 @@ const authClient = createAuthClient({
   baseURL: config.PUBLIC_API_URL,
   basePath: "/auth",
   fetchOptions: {
-    customFetchImpl(input, init) {
+    async customFetchImpl(input, init) {
       const event = getRequestEvent();
       const requestHeaders = Object.fromEntries(event?.request.headers.entries() || []);
       const initHeaders = Object.fromEntries(new Headers(init?.headers).entries());
@@ -134,11 +134,18 @@ const authClient = createAuthClient({
         headers["x-workspace-id"] = workspaceID;
       }
 
-      return fetchWithConnectivity(input, {
+      const response = await fetchWithConnectivity(input, {
         ...init,
         credentials: "include",
         headers
       });
+
+      // Passes a session renewed during SSR on to the browser.
+      for (const cookie of event ? response.headers.getSetCookie() : []) {
+        event?.response.headers.append("set-cookie", cookie);
+      }
+
+      return response;
     }
   },
   plugins: [

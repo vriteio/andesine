@@ -1,5 +1,6 @@
 import { Router, createAsync, query, redirect, revalidate } from "@solidjs/router";
 import { MetaProvider, Title } from "@solidjs/meta";
+import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
 import {
   DropdownProvider,
   IconButton,
@@ -18,7 +19,14 @@ import { LayoutProvider } from "./context/layout";
 import { GuestAccessPaused } from "./components/guest-access-paused";
 import { authClient, client, config } from "./lib/api";
 import { getRequestEvent } from "solid-js/web";
-import { appendRedirectTo, needsWelcome, normalizeRedirectTo, routes } from "./lib/navigation";
+import {
+  appendRedirectTo,
+  needsWelcome,
+  normalizeRedirectTo,
+  routes,
+  toCallbackURL
+} from "./lib/navigation";
+import { toUserID } from "./lib/primitives";
 import { validateWorkspaceID } from "./lib/validation";
 import { isOffline, readOfflineState } from "./lib/offline";
 
@@ -74,6 +82,14 @@ const rootRedirectQuery = query(async () => {
     return { success: true };
   }
 
+  const pathSegments = url.pathname.split("/").filter(Boolean);
+  const workspaceID = pathSegments[0] || "";
+  // Starts with the session check to save a round trip.
+  const workspacesRequest = validateWorkspaceID(workspaceID) ? client.workspaces.list() : null;
+
+  // Signed-out users are redirected before the request is awaited.
+  workspacesRequest?.catch(() => {});
+
   const { data, error } = await authClient.getSession();
 
   if (error && isOffline() && offlineState) return { success: true };
@@ -81,9 +97,6 @@ const rootRedirectQuery = query(async () => {
   const isInviteRoute = url.pathname === "/invite";
   const isWelcomeRoute = pathname === "/auth/welcome";
   const isNewWorkspaceRoute = url.pathname === "/new-workspace";
-  const pathSegments = url.pathname.split("/").filter(Boolean);
-  const workspaceID = pathSegments[0] || "";
-  const isWorkspaceEditor = validateWorkspaceID(workspaceID) && pathSegments.length === 1;
   const isAddAccount = url.searchParams.get("addAccount") === "true";
   const redirectTo = normalizeRedirectTo(url.searchParams.get("redirectTo"));
 
@@ -103,7 +116,21 @@ const rootRedirectQuery = query(async () => {
 
     if (isOAuthSignIn) throw redirect(consentPath);
 
-    if (isDeviceRoute || isConnectRoute || (isAuthRoute && isAddAccount)) {
+    // The browser can't read these cookies, so they're only checked in SSR.
+    const cookies = event?.request.headers.get("cookie") ?? "";
+    const deviceCookie = `_multi-${data.session.token.toLowerCase()}=`;
+    const hasDeviceCookie = !event || cookies.includes(deviceCookie);
+    const isAccountPage = pathname === "/auth/sign-in" || pathname === "/auth/sign-up";
+    // The device and consent pages change accounts by signing in again.
+    const isAccountChange = redirectTo?.startsWith("/auth/");
+    const isAccountLimitReached =
+      isAccountPage &&
+      !isAccountChange &&
+      hasDeviceCookie &&
+      cookies.split("_multi-").length > MAX_BROWSER_ACCOUNTS;
+    const canAddAccount = isAuthRoute && isAddAccount && !isAccountLimitReached;
+
+    if (isDeviceRoute || isConnectRoute || canAddAccount) {
       return { success: true };
     }
 
@@ -129,16 +156,34 @@ const rootRedirectQuery = query(async () => {
       return { success: true };
     }
 
-    if (workspaceID && validateWorkspaceID(workspaceID)) {
-      if (isWorkspaceEditor) {
-        const workspaces = await client.workspaces.list();
-        const workspace = workspaces.find(({ id }) => id === workspaceID);
-        const currentEntryID = workspace?.currentEntryID;
+    if (workspacesRequest) {
+      // Without this cookie the account isn't listed, so its content can't load.
+      if (!hasDeviceCookie) {
+        const path = `${url.pathname}${url.search}`;
+        const isCookieRestored = event?.response.headers
+          .getSetCookie()
+          .some((cookie) => cookie.includes(deviceCookie));
 
+        // A renewal restores it; the URL is absolute, as the router skips paths to the same page.
+        throw redirect(
+          isCookieRestored ? toCallbackURL(path) : appendRedirectTo("/auth/sign-in", path, true)
+        );
+      }
+
+      const workspaces = await workspacesRequest;
+      // The list covers all signed-in accounts, but requests use only the active one.
+      const activeWorkspaces = workspaces.filter(({ userID }) => userID === toUserID(data.user.id));
+      const workspace = activeWorkspaces.find(({ id }) => id === workspaceID);
+
+      if (!workspace) {
+        throw redirect(activeWorkspaces[0] ? `/${activeWorkspaces[0].id}` : "/new-workspace");
+      }
+
+      if (pathSegments.length === 1) {
         if (needsWelcome(workspace)) throw redirect(`/auth/welcome?workspaceID=${workspaceID}`);
 
-        if (currentEntryID) {
-          throw redirect(`/${workspaceID}/${currentEntryID}`);
+        if (workspace.currentEntryID) {
+          throw redirect(`/${workspaceID}/${workspace.currentEntryID}`);
         }
       }
 
