@@ -44,6 +44,8 @@ interface DropdownProps extends JSX.HTMLAttributes<HTMLDivElement> {
   placement?: Placement | Placement[];
   children: JSX.Element;
   opened?: boolean;
+  /** Set to false when another menu of the same `DropdownArea` opens on right click. */
+  opensOnContextMenu?: boolean;
   portal?: boolean;
   /** E.g. inside a dialog, whose focus trap would close the menu. */
   portalMount?: Node;
@@ -210,6 +212,8 @@ const Dropdown: Component<DropdownProps> = (props) => {
 
   // Register with DropdownArea context for context menu handling
   createEffect(() => {
+    if (props.opensOnContextMenu === false) return;
+
     onContextMenu((event) => {
       const reopenCurrentDropdown = opened();
 

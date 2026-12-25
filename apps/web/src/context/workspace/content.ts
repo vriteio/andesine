@@ -1,6 +1,6 @@
 import { getContentNameError, type ContentNameInput } from "#web/lib/validation/content-name";
 import { pruneCachedImages } from "./image-cache";
-import { Collection as LocalDBCollection } from "@signaldb/core";
+import { Collection as LocalDBCollection, isEqual } from "@signaldb/core";
 import { createWorkspaceContentOperations } from "./operations";
 import { ROOT_COLLECTION_NAME } from "./operations/types";
 import {
@@ -118,16 +118,23 @@ const applyCollectionSnapshot = <T extends { id: IDBValidKey } & Record<string, 
   snapshot: T[]
 ) => {
   const snapshotIDs = new Set(snapshot.map((item) => item.id));
-  const existingItems = collection.find().fetch();
+  const existingItems = new Map(
+    collection
+      .find({}, { reactive: false })
+      .fetch()
+      .map((item) => [item.id, item])
+  );
 
   collection.batch(() => {
-    for (const item of existingItems) {
-      if (!snapshotIDs.has(item.id)) {
-        collection.removeOne({ id: item.id } as any);
+    for (const id of existingItems.keys()) {
+      if (!snapshotIDs.has(id)) {
+        collection.removeOne({ id } as any);
       }
     }
 
     for (const item of snapshot) {
+      if (isEqual(existingItems.get(item.id), item)) continue;
+
       collection.replaceOne({ id: item.id } as any, item, { upsert: true });
     }
   });
@@ -162,6 +169,14 @@ const useWorkspaceContent = (workspaceID: Accessor<string>, userID: Accessor<str
 
     return current.workspaceID !== workspaceID() || current.userID !== userID();
   };
+  const schemasByCollectionID = createMemo(() => {
+    return new Map(
+      schemasCollection()
+        .find()
+        .fetch()
+        .map((schema) => [schema.collectionID, schema])
+    );
+  });
   const activeSchemaMigrationCollectionIDs = createMemo(() => {
     return new Set(
       [...schemaMigrations().values()]
@@ -170,9 +185,10 @@ const useWorkspaceContent = (workspaceID: Accessor<string>, userID: Accessor<str
     );
   });
   const publishingOperations = createWorkspacePublishingOperations({
-    entriesCollection,
     collectionsCollection,
-    publishing
+    publishing,
+    getCollection: (collectionID) => contentOperations.collections.get({ collectionID }),
+    getEntry: (entryID) => contentOperations.entries.get({ entryID })
   });
   const addPendingPublishingEntryOverlays = (entries: Entry[]) => {
     const publishingState = publishing();
@@ -410,7 +426,7 @@ const useWorkspaceContent = (workspaceID: Accessor<string>, userID: Accessor<str
     );
   };
   const getCollectionSchema = (collectionID: string) => {
-    return schemasCollection().findOne({ collectionID });
+    return schemasByCollectionID().get(collectionID);
   };
   const createCollectionSchema = async (collectionID: string) => {
     const schema = await client.schemas.create({ collectionID });

@@ -1,24 +1,15 @@
 import { isHiddenCollectionName } from "@andesine/contracts/content";
 import { type Collection } from "#web/lib/api";
+import { createMemo } from "solid-js";
 import { ROOT_COLLECTION_NAME, type WorkspaceContentOperationsInput } from "./types";
 
 const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
   const { collectionsCollection, entriesCollection } = input;
-
-  let collectionSource = collectionsCollection();
-  let collectionsCursor = collectionSource.find();
-
-  const getCollections = () => {
-    const nextCollectionSource = collectionsCollection();
-
-    if (nextCollectionSource !== collectionSource) {
-      collectionsCursor.cleanup();
-      collectionSource = nextCollectionSource;
-      collectionsCursor = collectionSource.find();
-    }
-
-    return collectionsCursor.fetch();
-  };
+  // One reactive query for all rows; a query per read makes each change re-run every row per item.
+  const getCollections = createMemo(() => collectionsCollection().find().fetch());
+  const collectionsByID = createMemo(() => {
+    return new Map(getCollections().map((collection) => [collection.id, collection]));
+  });
   const isRootCollection = (collection: Collection) =>
     collection.name === ROOT_COLLECTION_NAME && collection.ancestors.length === 0;
   const getRootCollection = () => {
@@ -49,7 +40,7 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
   };
   const getCollectionParentID = (collection: Collection) => collection.ancestors.at(-1) ?? null;
   const getCollection = (id: string) => {
-    const collection = getCollections().find((item) => item.id === id);
+    const collection = collectionsByID().get(id);
 
     return collection && !isRootCollection(collection) ? collection : undefined;
   };
@@ -66,7 +57,7 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
     if (!collection) return false;
 
     return [collection.id, ...collection.ancestors].some((id) => {
-      return Boolean(getCollections().find((item) => item.id === id)?.restricted);
+      return Boolean(collectionsByID().get(id)?.restricted);
     });
   };
   const isCollectionRestrictionRoot = (collectionID: string) => {
@@ -79,7 +70,7 @@ const createCollectionQueries = (input: WorkspaceContentOperationsInput) => {
 
     return (
       [collection.id, ...[...collection.ancestors].reverse()].find((id) => {
-        return Boolean(getCollections().find((item) => item.id === id)?.restricted);
+        return Boolean(collectionsByID().get(id)?.restricted);
       }) ?? null
     );
   };

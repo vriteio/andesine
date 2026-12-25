@@ -31,6 +31,8 @@ interface ExplorerItemMenuProps {
   subMenuCardProps?: ComponentProps<typeof DropdownMenu>["subMenuCardProps"];
   /** Keeps the trigger visible, e.g. while a sibling menu is open. */
   locked?: boolean;
+  /** Set to false for a menu beside the item's main one. */
+  opensOnContextMenu?: boolean;
   /** The trigger's icon and accessible label; the options menu by default. */
   icon?: string;
   label?: string;
@@ -42,6 +44,8 @@ interface ExplorerHeaderMenuProps {
   label: string;
   opened: boolean;
   setOpened(opened: boolean): void;
+  /** Set to false for a menu beside the main one. */
+  opensOnContextMenu?: boolean;
   /** Keeps the trigger visible, e.g. while a sibling menu is open. */
   locked?: boolean;
 }
@@ -126,6 +130,7 @@ const ExplorerItemMenu: Component<ExplorerItemMenuProps> = (props) => (
     cardProps={MENU_CARD_PROPS}
     subMenuCardProps={props.subMenuCardProps}
     opened={props.menuOpened}
+    opensOnContextMenu={props.opensOnContextMenu}
     mobileSheetDragFromContent={false}
     portal={false}
     setOpened={props.setMenuOpened}
@@ -172,6 +177,7 @@ const ExplorerHeaderMenu: Component<ExplorerHeaderMenuProps> = (props) => (
     items={props.items}
     mobileSheetDragFromContent={false}
     opened={props.opened}
+    opensOnContextMenu={props.opensOnContextMenu}
     portal={false}
     setOpened={props.setOpened}
     trigger={() => (

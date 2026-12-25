@@ -15,7 +15,8 @@ export default defineConfig({
   input: {
     "index": "./src/index.ts",
     "refresh-extension-registry": "./src/refresh-extension-registry.ts",
-    "activate-search-collections": "./src/activate-search-collections.ts"
+    "activate-search-collections": "./src/activate-search-collections.ts",
+    "rebuild-search": "./src/rebuild-search.ts"
   },
   platform: "node",
   tsconfig: "./tsconfig.json",

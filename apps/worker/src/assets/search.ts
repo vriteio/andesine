@@ -1,6 +1,6 @@
 import { assetAnalyses, assets, workspaces } from "@andesine/server/database";
 import { IMAGE_SEARCH_COLLECTION_ALIAS, type TypesenseClient } from "@andesine/server/search";
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
 import { config } from "../config";
 import { db } from "../database";
 
@@ -17,7 +17,7 @@ const indexAssetSearch = async (typesense: TypesenseClient): Promise<void> => {
         or(isNull(assetAnalyses.indexedAt), lt(assetAnalyses.indexedAt, assetAnalyses.updatedAt))
       )
     )
-    .orderBy(assetAnalyses.updatedAt)
+    .orderBy(desc(assetAnalyses.updatedAt))
     .limit(100);
 
   for (const { asset } of rows) {

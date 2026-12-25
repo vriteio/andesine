@@ -54,11 +54,12 @@ const createCurrentSearchJobHandlers = (
       embedding: embeddings[index]
     }));
 
+    // Deletes only after the import, so a failed one leaves the entry in search.
+    await dependencies.typesense.importDocuments(CURRENT_SEARCH_COLLECTION_ALIAS, documents);
     await dependencies.typesense.deleteDocuments(
       CURRENT_SEARCH_COLLECTION_ALIAS,
-      getEntryFilter(data)
+      `${getEntryFilter(data)} && chunkIndex:>=${documents.length}`
     );
-    await dependencies.typesense.importDocuments(CURRENT_SEARCH_COLLECTION_ALIAS, documents);
   });
   handlers.set(CURRENT_COLLECTION_SYNC_JOB_NAME, async (job) => {
     const data = job.data as unknown as CurrentCollectionSyncJobData;

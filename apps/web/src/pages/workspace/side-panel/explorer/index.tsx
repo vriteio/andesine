@@ -22,6 +22,7 @@ import { ExplorerProvider, useExplorerView } from "./explorer-context";
 import { EXPLORER_GESTURE_PROPS } from "./explorer-dnd";
 import { ExplorerEntry } from "./explorer-entry";
 import { ExplorerHeaderMenu } from "./explorer-item-parts";
+import { ExplorerLazyItem, ExplorerLazyItems } from "./explorer-lazy-item";
 import { ExplorerSyncStatusIndicator } from "./explorer-sync-status-indicator";
 import { useExplorerActions } from "./use-explorer-actions";
 import { useEntryPreload } from "./use-entry-preload";
@@ -61,11 +62,7 @@ const Explorer = () => {
   const marquee = useTreeMarquee(scrollableContainerRef, contentContainerRef, getSelectionGroup);
   const scrollItemIntoView = (id: string) => {
     const container = scrollableContainerRef();
-    const item = container
-      ? Array.from(container.querySelectorAll<HTMLElement>("[data-tree-item]")).find(
-          (element) => element.dataset.treeItem === id
-        )
-      : null;
+    const item = container?.querySelector(`[data-lazy-item="${id}"], [data-tree-item="${id}"]`);
     if (!container || !item) return;
 
     const containerRect = container.getBoundingClientRect();
@@ -168,8 +165,6 @@ const Explorer = () => {
 
     return [createOptions(), publishingOptions, viewOptions()].filter((group) => group.length > 0);
   };
-  const hasHeaderOptions = () => headerOptions().length > 0;
-  const hasMoreOptions = () => headerOptions().flat().length > createOptions().length;
   const { collections, entries } = content.tree.getLevel({ parentID: null });
   const collectionOverlays = () => publishing.getCollectionOverlaysInParent(null);
   const pendingCollectionOverlays = () => {
@@ -240,7 +235,7 @@ const Explorer = () => {
               <>
                 <div
                   class={clsx(
-                    hasHeaderOptions() && "media-mouse:group-hover/explorer-header:opacity-0",
+                    "media-mouse:group-hover/explorer-header:opacity-0",
                     (menuOpened() || createMenuOpened()) && "opacity-0"
                   )}
                 >
@@ -254,7 +249,7 @@ const Explorer = () => {
                     syncing={mounted() && content.syncing()}
                   />
                 </div>
-                <Show when={mounted() && hasHeaderOptions()}>
+                <Show when={mounted()}>
                   <div class="flex gap-px md:absolute right-0">
                     <Show when={createOptions().length > 0}>
                       <ExplorerHeaderMenu
@@ -263,19 +258,18 @@ const Explorer = () => {
                         label="Add"
                         opened={createMenuOpened()}
                         setOpened={setCreateMenuOpened}
+                        opensOnContextMenu={false}
                         locked={menuOpened()}
                       />
                     </Show>
-                    <Show when={hasMoreOptions()}>
-                      <ExplorerHeaderMenu
-                        items={headerOptions()}
-                        icon="i-lucide:ellipsis-vertical"
-                        label="Explorer options"
-                        opened={menuOpened()}
-                        setOpened={setMenuOpened}
-                        locked={createMenuOpened()}
-                      />
-                    </Show>
+                    <ExplorerHeaderMenu
+                      items={headerOptions()}
+                      icon="i-lucide:ellipsis-vertical"
+                      label="Explorer options"
+                      opened={menuOpened()}
+                      setOpened={setMenuOpened}
+                      locked={createMenuOpened()}
+                    />
                   </div>
                 </Show>
               </>
@@ -284,62 +278,66 @@ const Explorer = () => {
             <div ref={setContentContainerRef} class="relative flex flex-1 flex-col" style={{ gap }}>
               <TreeSelection />
               <Show when={!loading()} fallback={<TreeSkeleton itemHeight={itemHeight} />}>
-                <For each={collectionIDs()}>
-                  {(collectionID) => {
-                    const collection = () => content.collections.get({ collectionID });
-                    const collectionOverlay = () => {
-                      return (
-                        publishing.getCollectionOverlay(collectionID) ??
-                        publishing.getPendingCollectionOverlay(collectionID)
-                      );
-                    };
+                <ExplorerLazyItems container={scrollableContainerRef()}>
+                  <For each={collectionIDs()}>
+                    {(collectionID) => {
+                      const collection = () => content.collections.get({ collectionID });
+                      const collectionOverlay = () => {
+                        return (
+                          publishing.getCollectionOverlay(collectionID) ??
+                          publishing.getPendingCollectionOverlay(collectionID)
+                        );
+                      };
 
-                    return (
-                      <Show
-                        when={collection()}
-                        fallback={
-                          <Show when={collectionOverlay()}>
-                            {(overlay) => <OverlayCollection collection={overlay()} topLevel />}
-                          </Show>
-                        }
-                      >
-                        {(workingCollection) => (
-                          <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-                            <ExplorerCollection collection={workingCollection()} topLevel />
-                          </DropdownArea>
-                        )}
-                      </Show>
-                    );
-                  }}
-                </For>
-                <For each={entryIDs()}>
-                  {(entryID) => {
-                    const entry = () => content.entries.get({ entryID });
-                    const entryOverlay = () => {
                       return (
-                        publishing.getEntryOverlay(entryID) ??
-                        publishing.getPendingEntryOverlay(entryID)
+                        <Show
+                          when={collection()}
+                          fallback={
+                            <Show when={collectionOverlay()}>
+                              {(overlay) => <OverlayCollection collection={overlay()} topLevel />}
+                            </Show>
+                          }
+                        >
+                          {(workingCollection) => (
+                            <DropdownArea {...EXPLORER_GESTURE_PROPS}>
+                              <ExplorerCollection collection={workingCollection()} topLevel />
+                            </DropdownArea>
+                          )}
+                        </Show>
                       );
-                    };
+                    }}
+                  </For>
+                  <For each={entryIDs()}>
+                    {(entryID) => {
+                      const entry = () => content.entries.get({ entryID });
+                      const entryOverlay = () => {
+                        return (
+                          publishing.getEntryOverlay(entryID) ??
+                          publishing.getPendingEntryOverlay(entryID)
+                        );
+                      };
 
-                    return (
-                      <Show
-                        when={entry()}
-                        fallback={
-                          <Show when={entryOverlay()}>
-                            {(overlay) => <OverlayEntry entry={overlay()} topLevel />}
+                      return (
+                        <ExplorerLazyItem id={entryID} label={(entry() ?? entryOverlay())?.name}>
+                          <Show
+                            when={entry()}
+                            fallback={
+                              <Show when={entryOverlay()}>
+                                {(overlay) => <OverlayEntry entry={overlay()} topLevel />}
+                              </Show>
+                            }
+                          >
+                            {(workingEntry) => (
+                              <DropdownArea {...EXPLORER_GESTURE_PROPS}>
+                                <ExplorerEntry entry={workingEntry()} topLevel />
+                              </DropdownArea>
+                            )}
                           </Show>
-                        }
-                      >
-                        {(workingEntry) => (
-                          <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-                            <ExplorerEntry entry={workingEntry()} topLevel />
-                          </DropdownArea>
-                        )}
-                      </Show>
-                    );
-                  }}
-                </For>
+                        </ExplorerLazyItem>
+                      );
+                    }}
+                  </For>
+                </ExplorerLazyItems>
                 <Show
                   when={
                     !collectionIDs().length &&

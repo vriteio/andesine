@@ -32,6 +32,20 @@ interface PublishedSearchJobDependencies {
 const getEntryFilter = (data: PublishedEntrySyncJobData): string => {
   return `workspaceID:=${data.workspaceID} && entryID:=${data.entryID}`;
 };
+/** Match the entry's documents in channels it left, and the chunks past its current ones. */
+const getStaleFilters = (
+  data: PublishedEntrySyncJobData,
+  documents: PublishedSearchDocumentWithEmbedding[]
+): string[] => {
+  const chunkCounts = new Map(documents.map((item) => [item.channelID, item.chunkCount]));
+
+  return [
+    `channelID:!=[${[...chunkCounts.keys()].join(",")}]`,
+    ...[...chunkCounts].map(([channelID, chunkCount]) => {
+      return `channelID:=${channelID} && chunkIndex:>=${chunkCount}`;
+    })
+  ].map((filter) => `${getEntryFilter(data)} && ${filter}`);
+};
 const getChannelFilter = (data: PublishedChannelPurgeJobData): string => {
   return `workspaceID:=${data.workspaceID} && channelID:=${data.channelID}`;
 };
@@ -80,11 +94,14 @@ const createPublishedSearchJobHandlers = (
       })
     );
 
-    await dependencies.typesense.deleteDocuments(
-      PUBLISHED_SEARCH_COLLECTION_ALIAS,
-      getEntryFilter(data)
-    );
+    // Deletes only after the import, so a failed one leaves the entry in search.
     await dependencies.typesense.importDocuments(PUBLISHED_SEARCH_COLLECTION_ALIAS, documents);
+
+    // One request per filter, as Typesense limits the operations in each.
+    for (const filter of getStaleFilters(data, documents)) {
+      await dependencies.typesense.deleteDocuments(PUBLISHED_SEARCH_COLLECTION_ALIAS, filter);
+    }
+
     await retryIfChannelAdvanced();
   });
   handlers.set(PUBLISHED_COLLECTION_SYNC_JOB_NAME, async (job) => {

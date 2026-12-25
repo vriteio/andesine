@@ -1,3 +1,4 @@
+import { throttle } from "@solid-primitives/scheduled";
 import { createAsync, revalidate, useSearchParams } from "@solidjs/router";
 import {
   type Accessor,
@@ -25,6 +26,7 @@ import {
   publishingPublicationsQuery,
   publishingStatusQuery
 } from "#web/lib/data";
+import { type Collection, type Entry } from "#web/lib/api";
 import { useWorkspace } from "./workspace";
 import { type WorkspaceContentOperationsInput } from "./workspace/operations/types";
 
@@ -39,8 +41,13 @@ interface PublishingRevertItems {
   collectionIDs: string[];
   entryIDs: string[];
 }
-interface WorkspacePublishingOperationsInput extends WorkspaceContentOperationsInput {
+interface WorkspacePublishingOperationsInput extends Pick<
+  WorkspaceContentOperationsInput,
+  "collectionsCollection"
+> {
   publishing: Accessor<PublishingState | null>;
+  getCollection(collectionID: string): Collection | undefined;
+  getEntry(entryID: string): Entry | undefined;
 }
 interface PublishingContextValue {
   channel(): string;
@@ -96,6 +103,7 @@ type ChannelPublishingStatus = "error" | "loading" | "outside" | "published" | "
 type EntryPublishingStatus = "outside" | "published" | "unpublished";
 
 const PUBLISHED_CHANNEL = "published";
+const REVALIDATE_INTERVAL = 1_000;
 const PublishingContext = createContext<PublishingContextValue>();
 
 const PublishingProvider: ParentComponent = (props) => {
@@ -159,57 +167,6 @@ const PublishingProvider: ParentComponent = (props) => {
 
     return latest?.channel === channel() ? latest : undefined;
   };
-  const getEntryOverlays = () => {
-    return (explorerOverlayResult()?.result?.entries || []).filter((overlay) => {
-      const entry = content.entries.get({ entryID: overlay.entryID });
-
-      if (!entry) return true;
-      if (overlay.reason === "deleted") return false;
-
-      const snapshotCollectionID = overlay.snapshotCollectionID ?? overlay.collectionID;
-
-      return (entry.collectionID ?? null) !== snapshotCollectionID;
-    });
-  };
-  const getPendingEntryOverlays = () => {
-    const actualOverlayEntryIDs = new Set(getEntryOverlays().map((overlay) => overlay.entryID));
-
-    return [...content.pendingPublishingEntryOverlays().values()].filter((overlay) => {
-      return (
-        !content.entries.get({ entryID: overlay.entryID }) &&
-        !actualOverlayEntryIDs.has(overlay.entryID) &&
-        (!customStatusResult()?.result || publishedEntryRootsByID().has(overlay.entryID))
-      );
-    });
-  };
-  const getCollectionOverlays = () => {
-    return (explorerOverlayResult()?.result?.collections || []).filter((overlay) => {
-      return !content.collections.get({ collectionID: overlay.collectionID });
-    });
-  };
-  const getPendingCollectionOverlays = () => {
-    const actualOverlayIDs = new Set(
-      getCollectionOverlays().map((overlay) => overlay.collectionID)
-    );
-
-    return [...content.pendingPublishingCollectionOverlays().values()].filter((overlay) => {
-      return (
-        !content.collections.get({ collectionID: overlay.collectionID }) &&
-        !actualOverlayIDs.has(overlay.collectionID) &&
-        (!customStatusResult()?.result || publishedCollectionRootsByID().has(overlay.collectionID))
-      );
-    });
-  };
-  const collectionOverlaysByID = createMemo(() => {
-    return new Map(
-      getCollectionOverlays().map((collection) => [collection.collectionID, collection])
-    );
-  });
-  const deletedEntries = (): PublishingDeletedEntry[] => {
-    return getEntryOverlays().filter(
-      (entry): entry is PublishingDeletedEntry => entry.reason === "deleted"
-    );
-  };
   const publishedEntryRootsByID = createMemo(() => {
     return new Map(
       (customStatusResult()?.result?.publishedEntryRoots || []).map((root) => [root.entryID, root])
@@ -223,6 +180,57 @@ const PublishingProvider: ParentComponent = (props) => {
       ])
     );
   });
+  const getEntryOverlays = createMemo(() => {
+    return (explorerOverlayResult()?.result?.entries || []).filter((overlay) => {
+      const entry = content.entries.get({ entryID: overlay.entryID });
+
+      if (!entry) return true;
+      if (overlay.reason === "deleted") return false;
+
+      const snapshotCollectionID = overlay.snapshotCollectionID ?? overlay.collectionID;
+
+      return (entry.collectionID ?? null) !== snapshotCollectionID;
+    });
+  });
+  const getPendingEntryOverlays = createMemo(() => {
+    const actualOverlayEntryIDs = new Set(getEntryOverlays().map((overlay) => overlay.entryID));
+
+    return [...content.pendingPublishingEntryOverlays().values()].filter((overlay) => {
+      return (
+        !content.entries.get({ entryID: overlay.entryID }) &&
+        !actualOverlayEntryIDs.has(overlay.entryID) &&
+        (!customStatusResult()?.result || publishedEntryRootsByID().has(overlay.entryID))
+      );
+    });
+  });
+  const getCollectionOverlays = createMemo(() => {
+    return (explorerOverlayResult()?.result?.collections || []).filter((overlay) => {
+      return !content.collections.get({ collectionID: overlay.collectionID });
+    });
+  });
+  const getPendingCollectionOverlays = createMemo(() => {
+    const actualOverlayIDs = new Set(
+      getCollectionOverlays().map((overlay) => overlay.collectionID)
+    );
+
+    return [...content.pendingPublishingCollectionOverlays().values()].filter((overlay) => {
+      return (
+        !content.collections.get({ collectionID: overlay.collectionID }) &&
+        !actualOverlayIDs.has(overlay.collectionID) &&
+        (!customStatusResult()?.result || publishedCollectionRootsByID().has(overlay.collectionID))
+      );
+    });
+  });
+  const collectionOverlaysByID = createMemo(() => {
+    return new Map(
+      getCollectionOverlays().map((collection) => [collection.collectionID, collection])
+    );
+  });
+  const deletedEntries = (): PublishingDeletedEntry[] => {
+    return getEntryOverlays().filter(
+      (entry): entry is PublishingDeletedEntry => entry.reason === "deleted"
+    );
+  };
   const unpublishedEntryIDs = createMemo(() => {
     const status = customStatusResult()?.result;
 
@@ -338,37 +346,33 @@ const PublishingProvider: ParentComponent = (props) => {
 
     return unpublishedEntryIDs().has(entryID) ? "unpublished" : "published";
   };
+  const unpublishedEntryIDsByCollectionID = createMemo(() => {
+    const entryIDsByCollectionID = new Map<string, Set<string>>();
+    const addEntry = (entryID: string, collectionID?: string | null) => {
+      const collection = collectionID ? content.collections.get({ collectionID }) : undefined;
+
+      if (!collection) return;
+
+      for (const id of [collection.id, ...collection.ancestors]) {
+        const entryIDs = entryIDsByCollectionID.get(id);
+
+        if (entryIDs) entryIDs.add(entryID);
+        else entryIDsByCollectionID.set(id, new Set([entryID]));
+      }
+    };
+
+    if (statusLoading() || statusError()) return entryIDsByCollectionID;
+
+    for (const entryID of unpublishedEntryIDs()) {
+      addEntry(entryID, content.entries.get({ entryID })?.collectionID);
+    }
+
+    for (const overlay of getEntryOverlays()) addEntry(overlay.entryID, overlay.collectionID);
+
+    return entryIDsByCollectionID;
+  });
   const getCollectionUnpublishedCount = (collectionID: string) => {
-    if (statusLoading() || statusError()) return 0;
-
-    const collections = content.collectionsCollection().find().fetch();
-    const collectionsByID = new Map(collections.map((collection) => [collection.id, collection]));
-    // One query for all entries: a reactive query per entry adds a listener per entry.
-    const unpublishedEntries = content
-      .entriesCollection()
-      .find({ id: { $in: [...unpublishedEntryIDs()] } })
-      .fetch();
-    const changedEntryIDs = new Set<string>();
-
-    for (const entry of unpublishedEntries) {
-      const collection = entry.collectionID ? collectionsByID.get(entry.collectionID) : undefined;
-
-      if (collection && [collection.id, ...collection.ancestors].includes(collectionID)) {
-        changedEntryIDs.add(entry.id);
-      }
-    }
-
-    for (const overlay of getEntryOverlays()) {
-      const collection = overlay.collectionID
-        ? collectionsByID.get(overlay.collectionID)
-        : undefined;
-
-      if (collection && [collection.id, ...collection.ancestors].includes(collectionID)) {
-        changedEntryIDs.add(overlay.entryID);
-      }
-    }
-
-    return changedEntryIDs.size;
+    return unpublishedEntryIDsByCollectionID().get(collectionID)?.size ?? 0;
   };
   const hasCollectionUnpublishedChanges = (collectionID: string) => {
     return unpublishedCollectionIDs().has(collectionID);
@@ -459,6 +463,19 @@ const PublishingProvider: ParentComponent = (props) => {
     }
   });
 
+  const staleQueryKeys = new Set<string>();
+  // Grouped, so an import doesn't refetch for each entry.
+  const revalidateStaleQueries = throttle(() => {
+    const keys = [...staleQueryKeys];
+
+    staleQueryKeys.clear();
+    void revalidate(keys);
+  }, REVALIDATE_INTERVAL);
+  const markStale = (...keys: string[]) => {
+    for (const key of keys) staleQueryKeys.add(key);
+
+    revalidateStaleQueries();
+  };
   const unsubscribeFromUpdates = subscribeToUpdates((event) => {
     const changesWorkingStructure =
       event.action.startsWith("collection:") ||
@@ -470,8 +487,8 @@ const PublishingProvider: ParentComponent = (props) => {
       event.action === "publishing:collection-update";
 
     if (changesWorkingStructure) {
-      void revalidate(publishingChannelContentQuery.key);
-      void revalidate(publishingStatusQuery.keyFor({ channel: channel() }));
+      markStale(publishingChannelContentQuery.key);
+      markStale(publishingStatusQuery.keyFor({ channel: channel() }));
     }
 
     if (
@@ -483,42 +500,42 @@ const PublishingProvider: ParentComponent = (props) => {
       event.action === "collection:update" ||
       event.action === "collection:delete"
     ) {
-      void revalidate(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
+      markStale(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
     }
 
     if (event.action.startsWith("publishing:channel-")) {
-      void revalidate(publishingChannelsQuery.key);
-      void revalidate(publishingChannelContentQuery.key);
-      void revalidate(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
-      void revalidate(publishingPublicationsQuery.key);
+      markStale(publishingChannelsQuery.key);
+      markStale(publishingChannelContentQuery.key);
+      markStale(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
+      markStale(publishingPublicationsQuery.key);
 
       if (event.action === "publishing:channel-advance" && event.data.channel === channel()) {
-        void revalidate(publishingStatusQuery.keyFor({ channel: channel() }));
+        markStale(publishingStatusQuery.keyFor({ channel: channel() }));
       }
 
       return;
     }
 
     if (event.action === "publishing:entries-content-update") {
-      void revalidate(publishingChannelContentQuery.key);
+      markStale(publishingChannelContentQuery.key);
 
       if (event.data.entries.length > 0) {
-        void revalidate(publishingStatusQuery.keyFor({ channel: channel() }));
+        markStale(publishingStatusQuery.keyFor({ channel: channel() }));
       }
 
       return;
     }
 
     if (event.action === "publishing:entries-update" && event.data.entries.length > 0) {
-      void revalidate(publishingChannelContentQuery.key);
-      void revalidate(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
-      void revalidate(
-        event.data.entries.map((entry) => {
+      markStale(publishingChannelContentQuery.key);
+      markStale(publishingExplorerOverlayQuery.keyFor({ channel: channel() }));
+      markStale(
+        ...event.data.entries.map((entry) => {
           return publishingPublicationsQuery.keyFor({ entryID: entry.entryID });
         })
       );
 
-      void revalidate(publishingStatusQuery.keyFor({ channel: channel() }));
+      markStale(publishingStatusQuery.keyFor({ channel: channel() }));
     }
   });
 
@@ -587,36 +604,12 @@ const createWorkspacePublishingOperations = (input: WorkspacePublishingOperation
         .map((collection) => collection.id)
     );
   });
-  const collectionUnpublishedCounts = createMemo(() => {
-    const publishing = input.publishing();
-    const counts = new Map<string, number>();
-
-    if (!publishing) return counts;
-
-    const collections = input.collectionsCollection().find().fetch();
-    const collectionsByID = new Map(collections.map((collection) => [collection.id, collection]));
-    const entries = input.entriesCollection().find().fetch();
-
-    for (const entry of entries) {
-      if (!entry.collectionID || !publishing.unpublishedEntryIDs.has(entry.id)) continue;
-
-      const collection = collectionsByID.get(entry.collectionID);
-
-      if (!collection) continue;
-
-      for (const collectionID of [collection.id, ...collection.ancestors]) {
-        counts.set(collectionID, (counts.get(collectionID) ?? 0) + 1);
-      }
-    }
-
-    return counts;
-  });
   const isCollectionPublishingEnabled = (collectionID: string) => {
     return effectiveCollectionIDs()?.has(collectionID) ?? false;
   };
   const isCollectionPublishingRoot = (collectionID: string) => {
     const publishing = input.publishing();
-    const collection = input.collectionsCollection().findOne({ id: collectionID });
+    const collection = input.getCollection(collectionID);
 
     if (!publishing || !collection || !publishing.enabledCollectionIDs.has(collectionID)) {
       return false;
@@ -629,14 +622,14 @@ const createWorkspacePublishingOperations = (input: WorkspacePublishingOperation
   /** The collection itself, or its nearest ancestor, with publishing turned on; null outside. */
   const getPublishingCollectionID = (collectionID: string): string | null => {
     const publishing = input.publishing();
-    const collection = input.collectionsCollection().findOne({ id: collectionID });
+    const collection = input.getCollection(collectionID);
 
     if (!publishing || !collection) return null;
 
     const enabled = [collection.id, ...collection.ancestors]
       .filter((id) => publishing.enabledCollectionIDs.has(id))
-      .map((id) => input.collectionsCollection().findOne({ id }))
-      .filter((item) => item !== undefined && item !== null);
+      .map((id) => input.getCollection(id))
+      .filter((item) => item !== undefined);
 
     // The deepest enabled collection is the nearest one.
     return (
@@ -645,12 +638,9 @@ const createWorkspacePublishingOperations = (input: WorkspacePublishingOperation
       }, enabled[0]!)?.id ?? null
     );
   };
-  const getCollectionUnpublishedCount = (collectionID: string) => {
-    return collectionUnpublishedCounts().get(collectionID) ?? 0;
-  };
   const getEntryPublishingStatus = (entryID: string): EntryPublishingStatus | null => {
     const publishing = input.publishing();
-    const entry = input.entriesCollection().findOne({ id: entryID });
+    const entry = input.getEntry(entryID);
 
     if (!publishing || !entry) return null;
     if (!entry.collectionID || !isCollectionPublishingEnabled(entry.collectionID)) return "outside";
@@ -660,7 +650,6 @@ const createWorkspacePublishingOperations = (input: WorkspacePublishingOperation
   };
 
   return {
-    getCollectionUnpublishedCount,
     getEntryPublishingStatus,
     getPublishingCollectionID,
     isCollectionPublishingEnabled,

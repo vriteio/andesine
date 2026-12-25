@@ -18,6 +18,7 @@ import { usePublishing } from "#web/context/publishing";
 import { useParams } from "@solidjs/router";
 import { useExtensionPageHighlight } from "#web/lib/navigation/extension-page-highlight";
 import { ExplorerSchemaMigrationIndicator } from "./explorer-schema-migration";
+import { ExplorerLazyItem } from "./explorer-lazy-item";
 import { OverlayCollection } from "./overlay-collection";
 import { OverlayEntry } from "./overlay-entry";
 import { useExplorerTrash } from "./trash-context";
@@ -259,6 +260,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                       swipe={swipe}
                       menuOpened={createMenuOpened()}
                       setMenuOpened={setCreateMenuOpened}
+                      opensOnContextMenu={false}
                       hidden={selection().length > 1}
                       icon="i-lucide:plus"
                       label={`Add to ${props.collection.name}`}
@@ -366,23 +368,25 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
                 };
 
                 return (
-                  <Show
-                    when={entry()}
-                    fallback={
-                      <Show when={entryOverlay()}>
-                        {(overlay) => <OverlayEntry entry={overlay()} />}
-                      </Show>
-                    }
-                  >
-                    {(workingEntry) => (
-                      <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-                        <ExplorerEntry
-                          entry={workingEntry()}
-                          onParentDragHighlightChange={setIsChildOrderDraggedOver}
-                        />
-                      </DropdownArea>
-                    )}
-                  </Show>
+                  <ExplorerLazyItem id={entryID} label={(entry() ?? entryOverlay())?.name}>
+                    <Show
+                      when={entry()}
+                      fallback={
+                        <Show when={entryOverlay()}>
+                          {(overlay) => <OverlayEntry entry={overlay()} />}
+                        </Show>
+                      }
+                    >
+                      {(workingEntry) => (
+                        <DropdownArea {...EXPLORER_GESTURE_PROPS}>
+                          <ExplorerEntry
+                            entry={workingEntry()}
+                            onParentDragHighlightChange={setIsChildOrderDraggedOver}
+                          />
+                        </DropdownArea>
+                      )}
+                    </Show>
+                  </ExplorerLazyItem>
                 );
               }}
             />

@@ -8,7 +8,7 @@ import { AGENT_NOTES_PATH } from "#backend/lib/onboarding";
 import { createHash, randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toUUID } from "@andesine/contracts/primitives";
-import { getMCPResource, MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "#backend/lib/auth/oauth";
+import { getMCPResource, MCP_SCOPES } from "#backend/lib/auth/oauth";
 import { config } from "#backend/lib/config";
 import { ORIGIN_SECRET_HEADER } from "#backend/lib/transport/origin";
 
@@ -138,7 +138,7 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
 
       return reply.header(
         "WWW-Authenticate",
-        `Bearer resource_metadata="${metadataURL}", scope="${MCP_READ_SCOPE} ${MCP_WRITE_SCOPE}"`
+        `Bearer resource_metadata="${metadataURL}", scope="${MCP_SCOPES.join(" ")}"`
       );
     };
 
@@ -237,7 +237,7 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
         resource: getMCPResource(options.publicURL, workspaceID),
         resource_name: "Andesine",
         authorization_servers: [`${options.publicURL}/auth`],
-        scopes_supported: [MCP_READ_SCOPE, MCP_WRITE_SCOPE],
+        scopes_supported: MCP_SCOPES,
         bearer_methods_supported: ["header"]
       });
     }

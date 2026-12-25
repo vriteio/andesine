@@ -9,7 +9,8 @@
     "start": "node ./dist/index.js",
     "dev": "tsx watch ./src/index.ts",
     "extensions:refresh": "node --env-file-if-exists=../../.env ./dist/refresh-extension-registry.js",
-    "search:activate": "node --env-file-if-exists=../../.env ./dist/activate-search-collections.js"
+    "search:activate": "node --env-file-if-exists=../../.env ./dist/activate-search-collections.js",
+    "search:rebuild": "node --env-file-if-exists=../../.env ./dist/rebuild-search.js"
   },
   "dependencies": {
     "@andesine/document": "workspace:*",

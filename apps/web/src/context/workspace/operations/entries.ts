@@ -12,27 +12,25 @@ interface UpdateEntryOptions {
 const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
   const { entriesCollection } = input;
   const pendingCreates = new Map<string, Promise<unknown>>();
-  const entriesByID = createMemo(() => {
-    return new Map(
-      entriesCollection()
-        .find()
-        .fetch()
-        .map((entry) => [entry.id, entry])
-    );
+  const getEntries = createMemo(() => entriesCollection().find().fetch());
+  const entriesByID = createMemo(() => new Map(getEntries().map((entry) => [entry.id, entry])));
+  const entriesByCollectionID = createMemo(() => {
+    const groups = new Map<string | null, Entry[]>();
+
+    for (const entry of getEntries()) {
+      const collectionID = entry.collectionID ?? null;
+      const group = groups.get(collectionID);
+
+      if (group) group.push(entry);
+      else groups.set(collectionID, [entry]);
+    }
+
+    return groups;
   });
-  const sortEntries = (entries: Entry[]) => {
-    return [...entries].sort((a, b) => b.order.localeCompare(a.order) || a.id.localeCompare(b.id));
-  };
   const getEntriesInCollection = (collectionID: string | null) => {
-    return sortEntries(
-      entriesCollection()
-        .find(collectionID === null ? { collectionID: { $exists: false } } : { collectionID }, {
-          sort: {
-            order: -1
-          }
-        })
-        .fetch()
-    );
+    return [...(entriesByCollectionID().get(collectionID) ?? [])].sort((a, b) => {
+      return b.order.localeCompare(a.order) || a.id.localeCompare(b.id);
+    });
   };
   const getEntry = (id: string) => {
     return entriesByID().get(id);
@@ -212,7 +210,7 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
   };
 
   return {
-    sortEntries,
+    entriesByCollectionID,
     getEntriesInCollection,
     getEntry,
     applyEntryCreate,

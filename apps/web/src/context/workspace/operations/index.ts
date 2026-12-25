@@ -80,11 +80,9 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
   };
   const getContentTree = (): ContentTree => {
     const collections = collectionOperations.getVisibleCollections();
-    const entries = input.entriesCollection().find().fetch();
     const rootCollection = collectionOperations.getRootCollection();
     const collectionsByID = new Map(collections.map((collection) => [collection.id, collection]));
     const collectionsByParent = new Map<string, typeof collections>();
-    const entriesByParent = new Map<string, typeof entries>();
     const tree: ContentTree = {};
 
     for (const collection of collections) {
@@ -97,17 +95,11 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       };
     }
 
-    for (const entry of entries) {
-      const parentID = entry.collectionID ?? TREE_ROOT_ID;
-
-      entriesByParent.set(parentID, [...(entriesByParent.get(parentID) ?? []), entry]);
-    }
-
     for (const levelID of new Set([
       TREE_ROOT_ID,
       ...collections.map((collection) => collection.id),
       ...collectionsByParent.keys(),
-      ...entriesByParent.keys()
+      ...[...entryOperations.entriesByCollectionID().keys()].map((id) => id ?? TREE_ROOT_ID)
     ])) {
       const parentCollection =
         levelID === TREE_ROOT_ID ? rootCollection : collectionsByID.get(levelID);
@@ -117,7 +109,7 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
           .sortCollections(collectionsByParent.get(levelID) ?? [], parentCollection?.descendants)
           .map((collection) => collection.id),
         items: entryOperations
-          .sortEntries(entriesByParent.get(levelID) ?? [])
+          .getEntriesInCollection(levelID === TREE_ROOT_ID ? null : levelID)
           .map((entry) => entry.id)
       };
     }
