@@ -13,6 +13,8 @@ interface ToolContext {
 /** Records which entries have a checkpoint version; claim is true only for the first edit. */
 interface CheckpointStore {
   claim: (entryID: string) => Promise<boolean>;
+  release: (entryID: string) => Promise<void>;
+  saved?: (entryID: string, versionID: string) => void;
 }
 interface APIError extends Error {
   code: unknown;
@@ -122,23 +124,35 @@ const createMemoryCheckpointStore = (): CheckpointStore => {
       entryIDs.add(entryID);
 
       return first;
+    },
+    release: async (entryID) => {
+      entryIDs.delete(entryID);
     }
   };
 };
 /**
  * Saves a version once per session and entry, before the first edit, so people can restore
- * the content from before an agent's changes. Skipped without the versions permission.
+ * the content from before an agent's changes. Skipped without the versions permission; other
+ * failures stop the edit.
  */
 const saveCheckpoint = async (context: ToolContext, entryID: string): Promise<void> => {
   if (!(await context.checkpoints.claim(entryID))) return;
 
-  await context.client.versions
-    .create({ entryID, name: `Before ${context.clientName()} edits`.slice(0, 100) })
-    .catch(() => undefined);
+  try {
+    const name = `Before ${context.clientName()} edits`.slice(0, 100);
+    const { id } = await context.client.versions.create({ entryID, name });
+
+    context.checkpoints.saved?.(entryID, id);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "FORBIDDEN") return;
+
+    await context.checkpoints.release(entryID);
+    throw error;
+  }
 };
 /** A trash item by /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
 const findTrashItem = async (
-  context: ToolContext,
+  context: Pick<ToolContext, "client">,
   target: string,
   kind: "entry" | "collection",
   byID = false

@@ -3,6 +3,7 @@ import {
   commentThreads,
   contents,
   entries,
+  type CommentProposalData,
   type CommentSuggestionData,
   type DatabaseClient,
   type DatabaseTransaction,
@@ -12,6 +13,7 @@ import {
 import {
   type Comment,
   type CommentAnchor,
+  type CommentProposal,
   type CommentThread,
   type Visitor
 } from "@andesine/contracts/entities";
@@ -41,6 +43,7 @@ interface CommentThreadFilter {
   resolved?: boolean;
   /** Thread after which to continue, in creation order. */
   cursor?: string;
+  viewerID?: string;
   /** Returns up to one more thread, to tell whether more follow. */
   limit?: number;
   onChange?(thread: CommentThread): void;
@@ -69,6 +72,7 @@ interface CommentTarget extends CommentThreadTarget {
   commentID: string;
   authorID: string | null;
   visitorID: string | null;
+  visibleToID: string | null;
 }
 
 type CommentRow = typeof comments.$inferSelect;
@@ -81,12 +85,20 @@ const toAnchor = (row: Pick<CommentThreadRow, "anchorStart" | "anchorEnd">) => {
 const getVisitor = (visitorsByID: Map<string, Visitor>, visitorID: string | null) => {
   return visitorsByID.get(visitorID ?? "") ?? null;
 };
+const toProposal = ({ state, error, changes }: CommentProposalData): CommentProposal => ({
+  state,
+  error,
+  changes: changes.map(({ input: _input, schemaHash: _hash, ...change }) => change)
+});
 const mapComment = (row: CommentRow, visitorsByID: Map<string, Visitor>): Comment => ({
   id: toCommentID(row.id),
   threadID: toCommentThreadID(row.threadID),
   authorID: toOptionalMembershipID(row.authorID),
   visitor: getVisitor(visitorsByID, row.visitorID),
+  onBehalfOfID: toOptionalMembershipID(row.onBehalfOfID),
+  private: row.visibleToID !== null,
   content: row.content,
+  proposal: row.proposal && toProposal(row.proposal),
   mentionIDs: row.mentionIDs.map(toMembershipID),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString()
@@ -280,6 +292,10 @@ const fetchCommentThreads = async (
         inArray(
           comments.threadID,
           threadRows.map(({ id }) => id)
+        ),
+        or(
+          isNull(comments.visibleToID),
+          filter.viewerID ? eq(comments.visibleToID, toUUID(filter.viewerID)) : undefined
         )
       )
     )
@@ -344,7 +360,11 @@ const fetchCommentThreads = async (
       visitorsByID
     );
 
-    if (isChanged) filter.onChange?.(thread);
+    if (isChanged) {
+      const shared = thread.comments.filter((comment) => !comment.private);
+
+      filter.onChange?.({ ...thread, comments: shared });
+    }
 
     return thread;
   });
@@ -359,11 +379,12 @@ const fetchCommentThreads = async (
 const fetchCommentThread = async (
   database: DatabaseClient,
   workspaceID: string,
-  threadID: string
+  threadID: string,
+  viewerID?: string
 ): Promise<CommentThread> => {
   const {
     threads: [thread]
-  } = await fetchCommentThreads(database, workspaceID, { threadID });
+  } = await fetchCommentThreads(database, workspaceID, { threadID, viewerID });
 
   if (!thread) throw new ORPCError("NOT_FOUND", { message: "Comment thread not found" });
 
@@ -439,7 +460,8 @@ const resolveCommentTarget = async (
       ...threadTargetColumns,
       commentID: comments.id,
       authorID: comments.authorID,
-      visitorID: comments.visitorID
+      visitorID: comments.visitorID,
+      visibleToID: comments.visibleToID
     })
     .from(comments)
     .innerJoin(commentThreads, eq(commentThreads.id, comments.threadID))
@@ -471,9 +493,10 @@ export {
   resolveCommentTarget,
   readEntryDocument,
   resolveCommentThreadTarget,
+  toProposal,
   withEntryDocument
 };
-export { getCommentAuthor, isCommentAuthor } from "./authors";
+export { getCommentAuthor, getInvokerID, isCommentAuthor, isVisibleTo } from "./authors";
 export { prepareCommentMentions } from "./mentions";
 export { createAnchor } from "./anchors";
 export {

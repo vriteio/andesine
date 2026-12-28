@@ -48,7 +48,7 @@ const USE_CASES: UseCase[] = [
 // Same look as the content cards of the Pages template.
 const cardClass =
   "flex w-full flex-col gap-0.5 rounded-xl border border-base-200 bg-base-0 px-3 py-2.5 text-left shadow-[0_0_12px_0px] shadow-gray-900/8 transition duration-200 ease-out dark:shadow-black/40 @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150 outline-none disabled:opacity-70";
-const linkClass = "flex-row-reverse gap-1 inline-flex font-medium px-0 -mt-1";
+const linkClass = "gap-1 inline-flex font-medium px-0 -mt-1";
 
 // Asks the admin of a new workspace what they will use Andesine for, and adds its first content.
 const WelcomePage: Component = () => {
@@ -88,7 +88,7 @@ const WelcomePage: Component = () => {
     <div class="flex flex-col gap-4">
       <Title>Welcome | Andesine</Title>
       <div>
-        <span class="text-2xl font-semibold">What brings you to Andesine?</span>
+        <span class="text-2xl font-semibold">What is this workspace for?</span>
         <div class="text-base-400 leading-5 text-sm">
           Pick one to get a starter template with a short guide.
         </div>
@@ -129,12 +129,12 @@ const WelcomePage: Component = () => {
       <div class="flex flex-col items-start justify-center w-full text-sm text-base-400">
         <span>Something else, or not sure yet?</span>
         <IconButton
-          icon="i-lucide:arrow-right"
+          icon={isApplying("guide") ? "i-svg-spinners:ring-resize" : "i-lucide:arrow-right"}
           variant="link"
-          label={() => <span>Skip for now</span>}
+          label={() => <span>{isApplying("guide") ? "Setting up" : "Skip for now"}</span>}
           iconProps={{ class: "w-4 h-4" }}
-          class={linkClass}
-          loading={isApplying("guide")}
+          class={clsx(linkClass, !isApplying("guide") && "flex-row-reverse")}
+          aria-busy={isApplying("guide")}
           disabled={templateMutation.isPending}
           onClick={() => templateMutation.mutate("guide")}
         />

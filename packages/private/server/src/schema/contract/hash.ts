@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { type SchemaDefinition } from "@andesine/contracts/schema";
+import { type ContentNode } from "@andesine/document";
 
 const normalizeValue = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(normalizeValue);
@@ -18,6 +19,28 @@ const hashSchemaValue = (value: unknown): string => {
 
   return createHash("sha256").update(JSON.stringify(normalizedValue)).digest("hex");
 };
-const hashSchemaDefinition = (definition: SchemaDefinition): string => hashSchemaValue(definition);
+const withoutBlockID = (node: ContentNode): ContentNode => {
+  // A mention's id is a member, not a block ID.
+  if (node.type === "mention") return node;
+
+  const { attrs, content, ...otherProps } = node;
+  const { id: _id, ...otherAttrs } = attrs ?? {};
+
+  return {
+    ...otherProps,
+    ...(Object.keys(otherAttrs).length > 0 && { attrs: otherAttrs }),
+    ...(content && { content: content.map(withoutBlockID) })
+  };
+};
+/** The editor adds and changes block IDs by itself. */
+const hashSchemaDefinition = (definition: SchemaDefinition): string => {
+  const fields = definition.fields.map((field) => {
+    if (field.kind === "property") return field;
+
+    return { ...field, initialContent: field.initialContent.map(withoutBlockID) };
+  });
+
+  return hashSchemaValue({ ...definition, fields });
+};
 
 export { hashSchemaDefinition, hashSchemaValue };

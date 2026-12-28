@@ -21,6 +21,7 @@ import { canToggleResolved } from "#editor/lib/suggestion-status";
 import { PeopleContextProvider, PersonIcon } from "#editor/ui/people";
 import { CommentEditor } from "./comment-editor";
 import { CommentText } from "./comment-text";
+import { ProposalChanges } from "#editor/ui/prompt/proposal-changes";
 import { SuggestionChange } from "./suggestion-change";
 
 interface ThreadDraft {
@@ -94,6 +95,14 @@ const CommentCard: Component<CommentCardProps> = (props) => {
         label: props.muted ? "Unmute thread" : "Mute thread",
         icon: props.muted ? "i-lucide:bell" : "i-lucide:bell-off",
         onClick: () => props.onMute?.()
+      });
+    }
+
+    if (props.comment.private && props.comments.share) {
+      items.push({
+        label: "Share with everyone",
+        icon: "i-lucide:users",
+        onClick: () => props.comments.share?.(props.comment.id)
       });
     }
 
@@ -176,6 +185,12 @@ const CommentCard: Component<CommentCardProps> = (props) => {
         <span class="-mt-1.5 pl-7 text-xs leading-4 text-base-400">
           {props.comments.formatTime(props.comment.createdAt)}
         </span>
+        <Show when={props.comment.private}>
+          <span class="flex items-center gap-1 pl-7 text-xs leading-4 text-base-400">
+            <div class="i-lucide:lock h-3 w-3" />
+            Visible only to you
+          </span>
+        </Show>
         <Show
           when={editing()}
           fallback={
@@ -197,6 +212,19 @@ const CommentCard: Component<CommentCardProps> = (props) => {
               }}
             />
           </div>
+        </Show>
+        <Show when={props.comment.proposal}>
+          {(proposal) => (
+            <div class="pl-7">
+              <ProposalChanges
+                proposal={proposal()}
+                canDecide={props.comments.canResolve || Boolean(props.comment.private)}
+                small
+                apply={async () => props.comments.applyProposal?.(props.comment)}
+                dismiss={async () => props.comments.dismissProposal?.(props.comment.id)}
+              />
+            </div>
+          )}
         </Show>
         <Show when={content()}>
           <div class="pl-7">{content()}</div>
@@ -347,6 +375,20 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
               </>
             )}
           </For>
+          <Show when={props.comments.isAnswering?.(props.thread.id)}>
+            <div
+              role="status"
+              class={clsx(
+                "flex h-6 shrink-0 items-center gap-1 text-sm text-base-400",
+                props.onPanel ? "pl-0.75" : "pl-0.5"
+              )}
+            >
+              <div class="flex h-6 w-6 shrink-0 items-center justify-center">
+                <div class="i-lucide:loader-circle h-4 w-4 animate-spin" />
+              </div>
+              Ande is writing…
+            </div>
+          </Show>
           <Show when={props.focused && canReply()}>
             <div
               class={clsx(

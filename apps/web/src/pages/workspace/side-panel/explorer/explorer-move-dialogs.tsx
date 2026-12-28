@@ -26,7 +26,13 @@ const ExplorerMoveDialogs: Component<ExplorerMoveDialogsProps> = (props) => {
         const collection = content.collections.get({ collectionID: id });
 
         return collection
-          ? [{ id, icon: "i-lucide:folder", label: collection.name } satisfies AffectedItem]
+          ? [
+              {
+                id,
+                icon: "i-material-symbols:folder-rounded",
+                label: collection.name
+              } satisfies AffectedItem
+            ]
           : [];
       }),
       ...props.move.entryIDs.flatMap((id) => {

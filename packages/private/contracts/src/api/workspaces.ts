@@ -16,6 +16,13 @@ const workspaceListItemType = workspaceSummaryType.extend({
   onboardingPending: z
     .boolean()
     .describe("Whether the workspace waits for the welcome page to add its first content"),
+  assistant: z
+    .object({
+      memberID: id().describe("Membership that writes the assistant's comments"),
+      configured: z.boolean().describe("Whether the instance has a model for the assistant"),
+      enabled: z.boolean().describe("Whether members can ask the assistant")
+    })
+    .describe("The workspace's assistant, Ande"),
   permissions: z.array(permissionType).describe("Permissions granted to the current member"),
   admin: z.boolean().describe("Whether the current member has the system admin role"),
   guest: z
@@ -57,7 +64,8 @@ const workspacesContract = baseContract.router({
   update: sessionContract
     .input(
       z.object({
-        name: z.string().min(1).max(50).optional().describe("New name of the workspace")
+        name: z.string().min(1).max(50).optional().describe("New name of the workspace"),
+        assistantEnabled: z.boolean().optional().describe("Whether members can ask the assistant")
       })
     )
     .output(z.void()),

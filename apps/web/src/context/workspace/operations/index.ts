@@ -135,6 +135,8 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
           collectionID,
           templateID ? entryOperations.getEntry(templateID) : undefined
         ),
+      getLastCreatedID: entryOperations.lastCreatedID,
+      whenCreated: ({ entryID }: { entryID: string }) => entryOperations.whenEntryCreated(entryID),
       getTemplates,
       update: ({
         entryID,
@@ -169,6 +171,7 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       getBuiltInID: ({ name }: { name: string }) => getBuiltInID(name),
       isRestrictionRoot: ({ collectionID }: { collectionID: string }) =>
         collectionOperations.isCollectionRestrictionRoot(collectionID),
+      getLastCreatedID: collectionOperations.lastCreatedID,
       create: ({ parentID }: { parentID?: string } = {}) =>
         collectionOperations.createCollection(parentID),
       update: ({

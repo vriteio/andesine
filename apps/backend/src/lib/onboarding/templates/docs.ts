@@ -19,14 +19,9 @@ Rewrite [Introduction](entry:/Docs/Getting%20started/Introduction) and [Quicksta
 Open the publishing menu in the editor toolbar, and select **Publish current**. Readers see only published pages.
 </Step>
 <Step title="Make a site">
-This template comes with the **Andesine Pages** extension, which hosts your docs site. Open the menu of **Docs**, open the **Setup** page of Andesine Pages, and create the site.
+Open the menu of **Docs**, select **Andesine Pages**, and create the site. [Read more](${DOCS_URL}/publishing/hosted-sites/)
 </Step>
 </Steps>
-
-<CardGrid>
-<Card title="Hosted sites">Search and AI answers for your readers. [Read more](${DOCS_URL}/publishing/hosted-sites/)</Card>
-<Card title="GitHub sync">Keep the docs as Markdown files in your repository. [Read more](${DOCS_URL}/publishing/github-sync/)</Card>
-</CardGrid>
 `
       },
       {

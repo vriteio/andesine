@@ -16,6 +16,7 @@ import { type Editor, isTextSelection } from "@tiptap/core";
 import { BubbleMenuPlugin } from "@tiptap/extension-bubble-menu";
 import { Portal } from "solid-js/web";
 import {
+  askAssistant,
   getTextCommentTarget,
   isBlockSelection,
   isSharedRange,
@@ -24,12 +25,13 @@ import {
 import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
 import { useBlockMenuContext } from "#editor/ui/menus/block-menu";
 import { rangeContainsCode, rangeContainsInheritedField } from "#editor/ui/block-utils";
-import type { EditorComments, EditorLinks } from "#editor/client-types";
+import type { EditorAssistant, EditorComments, EditorLinks } from "#editor/client-types";
 
 interface BubbleMenuProps {
   editor: Editor;
   links?: EditorLinks;
   comments?: EditorComments;
+  assistant?: EditorAssistant;
   /** Only the comment action. */
   readOnly?: boolean;
   menuContainerRef: Accessor<HTMLElement | null>;
@@ -142,6 +144,8 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
               opened={opened()}
               readOnly={props.readOnly}
               onComment={props.comments?.canComment && shared() ? startComment : undefined}
+              assistantName={props.assistant?.name}
+              onAsk={() => askAssistant(props.editor, props.assistant)}
               setMode={setMode}
             />
           </Match>

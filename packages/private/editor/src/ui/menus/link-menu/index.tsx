@@ -5,6 +5,7 @@ import clsx from "clsx";
 import {
   type Accessor,
   type Component,
+  createEffect,
   createSignal,
   Match,
   onCleanup,
@@ -13,7 +14,7 @@ import {
   Switch
 } from "solid-js";
 import { Dynamic, Portal } from "solid-js/web";
-import type { EditorLinks } from "#editor/client-types";
+import type { EditorAssistant, EditorLinks } from "#editor/client-types";
 import {
   CARD_DURATION,
   HOVER_HIDE_DELAY,
@@ -23,6 +24,7 @@ import {
   releaseHoverCard,
   takeHoverCard
 } from "#editor/lib";
+import { hasAssistantTarget } from "#editor/extensions/assistant-target";
 import { openLink } from "#editor/extensions/links";
 import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
 import { LinkMenu } from "#editor/ui/menus/bubble-menu/link";
@@ -30,6 +32,7 @@ import { LinkMenu } from "#editor/ui/menus/bubble-menu/link";
 interface LinkBubbleMenuProps {
   editor: Editor;
   links?: EditorLinks;
+  assistant?: EditorAssistant;
   menuContainerRef: Accessor<HTMLElement | null>;
 }
 interface LinkDetailsProps {
@@ -152,6 +155,10 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
 
     return element?.closest("a[href]") ?? null;
   };
+  // The assistant's prompt can leave the cursor at the end of a link.
+  const isCursorLinkShown = () => {
+    return isCursorInLink(props.editor) && !hasAssistantTarget(props.editor.state);
+  };
   const setMenu = (action: "show" | "hide" | "updatePosition") => {
     props.editor.view.dispatch(props.editor.state.tr.setMeta("linkMenu", action));
   };
@@ -200,13 +207,13 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
 
     hoveredLink = null;
 
-    if (isCursorInLink(props.editor)) return showCursorLink();
+    if (isCursorLinkShown()) return showCursorLink();
 
     if (!animate) return setMenu("hide");
 
     setVisible(false);
     hideTimer = window.setTimeout(() => {
-      if (isCursorInLink(props.editor)) showCursorLink();
+      if (isCursorLinkShown()) showCursorLink();
       else setMenu("hide");
     }, CARD_DURATION[1]);
   };
@@ -231,6 +238,9 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
     setEditing(true);
   };
 
+  createEffect(() => {
+    if (props.assistant?.opened) setMenu("hide");
+  });
   onMount(() => {
     const element = document.createElement("div");
     const editorElement = props.editor.view.dom;
@@ -294,9 +304,9 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
 
           if (hoveredLink?.isConnected && state.selection.empty) return true;
 
-          if (isCursorInLink(editor)) setHref(editor.getAttributes("link").href || "");
+          if (isCursorLinkShown()) setHref(editor.getAttributes("link").href || "");
 
-          return isCursorInLink(editor);
+          return isCursorLinkShown();
         }
       })
     );

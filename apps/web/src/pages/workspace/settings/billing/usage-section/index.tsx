@@ -103,13 +103,14 @@ const UsageSection: Component<UsageSectionProps> = (props) => {
           label="Monthly AI credits"
           description={
             <>
-              Used by <CreditUse label="AI answers" cost="10 credits each" /> and{" "}
+              Used by <CreditUse label="Ande" cost="20 credits per request" />,{" "}
+              <CreditUse label="AI answers" cost="10 credits each" /> and{" "}
               <CreditUse label="semantic search" cost="1 credit each" />
             </>
           }
           unit="credits"
-          maxCost={10}
-          limitMessage="Not enough Free plan credits left for AI answers. Upgrade to Pro for more credits."
+          maxCost={20}
+          limitMessage="Not enough Free plan credits left for all AI features. Upgrade to Pro for more credits."
           isPro={isPro()}
           current={!props.usageMonth}
           meter={usage()?.aiCredits}

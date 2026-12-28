@@ -99,7 +99,7 @@ const OverlayEntry: Component<OverlayEntryProps> = (props) => {
         label: count > 1 ? `Revert pending changes for ${count} entries` : "Revert pending changes",
         icon: "i-lucide:undo-2",
         disabled: publishingActions.revertPending(),
-        onClick: () => publishingActions.openRevert(revertTarget)
+        onClick: () => publishingActions.openRevert(revertTarget, () => setSelection([]))
       });
     }
 

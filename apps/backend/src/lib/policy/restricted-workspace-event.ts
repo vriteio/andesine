@@ -152,7 +152,11 @@ const filterRestrictedWorkspaceEvent = async (
     return (await isEntryVisible(auth, authorization, event.data.id, "entry:read")) ? event : null;
   }
 
-  if (event.action === "comment-thread:update" || event.action === "comment-thread:delete") {
+  if (
+    event.action === "comment-thread:update" ||
+    event.action === "comment-thread:delete" ||
+    event.action === "assistant-run:update"
+  ) {
     return (await isEntryVisible(auth, authorization, event.data.entryID, "entry:read"))
       ? event
       : null;

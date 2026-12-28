@@ -1,6 +1,6 @@
-import { Extension, type NodeViewRenderer } from "@tiptap/core";
+import { type Editor, Extension, type NodeViewRenderer } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
-import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
+import Suggestion from "@tiptap/suggestion";
 import tippy, { type Instance } from "tippy.js";
 import { createEffect, createRoot, createSignal, onCleanup, Show } from "solid-js";
 import { render } from "solid-js/web";
@@ -10,22 +10,19 @@ import {
   CARD_DURATION,
   HOVER_HIDE_DELAY,
   HOVER_SHOW_DELAY,
+  getMenuContainer,
   hasActiveInlineCard,
   releaseHoverCard,
   takeHoverCard
 } from "#editor/lib";
 import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
 import { MARK_CLASSES } from "#editor/ui/comments/comment-text";
-import {
-  filterPeople,
-  handleListKey,
-  MentionCard,
-  MentionLabel,
-  PeopleList
-} from "#editor/ui/people";
+import { filterPeople, MentionCard, MentionLabel, PeopleList } from "#editor/ui/people";
+import { createSuggestionMenu } from "#editor/ui/suggestion-menu";
 
 interface MentionsOptions {
   people(): EditorPeople | undefined;
+  onAssistant?(editor: Editor): void;
 }
 
 const MENTION_VIEW_CLASS =
@@ -36,7 +33,7 @@ const mentionsPluginKey = new PluginKey("mentions");
  * Shows a mention as `@Name`, updated when the people load. On hover, or while selected, a card
  * shows the person, as a link's details, and can change them.
  */
-const createMentionView = (people: () => EditorPeople | undefined): NodeViewRenderer => {
+const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRenderer => {
   return ({ node, editor, getPos }) => {
     const dom = document.createElement("span");
     const person = () => people()?.get(node.attrs.id);
@@ -47,7 +44,10 @@ const createMentionView = (people: () => EditorPeople | undefined): NodeViewRend
     // Checked on each show, as the editor turns read-only, e.g. during a sync.
     const [editable, setEditable] = createSignal(editor.isEditable);
     const shown = () => hovered() || selected() || editing();
-    const list = () => (editable() ? people()?.list : undefined);
+    const mentionable = () => {
+      return (people()?.list?.() ?? []).filter(({ assistant }) => !assistant || !onAssistant);
+    };
+    const list = () => (editable() && people()?.list ? mentionable : undefined);
     const unmountLabel = render(() => <MentionLabel name={person()?.name} />, dom);
     const replace = (chosen: EditorPerson) => {
       const position = getPos();
@@ -135,7 +135,7 @@ const createMentionView = (people: () => EditorPeople | undefined): NodeViewRend
         setEditable(editor.isEditable);
         popup ??= tippy(dom, {
           animation: "inline-card",
-          appendTo: () => document.body,
+          appendTo: () => getMenuContainer(dom),
           content: element,
           duration: CARD_DURATION,
           hideOnClick: false,
@@ -200,7 +200,7 @@ const Mentions = Extension.create<MentionsOptions>({
     return { people: () => undefined };
   },
   addProseMirrorPlugins() {
-    const { people } = this.options;
+    const { people, onAssistant } = this.options;
 
     return [
       Suggestion<EditorPerson>({
@@ -213,6 +213,13 @@ const Mentions = Extension.create<MentionsOptions>({
         // The menu filters the people itself, so it updates when they load.
         items: () => [],
         command: ({ editor, range, props }) => {
+          if (props.assistant && onAssistant) {
+            editor.commands.deleteRange(range);
+            onAssistant(editor);
+
+            return;
+          }
+
           editor
             .chain()
             .focus()
@@ -222,89 +229,28 @@ const Mentions = Extension.create<MentionsOptions>({
             ])
             .run();
         },
-        render: () => {
-          const [suggestion, setSuggestion] = createSignal<SuggestionProps<EditorPerson> | null>(
-            null
-          );
-          const [selected, setSelected] = createSignal(0);
-          const results = () => filterPeople(people()?.list?.() ?? [], suggestion()?.query ?? "");
-          const select = (index: number) => {
-            const person = results()[index];
-
-            if (person) suggestion()?.command(person);
-          };
-
-          let popup: Instance | null = null;
-          let unmount: (() => void) | null = null;
-
-          return {
-            onStart: (props) => {
-              const element = document.createElement("div");
-
-              setSuggestion(props);
-              setSelected(0);
-              unmount = render(
-                () => (
-                  <PeopleList
-                    class="w-56"
-                    people={results()}
-                    selected={selected()}
-                    setSelected={setSelected}
-                    select={select}
-                  />
-                ),
-                element
-              );
-              popup = tippy(document.body, {
-                getReferenceClientRect: () => suggestion()?.clientRect?.() ?? new DOMRect(),
-                appendTo: () => document.body,
-                content: element,
-                duration: 0,
-                zIndex: EDITOR_MENU_Z_INDEX.slashMenu,
-                showOnCreate: true,
-                interactive: true,
-                trigger: "manual",
-                placement: "bottom-start"
-              });
-            },
-            onUpdate: (props) => {
-              setSuggestion(props);
-              setSelected(0);
-              popup?.popperInstance?.forceUpdate();
-            },
-            onKeyDown: ({ event }) => {
-              const count = results().length;
-              const isOpen = count > 0 && popup?.state.isShown;
-
-              // The suggestion ends on Escape; it doesn't reach the comment's popover too.
-              if (event.key === "Escape") {
-                event.stopPropagation();
-
-                return true;
-              }
-
-              if (!isOpen) return false;
-
-              return handleListKey(event, { count, selected: selected(), setSelected, select });
-            },
-            onExit: () => {
-              popup?.destroy();
-              unmount?.();
-              popup = null;
-              unmount = null;
-            }
-          };
-        }
+        render: createSuggestionMenu({
+          getItems: (query) => filterPeople(people()?.list?.() ?? [], query),
+          list: (props) => (
+            <PeopleList
+              class="w-56"
+              people={props.items}
+              selected={props.selected}
+              setSelected={props.setSelected}
+              select={props.select}
+            />
+          )
+        })
       })
     ];
   }
 });
 
-const createMentionExtensions = (people: () => EditorPeople | undefined) => {
+const createMentionExtensions = (options: MentionsOptions) => {
   return [
-    Mention.extend({ addNodeView: () => createMentionView(people) }),
-    Mentions.configure({ people })
+    Mention.extend({ addNodeView: () => createMentionView(options) }),
+    Mentions.configure(options)
   ];
 };
 
-export { createMentionExtensions };
+export { createMentionExtensions, MENTION_VIEW_CLASS };

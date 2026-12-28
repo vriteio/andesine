@@ -1,6 +1,8 @@
 import { type ExampleCollection } from "../example-content";
 import { DOCS_URL, fragment, property, schema, select } from "./helpers";
 
+const AGENT_RULES_COLLECTION_NAME = "Agent rules";
+
 // Centralized hub: checked facts and rules that agents and apps read.
 const createCentralHubTemplate = (apiURL: string): ExampleCollection[] => [
   {
@@ -20,20 +22,12 @@ ${apiURL}/mcp
 \`\`\`
 </Step>
 <Step title="Sign in">
-Sign in, and select this workspace.
+Sign in, and select this workspace. [Read more](${DOCS_URL}/ai-agents/connect-an-ai-app/)
 </Step>
 <Step title="Ask">
 Try: "What do our facts say about refunds?" or "Write a support reply that follows our agent rules."
 </Step>
 </Steps>
-
-<Callout type="tip" title="Agents can keep facts current">
-With write access, an agent can suggest edits. You review them in the **Comments** panel, and accept or reject each one.
-</Callout>
-
-Search here too: press **Ctrl K** (**⌘ K** on a Mac), and ask a question.
-
-More: [Connect an AI app](${DOCS_URL}/ai-agents/connect-an-ai-app/), [API overview](${DOCS_URL}/developers/api-overview/)
 `
       }
     ]
@@ -105,7 +99,7 @@ Short facts that people and agents can quote. Set **Verified** when someone has 
     ]
   },
   {
-    name: "Agent rules",
+    name: AGENT_RULES_COLLECTION_NAME,
     entries: [
       {
         mdx: `# Tone of voice
@@ -121,4 +115,4 @@ Rules that agents follow when they write for you.
   }
 ];
 
-export { createCentralHubTemplate };
+export { AGENT_RULES_COLLECTION_NAME, createCentralHubTemplate };

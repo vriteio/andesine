@@ -50,7 +50,7 @@ const searchContract = baseContract.prefix("/search").router({
     .route({
       summary: "Ask AI about current content",
       description:
-        "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.",
+        "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.",
       tags: ["search"],
       method: "POST",
       path: "/current/ask"
@@ -70,7 +70,7 @@ const searchContract = baseContract.prefix("/search").router({
     .route({
       summary: "Ask AI about published content",
       description:
-        "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.",
+        "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.",
       tags: ["search"],
       method: "POST",
       path: "/published/ask"
@@ -90,7 +90,7 @@ const searchContract = baseContract.prefix("/search").router({
       tags: ["search"],
       summary: "Stream an AI answer about current content",
       description:
-        "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically."
+        "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically."
     })
     .meta({
       required: {
@@ -110,7 +110,7 @@ const searchContract = baseContract.prefix("/search").router({
       tags: ["search"],
       summary: "Stream an AI answer about published content",
       description:
-        "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically."
+        "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically."
     })
     .meta({
       publishable: true,

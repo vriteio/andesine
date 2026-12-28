@@ -155,7 +155,7 @@ The **Andesine Pages** extension turns a collection into a documentation site, w
 Go to **Settings → Extensions → Catalog**, select **Andesine Pages**, and install it.
 </Step>
 <Step title="Open the setup">
-Open the menu of this collection, and open the **Setup** page of Andesine Pages.
+Open the menu of this collection, and select **Andesine Pages**.
 </Step>
 <Step title="Create the site">
 Type a subdomain, select the **Published** channel, and select **Create site**.
@@ -363,15 +363,6 @@ const createGettingStartedCollection = (): ExampleCollection => ({
 Andesine is a **knowledge base** and a **headless CMS** in one place. Your team writes and organizes content here, and your sites, apps, and AI agents read it.
 
 Each entry of this guide is yours. Edit it, move it, or delete it when you no longer need it.
-
-## Your first steps
-
-- [ ] Change some text in this entry. Changes save automatically.
-- [ ] Read [Write and organize](entry:/Getting%20started/Write%20and%20organize).
-- [ ] Reply to a comment in [Comments and suggestions](entry:/Getting%20started/Comments%20and%20suggestions).
-- [ ] Invite a teammate.
-
-## When you're ready for more
 
 | Collection | What you learn |
 | --- | --- |

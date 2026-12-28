@@ -264,7 +264,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Restore from the trash
      *
-     * Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.
+     * Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number. When the schema changed since the delete, a restore can start a schema migration, which needs confirmedDataLoss.
      *
      * Required API key permissions: entries, collections. Write permissions also grant read access for the same resource.
      *
@@ -914,7 +914,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Ask AI about current content
      *
-     * Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
+     * Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
      *
      * Required API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.
      *
@@ -927,7 +927,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Ask AI about published content
      *
-     * Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
+     * Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
      *
      * Required API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.
      *
@@ -941,7 +941,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Stream an AI answer about current content
      *
-     * Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
+     * Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
      *
      * Required API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.
      */
@@ -949,7 +949,7 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
     /**
      * Stream an AI answer about published content
      *
-     * Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
+     * Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
      *
      * Required API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.
      */

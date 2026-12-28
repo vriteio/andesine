@@ -45,6 +45,9 @@ const PUBLISHING_PANEL_ID = "publishing";
 const DEFAULT_PANEL_IDS = ["versions", "schema-versions"];
 const extensionOptions = new WeakMap<RunningExtensionPanel, RightSidePanelOption>();
 
+const getPanelParam = ({ id }: RightSidePanelOption): string | undefined => {
+  return DEFAULT_PANEL_IDS.includes(id) ? undefined : id;
+};
 const VersionHistoryPanelFallback: Component = () => {
   return (
     <PanelLayout title="Versions" class="flex-1">
@@ -257,9 +260,7 @@ const RightSidePanel: Component = () => {
     return option || (isWaiting ? undefined : options()[0]);
   });
   const selectOption = (option: RightSidePanelOption) => {
-    setSearchParams({
-      [RIGHT_SIDE_PANEL_PARAM]: DEFAULT_PANEL_IDS.includes(option.id) ? undefined : option.id
-    });
+    setSearchParams({ [RIGHT_SIDE_PANEL_PARAM]: getPanelParam(option) });
   };
 
   return (
@@ -360,6 +361,7 @@ const RightSidePanelToggle: Component = () => {
 
 export {
   DEFAULT_RIGHT_SIDE_PANEL_WIDTH,
+  getPanelParam,
   RightSidePanel,
   RightSidePanelIcon,
   RightSidePanelToggle,

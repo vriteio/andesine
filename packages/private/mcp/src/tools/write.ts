@@ -49,13 +49,48 @@ const operationSchema = z.discriminatedUnion("type", [
 ]);
 const versionName = (name?: string) => (name ? { name } : {});
 
+const registerCreateCollection = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "create_collection",
+    {
+      title: "Create a collection",
+      description:
+        "Creates an empty collection. create_entry with a path creates missing collections itself, so use this only for a collection that starts empty, or that entries move into.",
+      inputSchema: {
+        parent: z
+          .string()
+          .default("/")
+          .describe("Parent collection ID or path; / is the top level"),
+        name: z.string().min(1)
+      },
+      annotations: {
+        title: "Create a collection",
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false
+      }
+    },
+    runTool(async ({ parent, name }) => {
+      const target = collectionTarget(parent);
+      const { id } = await context.client.collections.create({
+        name,
+        ...("collectionID" in target
+          ? { parentID: target.collectionID }
+          : { parentPath: target.collectionPath })
+      });
+
+      return { id };
+    })
+  );
+};
 const registerCreateEntry = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "create_entry",
     {
       title: "Create an entry",
       description:
-        "Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here; add images by URL later with edit_entry.",
+        "Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here.",
       inputSchema: {
         path: z.string().optional().describe("Full path of the new entry"),
         collection: z.string().optional().describe("Existing parent collection ID or path"),
@@ -194,7 +229,7 @@ const registerMove = (server: McpServer, context: ToolContext) => {
     {
       title: "Rename or move",
       description:
-        "Renames an entry or a collection, moves it to another collection (to; / is the top level), or both. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move that changes the schema can start a migration of the moved content, which fails until confirmedDataLoss is true. The result then has the migration; follow it with get_migration.",
+        "Renames an entry or a collection, moves it to another collection (to; / is the top level), or both. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move or restore that changes the schema can start a migration of the content, which fails until confirmedDataLoss is true. The result of a move then has the migration; follow it with get_migration. A restore runs its migration in the background and returns no ID.",
       inputSchema: {
         kind: kindSchema,
         target: z.string().describe("ID or path of the entry or collection"),
@@ -204,7 +239,7 @@ const registerMove = (server: McpServer, context: ToolContext) => {
           .boolean()
           .optional()
           .describe(
-            "Accepts that a schema migration caused by the move can remove content. Set it only after reviewing the content and the target schema."
+            "Accepts that a schema migration caused by the move or restore can remove content. Set it only after reviewing the content and the target schema."
           )
       },
       annotations: {
@@ -218,7 +253,9 @@ const registerMove = (server: McpServer, context: ToolContext) => {
     runTool(async ({ kind, target: input, name, to, confirmedDataLoss }) => {
       const trashItem = await findTrashItem(context, input, kind, true);
 
-      if (trashItem) await context.client.trash.restore({ ids: [trashItem.id] });
+      if (trashItem) {
+        await context.client.trash.restore({ ids: [trashItem.id], confirmedDataLoss });
+      }
 
       const target = trashItem?.id ?? input;
 
@@ -380,6 +417,7 @@ const registerRevertVersion = (server: McpServer, context: ToolContext) => {
 };
 
 const writeTools = {
+  create_collection: registerCreateCollection,
   create_entry: registerCreateEntry,
   edit_entry: registerEditEntry,
   write_entry: registerWriteEntry,

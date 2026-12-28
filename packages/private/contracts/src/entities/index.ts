@@ -1,3 +1,23 @@
+export {
+  assistantCommandType,
+  assistantContextType,
+  assistantConversationType,
+  assistantMessageType,
+  assistantPromptKindType,
+  completionKindType,
+  onboardingStepType
+} from "./assistant";
+export type {
+  AssistantChange,
+  AssistantCommand,
+  AssistantContext,
+  AssistantConversation,
+  AssistantMessage,
+  AssistantSavedCommand,
+  AssistantPromptKind,
+  CompletionKind,
+  OnboardingStep
+} from "./assistant";
 export { entryType, lexoRank } from "./entries";
 export type { Entry } from "./entries";
 export { collectionType } from "./collections";
@@ -42,6 +62,7 @@ export type {
   Comment,
   CommentAnchor,
   CommentAnchorStatus,
+  CommentProposal,
   CommentSuggestion,
   CommentThread
 } from "./comments";

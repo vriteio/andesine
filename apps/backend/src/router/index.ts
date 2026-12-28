@@ -1,3 +1,4 @@
+import { type ContentSchemaIssue } from "@andesine/contracts/schema";
 import { commonErrors } from "@andesine/contracts/api/errors";
 import { validateORPCError } from "@orpc/contract";
 import { withErrorHints } from "#backend/lib/transport/error";
@@ -89,6 +90,18 @@ const routerPlugin: FastifyPluginAsync = async (app) => {
       const issues = cause.issues.map(({ path, message }) => ({ path, message }));
 
       console.error(error.message, { pathname, code, issues });
+      return;
+    }
+
+    if (code === "CONTENT_SCHEMA_INVALID") {
+      // The messages have field names.
+      const issues = (error.data as { issues: ContentSchemaIssue[] }).issues.map((issue) => ({
+        code: issue.code,
+        path: issue.path
+      }));
+
+      console.error(error.message, { pathname, code, issues });
+
       return;
     }
 

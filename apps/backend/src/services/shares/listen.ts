@@ -15,7 +15,8 @@ interface ListenToShareEventsInput {
 
 const isSharedEntryEvent = (visitor: VisitorAuthorization, event: WorkspaceEvent): boolean => {
   const isCommentEvent =
-    event.action === "comment-thread:update" || event.action === "comment-thread:delete";
+    (event.action === "comment-thread:update" && !event.recipientID) ||
+    event.action === "comment-thread:delete";
 
   return isCommentEvent && toUUID(event.data.entryID) === toUUID(visitor.entryID);
 };

@@ -9,7 +9,7 @@ import {
 import { type ShareAccess } from "@andesine/contracts/entities";
 import { toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, isNull, lt } from "drizzle-orm";
 import { getProfileImageURL } from "@andesine/server/assets";
 import { config } from "#backend/lib/config";
 import { getMemberIDs, loadMemberNames } from "#backend/lib/content";
@@ -72,17 +72,22 @@ const getCurrentShare = withAuthorization<object, SharedEntryRow, SharedEntry>(
         )
       );
     const people = await database
-      .select({ authorID: comments.authorID, mentionIDs: comments.mentionIDs })
+      .select({
+        authorID: comments.authorID,
+        onBehalfOfID: comments.onBehalfOfID,
+        mentionIDs: comments.mentionIDs
+      })
       .from(comments)
       .innerJoin(commentThreads, eq(commentThreads.id, comments.threadID))
-      .where(eq(commentThreads.entryID, resolved.entryID));
+      .where(and(eq(commentThreads.entryID, resolved.entryID), isNull(comments.visibleToID)));
     const [content] = await database
       .select({ document: contents.document })
       .from(contents)
       .where(eq(contents.entryID, resolved.entryID));
     const names = await loadMemberNames(database, workspaceID, [
-      ...people.flatMap(({ authorID, mentionIDs }) => [
+      ...people.flatMap(({ authorID, onBehalfOfID, mentionIDs }) => [
         ...(authorID ? [authorID] : []),
+        ...(onBehalfOfID ? [onBehalfOfID] : []),
         ...mentionIDs
       ]),
       ...(content?.document ? getMemberIDs(content.document) : [])

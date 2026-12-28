@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Elastic-2.0
-import { memberships, roles, users, workspaces } from "@andesine/server/database";
+import {
+  isPersonMembership,
+  memberships,
+  roles,
+  users,
+  workspaces
+} from "@andesine/server/database";
 import { toUsageDate } from "#backend/lib/billing";
 import { config } from "#backend/lib/config";
 import { toUUID } from "@andesine/contracts/primitives";
@@ -33,6 +39,7 @@ const getRecipients = async (workspaceUUID: string) => {
     .where(
       and(
         eq(memberships.workspaceID, workspaceUUID),
+        isPersonMembership,
         or(eq(roles.baseRole, "admin"), arrayContains(roles.permissions, ["billing"]))
       )
     );

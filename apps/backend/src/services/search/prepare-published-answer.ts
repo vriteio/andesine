@@ -1,5 +1,5 @@
 import { type PublishedAskInput, type PublishedAskSource } from "@andesine/server/search";
-import { withAuthorization } from "#backend/lib/policy";
+import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 import {
   createDocumentAuthorizer,
   resolvePublishedScope
@@ -40,6 +40,7 @@ const preparePublishedAnswer = withAuthorization<
         workspaceID
       ),
       query: input.question,
+      userID: getUserAuthorization(auth)?.userID || undefined,
       scope: "published",
       workspaceID: auth.workspaceID
     });

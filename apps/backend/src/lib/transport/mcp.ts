@@ -37,11 +37,16 @@ const MCP_REQUEST_SECRET = randomUUID();
 const createCheckpointStore = (workspaceID: string, principal: string): CheckpointStore => {
   const principalHash = createHash("sha256").update(principal).digest("hex");
 
+  const getKey = (entryID: string) => `mcp-checkpoint:${workspaceID}:${principalHash}:${entryID}`;
+
   return {
     claim: async (entryID) => {
-      const key = `mcp-checkpoint:${workspaceID}:${principalHash}:${entryID}`;
+      const options = { NX: true, EX: CHECKPOINT_TTL_SECONDS } as const;
 
-      return (await redis.set(key, "1", { NX: true, EX: CHECKPOINT_TTL_SECONDS })) !== null;
+      return (await redis.set(getKey(entryID), "1", options)) !== null;
+    },
+    release: async (entryID) => {
+      await redis.del(getKey(entryID));
     }
   };
 };
@@ -263,4 +268,4 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
   });
 };
 
-export { isMCPRequest, mcpPlugin };
+export { createInjectFetch, isMCPRequest, mcpPlugin };

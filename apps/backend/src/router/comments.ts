@@ -1,22 +1,37 @@
 import { type CommentThread } from "@andesine/contracts/entities";
 import { emitCommentThreadEvent } from "#backend/events";
-import { trackEvent } from "#backend/lib/analytics";
-import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
+import { capture, trackEvent } from "#backend/lib/analytics";
+import { getActorMemberID, getViewerID, type SessionData } from "#backend/lib/policy";
 import { enforceRateLimit, RATE_LIMITS } from "#backend/lib/security";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
+import { getInProcessFetch } from "#backend/lib/transport/assistant";
+import { Assistant } from "#backend/services/assistant";
 import { Comments } from "#backend/services/comments";
 import { api } from "./implement";
 
-const emitThreadUpdate = (auth: SessionData, thread: CommentThread): CommentThread => {
+const emitThreadUpdate = (
+  auth: SessionData,
+  thread: CommentThread,
+  recipientID?: string
+): CommentThread => {
   emitCommentThreadEvent(auth.workspaceID, {
     action: "comment-thread:update",
-    memberID: getUserAuthorization(auth)?.memberID,
+    memberID: getActorMemberID(auth),
+    recipientID,
     data: thread
   });
 
   return thread;
 };
 const trackComment = (auth: SessionData, thread: CommentThread, reply: boolean) => {
+  if (auth.assistant && !reply && thread.suggestion) {
+    capture("assistant_suggestion_created", {
+      userID: auth.session?.userID,
+      workspaceID: auth.workspaceID,
+      properties: { thread_id: thread.id }
+    });
+  }
+
   trackEvent("comment_created", auth, {
     reply,
     suggestion: !reply && thread.suggestion !== null,
@@ -27,8 +42,24 @@ const trackResolved = (auth: SessionData, thread: CommentThread, reason: string)
   trackEvent("comment_thread_resolved", auth, {
     reason,
     suggestion: thread.suggestion !== null,
+    author: thread.comments[0]?.onBehalfOfID ? "assistant" : "person",
     thread_id: thread.id
   });
+};
+/** Failures keep the comment. */
+const askAssistant = async (auth: SessionData, thread: CommentThread): Promise<void> => {
+  const memberID = getViewerID(auth);
+  const comment = thread.comments.filter(({ authorID }) => authorID === memberID).pop();
+
+  if (!comment?.mentionIDs.length) return;
+
+  try {
+    const started = await Assistant.runs.start({ auth, commentID: comment.id });
+
+    if (started) trackEvent("assistant_mentioned", auth, { thread_id: thread.id });
+  } catch (error) {
+    console.error("Failed to start an assistant run", { error });
+  }
 };
 // Against spam through public links; per IP for the share, so one visitor can't block the others.
 const limitVisitorWrites = async (auth: SessionData, headers?: Headers) => {
@@ -63,8 +94,10 @@ const commentsRouter = handlers.router({
     const thread = await Comments.createThread({ ...input, auth: context.auth });
 
     trackComment(context.auth, thread, false);
+    emitThreadUpdate(context.auth, thread);
+    await askAssistant(context.auth, thread);
 
-    return emitThreadUpdate(context.auth, thread);
+    return thread;
   }),
   reply: authorizedHandlers.reply.handler(async ({ context, input }) => {
     await limitVisitorWrites(context.auth, context.reqHeaders);
@@ -72,8 +105,14 @@ const commentsRouter = handlers.router({
     const thread = await Comments.reply({ ...input, auth: context.auth });
 
     trackComment(context.auth, thread, true);
+    emitThreadUpdate(
+      context.auth,
+      thread,
+      context.auth.assistant?.private ? context.auth.session?.memberID : undefined
+    );
+    await askAssistant(context.auth, thread);
 
-    return emitThreadUpdate(context.auth, thread);
+    return thread;
   }),
   suggest: authorizedHandlers.suggest.handler(async ({ context, input }) => {
     await limitVisitorWrites(context.auth, context.reqHeaders);
@@ -81,8 +120,10 @@ const commentsRouter = handlers.router({
     const thread = await Comments.suggest({ ...input, auth: context.auth });
 
     trackComment(context.auth, thread, false);
+    emitThreadUpdate(context.auth, thread);
+    await askAssistant(context.auth, thread);
 
-    return emitThreadUpdate(context.auth, thread);
+    return thread;
   }),
   updateSuggestion: authorizedHandlers.updateSuggestion.handler(async ({ context, input }) => {
     await limitVisitorWrites(context.auth, context.reqHeaders);
@@ -99,17 +140,47 @@ const commentsRouter = handlers.router({
   delete: authorizedHandlers.delete.handler(async ({ context, input }) => {
     await limitVisitorWrites(context.auth, context.reqHeaders);
 
-    const { deleted, thread } = await Comments.delete({ id: input.id, auth: context.auth });
+    const { deleted, thread, recipientID } = await Comments.delete({
+      id: input.id,
+      auth: context.auth
+    });
 
-    if (thread) emitThreadUpdate(context.auth, thread);
+    if (thread) emitThreadUpdate(context.auth, thread, recipientID);
 
     if (deleted) {
       emitCommentThreadEvent(context.auth.workspaceID, {
         action: "comment-thread:delete",
-        memberID: getUserAuthorization(context.auth)?.memberID,
+        memberID: getActorMemberID(context.auth),
         data: deleted
       });
     }
+  }),
+  share: authorizedHandlers.share.handler(async ({ context, input }) => {
+    return emitThreadUpdate(context.auth, await Comments.share({ ...input, auth: context.auth }));
+  }),
+  applyProposal: authorizedHandlers.applyProposal.handler(async ({ context, input }) => {
+    const { thread, state, recipientID } = await Assistant.proposals.apply({
+      ...input,
+      auth: context.auth,
+      cookie: context.reqHeaders?.get("cookie") ?? "",
+      fetch: getInProcessFetch()
+    });
+
+    if (state === "applied") {
+      trackEvent("assistant_proposal_applied", context.auth, { thread_id: thread.id });
+    }
+
+    return emitThreadUpdate(context.auth, thread, recipientID);
+  }),
+  dismissProposal: authorizedHandlers.dismissProposal.handler(async ({ context, input }) => {
+    const { thread, recipientID } = await Assistant.proposals.dismiss({
+      ...input,
+      auth: context.auth
+    });
+
+    trackEvent("assistant_proposal_dismissed", context.auth, { thread_id: thread.id });
+
+    return emitThreadUpdate(context.auth, thread, recipientID);
   }),
   resolve: authorizedHandlers.resolve.handler(async ({ context, input }) => {
     const { thread, changed } = await Comments.resolve({ ...input, auth: context.auth });

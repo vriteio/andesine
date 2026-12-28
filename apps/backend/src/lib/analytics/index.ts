@@ -11,6 +11,28 @@ interface CaptureInput {
   personPropertiesOnce?: AnalyticsProperties;
 }
 
+interface ModelUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  cacheReadTokens?: number;
+  /** In USD. */
+  cost?: number;
+}
+interface ModelCall {
+  userID?: string;
+  workspaceID: string;
+  traceID: string;
+  sessionID?: string;
+  baseURL: string;
+  model: string;
+  trigger: string;
+  usage?: ModelUsage;
+  /** In seconds. */
+  latency?: number;
+  isError?: boolean;
+  properties?: AnalyticsProperties;
+}
+
 type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
 
 const SHUTDOWN_TIMEOUT_MS = 3000;
@@ -39,7 +61,35 @@ const capture = (event: string, input: CaptureInput): void => {
     ...(input.workspaceID && { groups: { workspace: input.workspaceID } })
   });
 };
+/** Never send content: no prompts, answers, tool arguments or error messages. */
+const captureModelCall = ({ userID, workspaceID, usage, ...call }: ModelCall): void => {
+  capture("$ai_generation", {
+    userID,
+    workspaceID,
+    properties: {
+      ...call.properties,
+      trigger: call.trigger,
+      $ai_span_name: call.trigger,
+      $ai_trace_id: call.traceID,
+      $ai_session_id: call.sessionID ?? null,
+      $ai_provider: new URL(call.baseURL).hostname === "openrouter.ai" ? "openrouter" : "openai",
+      $ai_base_url: call.baseURL,
+      $ai_model: call.model,
+      $ai_input_tokens: usage?.inputTokens,
+      $ai_output_tokens: usage?.outputTokens,
+      $ai_cache_read_input_tokens: usage?.cacheReadTokens,
+      $ai_latency: call.latency,
+      $ai_is_error: call.isError,
+      ...(usage?.cost !== undefined && {
+        $ai_total_cost_usd: usage.cost,
+        $ai_cost_passthrough: true
+      })
+    }
+  });
+};
 const trackEvent = (event: string, auth: SessionData, properties?: AnalyticsProperties): void => {
+  if (auth.assistant) return;
+
   capture(event, {
     userID: getUserAuthorization(auth)?.userID || undefined,
     workspaceID: auth.workspaceID || undefined,
@@ -73,4 +123,12 @@ const shutdownAnalytics = async (): Promise<void> => {
 
 const analyticsEnabled = client !== null;
 
-export { analyticsEnabled, capture, deleteAnalyticsPerson, shutdownAnalytics, trackEvent };
+export {
+  analyticsEnabled,
+  capture,
+  captureModelCall,
+  deleteAnalyticsPerson,
+  shutdownAnalytics,
+  trackEvent
+};
+export type { ModelCall };

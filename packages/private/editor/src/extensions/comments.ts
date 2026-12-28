@@ -342,6 +342,7 @@ export {
   changesComments,
   Comments,
   commentsPluginKey,
+  createHighlight,
   DRAFT_THREAD_ID,
   getBlocks,
   getBlockCommentTarget,
@@ -350,4 +351,4 @@ export {
   getTextCommentTarget,
   updateComments
 };
-export type { CommentTargetDraft, CommentThreadPosition };
+export type { CommentDraft, CommentTargetDraft, CommentThreadPosition };

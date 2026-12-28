@@ -1,31 +1,18 @@
 import { Select } from "@andesine/components";
 import type { NotificationEmail } from "@andesine/contracts/entities";
-import { createAsync, revalidate } from "@solidjs/router";
-import { createMutation } from "@tanstack/solid-query";
+import { createAsync } from "@solidjs/router";
 import { type Component } from "solid-js";
-import { useNotify } from "#web/context/notifications";
-import { client } from "#web/lib/api";
-import { notificationSettingsQuery } from "#web/lib/data";
+import {
+  EMAIL_OPTIONS,
+  notificationSettingsQuery,
+  useNotificationEmailMutation
+} from "#web/lib/data";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 
-const EMAIL_OPTIONS = [
-  { value: "all", label: "Right away" },
-  { value: "daily", label: "Daily summary" },
-  { value: "off", label: "Off" }
-];
-
 const NotificationsSection: Component = () => {
-  const notify = useNotify();
   const settings = createAsync(() => notificationSettingsQuery());
-  const settingsMutation = createMutation(() => ({
-    mutationFn: (email: NotificationEmail) => client.notifications.updateSettings({ email }),
-    onSuccess: () => revalidate(notificationSettingsQuery.key),
-    onError: (error) => {
-      console.error(error);
-      notify({ type: "error", text: "Failed to change the notification settings" });
-    }
-  }));
+  const settingsMutation = useNotificationEmailMutation();
 
   return (
     <SettingsSection label="Notifications">

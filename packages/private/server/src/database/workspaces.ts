@@ -1,4 +1,4 @@
-import { guestReactivationType } from "@andesine/contracts/entities";
+import { guestReactivationType, type WorkspaceTemplate } from "@andesine/contracts/entities";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -65,12 +65,15 @@ const workspaces = pgTable(
     maxShareExpiryDays: integer("max_share_expiry_days"),
     deactivateInactiveGuests: boolean("deactivate_inactive_guests").notNull().default(true),
     guestReactivation: guestReactivationEnum("guest_reactivation").notNull().default("automatic"),
+    assistantEnabled: boolean("assistant_enabled").notNull().default(true),
     /** Set on a new workspace that waits for the welcome page to add its first content. */
     onboardingPending: boolean("onboarding_pending").notNull().default(false),
     exampleCollectionID: uuid("example_collection_id").references(
       (): AnyPgColumn => collections.id,
       { onDelete: "set null" }
     ),
+    template: text("template").$type<WorkspaceTemplate>(),
+    templateAppliedAt: timestamp("template_applied_at", { withTimezone: true }),
     ...timestamps
   },
   (table) => [

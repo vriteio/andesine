@@ -1,4 +1,4 @@
-import { getUserAuthorization } from "#backend/lib/policy";
+import { getContributorIDs, getUserAuthorization } from "#backend/lib/policy";
 import { updateDocumentTitle } from "#backend/collaboration";
 import {
   emitCollectionEvent,
@@ -118,7 +118,7 @@ const entriesRouter = handlers.router({
     const { createdVersions, hash, version, webhookOperation } = await Entries.update({
       ...input,
       auth: context.auth,
-      contributorIDs: memberID ? [memberID] : []
+      contributorIDs: getContributorIDs(context.auth)
     });
 
     for (const createdVersion of createdVersions) {
@@ -156,7 +156,7 @@ const entriesRouter = handlers.router({
     const { createdVersions, items, error } = await Entries.bulkUpdate({
       auth: context.auth,
       items: input.items,
-      contributorIDs: memberID ? [memberID] : []
+      contributorIDs: getContributorIDs(context.auth)
     });
 
     for (const createdVersion of createdVersions) {

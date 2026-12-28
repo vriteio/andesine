@@ -1,6 +1,7 @@
 import { isBlockSelection, setBlockSelectionAtCoords } from "#editor/extensions";
 import type {
   BlockActions,
+  EditorAssistant,
   EditorComments,
   EditorIcons,
   EditorTemplates,
@@ -33,6 +34,7 @@ interface BlockMenuAreaProps {
   editor: Editor | null;
   /** Only copying and commenting. */
   readOnly?: boolean;
+  assistant?: EditorAssistant;
   blockActions?: BlockActions;
   comments?: EditorComments;
   elementViews?: ElementViews;
@@ -233,7 +235,7 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
           });
         }}
         enabled={(event) => {
-          if (!props.editor) {
+          if (!props.editor || props.assistant?.opened) {
             return false;
           }
 
@@ -291,6 +293,7 @@ const BlockMenuArea: ParentComponent<BlockMenuAreaProps> = (props) => {
                 contextMenuPoint={contextMenuPoint()}
                 editor={props.editor}
                 readOnly={props.readOnly}
+                assistant={props.assistant}
                 blockActions={props.blockActions}
                 comments={props.comments}
                 elementViews={props.elementViews}

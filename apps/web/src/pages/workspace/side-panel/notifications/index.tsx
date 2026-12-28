@@ -29,6 +29,7 @@ import { PanelLayout } from "@andesine/components/fragments";
 import { useWorkspace } from "#web/context/workspace";
 import { NotificationsSkeleton } from "./skeleton";
 import {
+  ASSISTANT_PROFILE,
   type InboxNotification,
   membershipsQuery,
   mutedThreadsQuery,
@@ -51,6 +52,8 @@ interface EntryGroup {
   entryName: string;
   notifications: InboxNotification[];
 }
+
+type PersonProfile = Partial<Record<"name" | "email" | "image", string>>;
 
 const KIND_DETAILS: Record<NotificationKind, KindDetails> = {
   mention: { icon: "i-lucide:at-sign", action: "mentioned" },
@@ -95,7 +98,9 @@ const NotificationsPanel: Component<NotificationsPanelProps> = (props) => {
 
     return [...byEntry.values()];
   });
-  const getProfile = (memberID: string | null) => {
+  const getProfile = (memberID: string | null): PersonProfile | undefined => {
+    if (memberID && memberID === currentWorkspace()?.assistant.memberID) return ASSISTANT_PROFILE;
+
     return members()?.find(({ id }) => id === memberID)?.profile;
   };
   const getName = (memberID: string | null) => {
@@ -212,7 +217,7 @@ const NotificationsPanel: Component<NotificationsPanelProps> = (props) => {
               trigger={(trigger) => (
                 <div
                   class={clsx(
-                    !trigger.opened &&
+                    (!trigger.opened || trigger.contextMenu) &&
                       "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/notifications-header:opacity-100"
                   )}
                 >
@@ -230,7 +235,7 @@ const NotificationsPanel: Component<NotificationsPanelProps> = (props) => {
               fallback={
                 <div class="flex flex-col">
                   <Button
-                    class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row hover-shade"
+                    class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row row-shade"
                     variant="ghost"
                     size="medium"
                     onClick={openSettings}
@@ -269,7 +274,7 @@ const NotificationsPanel: Component<NotificationsPanelProps> = (props) => {
 
                         return (
                           <DropdownArea>
-                            <div class="group flex w-full items-start rounded-lg pr-0.5 hover-shade">
+                            <div class="group flex w-full items-start rounded-lg pr-0.5 row-shade">
                               <button
                                 type="button"
                                 class="flex min-w-0 flex-1 select-none items-start gap-1 rounded-lg py-1 pl-0.75 text-left text-row focus-visible:bg-gradient-to-r focus-visible:from-base-500/10 focus-visible:to-transparent focus-visible:outline-none"

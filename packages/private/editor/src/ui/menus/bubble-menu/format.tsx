@@ -18,6 +18,8 @@ interface FormatMenuProps {
   readOnly?: boolean;
   /** Shows the comment action. */
   onComment?(): void;
+  assistantName?: string;
+  onAsk(): void;
   setMode(mode: BubbleMenuMode): void;
 }
 
@@ -202,6 +204,29 @@ const FormatMenu: Component<FormatMenuProps> = (props) => {
           />
         </Tooltip>
         <div class="w-px h-6 shrink-0 rounded-full bg-base-200" />
+      </Show>
+      <Show when={props.assistantName}>
+        {(name) => (
+          <Tooltip
+            content={`Ask ${name()}`}
+            placement="bottom"
+            enabled={props.opened}
+            wrapperClass="snap-start shrink-0"
+          >
+            <IconButton
+              variant="ghost"
+              text="base"
+              size="xs"
+              icon="i-andesine:ande"
+              aria-label={`Ask ${name()}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                props.onAsk();
+              }}
+            />
+          </Tooltip>
+        )}
       </Show>
       <Show when={props.onComment}>
         <Tooltip

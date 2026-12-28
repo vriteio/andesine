@@ -44,6 +44,7 @@ interface ExplorerHeaderMenuProps {
   label: string;
   opened: boolean;
   setOpened(opened: boolean): void;
+  onContextMenuChange?(contextMenu: boolean): void;
   /** Set to false for a menu beside the main one. */
   opensOnContextMenu?: boolean;
   /** Keeps the trigger visible, e.g. while a sibling menu is open. */
@@ -180,10 +181,11 @@ const ExplorerHeaderMenu: Component<ExplorerHeaderMenuProps> = (props) => (
     opensOnContextMenu={props.opensOnContextMenu}
     portal={false}
     setOpened={props.setOpened}
-    trigger={() => (
+    onContextMenuChange={props.onContextMenuChange}
+    trigger={(trigger) => (
       <div
         class={clsx(
-          !props.opened &&
+          (!trigger.opened || trigger.contextMenu) &&
             !props.locked &&
             "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/explorer-header:opacity-100 md:relative"
         )}

@@ -1,10 +1,10 @@
 import { IconButton } from "@andesine/components";
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createSignal } from "solid-js";
-import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
+import { SchemaConfirmationDialog } from "./schema-confirmation-dialog";
 import { useSchemaMigration } from "./use-schema-migration";
 
 interface SchemaApplicationProps {
@@ -89,30 +89,13 @@ const SchemaApplication: Component<SchemaApplicationProps> = (props) => {
         label={() => <span class="pl-1 pr-0.5">Save & apply</span>}
         iconProps={{ class: "h-5 w-5 text-base-400" }}
       />
-      <ActionConfirmationDialog
+      <SchemaConfirmationDialog
+        action="apply"
+        collections={[{ id: props.collectionID, name: props.collectionName }]}
         opened={confirmationOpened()}
-        title="Save and apply schema?"
-        description={
-          <>
-            The schema will become active for this collection and its affected subcollections.
-            Existing entries will be converted to match it.
-          </>
-        }
-        affected={[
-          {
-            id: props.collectionID,
-            icon: "i-tabler:pyramid",
-            label: props.collectionName
-          }
-        ]}
-        warning="This migration can remove content. Removed content remains available through entry versions."
-        action={{
-          color: "primary",
-          label: "Save & apply",
-          loading: applyMutation.isPending,
-          onClick: () => {
-            if (canApply()) applyMutation.mutate();
-          }
+        loading={applyMutation.isPending}
+        onConfirm={() => {
+          if (canApply()) applyMutation.mutate();
         }}
         onClose={closeConfirmation}
       />

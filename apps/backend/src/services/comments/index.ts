@@ -5,6 +5,7 @@ import { listCommentThreads } from "./list";
 import { replyToCommentThread } from "./reply";
 import { resolveCommentThread } from "./resolve";
 import { setSuggestionApplied } from "./set-applied";
+import { shareComment } from "./share";
 import { suggestChange } from "./suggest";
 import { updateComment } from "./update";
 import { updateSuggestion } from "./update-suggestion";
@@ -17,6 +18,7 @@ const Comments = {
   reply: replyToCommentThread,
   resolve: resolveCommentThread,
   setApplied: setSuggestionApplied,
+  share: shareComment,
   suggest: suggestChange,
   update: updateComment,
   updateSuggestion

@@ -1,6 +1,6 @@
 import { IconButton, Tooltip } from "@andesine/components";
-import { createAsync } from "@solidjs/router";
-import { type Component, createSignal, Show, Suspense } from "solid-js";
+import { createAsync, useSearchParams } from "@solidjs/router";
+import { type Component, createEffect, createSignal, Show, Suspense } from "solid-js";
 import { useNotify } from "#web/context/notifications";
 import { sharesQuery, sharingPolicyQuery } from "#web/lib/data";
 import { ShareDialog } from "./share-dialog";
@@ -11,6 +11,7 @@ interface ShareButtonProps {
 }
 
 const ShareButton: Component<ShareButtonProps> = (props) => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const notify = useNotify();
   const [opened, setOpened] = createSignal(false);
   // Mounted from the first open, so it isn't rendered before it's needed.
@@ -34,6 +35,14 @@ const ShareButton: Component<ShareButtonProps> = (props) => {
       setLoading(false);
     }
   };
+
+  // The share command opens the dialog with this parameter.
+  createEffect(() => {
+    if (!searchParams.share) return;
+
+    setSearchParams({ share: undefined }, { replace: true });
+    void open();
+  });
 
   return (
     <>
@@ -61,6 +70,7 @@ const ShareButton: Component<ShareButtonProps> = (props) => {
           </Suspense>
         </div>
       </Tooltip>
+
       {/* Its own boundary, so loading another entry's shares doesn't suspend the page. */}
       <Show when={mounted()}>
         <Suspense>

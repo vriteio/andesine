@@ -35,6 +35,7 @@ interface WorkspaceInfo {
   currentEntryID?: string;
   exampleCollectionID?: string;
   onboardingPending: boolean;
+  assistant: { memberID: string; configured: boolean; enabled: boolean };
   permissions: Permission[];
   admin: boolean;
   guest: boolean;

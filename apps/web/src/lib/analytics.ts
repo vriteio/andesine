@@ -62,7 +62,7 @@ const initAnalytics = (): void => {
 const capturePageview = (): void => {
   loadClient()?.capture("$pageview");
 };
-const captureEvent = (event: string, properties?: Record<string, string>): void => {
+const captureEvent = (event: string, properties?: Record<string, string | number>): void => {
   loadClient()?.capture(event, properties);
 };
 /** Signed-in users agreed to the privacy policy at registration, so capture is full. */

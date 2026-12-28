@@ -172,8 +172,19 @@ const useTrigger = (options: TriggerOptions) => {
       }
     };
     const updateBlockLayout = () => setBlockLayoutVersion((version) => version + 1);
-    const updateDocLayout = ({ transaction }: EditorEvents["transaction"]) => {
-      if (transaction.docChanged) requestAnimationFrame(updateBlockLayout);
+    const updateNodePos = ({ transaction, appendedTransactions }: EditorEvents["transaction"]) => {
+      const pos = [transaction, ...appendedTransactions].reduce((current, { mapping }) => {
+        const mapped = mapping.mapResult(current);
+
+        return current < 0 || mapped.deleted ? -1 : mapped.pos;
+      }, currentNodePos());
+
+      setCurrentNodePos(pos);
+    };
+    const updateDocLayout = (event: EditorEvents["transaction"]) => {
+      updateNodePos(event);
+
+      if (event.transaction.docChanged) requestAnimationFrame(updateBlockLayout);
     };
     const scrollContainer = getEditorScrollContainer(editor);
     const unregisterSelectionHandler = registerSelectionControlHiding(editor, () => {

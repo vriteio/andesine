@@ -43,7 +43,11 @@ const ThreadTitle: Component<ThreadTitleProps> = (props) => {
 
     if (suggestion) return { label: getSuggestionLabel(suggestion), icon: "i-lucide:file-diff" };
 
-    return props.block ?? { label: "Removed block", icon: "i-lucide:square-dashed" };
+    if (props.block) return props.block;
+
+    return props.thread.blockID
+      ? { label: "Removed block", icon: "i-lucide:square-dashed" }
+      : { label: "Entry", icon: "i-lucide:file-text" };
   };
   const iconClass = () => {
     const { icon } = kind();

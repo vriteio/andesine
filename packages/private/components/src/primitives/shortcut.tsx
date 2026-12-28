@@ -31,6 +31,9 @@ const Shortcut: Component<ShortcutProps> = (props) => {
             <Match when={piece === "ctrl" || (piece === "alt" && !isApple())}>
               <span class="pr-0.5 leading-[1] font-light">{piece === "ctrl" ? "Ctrl" : "Alt"}</span>
             </Match>
+            <Match when={piece === "tab"}>
+              <span class="leading-[1] font-light">Tab</span>
+            </Match>
             <Match when={piece === "alt"}>
               <span class="inline-block i-lucide:option" />
             </Match>

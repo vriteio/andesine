@@ -1,7 +1,7 @@
 import { Skeleton } from "@andesine/components";
 import clsx from "clsx";
 import { type Component, For, type JSX, Show } from "solid-js";
-import type { currentSearchQuery } from "#web/lib/data";
+import type { EntryResult } from "./use-title-matches";
 
 interface SearchResultContentProps {
   highlight?: string;
@@ -31,10 +31,10 @@ interface SearchResultsSkeletonProps {
 }
 interface SearchResultsProps {
   query: string;
-  results: Awaited<ReturnType<typeof currentSearchQuery>>["results"];
+  results: EntryResult[];
+  firstIndex: number;
   selectedIndex: number;
-  askAI(): void;
-  openResult(result: Awaited<ReturnType<typeof currentSearchQuery>>["results"][number]): void;
+  openResult(result: EntryResult): void;
   setSelectedIndex(index: number): void;
 }
 interface HighlightedTextProps {
@@ -42,10 +42,8 @@ interface HighlightedTextProps {
   text: string;
 }
 
-type SearchResult = SearchResultsProps["results"][number];
-
 const SEARCH_RESULT_MIN_HEIGHT = "2.75rem";
-const SEARCH_RESULT_SKELETON_HEIGHT = "3.625rem";
+const SEARCH_RESULT_SKELETON_HEIGHT = "3.75rem";
 const SEARCH_RESULT_SOURCE_HEIGHT = "1.75rem";
 const SEARCH_RESULT_PREVIEW_LENGTH = 180;
 const SEARCH_RESULT_PREVIEW_PREFIX_LENGTH = 24;
@@ -55,7 +53,7 @@ const SKELETON_WIDTHS = [
   { preview: "w-3/4", source: "w-36", title: "w-1/2" }
 ];
 const SEARCH_RESULT_CLASS =
-  "relative flex shrink-0 items-start gap-1 overflow-hidden rounded-lg py-1 pl-0.5 text-left font-medium";
+  "relative flex shrink-0 items-start gap-1 overflow-hidden rounded-lg py-0.75 pl-0.75 text-left font-medium text-row";
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const getHighlightTerms = (query: string): string[] => {
   const phrase = query.trim().toLowerCase();
@@ -71,7 +69,7 @@ const matchesQuery = (content: string, query: string): boolean => {
 
   return getHighlightTerms(query).some((term) => normalizedContent.includes(term));
 };
-const getResultSublabel = (result: SearchResult, query: string): string => {
+const getResultSublabel = (result: EntryResult, query: string): string => {
   const headingPath = result.headingPath.join(" › ");
   const headingMatches = headingPath && matchesQuery(headingPath, query);
 
@@ -122,17 +120,17 @@ const HighlightedText: Component<HighlightedTextProps> = (props) => {
 };
 const SearchResultContent: Component<SearchResultContentProps> = (props) => (
   <>
-    <div class="-mt-0.75 flex h-6 w-6 shrink-0 items-center justify-center">
+    <div class="flex h-6 w-6 shrink-0 items-center justify-center">
       <Show
         when={typeof props.icon === "string" ? props.icon : undefined}
         keyed
         fallback={props.icon}
       >
-        {(icon) => <div class={clsx("h-5.5 w-5.5", props.iconClass || "text-base-400", icon)} />}
+        {(icon) => <div class={clsx("h-5 w-5", props.iconClass || "text-base-400", icon)} />}
       </Show>
     </div>
     <div class="flex min-w-0 flex-1 flex-col leading-tight">
-      <span class="truncate leading-4.5">{props.label}</span>
+      <span class="truncate leading-6">{props.label}</span>
       <span class="max-w-4/5 line-clamp-2 text-xs font-normal leading-tight text-base-400">
         <Show when={props.sublabel} fallback={"..."} keyed>
           {(sublabel) => (
@@ -158,7 +156,7 @@ const SearchResultItem: Component<SearchResultItemProps> = (props) => (
     aria-selected={props.selected}
     class={clsx(
       SEARCH_RESULT_CLASS,
-      "group w-full select-none media-mouse:cursor-pointer",
+      "group w-full scroll-mt-7 select-none media-mouse:cursor-pointer",
       props.selected && "md:bg-gradient-to-r md:from-base-500/10 md:to-transparent",
       props.disabled && "text-base-400"
     )}
@@ -201,18 +199,18 @@ const SearchResultNotice: Component<SearchResultNoticeProps> = (props) => (
   </div>
 );
 const SearchResultsSkeleton: Component<SearchResultsSkeletonProps> = (props) => (
-  <div class="flex flex-col gap-0.5">
+  <div class="flex flex-col gap-px">
     <For each={SKELETON_WIDTHS}>
       {(widths) => (
         <div
-          class="flex w-full items-start gap-1.5 pl-0.75 pr-1"
+          class="flex w-full items-start pl-1.25 pr-1 pt-1.25"
           style={{
             height:
               props.preview === false ? SEARCH_RESULT_SOURCE_HEIGHT : SEARCH_RESULT_SKELETON_HEIGHT
           }}
         >
-          <div class="flex w-full items-start gap-1.25">
-            <Skeleton class="h-5.5 w-5.5 rounded-md" />
+          <div class="flex w-full items-start gap-1.5">
+            <Skeleton class="h-5 w-5 rounded-md" />
             <div
               class={clsx(
                 "flex flex-col gap-1.5",
@@ -236,49 +234,34 @@ const SearchResultsSkeleton: Component<SearchResultsSkeletonProps> = (props) => 
     </For>
   </div>
 );
-const SearchResults: Component<SearchResultsProps> = (props) => {
-  const askIndex = () => props.results.length;
-
-  return (
-    <Show
-      when={props.results.length > 0 || props.query}
-      fallback={
-        <SearchResultNotice
-          icon="i-tabler:search-off"
-          label="No results"
-          sublabel="Adjust your filters or enter a search query"
-        />
-      }
-    >
-      <div class="flex flex-col gap-0.5">
-        <For each={props.results}>
-          {(result, index) => (
-            <SearchResultItem
-              index={index()}
-              icon="i-lucide:file-text"
-              label={result.title || "Untitled"}
-              sublabel={getResultSublabel(result, props.query)}
-              highlight={props.query}
-              selected={props.selectedIndex === index()}
-              onSelect={() => props.setSelectedIndex(index())}
-              onClick={() => props.openResult(result)}
-            />
-          )}
-        </For>
-        <Show when={props.query}>
+const SearchResults: Component<SearchResultsProps> = (props) => (
+  <Show
+    when={props.results.length > 0}
+    fallback={
+      <SearchResultNotice
+        icon="i-tabler:search-off"
+        label="No results"
+        sublabel="Adjust your filters or enter a search query"
+      />
+    }
+  >
+    <div class="flex flex-col gap-px">
+      <For each={props.results}>
+        {(result, index) => (
           <SearchResultItem
-            index={askIndex()}
-            icon="i-material-symbols:magic-button-outline"
-            label={`Tell me “${props.query}”`}
-            sublabel="Ask a question..."
-            selected={props.selectedIndex === askIndex()}
-            onSelect={() => props.setSelectedIndex(askIndex())}
-            onClick={props.askAI}
+            index={props.firstIndex + index()}
+            icon="i-lucide:file-text"
+            label={result.title || "Untitled"}
+            sublabel={getResultSublabel(result, props.query)}
+            highlight={props.query}
+            selected={props.selectedIndex === props.firstIndex + index()}
+            onSelect={() => props.setSelectedIndex(props.firstIndex + index())}
+            onClick={() => props.openResult(result)}
           />
-        </Show>
-      </div>
-    </Show>
-  );
-};
+        )}
+      </For>
+    </div>
+  </Show>
+);
 
 export { SearchResultLink, SearchResultNotice, SearchResults, SearchResultsSkeleton };

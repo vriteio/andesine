@@ -9,6 +9,7 @@ interface LinkInputEntry {
 interface LinkOption {
   value: string;
   label: string;
+  detail?: string;
   icon: string;
   /** The section the option is listed in, e.g. "Entries". */
   group: string;
@@ -22,6 +23,7 @@ interface LinkOptionsSource {
 }
 
 const ENTRY_LINK_PREFIX = "entry:";
+const PATH_SEPARATOR = " / ";
 const MAX_OPTIONS = 20;
 
 /** The entry ID of an `entry:` link, without its anchor. */
@@ -65,16 +67,22 @@ const createLinkOptions = (source: LinkOptionsSource) => {
     const text = query.trim();
     const lowerText = text.toLocaleLowerCase();
     const href = text ? source.toHref(text) : null;
-    const entries: LinkOption[] = [];
+    const entries: LinkInputEntry[] = [];
     const isURL = href && !href.startsWith(ENTRY_LINK_PREFIX);
 
     for (const [index, entry] of source.entries.entries()) {
       if (entries.length === MAX_OPTIONS) break;
-      if (!lowerText || searchTexts()[index].includes(lowerText))
-        entries.push(toEntryOption(entry));
+      if (!lowerText || searchTexts()[index].includes(lowerText)) entries.push(entry);
     }
 
-    return isURL ? [toURLOption(href, text), ...entries] : entries;
+    const options = entries.map((entry): LinkOption => {
+      const isRepeated = entries.some(({ id, title }) => id !== entry.id && title === entry.title);
+      const detail = isRepeated ? entry.path.split(PATH_SEPARATOR).at(-1) : undefined;
+
+      return { ...toEntryOption(entry), detail };
+    });
+
+    return isURL ? [toURLOption(href, text), ...options] : options;
   };
   /** The link for typed text, `""` for empty text, or null when it isn't a link. */
   const resolve = (text: string): string | null => {
@@ -86,5 +94,5 @@ const createLinkOptions = (source: LinkOptionsSource) => {
   return { selected, search, resolve };
 };
 
-export { createLinkOptions, getLinkedEntryID };
+export { createLinkOptions, getLinkedEntryID, PATH_SEPARATOR };
 export type { LinkInputEntry, LinkOptionsSource };

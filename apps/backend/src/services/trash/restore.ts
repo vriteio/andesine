@@ -31,10 +31,12 @@ import {
   toEntryID,
   toUUID
 } from "@andesine/contracts/primitives";
+import { ORPCError } from "@orpc/server";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 interface RestoreTrashInput {
   ids: string[];
+  confirmedDataLoss: boolean;
 }
 interface RestoredCollection {
   collection: Collection;
@@ -255,6 +257,18 @@ const applyRestore = withAuthorization<RestoreTrashInput, Trash, AppliedRestore>
         return collectionID && migratedCollectionIDs.has(collectionID) ? [] : [id];
       })
     });
+    const isMigrated = Boolean(collectionSchemas.migrationID || entrySchemas.migrationID);
+
+    if (isMigrated && !input.confirmedDataLoss) {
+      throw new ORPCError("PRECONDITION_FAILED", {
+        message: "Schema migrations require explicit data-loss confirmation",
+        data: {
+          hints: [
+            "Review the affected content first. Set confirmedDataLoss to true only after accepting the possible data loss."
+          ]
+        }
+      });
+    }
 
     await webhooks.record();
 

@@ -1,11 +1,15 @@
 import {
   AI_CREDIT_COSTS,
+  assertAICreditLimit,
+  assertAPICallLimit,
+  assertSpendingLimit,
   estimateSpend,
   getEffectivePlan,
-  getMeterPrices
+  type UsageTotals
 } from "#backend/lib/billing";
 import { Auth } from "#backend/services/auth";
 import {
+  assertAssistantOperation,
   assertAuthorizationRequirements,
   assertGuestOperation,
   assertPublishableKeyAccess,
@@ -19,7 +23,6 @@ import { config } from "#backend/lib/config";
 import { Billing } from "#backend/services/billing";
 import { enforceRateLimit, getPlanRateLimit } from "#backend/lib/security";
 import { isMCPRequest } from "../mcp";
-type Usage = Awaited<ReturnType<typeof Billing.Metering.getUsageTotals>>;
 type Procedure = Parameters<Parameters<typeof base.middleware>[0]>[0]["procedure"];
 
 const aiRateLimits = {
@@ -31,7 +34,7 @@ const aiRateLimits = {
 } as const;
 
 const countsAPICalls = (sessionData: SessionData, trackUsage?: false): boolean => {
-  const usesAPICredentials = sessionData.type !== "session" && sessionData.type !== "visitor";
+  const usesAPICredentials = !["session", "visitor", "assistant"].includes(sessionData.type);
 
   return config.BILLING_ENABLED && usesAPICredentials && trackUsage !== false;
 };
@@ -58,55 +61,14 @@ const checkPlanAccess = (sessionData: SessionData, requireProPlan?: boolean): vo
     }
   });
 };
-const throwMonthlyLimit = (
-  usage: Usage,
-  limit: "api-calls" | "ai-credits" | "spending",
-  message: string,
-  headers?: Headers
-): never => {
-  const retryAfter = Math.max(Math.ceil((usage.resetDate.getTime() - Date.now()) / 1000), 1);
-
-  headers?.set("Retry-After", `${retryAfter}`);
-  throw new ORPCError("TOO_MANY_REQUESTS", {
-    message,
-    data: {
-      limit,
-      retryAfterSeconds: retryAfter,
-      hints: ["Wait for the usage limit to reset, or ask a workspace admin to change it."]
-    }
-  });
-};
-const checkFreeLimit = (
-  sessionData: SessionData,
-  usage: Usage,
-  input: { limit: "api-calls" | "ai-credits"; used: number; max: number; message: string },
-  headers?: Headers
-): void => {
-  if (getEffectivePlan(sessionData.subscriptionPlan) === "pro" || input.used <= input.max) return;
-
-  throwMonthlyLimit(usage, input.limit, input.message, headers);
-};
-const getSpending = async (sessionData: SessionData, usage: Usage) => {
-  const isPro = getEffectivePlan(sessionData.subscriptionPlan) === "pro";
-
-  if (!isPro || usage.spendingLimit === null) return null;
-
-  const prices = await getMeterPrices().catch((error: unknown) => {
-    console.error("Failed to load meter prices", { error });
-
-    return null;
-  });
-
-  return prices && { prices, limit: usage.spendingLimit, estimated: estimateSpend(usage, prices) };
-};
-const setUsageHeaders = (headers: Headers | undefined, usage: Usage, added = 0): void => {
+const setUsageHeaders = (headers: Headers | undefined, usage: UsageTotals, added = 0): void => {
   const reset = `${Math.ceil(usage.resetDate.getTime() / 1000)}`;
 
   headers?.set("X-API-Usage", `${usage.apiCalls.total + added}`);
   headers?.set("X-API-Usage-Limit", `${usage.apiCalls.limit}`);
   headers?.set("X-API-Usage-Reset", reset);
 };
-const setAICreditHeaders = (headers: Headers | undefined, usage: Usage, added = 0): void => {
+const setAICreditHeaders = (headers: Headers | undefined, usage: UsageTotals, added = 0): void => {
   headers?.set("X-AI-Credits", `${usage.aiCredits.total + added}`);
   headers?.set("X-AI-Credits-Limit", `${usage.aiCredits.limit}`);
   headers?.set("X-AI-Credits-Reset", `${Math.ceil(usage.resetDate.getTime() / 1000)}`);
@@ -141,6 +103,7 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
     context.reqHeaders?.get("origin")
   );
   assertGuestOperation(sessionData, meta.required);
+  assertAssistantOperation(sessionData, meta.required);
   assertAuthorizationRequirements(sessionData, meta.required);
   checkPlanAccess(sessionData, meta.requireProPlan);
   await enforceRateLimit({
@@ -151,10 +114,13 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
     headers: context.resHeaders
   });
 
+  const subscriptionPlan = getEffectivePlan(sessionData.subscriptionPlan);
   const tracksAPICalls = countsAPICalls(sessionData, meta.trackUsage);
   const tracksMCPCalls = tracksAPICalls && isMCPRequest(context.reqHeaders);
   const aiUsage = await getAIUsage(procedure, input);
-  const aiCredits = aiUsage && config.BILLING_ENABLED ? AI_CREDIT_COSTS[aiUsage.kind] : 0;
+  // Assistant runs have a fixed price, searches included.
+  const isCharged = config.BILLING_ENABLED && sessionData.type !== "assistant";
+  const aiCredits = aiUsage && isCharged ? AI_CREDIT_COSTS[aiUsage.kind] : 0;
 
   let usageRecorded = false;
 
@@ -171,52 +137,23 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
     tracksAPICalls || aiCredits
       ? await Billing.Metering.getUsageTotals({
           workspaceID: sessionData.workspaceID,
-          plan: getEffectivePlan(sessionData.subscriptionPlan)
+          plan: subscriptionPlan
         })
       : undefined;
 
-  if (usage && tracksAPICalls) {
-    setUsageHeaders(context.resHeaders, usage);
-    checkFreeLimit(
-      sessionData,
-      usage,
-      {
-        limit: "api-calls",
-        used: usage.apiCalls.total + 1,
-        max: usage.apiCalls.limit,
-        message: `API request limit reached (${usage.apiCalls.limit} requests/month on the Free plan). Upgrade to Pro for higher limits.`
-      },
-      context.resHeaders
-    );
+  const limitInput = usage && { usage, plan: subscriptionPlan, headers: context.resHeaders };
+
+  if (limitInput && tracksAPICalls) {
+    setUsageHeaders(context.resHeaders, limitInput.usage);
+    assertAPICallLimit(limitInput);
   }
 
-  if (usage && aiCredits) {
-    setAICreditHeaders(context.resHeaders, usage);
-    checkFreeLimit(
-      sessionData,
-      usage,
-      {
-        limit: "ai-credits",
-        used: usage.aiCredits.total + aiCredits,
-        max: usage.aiCredits.limit,
-        message: `AI credit limit reached (${usage.aiCredits.limit} credits/month on the Free plan). Upgrade to Pro for more credits.`
-      },
-      context.resHeaders
-    );
+  if (limitInput && aiCredits) {
+    setAICreditHeaders(context.resHeaders, limitInput.usage);
+    assertAICreditLimit(limitInput, aiCredits);
   }
 
-  const spending = usage ? await getSpending(sessionData, usage) : null;
-
-  const isOverSpendingLimit = Boolean(spending && spending.estimated >= spending.limit);
-
-  if (usage && isOverSpendingLimit) {
-    throwMonthlyLimit(
-      usage,
-      "spending",
-      "Monthly spending limit reached. A workspace admin can raise it in the billing settings.",
-      context.resHeaders
-    );
-  }
+  const spending = limitInput ? await assertSpendingLimit(limitInput) : null;
 
   const recordRequestUsage = async (): Promise<void> => {
     if (!usage || usageRecorded) return;

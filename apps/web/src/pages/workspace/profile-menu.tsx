@@ -111,21 +111,28 @@ const logOutAccount = async (
 
   return other;
 };
-const ProfileMenu: Component<ProfileMenuProps> = (props) => {
-  const account: ProfileMenuAccount = props.account ?? useWorkspace();
-  const { currentWorkspace, workspaces, sessions, switchWorkspace } = account;
-  const currentUserID = () => account.currentUserID?.() ?? currentWorkspace()?.userID;
-  const navigate = useNavigate();
-  const logOutMutation = createMutation(() => ({
-    mutationFn: () => logOutAccount(sessions(), currentUserID()),
+const getActiveUserID = (account: ProfileMenuAccount) => {
+  return account.currentUserID?.() ?? account.currentWorkspace()?.userID;
+};
+const useLogOutMutation = (account: ProfileMenuAccount, returnPath?: () => string | undefined) => {
+  return createMutation(() => ({
+    mutationFn: () => logOutAccount(account.sessions(), getActiveUserID(account)),
     onSuccess: (other) => {
-      const otherWorkspace = other && workspaces().find(({ userID }) => userID === other.user.id);
+      const otherWorkspace =
+        other && account.workspaces().find(({ userID }) => userID === other.user.id);
       const otherPath = otherWorkspace ? `/${otherWorkspace.id}/` : "/new-workspace";
 
-      window.location.href = props.returnPath ?? (other ? otherPath : "/auth/sign-in");
+      window.location.href = returnPath?.() ?? (other ? otherPath : "/auth/sign-in");
     },
     onError: () => window.location.reload()
   }));
+};
+const ProfileMenu: Component<ProfileMenuProps> = (props) => {
+  const account: ProfileMenuAccount = props.account ?? useWorkspace();
+  const { currentWorkspace, workspaces, sessions, switchWorkspace } = account;
+  const currentUserID = () => getActiveUserID(account);
+  const navigate = useNavigate();
+  const logOutMutation = useLogOutMutation(account, () => props.returnPath);
   const [menuOpened, setMenuOpened] = createSignal(false);
   const logoutPending = () => logOutMutation.isPending;
 
@@ -234,7 +241,7 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
     dropdownOptions.push([
       {
         label: "Create workspace",
-        icon: "i-lucide:plus",
+        icon: "i-tabler:hexagon-plus",
         onClick() {
           navigate("/new-workspace");
         }
@@ -326,4 +333,4 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
   );
 };
 
-export { AccountHeader, logOutAccount, ProfileMenu };
+export { AccountHeader, logOutAccount, ProfileMenu, useLogOutMutation };

@@ -25,6 +25,21 @@ const MCP_KEY_PERMISSIONS = new Set<KeyPermission>([
   "read:versions",
   "read:publishing"
 ]);
+// Publishing needs a person's confirmation.
+const ASSISTANT_KEY_PERMISSIONS = new Set<KeyPermission>([
+  "entries",
+  "collections",
+  "versions",
+  "comments",
+  "read:entries",
+  "read:collections",
+  "read:versions"
+]);
+// Not limited to what a thread's readers can read.
+const ASSISTANT_FULL_ACCESS_PERMISSIONS = new Set<KeyPermission>([
+  "read:memberships",
+  "read:publishing"
+]);
 
 const isAdminAuthorization = (auth: SessionData): boolean => {
   return getUserAuthorization(auth)?.admin === true;
@@ -78,7 +93,8 @@ const getMissingAuthorizationPermissions = (
   const mappedKeyPermissions = Array.isArray(required.key)
     ? required.key.flatMap((permission) => keyPermissionRequirements[permission])
     : required.key;
-  const requirementType = auth.type === "extension" ? "key" : auth.type;
+  const requirementType =
+    auth.type === "extension" ? "key" : auth.type === "assistant" ? "session" : auth.type;
   const requiredPermissions =
     auth.type === "oauth" ? (oauthPermissions ?? mappedKeyPermissions) : required[requirementType];
 
@@ -137,6 +153,30 @@ const assertGuestOperation = (auth: SessionData, required?: AuthorizationRequire
     data: { hints: ["Guests can only work with entries in the collections shared with them."] }
   });
 };
+const assertAssistantOperation = (
+  auth: SessionData,
+  required?: AuthorizationRequirements
+): void => {
+  const keyRequirement = required && required !== true ? required.key : undefined;
+  const hasFullAccess = !auth.assistant?.readableCollectionIDs && !auth.assistant?.entryOnly;
+  const isAllowed =
+    keyRequirement === true ||
+    keyRequirement?.every((permission) => {
+      return (
+        ASSISTANT_KEY_PERMISSIONS.has(permission) ||
+        (hasFullAccess && ASSISTANT_FULL_ACCESS_PERMISSIONS.has(permission))
+      );
+    });
+
+  if (!auth.assistant || isAllowed) return;
+
+  throw new ORPCError("FORBIDDEN", {
+    message: "The assistant can't use this operation",
+    data: {
+      hints: ["Read drafts (scope current) instead. Published content needs read_privately first."]
+    }
+  });
+};
 const hasAuthPermission = (auth: SessionData, required: KeyPermission | Permission): boolean => {
   if (required === "read:restricted_collections" && auth.hideRestricted) return false;
   if (isAdminAuthorization(auth)) return true;
@@ -146,6 +186,7 @@ const hasAuthPermission = (auth: SessionData, required: KeyPermission | Permissi
   return permissions?.some((permission) => hasPermission(permission, required)) ?? false;
 };
 export {
+  assertAssistantOperation,
   assertAuthorizationRequirements,
   assertGuestOperation,
   hasAuthorizationRequirements,

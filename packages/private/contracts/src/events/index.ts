@@ -13,6 +13,8 @@ export type { SchemaMigrationEvent } from "./schema-migrations";
 export { publishingEventType } from "./publishing";
 export type { PublishingEvent } from "./publishing";
 export { collectionEventType } from "./collections";
+export { assistantRunEventType } from "./assistant";
+export type { AssistantRunEvent } from "./assistant";
 export { commentThreadEventType } from "./comments";
 export type { CommentThreadEvent } from "./comments";
 export { notificationEventType } from "./notifications";

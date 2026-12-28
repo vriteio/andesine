@@ -5,7 +5,7 @@ import { links } from "../../links";
 import { starFormat } from "../shared/github-stars";
 import { Button, IconButton, Tooltip } from "@andesine/components";
 import { onDraftsChange, readWorkspace } from "./drafts";
-import { type Component, createSignal, onCleanup, onMount } from "solid-js";
+import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
 
 interface ToolbarProps {
   page: string;

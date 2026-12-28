@@ -7,6 +7,7 @@ import {
   type CommentThreadTarget,
   fetchCommentThread,
   getCommentAuthor,
+  getInvokerID,
   prepareCommentMentions,
   resolveCommentThreadTarget,
   writeCommentChange
@@ -37,6 +38,8 @@ const replyToCommentThread = withAuthorization<
   async ({ auth, database, input, resolved, workspaceID }) => {
     const author = getCommentAuthor(auth);
     const commentID = generateUUID();
+    const onBehalfOfID = getInvokerID(auth);
+    const visibleToID = auth.assistant?.private ? onBehalfOfID : null;
     const { content, mentionIDs } = await prepareCommentMentions(auth, workspaceID, input.content);
 
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
@@ -45,6 +48,9 @@ const replyToCommentThread = withAuthorization<
         workspaceID,
         threadID: resolved.threadID,
         ...author,
+        onBehalfOfID,
+        visibleToID,
+        proposal: auth.assistant?.proposal,
         content,
         mentionIDs
       });
@@ -53,6 +59,8 @@ const replyToCommentThread = withAuthorization<
         .update(commentThreads)
         .set({ updatedAt: new Date() })
         .where(eq(commentThreads.id, resolved.threadID));
+
+      if (visibleToID) return null;
 
       return {
         key: commentID,
@@ -74,10 +82,16 @@ const replyToCommentThread = withAuthorization<
       commentID,
       ...author,
       mentionIDs,
+      visibleToID,
       reply: true
     });
 
-    return fetchCommentThread(database, workspaceID, resolved.threadID);
+    return fetchCommentThread(
+      database,
+      workspaceID,
+      resolved.threadID,
+      visibleToID ? auth.session?.memberID : undefined
+    );
   }
 );
 

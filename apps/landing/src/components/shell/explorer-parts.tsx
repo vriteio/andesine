@@ -37,6 +37,7 @@ const DraftsStatus: Component = () => (
 const HeaderMenu: Component<HeaderMenuProps> = (props) => {
   const [mounted, setMounted] = createSignal(false);
   const [menuOpened, setMenuOpened] = createSignal(false);
+  const [openedOnContextMenu, setOpenedOnContextMenu] = createSignal(false);
   const actions = useMenuActions();
 
   onMount(() => setMounted(true));
@@ -47,7 +48,7 @@ const HeaderMenu: Component<HeaderMenuProps> = (props) => {
       <div
         class={clsx(
           "media-mouse:group-hover/explorer-header:opacity-0",
-          menuOpened() && "opacity-0"
+          menuOpened() && !openedOnContextMenu() && "opacity-0"
         )}
       >
         <Show when={props.draft}>
@@ -64,10 +65,11 @@ const HeaderMenu: Component<HeaderMenuProps> = (props) => {
             opened={menuOpened()}
             portal={false}
             setOpened={setMenuOpened}
-            trigger={() => (
+            onContextMenuChange={setOpenedOnContextMenu}
+            trigger={(trigger) => (
               <div
                 class={clsx(
-                  !menuOpened() &&
+                  (!trigger.opened || trigger.contextMenu) &&
                     "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/explorer-header:opacity-100 md:relative"
                 )}
               >

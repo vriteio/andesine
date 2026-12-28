@@ -13,6 +13,13 @@ const getHiddenCollectionSlug = (name: string, rootLevel: boolean): string | und
 
   return HIDDEN_COLLECTION_NAMES.find((item) => item.toLowerCase() === normalized)?.toLowerCase();
 };
+/** Named by the entry's ID, which stays when people rename the entry. */
+const getEntryNotePath = (entryID: string): string => `/.Agent/Entries/${entryID}`;
 
-export { HIDDEN_COLLECTION_NAMES, getHiddenCollectionSlug, isHiddenCollectionName };
+export {
+  getEntryNotePath,
+  HIDDEN_COLLECTION_NAMES,
+  getHiddenCollectionSlug,
+  isHiddenCollectionName
+};
 export type { HiddenCollectionName };

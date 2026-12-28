@@ -1,7 +1,8 @@
 import { Card, IconButton, MENU_INPUT_CLASS, Tooltip } from "@andesine/components";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 import type { EditorPerson } from "#editor/client-types";
-import { filterPeople, handleListKey, PeopleList } from "./people-list";
+import { handleListKey } from "#editor/ui/suggestion-list";
+import { filterPeople, PeopleList } from "./people-list";
 import { PersonIcon } from "./person-icon";
 
 interface MentionEditorProps {

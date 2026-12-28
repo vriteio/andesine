@@ -1,5 +1,5 @@
 import { type ExampleCollection } from "../example-content";
-import { DOCS_URL, fragment, property, schema, select } from "./helpers";
+import { fragment, property, schema, select } from "./helpers";
 
 // Knowledge base: owned and reviewed pages, search, and review with comments.
 const createKnowledgeBaseTemplate = (): ExampleCollection[] => {
@@ -28,7 +28,7 @@ const createKnowledgeBaseTemplate = (): ExampleCollection[] => {
           ],
           mdx: `# Your knowledge base
 
-A knowledge base works when people find the answer and trust it. Each page here has an **Owner** and a **Last reviewed** date, so readers see who keeps it current.
+A knowledge base works when people find the answer and trust it. Each page here has an **Owner** and a **Last reviewed** date, so readers see who keeps it current. Ask your team to add one page each.
 
 | Collection | For |
 | --- | --- |
@@ -41,10 +41,6 @@ A knowledge base works when people find the answer and trust it. Each page here 
 - [ ] Open the **Comments** panel. This page has a comment and a suggestion for you.
 - [ ] Set yourself as the **Owner** of [How we work](entry:/Team%20handbook/How%20we%20work).
 - [ ] Invite your team from **Settings → Members**, or select **Share** in the editor to send one page to someone outside it.
-
-Ask your team to add one page each.
-
-More: [Editor](${DOCS_URL}/writing/editor/), [Schemas](${DOCS_URL}/organizing-content/schemas/)
 `
         }
       ]

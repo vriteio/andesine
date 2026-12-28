@@ -5,6 +5,7 @@ import "./events";
 import { collab, shutdownCollaboration } from "#backend/collaboration";
 import { config } from "#backend/lib/config";
 import { authPlugin } from "#backend/lib/transport/auth";
+import { startAssistantRuns, stopAssistantRuns } from "#backend/lib/transport/assistant";
 import { mcpPlugin } from "#backend/lib/transport/mcp";
 import { endEventStreams } from "#backend/lib/transport/shutdown";
 import { getClientIP, hasOriginSecret, ORIGIN_SECRET_HEADER } from "#backend/lib/transport/origin";
@@ -201,6 +202,7 @@ await app.listen({
 });
 startAutomaticVersionQueue();
 startNotificationDelivery();
+startAssistantRuns(app);
 
 console.log(`Server is running on ${httpsEnabled ? "https" : "http"}://${host}:${port}`);
 
@@ -213,6 +215,11 @@ const shutdown = (): Promise<void> => {
     endEventStreams();
 
     let exitCode = 0;
+
+    await stopAssistantRuns().catch((error) => {
+      exitCode = 1;
+      console.error("Failed to stop the assistant runs", error);
+    });
     const appClose = app.close().catch((error) => {
       exitCode = 1;
       console.error("Failed to close the HTTP server", error);

@@ -1,6 +1,7 @@
 import { instanceContract } from "./instance";
 import { DEFAULT_MAX_UPLOAD_BYTES } from "../assets/values";
 import { createAssetsContract } from "./assets";
+import { assistantContract } from "./assistant";
 import { authContract } from "./auth";
 import { billingContract } from "./billing";
 import { collectionsContract } from "./collections";
@@ -32,6 +33,7 @@ interface APIContractOptions {
 
 const createAPIContract = (options: APIContractOptions = {}) => ({
   assets: createAssetsContract(options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES),
+  assistant: assistantContract,
   auth: authContract,
   instance: instanceContract,
   entries: entriesContract,

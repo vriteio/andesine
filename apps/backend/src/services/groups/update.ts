@@ -3,6 +3,7 @@ import {
   groupMembers,
   groups,
   invitations,
+  isPersonMembership,
   memberships,
   workspaces
 } from "@andesine/server/database";
@@ -99,7 +100,11 @@ const saveGroup = async (
               .select({ id: memberships.id, userID: memberships.userID })
               .from(memberships)
               .where(
-                and(eq(memberships.workspaceID, workspaceID), inArray(memberships.id, memberIDs))
+                and(
+                  eq(memberships.workspaceID, workspaceID),
+                  inArray(memberships.id, memberIDs),
+                  isPersonMembership
+                )
               )
               .for("update")
           : [];

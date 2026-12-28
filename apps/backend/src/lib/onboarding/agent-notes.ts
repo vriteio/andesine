@@ -1,79 +1,91 @@
-import { type WorkspaceTemplate } from "@andesine/contracts/entities";
-import { type ExampleEntry } from "./example-content";
+import { type AssistantSavedCommand, type WorkspaceTemplate } from "@andesine/contracts/entities";
+import { AGENT_RULES_COLLECTION_NAME } from "./templates/central-hub";
+
+interface AgentNote {
+  path: string;
+  mdx: string;
+}
 
 const AGENT_NOTES_PATH = "/.Agent";
-const TEMPLATES_GOAL =
-  "After the first own entry, show **New from template** and **.Templates**, and that a block selection can be saved as a template.";
-
-const ONBOARDING_GOALS: Record<WorkspaceTemplate, string[]> = {
+const WORKSPACE_NOTES_PATH = `${AGENT_NOTES_PATH}/Workspace`;
+const GENERAL_NOTE_NAME = "General";
+const COMMANDS_NOTE_NAME = "Commands";
+const COMMANDS_NOTE_PATH = `${AGENT_NOTES_PATH}/${COMMANDS_NOTE_NAME}`;
+const DEFAULT_COMMANDS: AssistantSavedCommand[] = [
+  {
+    name: "Draft this entry",
+    request:
+      "Write a first draft of this entry from its title and the text that it has. If its goal isn't clear, ask me one question first."
+  },
+  { name: "Make it shorter", request: "Make this text shorter. Keep all facts." },
+  {
+    name: "Fix spelling and grammar",
+    request: "Fix the spelling and grammar of this text. Change nothing else."
+  }
+];
+const ONBOARDING_STEPS: Record<WorkspaceTemplate, string[]> = {
   docs: [
-    "Ask who reads the docs, then rewrite the template pages in **Docs** for them.",
-    "Help them write the first own page in **Docs > Getting started**.",
-    TEMPLATES_GOAL,
-    "After the first publish, give the site URL and offer to connect an agent."
+    "Ask what the product does, and who the docs are for.",
+    "Help them write a page of their own.",
+    "When a page is ready, offer to publish it, and to set up the docs site."
   ],
   knowledge_base: [
-    "Ask what the team does, then suggest the collections and their properties before any writing.",
-    "Help them write the first own page in **Team handbook** or **Processes**.",
-    TEMPLATES_GOAL,
-    "When the first own page is done, suggest inviting the team."
+    "Ask who the knowledge base is for, then suggest the collections and their properties before any writing.",
+    "Help them write the first page of their own.",
+    "Show that they can ask questions about their content.",
+    "When the first page is ready, suggest inviting the team."
   ],
   headless_cms: [
-    "Ask what the site shows, then adapt the **Blog** and **Changelog** schemas.",
-    "Help them write the first post, and show how the API reads it.",
-    TEMPLATES_GOAL,
-    "After the first publish, offer an example request for their framework."
+    "Ask what the site shows, then adapt the **Blog** schema to it.",
+    "Help them write the first post of their own.",
+    "When it is ready, offer to publish it, and to show how a site reads it with an API key."
   ],
   central_hub: [
-    "Ask which facts agents get wrong, then add them to **Facts**.",
-    "Help them write the rules for their agents in **Agent rules**.",
-    TEMPLATES_GOAL,
-    "Offer to connect an agent through MCP and test one question."
+    "Ask what AI tools get wrong about them, then help them write it as an entry in **Facts**.",
+    `Help them write a rule for their agents in **${AGENT_RULES_COLLECTION_NAME}**.`,
+    "Offer to connect an AI app, and to test one question."
   ],
   guide: [
     "Ask what they want to make: docs, a knowledge base, or content for a site.",
-    "Suggest a first collection for it, then help them write the first entry.",
-    "After the first entry, show publishing or sharing, as their goal needs."
+    "Suggest a first collection for it, with a schema if its entries need fields, then help them write the first entry.",
+    "Show how to comment on an entry.",
+    "Then show publishing or inviting people, as their goal needs."
   ]
 };
 
-const WORKSPACE_NOTE: ExampleEntry = {
-  mdx: `# Workspace
+const GENERAL_NOTE: AgentNote = {
+  path: `${WORKSPACE_NOTES_PATH}/${GENERAL_NOTE_NAME}`,
+  mdx: `# ${GENERAL_NOTE_NAME}
 
-Notes for agents that work in this workspace. Edit them like any entry; agents read them before they write.
-
-## Audience
-
-Who reads the content, and what they already know.
-
-## Style
+Rules and facts for agents that fit none of the other notes here. Agents read them before they write.
 
 - Write short, plain sentences.
-- Use the terms below, and no others for the same thing.
-
-## Terms
-
-## Rules
-
-What agents must and must not do here.
+- Use one term for one thing.
 `
 };
+const COMMANDS_NOTE: AgentNote = {
+  path: COMMANDS_NOTE_PATH,
+  mdx: `# ${COMMANDS_NOTE_NAME}
 
-const createOnboardingNote = (template: WorkspaceTemplate): ExampleEntry => {
-  return {
-    mdx: `# Onboarding
+Requests to Ande that everybody in the workspace can reuse. They show below the field when you ask Ande in an entry. Each heading is a name, and the text below it is the request. Change them here, or ask Ande to save one.
 
-What to offer a person who is new to this workspace, in this order. Offer one step at a time, and skip the steps that are done.
-
-${ONBOARDING_GOALS[template].map((goal, index) => `${index + 1}. ${goal}`).join("\n")}
-
-Remove this entry when the workspace is set up.
+${DEFAULT_COMMANDS.map(({ name, request }) => `## ${name}\n\n${request}`).join("\n\n")}
 `
-  };
 };
-/** The `.Agent` entries of a new workspace, first entry first. */
-const createAgentNotes = (template: WorkspaceTemplate): ExampleEntry[] => {
-  return [WORKSPACE_NOTE, createOnboardingNote(template)];
+const AGENT_NOTES = [GENERAL_NOTE, COMMANDS_NOTE];
+
+const formatOnboardingSteps = (template: WorkspaceTemplate): string => {
+  return ONBOARDING_STEPS[template].map((step, index) => `${index + 1}. ${step}`).join("\n");
 };
 
-export { AGENT_NOTES_PATH, createAgentNotes };
+export {
+  AGENT_NOTES,
+  AGENT_NOTES_PATH,
+  COMMANDS_NOTE,
+  COMMANDS_NOTE_PATH,
+  DEFAULT_COMMANDS,
+  formatOnboardingSteps,
+  GENERAL_NOTE_NAME,
+  WORKSPACE_NOTES_PATH
+};
+export type { AgentNote };

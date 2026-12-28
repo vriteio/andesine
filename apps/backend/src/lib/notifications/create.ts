@@ -4,6 +4,7 @@ import { toMembershipID, toUUID, toWorkspaceID } from "@andesine/contracts/primi
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { emitNotificationEvent } from "#backend/events";
 import { db } from "#backend/lib/adapters";
+import { getEntryBuiltIn } from "#backend/lib/content";
 import { loadNotifications } from "./load";
 import { filterEntryReaders } from "./readers";
 
@@ -83,6 +84,11 @@ const notify = async (input: NotifyInput): Promise<void> => {
       .slice(0, MAX_RECIPIENTS) as string[];
 
     if (!candidates.length) return;
+
+    const isAgentNote =
+      !input.threadID && (await getEntryBuiltIn(db, input.workspaceID, input.entryID)) === ".Agent";
+
+    if (isAgentNote) return;
 
     const unmuted = await filterMuted(input, await filterRepeated(input, candidates));
     const recipientIDs = await filterEntryReaders(input.workspaceID, input.entryID, unmuted);

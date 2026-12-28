@@ -15,12 +15,15 @@ import {
 import { db } from "#backend/lib/adapters";
 import { loadAuthorizedCollectionTree, type SessionData } from "#backend/lib/policy";
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { isAssistantConfigured } from "#backend/lib/assistant";
 
 interface WorkspaceListItem extends Pick<Workspace, "id" | "name" | "logo"> {
   userID: string;
   currentEntryID?: string;
   exampleCollectionID?: string;
   onboardingPending: boolean;
+  assistant: { memberID: string; configured: boolean; enabled: boolean };
   permissions: Permission[];
   admin: boolean;
   guest: boolean;
@@ -29,6 +32,8 @@ interface WorkspaceListItem extends Pick<Workspace, "id" | "name" | "logo"> {
   subscriptionPlan: string;
   billingEnabled: boolean;
 }
+
+const assistantMemberships = alias(memberships, "assistant_memberships");
 
 const listWorkspaces = async (input: {
   activeUserID: string;
@@ -57,11 +62,20 @@ const listWorkspaces = async (input: {
       guestReactivation: workspaces.guestReactivation,
       subscriptionPlan: workspaces.subscriptionPlan,
       exampleCollectionID: workspaces.exampleCollectionID,
-      onboardingPending: workspaces.onboardingPending
+      onboardingPending: workspaces.onboardingPending,
+      assistantID: assistantMemberships.id,
+      assistantEnabled: workspaces.assistantEnabled
     })
     .from(memberships)
     .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceID))
     .innerJoin(roles, eq(roles.id, memberships.roleID))
+    .innerJoin(
+      assistantMemberships,
+      and(
+        eq(assistantMemberships.workspaceID, workspaces.id),
+        eq(assistantMemberships.kind, "assistant")
+      )
+    )
     .leftJoin(
       entries,
       and(
@@ -118,6 +132,11 @@ const listWorkspaces = async (input: {
         exampleCollectionID:
           row.exampleCollectionID && !guest ? toCollectionID(row.exampleCollectionID) : undefined,
         onboardingPending: row.onboardingPending,
+        assistant: {
+          memberID: toMembershipID(row.assistantID),
+          configured: isAssistantConfigured,
+          enabled: row.assistantEnabled
+        },
         permissions,
         admin: !guest && row.baseRole === "admin",
         guest,

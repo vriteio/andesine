@@ -17,6 +17,13 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = path.resolve(projectRoot, "../..");
 const config = defineConfig({
   content: {
+    // Other plain .ts files stay out; add the ones with icon names here.
+    pipeline: {
+      include: [
+        /\.(vue|svelte|[jt]sx|mdx?|astro|html)($|\?)/,
+        /\/(search-dialog\/(?:commands\/[^/]+|conversation\/use-item-links)|lib\/data\/theme|webhook\/configuration|block-menu\/extension-actions|comments\/panel)\.ts($|\?)/
+      ]
+    },
     filesystem: [
       `${projectRoot}/src/**/*.{ts,tsx,html}`,
       `${workspaceRoot}/packages/private/components/src/**/*.{ts,tsx,html}`,
@@ -51,8 +58,9 @@ const config = defineConfig({
   shortcuts: [
     // Default layer, so it overrides `:base:` sizes
     ["text-row", "md:text-[15px]", { layer: "default" }],
+    // Not `hover-…`, which UnoCSS reads as a variant
     [
-      "hover-shade",
+      "row-shade",
       "media-mouse:hover:bg-gradient-to-r media-mouse:hover:from-base-500/10 media-mouse:hover:to-transparent"
     ]
   ],

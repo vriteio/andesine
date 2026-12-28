@@ -5,6 +5,7 @@ interface ExplorerMoveInput {
   entryIDs: string[];
   parentID: string | null;
   execute(confirmedDataLoss: boolean): Promise<void>;
+  onCompleted?(): void;
 }
 
 type WorkspaceContent = ReturnType<typeof useWorkspace>["content"];

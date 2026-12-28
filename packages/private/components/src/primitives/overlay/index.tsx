@@ -34,6 +34,10 @@ const Overlay: Component<OverlayProps> = (props) => {
     "lockScroll"
   ]);
 
+  const close = () => {
+    if (!entryAnimationInProgress()) props.onOverlayClick?.();
+  };
+
   return (
     <Dialog.Root
       open={props.opened}
@@ -44,11 +48,11 @@ const Overlay: Component<OverlayProps> = (props) => {
       preventScroll={props.lockScroll !== false}
       restoreFocus={props.restoreFocus !== false}
       closeOnEscape={props.closeOnEscape !== false}
+      // Closes on the press, so the click would land below; the backdrop closes instead.
+      closeOnInteractOutside={false}
       persistentElements={[() => document.querySelector("[data-notifications]")]}
       onOpenChange={(details) => {
-        if (!details.open && !entryAnimationInProgress()) {
-          props.onOverlayClick?.();
-        }
+        if (!details.open) close();
       }}
     >
       <PresencePortal portal={props.portal}>
@@ -62,9 +66,12 @@ const Overlay: Component<OverlayProps> = (props) => {
           <Dialog.Backdrop
             class={clsx(
               styles.backdrop,
+              // The body has no pointer events while the dialog is open.
+              "data-[state=open]:pointer-events-auto",
               ":base: absolute w-full h-full bg-gradient-to-b md:from-black md:from-opacity-20 md:to-black md:to-opacity-60 from-transparent via-black via-opacity-20 to-transparent",
               props.shadeClass
             )}
+            onClick={close}
             onPointerDown={(event) => {
               if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName || "")) {
                 event.preventDefault();

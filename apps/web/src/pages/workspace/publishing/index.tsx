@@ -316,10 +316,10 @@ const PublishingPanel: Component<PublishingPanelProps> = (props) => {
                   opened={menuOpened()}
                   portal={false}
                   setOpened={setMenuOpened}
-                  trigger={() => (
+                  trigger={(trigger) => (
                     <div
                       class={clsx(
-                        !menuOpened() &&
+                        (!trigger.opened || trigger.contextMenu) &&
                           "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/publishing-header:opacity-100"
                       )}
                     >

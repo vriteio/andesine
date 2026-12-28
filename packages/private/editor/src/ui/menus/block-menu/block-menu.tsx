@@ -1,11 +1,13 @@
 import type {
   BlockActions,
+  EditorAssistant,
   EditorComments,
   EditorIcons,
   EditorLinks,
   EditorTemplates,
   ElementViews
 } from "#editor/client-types";
+import { askAssistant } from "#editor/extensions/assistant-target";
 import { isBlockSelection } from "#editor/extensions/block-selection";
 import { getBlockCommentTarget, updateComments } from "#editor/extensions/comments";
 import { isSharedBlock } from "#editor/extensions/suggesting";
@@ -40,6 +42,7 @@ interface BlockMenuProps {
   editor: Editor | null;
   /** Only copying and commenting. */
   readOnly?: boolean;
+  assistant?: EditorAssistant;
   blockActions?: BlockActions;
   comments?: EditorComments;
   elementViews?: ElementViews;
@@ -110,7 +113,7 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
     const copyItems: MenuItem[] = copyable
       ? [{ label: "Copy", icon: "i-lucide:copy", onClick: handleCopy, shortcut: "$mod+c" }]
       : [];
-    const commentItems = createCommentItems();
+    const commentItems = [...createAssistantItems(), ...createCommentItems()];
     const templateItems =
       props.editor && props.templates
         ? createTemplateMenuItems(props.editor, props.templates, {
@@ -164,6 +167,19 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
       templateItems,
       ...getMenuGroups(items)
     ].filter((group) => group.length);
+  };
+  const createAssistantItems = (): MenuItem[] => {
+    const { editor, assistant } = props;
+
+    if (!editor || !assistant || props.readOnly) return [];
+
+    return [
+      {
+        label: `Ask ${assistant.name}`,
+        icon: "i-andesine:ande",
+        onClick: () => askAssistant(editor, assistant)
+      }
+    ];
   };
   const createCommentItems = (): MenuItem[] => {
     const editor = props.editor;
@@ -259,7 +275,8 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
     const editor = props.editor;
     const pos = currentNodePos();
 
-    if (!editor || pos < 0) return null;
+    // The position can be past the end of a shortened document.
+    if (!editor || pos < 0 || pos >= editor.state.doc.content.size) return null;
 
     const node = editor.state.doc.nodeAt(pos);
     const dom = node ? editor.view.nodeDOM(pos) : null;
@@ -347,15 +364,10 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
                 return;
               }
 
-              const { state } = props.editor;
-              const node = state.doc.nodeAt(currentNodePos());
-              const dom = node ? props.editor.view.nodeDOM(currentNodePos()) : null;
-              const target =
-                node && dom instanceof HTMLElement ? { dom, node, pos: currentNodePos() } : null;
+              const target = getCurrentTarget();
 
               if (
                 target &&
-                currentNodePos() >= 0 &&
                 (!isBlockSelection(props.editor.state.selection) ||
                   !isTargetInBlockSelection(props.editor, target))
               ) {
@@ -363,9 +375,9 @@ const BlockMenu: ParentComponent<BlockMenuProps> = (props) => {
                   .chain()
                   .focus(undefined, { scrollIntoView: false })
                   .setBlockSelection({
-                    from: currentNodePos(),
-                    to: currentNodePos() + target.node.nodeSize,
-                    depth: state.doc.resolve(currentNodePos()).depth
+                    from: target.pos,
+                    to: target.pos + target.node.nodeSize,
+                    depth: props.editor.state.doc.resolve(target.pos).depth
                   })
                   .run();
               }

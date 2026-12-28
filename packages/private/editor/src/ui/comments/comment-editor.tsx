@@ -1,18 +1,17 @@
 import clsx from "clsx";
-import { Editor, Extension, Node } from "@tiptap/core";
-import { history, redo, undo } from "@tiptap/pm/history";
+import { Editor, Extension } from "@tiptap/core";
 import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
 import { Code, HardBreak, Link, Paragraph, Text } from "@andesine/document/tiptap";
 import { Bold } from "#editor/extensions/marks/bold";
 import { createMentionExtensions } from "#editor/extensions/mentions";
+import { TextFieldDocument, TextFieldHistory } from "#editor/extensions/text-field";
 import { usePeople } from "#editor/ui/people";
 import { Italic } from "#editor/extensions/marks/italic";
 import { Strike } from "#editor/extensions/marks/strike";
 import { MARK_CLASSES } from "./comment-text";
 import { parseComment, serializeComment } from "./markdown";
 
-const CommentDocument = Node.create({ name: "doc", topNode: true, content: "paragraph" });
 // Before the core keymap, which would split the paragraph on Enter.
 const CommentKeys = Extension.create<{
   submit(): void;
@@ -31,18 +30,6 @@ const CommentKeys = Extension.create<{
       ArrowLeft: () => this.editor.isEmpty && this.options.step(-1),
       ArrowRight: () => this.editor.isEmpty && this.options.step(1)
     };
-  }
-});
-
-const CommentHistory = Extension.create({
-  name: "commentHistory",
-  addProseMirrorPlugins() {
-    return [history()];
-  },
-  addKeyboardShortcuts() {
-    const run = (command: typeof undo) => command(this.editor.state, this.editor.view.dispatch);
-
-    return { "Mod-z": () => run(undo), "Mod-Shift-z": () => run(redo), "Mod-y": () => run(redo) };
   }
 });
 
@@ -94,12 +81,12 @@ const CommentEditor: Component<CommentEditorProps> = (props) => {
       element,
       content: parseComment(props.value ?? ""),
       extensions: [
-        CommentDocument,
+        TextFieldDocument,
         Paragraph,
         Text,
         HardBreak,
-        ...createMentionExtensions(people),
-        CommentHistory,
+        ...createMentionExtensions({ people }),
+        TextFieldHistory,
         Bold.configure({ HTMLAttributes: { class: MARK_CLASSES.bold } }),
         Italic.configure({ HTMLAttributes: { class: MARK_CLASSES.italic } }),
         Strike.configure({ HTMLAttributes: { class: MARK_CLASSES.strike } }),

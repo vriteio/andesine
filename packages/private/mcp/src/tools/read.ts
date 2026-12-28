@@ -9,6 +9,7 @@ import {
   TRASH_PATH,
   type ToolContext
 } from "../context";
+import { getEntryNotePath } from "@andesine/contracts/content";
 import { getSchemaFieldName, type ResolvedSchemaField } from "@andesine/contracts/schema";
 import { getHeadings, getSections } from "./sections";
 
@@ -92,13 +93,25 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
     })
   );
 };
+const loadEntryNote = async (context: ToolContext, entryID: string) => {
+  try {
+    const { mdx } = await context.client.entries.get({
+      path: getEntryNotePath(entryID),
+      contentFormat: "mdx"
+    });
+
+    return { note: mdx };
+  } catch {
+    return {};
+  }
+};
 const registerFetch = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "fetch",
     {
       title: "Read an entry",
       description:
-        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), and the schema. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
+        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), the schema, and the agents' note about the entry (note), if there is one. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
       inputSchema: {
         id: z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)"),
         scope: scopeSchema,
@@ -169,7 +182,12 @@ const registerFetch = (server: McpServer, context: ToolContext) => {
       });
       const allBlocks = entry.blocks ?? [];
       const blocks = section ? getSections(allBlocks, [section].flat()) : allBlocks;
-      const base = { id: entry.id, title: entry.name, url: entryURL(context, entry.id) };
+      const base = {
+        id: entry.id,
+        title: entry.name,
+        url: entryURL(context, entry.id),
+        ...(!section && !entry.path.startsWith("/.") && (await loadEntryNote(context, entry.id)))
+      };
       const metadata = {
         path: entry.path,
         slugPath: entry.slugPath,

@@ -1,3 +1,4 @@
+import { type AssistantCommand } from "@andesine/contracts/entities";
 import {
   SEARCH_INDEXING_DEFAULT_JOB_OPTIONS,
   SEARCH_INDEXING_QUEUE_NAME
@@ -6,6 +7,29 @@ import { config } from "#backend/lib/config";
 import { Queue, createNodeRedisClient } from "bullmq";
 import { createClient } from "redis";
 
+interface RunJobData {
+  runID: string;
+  workspaceID: string;
+  userID: string;
+}
+interface CommentRunJobData extends RunJobData {
+  kind: "comment";
+  commentID: string;
+  entryID: string;
+  threadID: string;
+}
+interface ConversationRunJobData extends RunJobData {
+  kind: "conversation";
+  memberID: string;
+  conversationID: string;
+  messageID: string;
+  clientID: string;
+  commands: AssistantCommand[];
+}
+
+type AssistantRunJobData = CommentRunJobData | ConversationRunJobData;
+
+const ASSISTANT_RUN_QUEUE_NAME = "assistant-runs";
 const queueRedisClient = createClient({ url: config.QUEUE_REDIS_URL });
 
 queueRedisClient.on("error", (error) => {
@@ -20,8 +44,17 @@ const searchIndexingQueue = new Queue(SEARCH_INDEXING_QUEUE_NAME, {
   defaultJobOptions: SEARCH_INDEXING_DEFAULT_JOB_OPTIONS,
   skipWaitingForReady: true
 });
+const assistantRunQueue = new Queue<AssistantRunJobData>(ASSISTANT_RUN_QUEUE_NAME, {
+  connection: queueRedisConnection,
+  defaultJobOptions: {
+    attempts: 1,
+    removeOnComplete: { age: 24 * 60 * 60 },
+    removeOnFail: { age: 7 * 24 * 60 * 60 }
+  },
+  skipWaitingForReady: true
+});
 const closeQueues = async (): Promise<void> => {
-  await searchIndexingQueue.close();
+  await Promise.all([searchIndexingQueue.close(), assistantRunQueue.close()]);
 
   if (queueRedisClient.isOpen) {
     await queueRedisConnection.quit();
@@ -31,5 +64,15 @@ const closeQueues = async (): Promise<void> => {
 searchIndexingQueue.on("error", (error) => {
   console.error("Search indexing queue error", { error });
 });
+assistantRunQueue.on("error", (error) => {
+  console.error("Assistant run queue error", { error });
+});
 
-export { closeQueues, searchIndexingQueue };
+export {
+  ASSISTANT_RUN_QUEUE_NAME,
+  assistantRunQueue,
+  closeQueues,
+  queueRedisConnection,
+  searchIndexingQueue
+};
+export type { AssistantRunJobData, CommentRunJobData, ConversationRunJobData };

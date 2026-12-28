@@ -156,9 +156,14 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
                         )}
                       />
                     </div>
-                    <ArkCombobox.ItemText class=":base: min-w-0 flex-1 pl-1 text-left truncate">
+                    <ArkCombobox.ItemText class=":base: min-w-0 pl-1 text-left truncate">
                       {option.label}
                     </ArkCombobox.ItemText>
+                    <Show when={option.detail}>
+                      <span class=":base: min-w-8 flex-1 truncate px-1.5 text-left text-xs font-normal text-base-400">
+                        {option.detail}
+                      </span>
+                    </Show>
                   </ArkCombobox.Item>
                 </>
               )}

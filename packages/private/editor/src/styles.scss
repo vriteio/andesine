@@ -769,6 +769,11 @@ header:only-of-type.is-empty:first-child::before,
   }
 }
 
+// Ghost text, instead of the placeholder
+.ProseMirror p.is-empty:has(> [data-ghost-text])::before {
+  @apply hidden;
+}
+
 // Core editor layout
 .prose-editor {
   img.ProseMirror-separator {
@@ -788,8 +793,10 @@ header:only-of-type.is-empty:first-child::before,
   font-kerning: none;
   :where(h1, h2, h3, h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
     &::before {
-      @apply absolute -left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-center text-base font-normal leading-4 text-base-400;
+      @apply absolute -left-10 top-0 w-8 text-center text-base font-normal text-base-400;
       font-family: "JetBrainsMonoVariable", monospace;
+      // The heading's line height, so the mark stays at its first line.
+      line-height: 1lh;
     }
 
     &[data-drag-handle-target]::before {

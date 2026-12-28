@@ -7,6 +7,7 @@ import {
   createTextSuggestion,
   fetchCommentThread,
   getCommentAuthor,
+  getInvokerID,
   prepareCommentMentions,
   readEntryDocument,
   resolveCommentEntry,
@@ -89,6 +90,7 @@ const createCommentThread = withAuthorization<
           workspaceID,
           threadID,
           ...author,
+          onBehalfOfID: getInvokerID(auth),
           content,
           mentionIDs
         });

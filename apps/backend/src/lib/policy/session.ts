@@ -11,6 +11,7 @@ import {
   type ExtensionPermission,
   type PUBLISHABLE_KEYS_PERMISSION
 } from "@andesine/contracts/extensions";
+import { type CommentProposalData } from "@andesine/server/database";
 import * as z from "zod";
 
 interface UserAuthorization {
@@ -52,9 +53,21 @@ interface VisitorAuthorization {
   name: string | null;
 }
 
+interface AssistantAuthorization {
+  memberID: string;
+  runID: string;
+  entryID?: string;
+  readableCollectionIDs?: string[];
+  entryOnly: boolean;
+  private: boolean;
+  /** Unset after reading restricted content, as all members read the notes. */
+  canSaveNotes: boolean;
+  proposal?: CommentProposalData;
+}
+
 interface SessionData {
   id: string;
-  type: "key" | "session" | "oauth" | "extension" | "visitor";
+  type: "key" | "session" | "oauth" | "extension" | "visitor" | "assistant";
   workspaceID: string;
   subscriptionPlan: string;
   customerID?: string;
@@ -76,6 +89,7 @@ interface SessionData {
   };
   extension?: ExtensionAuthorization;
   visitor?: VisitorAuthorization;
+  assistant?: AssistantAuthorization;
   /** Extension frontend requests without read:restricted_collections see no restricted content. */
   hideRestricted?: boolean;
 }
@@ -91,6 +105,20 @@ const userAuthorizationType = z.object({
 });
 const getUserAuthorization = (auth: SessionData): UserAuthorization | undefined => {
   return auth.type === "oauth" ? auth.oauth : auth.session;
+};
+const getActorMemberID = (auth: SessionData): string | undefined => {
+  return auth.assistant?.memberID ?? getUserAuthorization(auth)?.memberID;
+};
+const getContributorIDs = (auth: SessionData): string[] => {
+  const memberIDs = [auth.assistant?.memberID, getUserAuthorization(auth)?.memberID];
+
+  return memberIDs.filter((memberID) => memberID !== undefined);
+};
+const getViewerID = (auth: SessionData): string | undefined => {
+  return auth.type === "session" && !auth.hideRestricted ? auth.session?.memberID : undefined;
+};
+const getOnlyEntryID = (auth: SessionData): string | undefined => {
+  return auth.visitor?.entryID ?? (auth.assistant?.entryOnly ? auth.assistant.entryID : undefined);
 };
 
 const sessionDataBaseType = z.object({
@@ -178,13 +206,18 @@ const isSessionAuthorizationEvent = (auth: SessionData, event: WorkspaceEvent): 
 };
 
 export {
+  getActorMemberID,
+  getContributorIDs,
+  getOnlyEntryID,
   getUserAuthorization,
   getUserSessionCacheKey,
+  getViewerID,
   isSessionAuthorizationEvent,
   parseSessionData,
   sessionDataType
 };
 export type {
+  AssistantAuthorization,
   ExtensionAuthorization,
   VisitorAuthorization,
   PublishableKeyScope,

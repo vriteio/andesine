@@ -1,4 +1,5 @@
 export * from "./account";
+export * from "./assistant";
 export * from "./api-keys";
 export * from "./billing";
 export * from "./connected-apps";

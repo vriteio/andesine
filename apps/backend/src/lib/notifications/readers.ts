@@ -1,4 +1,10 @@
-import { entries, memberships, roles, workspaces } from "@andesine/server/database";
+import {
+  entries,
+  isPersonMembership,
+  memberships,
+  roles,
+  workspaces
+} from "@andesine/server/database";
 import {
   toCollectionID,
   toMembershipID,
@@ -19,7 +25,6 @@ import {
   type SessionData
 } from "#backend/lib/policy";
 
-/** Collection trees of the active memberships (UUIDs), by membership UUID. */
 const loadReaderAuthorizations = async (
   workspaceID: string,
   membershipIDs: string[]
@@ -45,6 +50,7 @@ const loadReaderAuthorizations = async (
       and(
         eq(memberships.workspaceID, workspaceID),
         inArray(memberships.id, ids),
+        isPersonMembership,
         // shortcut: guests deactivated for inactivity aren't notified until they sign in again; count them as active if they should be.
         isNull(memberships.deactivatedAt)
       )

@@ -1,5 +1,11 @@
 import { createRef } from "@andesine/components";
-import type { ElementViewOption, EditorMode, EditorTemplates } from "#editor/client-types";
+import type {
+  EditorAssistant,
+  EditorMode,
+  EditorTemplates,
+  ElementViewOption
+} from "#editor/client-types";
+import { askAssistant } from "#editor/extensions/assistant-target";
 import { getTemplateBlocks, insertTemplateBlocks } from "#editor/lib/templates";
 import { acceptsType, getAccepts, getElementViews } from "#editor/lib/element-content";
 import { capitalize, normalizeCategory } from "#editor/lib/labels";
@@ -8,7 +14,7 @@ import {
   getUnusedOptionalFields,
   insertOptionalField
 } from "#editor/lib/optional-fields";
-import { propertyTypeDetails } from "#editor/ui/views/property-view/menu";
+import { propertyTypeDetails } from "#editor/ui/views/property-view/property-types";
 import type { Editor } from "@tiptap/core";
 import type { ResolvedPos } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
@@ -22,8 +28,7 @@ const isInsideTableCell = ($pos: ResolvedPos): boolean => {
 
   return false;
 };
-const canInsertTable = (editor: Editor, pos: number): boolean => {
-  const { doc } = editor.state;
+const canInsertTable = ({ doc, schema }: EditorState, pos: number): boolean => {
   const $pos = doc.resolve(pos);
   const parent = $pos.depth > 0 ? $pos.node($pos.depth - 1) : null;
   const index = $pos.depth > 0 ? $pos.index($pos.depth - 1) : 0;
@@ -39,7 +44,7 @@ const canInsertTable = (editor: Editor, pos: number): boolean => {
   }
 
   if (parent?.type.name === "element")
-    return parent.canReplaceWith(index, index + 1, editor.schema.nodes.table);
+    return parent.canReplaceWith(index, index + 1, schema.nodes.table);
 
   if (parent !== doc) return false;
 
@@ -52,7 +57,7 @@ const canInsertTable = (editor: Editor, pos: number): boolean => {
     }
   });
 
-  return !schemaControlled && parent.canReplaceWith(index, index + 1, editor.schema.nodes.table);
+  return !schemaControlled && parent.canReplaceWith(index, index + 1, schema.nodes.table);
 };
 
 const createSlashMenuItems = (): SlashMenuItem[] => {
@@ -187,7 +192,7 @@ const createSlashMenuItems = (): SlashMenuItem[] => {
       schemaBlockType: "table",
       ref: createRef<HTMLElement | null>(null),
       command({ editor, range }) {
-        if (!canInsertTable(editor, range.from)) return false;
+        if (!canInsertTable(editor.state, range.from)) return false;
 
         return editor
           .chain()
@@ -355,6 +360,27 @@ const createTemplateItems = (templates: EditorTemplates | undefined): SlashMenuI
     }
   }));
 };
+const createAssistantItems = (assistant: EditorAssistant | undefined): SlashMenuItem[] => {
+  if (!assistant) return [];
+
+  return [
+    {
+      label: `Ask ${assistant.name}`,
+      icon: "i-andesine:ande",
+      group: "Assistant",
+      schemaKind: "block",
+      schemaBlockType: "paragraph",
+      ref: createRef<HTMLElement | null>(null),
+      command({ editor, range }) {
+        const deleted = editor.chain().deleteRange(range).run();
+
+        askAssistant(editor, assistant);
+
+        return deleted;
+      }
+    }
+  ];
+};
 /** Places the element items after the block items. */
 const withElementItems = (
   items: SlashMenuItem[],
@@ -388,7 +414,8 @@ const getAvailableSlashMenuItems = (
 
       return mode === "entry" && Boolean(extension?.options.images()?.enabled());
     }
-    return item.schemaBlockType !== "table" || canInsertTable(editor, $from.pos);
+
+    return item.schemaBlockType !== "table" || canInsertTable(state, $from.pos);
   });
 
   const elementViews = getElementViews(editor);
@@ -451,6 +478,7 @@ const getAvailableSlashMenuItems = (
 };
 
 export {
+  createAssistantItems,
   createElementViewItems,
   createSlashMenuItems,
   createTemplateItems,

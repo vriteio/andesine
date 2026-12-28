@@ -2,7 +2,6 @@ import { revalidate, useParams, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { createContext, createSignal, type ParentComponent, useContext } from "solid-js";
 import { ActionConfirmationDialog } from "#web/components/action-confirmation-dialog";
-import { useTree } from "@andesine/components/tree";
 import { useNotify } from "#web/context/notifications";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
@@ -30,7 +29,8 @@ interface PublishingActionsContextValue {
   canRevert(target: PublishingTarget): boolean;
   hasPendingChanges(target: PublishingTarget): boolean;
   open(action: PublishingAction, target: PublishingTarget, channel?: string): void;
-  openRevert(target: PublishingTarget): Promise<void>;
+  canUnpublishCollection(collectionID: string): boolean;
+  openRevert(target: PublishingTarget, onCompleted?: () => void): Promise<void>;
   revertPending(): boolean;
 }
 
@@ -49,13 +49,15 @@ const PublishingActionsProvider: ParentComponent = (props) => {
   const [searchParams] = useSearchParams();
   const { content } = useWorkspace();
   const publishing = usePublishing();
-  const [, { setSelection }] = useTree();
   const [revertPreparing, setRevertPreparing] = createSignal(false);
   const [confirmation, setConfirmation] = createSignal<PublishingMutationInput | null>(null);
+
+  let onReverted: (() => void) | undefined;
+
   const revert = usePublishingRevert({
     currentEntryID: () => params.slug || "",
     snapshotView: () => Boolean(searchParams.snapshotID),
-    onCompleted: () => setSelection([])
+    onCompleted: () => onReverted?.()
   });
   const getWorkingCollectionRoot = (collectionID: string | null) => {
     const collection = collectionID ? content.collections.get({ collectionID }) : undefined;
@@ -167,6 +169,31 @@ const PublishingActionsProvider: ParentComponent = (props) => {
       target.ids.every((id) => isPendingTarget(id, target.type))
     );
   };
+  const canUnpublishCollection = (collectionID: string) => {
+    if (publishing.statusLoading() || publishing.statusError()) return false;
+    if (!content.canCollection(collectionID, "publishing:unpublish-tree")) return false;
+
+    const subtreeIDs = new Set(
+      content
+        .collectionsCollection()
+        .find()
+        .fetch()
+        .filter(({ id, ancestors }) => id === collectionID || ancestors.includes(collectionID))
+        .map(({ id }) => id)
+    );
+    const entries = content.entriesCollection().find().fetch();
+
+    return (
+      [...subtreeIDs].some((id) => publishing.getPublishedCollectionRoot(id)) ||
+      entries.some((entry) => {
+        return (
+          entry.collectionID &&
+          subtreeIDs.has(entry.collectionID) &&
+          publishing.getPublishedEntryRoot(entry.id)
+        );
+      })
+    );
+  };
   const getLogicalEntryIDs = (target: PublishingTarget) => {
     return target.ids.flatMap((id) => {
       const entry = content.entries.get({ entryID: id });
@@ -224,12 +251,13 @@ const PublishingActionsProvider: ParentComponent = (props) => {
       ]
     };
   };
-  const openRevert = async (target: PublishingTarget) => {
+  const openRevert = async (target: PublishingTarget, onCompleted?: () => void) => {
     const collectionID = [...getTargetRoots(target)][0];
     const channel = publishing.channel();
 
     if (!collectionID || !canRevert(target) || revertPreparing() || revert.isPending()) return;
 
+    onReverted = onCompleted;
     setRevertPreparing(true);
     try {
       const channelContent = await publishingChannelContentQuery({ channel, collectionID });
@@ -345,7 +373,7 @@ const PublishingActionsProvider: ParentComponent = (props) => {
   const getConfirmationAffected = (input: PublishingMutationInput) => {
     return input.target.ids.map((collectionID) => ({
       id: collectionID,
-      icon: "i-lucide:folder",
+      icon: "i-material-symbols:folder-rounded",
       label:
         content.collections.get({ collectionID })?.name ||
         publishing.getCollectionOverlay(collectionID)?.name ||
@@ -375,6 +403,7 @@ const PublishingActionsProvider: ParentComponent = (props) => {
     <PublishingActionsContext.Provider
       value={{
         canRevert,
+        canUnpublishCollection,
         hasPendingChanges,
         open,
         openRevert,

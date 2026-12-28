@@ -1,5 +1,6 @@
 import { createRef } from "@andesine/components";
 import type {
+  EditorAssistant,
   EditorCommentInput,
   EditorComments,
   EditorCommentsPanel,
@@ -29,6 +30,8 @@ import {
 import { createMutation } from "@tanstack/solid-query";
 import { type Component, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
 import { useLayout } from "#web/context/layout";
+import { useAssistant } from "#web/context/assistant";
+import { usePalette } from "#web/context/palette";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
@@ -40,7 +43,7 @@ import {
   useMarkReadMutation,
   useMuteThreadMutation
 } from "#web/lib/data/notifications";
-import { membershipsQuery } from "#web/lib/data/people";
+import { ASSISTANT_PROFILE, membershipsQuery } from "#web/lib/data/people";
 import { formatRelativeTime } from "#web/lib/primitives";
 import {
   getSearchNavigationTarget,
@@ -50,12 +53,20 @@ import {
 import { schemaDraftQuery } from "#web/lib/data/schema-versions";
 import { COMMENTS_PANEL_ID, useComments } from "../comments/context";
 import { DeleteThreadDialog } from "../comments/delete-thread-dialog";
-import { getOwnSuggestions, mapThread, toSuggestionInput } from "../comments/mapping";
+import {
+  getOwnSuggestions,
+  keepPrivateComments,
+  mapThread,
+  toSuggestionInput
+} from "../comments/mapping";
 import { CollaborativeEditorPane } from "../editor/collaborative-editor-pane";
 import type { DocumentLoadState } from "../editor/document-load-state";
+import { createGhostText } from "../editor/ghost-text";
+import { AssistantPrompt } from "./assistant-prompt";
 import { createEditorPeople } from "../editor/people";
 import { RIGHT_SIDE_PANEL_PARAM } from "../panel-navigation";
 import { DEFAULT_RIGHT_SIDE_PANEL_WIDTH } from "../right-side-panel";
+import { useSchemaActions } from "../side-panel/explorer/schema-actions";
 
 interface MappedThread {
   /** The loaded thread as JSON, to tell when it changes. */
@@ -77,6 +88,9 @@ const EditorPane: Component = () => {
   const notify = useNotify();
   const { layout, setLayout } = useLayout();
   const commentsPanel = useComments();
+  const assistant = useAssistant();
+  const { confirmProposal } = useSchemaActions();
+  const palette = usePalette();
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -95,6 +109,7 @@ const EditorPane: Component = () => {
   const [members, setMembers] = createSignal(new Map<string, Member>());
   const [threadDeletion, setThreadDeletion] = createSignal<CommentThread | null>(null);
   const [deletingThread, setDeletingThread] = createSignal(false);
+  const [answeringThreadIDs, setAnsweringThreadIDs] = createSignal<string[]>([]);
   const createCommentAction = <T, R extends CommentThread | void>(
     action: (input: T) => Promise<R>,
     error: string,
@@ -147,6 +162,18 @@ const EditorPane: Component = () => {
   const deleteComment = createCommentAction(
     (id: string) => client.comments.delete({ id }),
     "Failed to delete the comment"
+  );
+  const shareComment = createCommentAction(
+    (id: string) => client.comments.share({ id }),
+    "Failed to share the comment"
+  );
+  const applyProposal = createCommentAction(
+    (id: string) => client.comments.applyProposal({ id }),
+    "Failed to apply the changes"
+  );
+  const dismissProposal = createCommentAction(
+    (id: string) => client.comments.dismissProposal({ id }),
+    "Failed to dismiss the changes"
   );
   const resolveThread = createCommentAction(
     (id: string) => client.comments.resolve({ id, resolved: true }),
@@ -218,13 +245,17 @@ const EditorPane: Component = () => {
     setCommentThreads(threads);
     query.set(commentThreadsQuery.keyFor(entryID), threads);
   };
-  const putCommentThread = (thread: CommentThread) => {
+  const putCommentThread = (thread: CommentThread, complete = false) => {
     changeCommentThreads(thread.entryID, (threads) => {
       const isNew = !threads.some(({ id }) => id === thread.id);
 
       return isNew
         ? [...threads, thread]
-        : threads.map((current) => (current.id === thread.id ? thread : current));
+        : threads.map((current) => {
+            if (current.id !== thread.id) return current;
+
+            return complete ? thread : keepPrivateComments(thread, current);
+          });
     });
   };
   const loadedCommentThreads = createAsync(async () => {
@@ -276,7 +307,10 @@ const EditorPane: Component = () => {
 
     return canSuggest && !commentsPanel.loading() && (commentsPanel.suggesting() ?? !canUpdate());
   };
+  const assistantID = createMemo(() => currentWorkspace()?.assistant.memberID);
   const getAuthorName = (authorID: string | null) => {
+    if (authorID && authorID === assistantID()) return ASSISTANT_PROFILE.name;
+
     const profile = members().get(authorID ?? "")?.profile;
 
     return profile ? profile.name || profile.email : "Former member";
@@ -311,7 +345,7 @@ const EditorPane: Component = () => {
   const mapEditorThread = (thread: CommentThread) => {
     return mapThread(thread, {
       getMemberName: getAuthorName,
-      getMemberImage: (authorID) => members().get(authorID ?? "")?.profile.image ?? undefined,
+      getMemberImage: (authorID) => people.get(authorID ?? "")?.image,
       isOwn: ({ authorID }) => isOwnComment(authorID),
       canResolve: canResolve()
     });
@@ -319,6 +353,7 @@ const EditorPane: Component = () => {
   // Unchanged threads keep their object, so they don't redraw.
   const mappingContext = createMemo(() => ({
     members: members(),
+    assistantID: assistantID(),
     ownMemberID: ownMemberID(),
     canResolve: canResolve()
   }));
@@ -396,6 +431,12 @@ const EditorPane: Component = () => {
       if (thread) setThreadDeletion(thread);
       else await deleteComment(id);
     },
+    share: shareComment,
+    applyProposal: async ({ id, proposal }) => {
+      if (proposal && (await confirmProposal(proposal))) await applyProposal(id);
+    },
+    dismissProposal,
+    isAnswering: (threadID) => answeringThreadIDs().includes(threadID),
     resolve: resolveThread,
     reopen: reopenThread,
     apply: applyInEditor,
@@ -437,6 +478,38 @@ const EditorPane: Component = () => {
         changeCommentThreads(entryID, (threads) => threads.filter(({ id }) => id !== threadID));
       }
     };
+  });
+  const editorAssistant = createMemo((): EditorAssistant | undefined => {
+    if (!palette.available()) return undefined;
+
+    return {
+      name: ASSISTANT_PROFILE.name,
+      get opened() {
+        return Boolean(palette.target());
+      },
+      open: palette.openPrompt,
+      close: palette.closePrompt,
+      prompt: AssistantPrompt
+    };
+  });
+  const ghostText = createMemo(() => {
+    const entryID = availableEntryID();
+
+    return palette.available() && entryID && canUpdate()
+      ? createGhostText(entryID, notify)
+      : undefined;
+  });
+  const editorPrompt = () => {
+    const isAsking = Boolean(palette.target());
+
+    return availableEntryID() && canUpdate() && !isAsking ? assistant.editorPrompt() : undefined;
+  };
+  const contentReady = createMemo(() => {
+    const loadState = documentLoadState();
+
+    return Boolean(
+      loadState?.editorReady && (loadState.initialSyncComplete || loadState.hasLocalSnapshot)
+    );
   });
   const deleteThread = async () => {
     const thread = threadDeletion();
@@ -508,8 +581,9 @@ const EditorPane: Component = () => {
     // Live, as suggestions that no longer apply resolve before the server's copy does.
     const thread = liveThreads().find(({ id }) => id === threadID);
     const isPanelShown = commentsPanel.panelOpened() || commentsPanel.mobile();
-    // The editor shows no resolved or orphaned threads, so the panel opens for them.
-    const isPanelOnly = thread?.resolved || thread?.status === "orphaned";
+    const isOnEntry = thread && !thread.blockID && !thread.quote && !thread.suggestion;
+    // The editor shows only open threads with a place in the text.
+    const isPanelOnly = thread?.resolved || thread?.status === "orphaned" || isOnEntry;
 
     if (isPanelOnly && !isPanelShown) {
       setSearchParams({ [RIGHT_SIDE_PANEL_PARAM]: COMMENTS_PANEL_ID }, { replace: true });
@@ -546,7 +620,19 @@ const EditorPane: Component = () => {
   });
   onCleanup(
     subscribeToUpdates((event) => {
-      if (event.action === "comment-thread:update") putCommentThread(event.data);
+      if (event.action === "comment-thread:update") {
+        putCommentThread(event.data, Boolean(event.recipientID));
+      }
+
+      if (event.action === "assistant-run:update") {
+        const { threadID, running } = event.data;
+
+        setAnsweringThreadIDs((ids) => {
+          const others = ids.filter((id) => id !== threadID);
+
+          return running ? [...others, threadID] : others;
+        });
+      }
 
       if (event.action === "comment-thread:delete") {
         const { id, entryID } = event.data;
@@ -557,7 +643,14 @@ const EditorPane: Component = () => {
   );
   // Events are missed while offline.
   createEffect(
-    on(content.offline, (offline) => !offline && revalidateCommentThreads(), { defer: true })
+    on(
+      content.offline,
+      (offline) => {
+        if (offline) setAnsweringThreadIDs([]);
+        else void revalidateCommentThreads();
+      },
+      { defer: true }
+    )
   );
 
   // Read in an effect, so that loading the schema doesn't suspend the editor.
@@ -593,18 +686,35 @@ const EditorPane: Component = () => {
   });
   createEffect(() => {
     const editor = editorInstance();
-    const loadState = documentLoadState();
+    const isStart = assistant.promptStep() === "write_line";
+    const startID = currentWorkspace()?.exampleCollectionID;
+    const collectionID = content.entries.get({ entryID: availableEntryID() ?? "" })?.collectionID;
+    const isStartEntry = Boolean(collectionID) && collectionID === startID;
+
+    if (!editor || !isStart || !isStartEntry || !contentReady()) return;
+
+    // Never takes the focus from another input.
+    const timeout = setTimeout(() => {
+      const { lastChild } = editor.state.doc;
+      const endsWithEmptyLine = lastChild?.type.name === "paragraph" && !lastChild.content.size;
+
+      if (!endsWithEmptyLine || document.activeElement !== document.body) return;
+
+      editor.commands.focus("end", { scrollIntoView: false });
+    });
+
+    onCleanup(() => clearTimeout(timeout));
+  });
+  createEffect(() => {
+    const editor = editorInstance();
     const target = getSearchNavigationTarget(location.state);
-    const contentReady = Boolean(
-      loadState?.editorReady && (loadState.initialSyncComplete || loadState.hasLocalSnapshot)
-    );
 
     if (
       !editor ||
       !target ||
       target === handledSearchTarget() ||
       target.entryID !== selectedEntryID() ||
-      !contentReady
+      !contentReady()
     ) {
       return;
     }
@@ -629,6 +739,10 @@ const EditorPane: Component = () => {
         editable={editable()}
         comments={comments()}
         suggesting={editorSuggesting()}
+        ghostText={palette.target() ? undefined : ghostText()}
+        prompt={editorPrompt()}
+        onBlockAdd={() => assistant.completeStep("add_block")}
+        assistant={editorAssistant()}
         people={people}
         schemaFields={schemaFields()}
         loading={loading()}
@@ -660,20 +774,41 @@ const EditorPane: Component = () => {
             );
           };
 
+          const trackLine = () => {
+            const entryID = availableEntryID();
+            const { parent } = editor.state.selection.$from;
+
+            if (!editor.isFocused || !entryID || parent.type.name !== "paragraph") return;
+
+            assistant.trackLine({ entryID, text: parent.textContent });
+          };
+          const trackFocus = (event: FocusEvent) => {
+            assistant.setEditorFocused(event.type === "focusin");
+          };
+          const { dom } = editor.view;
+
           let updateTimer: ReturnType<typeof setTimeout> | undefined;
           let firstChange: number | undefined;
 
           setEditorInstance(editor);
           setLiveDocument(editor.state.doc);
           editor.on("update", update);
+          editor.on("update", trackLine);
+          assistant.setEditorFocused(dom.contains(document.activeElement));
+          dom.addEventListener("focusin", trackFocus);
+          dom.addEventListener("focusout", trackFocus);
 
           return () => {
             clearTimeout(updateTimer);
             editor.off("update", update);
+            editor.off("update", trackLine);
+            dom.removeEventListener("focusin", trackFocus);
+            dom.removeEventListener("focusout", trackFocus);
 
             if (editorInstance() === editor) {
               setEditorInstance(null);
               setLiveDocument(null);
+              assistant.setEditorFocused(false);
             }
           };
         }}

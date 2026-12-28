@@ -2,7 +2,8 @@ const EDITOR_MENU_Z_INDEX = {
   dragHandle: 10,
   blockMenu: 20,
   slashMenu: 30,
-  bubbleMenu: 40
+  bubbleMenu: 40,
+  suggestionMenu: 50
 } as const;
 const BLOCK_CONTROL_HIDE_DELAY = 50;
 /** The controls move to another block after it, so they don't jump while the pointer passes by. */

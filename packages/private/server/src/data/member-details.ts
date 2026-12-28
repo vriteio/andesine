@@ -2,7 +2,7 @@ import { memberships, roles, users, type DatabaseClient } from "@andesine/server
 import { toMembershipID, toRoleID, toUUID, toUserID } from "@andesine/contracts/primitives";
 import { type Membership } from "@andesine/contracts/entities";
 import { type MemberDetails } from "@andesine/contracts/memberships";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 interface MemberDetailsRow {
   id: string;
@@ -23,7 +23,8 @@ const memberDetailsColumns = {
   id: memberships.id,
   userID: memberships.userID,
   roleID: memberships.roleID,
-  kind: memberships.kind,
+  // The assistant isn't listed or managed.
+  kind: sql<Membership["kind"]>`${memberships.kind}`,
   lastActiveAt: memberships.lastActiveAt,
   deactivatedAt: memberships.deactivatedAt,
   accessRequestedAt: memberships.accessRequestedAt,

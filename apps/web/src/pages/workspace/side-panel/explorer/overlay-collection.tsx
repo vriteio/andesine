@@ -105,7 +105,7 @@ const OverlayCollection: Component<OverlayCollectionProps> = (props) => {
           count > 1 ? `Revert pending changes for ${count} collections` : "Revert pending changes",
         icon: "i-lucide:undo-2",
         disabled: publishingActions.revertPending(),
-        onClick: () => publishingActions.openRevert(target)
+        onClick: () => publishingActions.openRevert(target, () => setSelection([]))
       });
     }
 

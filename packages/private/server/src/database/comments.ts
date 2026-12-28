@@ -1,3 +1,4 @@
+import type { CommentProposal } from "@andesine/contracts/entities";
 import type { ContentNode } from "@andesine/document";
 import { eq, isNull, or, sql } from "drizzle-orm";
 import {
@@ -24,6 +25,15 @@ interface CommentSuggestionData {
   /** A suggested entry title; its block patch is empty. */
   title?: { base: string; suggested: string };
 }
+
+interface CommentProposalData extends Omit<CommentProposal, "changes"> {
+  changes: CommentProposalChange[];
+}
+
+type CommentProposalChange = CommentProposal["changes"][number] & {
+  input: Record<string, unknown>;
+  schemaHash?: string | null;
+};
 
 const commentThreads = pgTable(
   "comment_threads",
@@ -74,7 +84,11 @@ const comments = pgTable(
     threadID: uuid("thread_id").notNull(),
     authorID: uuid("author_id"),
     visitorID: uuid("visitor_id").references(() => visitors.id, { onDelete: "set null" }),
+    onBehalfOfID: uuid("on_behalf_of_id"),
+    /** Null for all readers of the entry. */
+    visibleToID: uuid("visible_to_id"),
     content: text("content").notNull(),
+    proposal: jsonb("proposal").$type<CommentProposalData>(),
     mentionIDs: uuid("mention_ids").array().notNull().default([]),
     ...timestamps
   },
@@ -89,6 +103,16 @@ const comments = pgTable(
       columns: [table.authorID],
       foreignColumns: [memberships.id]
     }).onDelete("set null"),
+    foreignKey({
+      name: "comments_on_behalf_of_fk",
+      columns: [table.onBehalfOfID],
+      foreignColumns: [memberships.id]
+    }).onDelete("set null"),
+    foreignKey({
+      name: "comments_visible_to_fk",
+      columns: [table.visibleToID],
+      foreignColumns: [memberships.id]
+    }).onDelete("cascade"),
     index("comments_workspace_thread_idx").on(table.workspaceID, table.threadID),
     index("comments_visitor_id_idx").on(table.visitorID)
   ]
@@ -102,4 +126,4 @@ const isThreadUpdatedAt = (updatedAt: Date) => {
 };
 
 export { comments, commentThreads, isThreadOpen, isThreadUpdatedAt };
-export type { CommentSuggestionData };
+export type { CommentProposalChange, CommentProposalData, CommentSuggestionData };

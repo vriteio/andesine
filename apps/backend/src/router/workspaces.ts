@@ -49,12 +49,9 @@ const workspacesRouter = handlers.router({
     return newWorkspace;
   }),
   update: authorizedHandlers.update.handler(async ({ context, input }) => {
-    if (input.name === undefined) return;
+    await Workspaces.update({ ...input, auth: context.auth });
 
-    await Workspaces.update({
-      auth: context.auth,
-      name: input.name
-    });
+    if (input.name === undefined) return;
 
     emitWorkspaceStateEvent(context.auth.workspaceID, {
       action: "workspace:update",

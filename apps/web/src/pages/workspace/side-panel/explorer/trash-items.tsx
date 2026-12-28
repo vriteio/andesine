@@ -214,7 +214,7 @@ const TrashDeleteDialog: Component = () => {
       description={<>These items, and everything deleted with them, will be removed for good.</>}
       affected={(trash.deleting() ?? []).map((item) => ({
         id: item.id,
-        icon: item.kind === "entry" ? "i-lucide:file-text" : "i-lucide:folder",
+        icon: item.kind === "entry" ? "i-lucide:file-text" : "i-material-symbols:folder-rounded",
         label: item.name
       }))}
       warning="This can't be undone."

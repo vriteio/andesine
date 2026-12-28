@@ -5,6 +5,7 @@ import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/s
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorLinks } from "#editor/client-types";
 import { isCursorInLink } from "#editor/lib";
+import { hasAssistantTarget } from "./assistant-target";
 import {
   BOUNDARY_CURSOR_ACTIVE_CLASS,
   createBoundaryCursor,
@@ -136,7 +137,9 @@ const Links = Extension.create<LinksOptions>({
     const options = this.options;
     // The icon of the link with the cursor in it shows as active, e.g. in a gradient.
     const withActiveLinkIcon = (state: EditorState, decorations: DecorationSet) => {
-      const range = isCursorInLink(editor)
+      // The assistant's prompt can leave the cursor at the end of a link.
+      const isActive = isCursorInLink(editor) && !hasAssistantTarget(state);
+      const range = isActive
         ? getMarkRange(state.selection.$from, state.schema.marks.link)
         : undefined;
       const icon =

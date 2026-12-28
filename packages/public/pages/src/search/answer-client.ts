@@ -58,6 +58,9 @@ const groupAnswerSources = (sources: AnswerSource[]): AnswerSourceGroup[] => {
 
   return [...groups.values()];
 };
+const getCitedSources = (text: string, sources: AnswerSource[]): AnswerSource[] => {
+  return sources.filter(({ id }) => text.includes(`[${id}]`));
+};
 const readLines = async function* (body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -161,14 +164,18 @@ const createAnswerClient = (context: AnswersContext): AnswerClient => {
         : readServerEvents(context, question, history, signal);
 
       let answer: Answer = { text: "", sources: [], sourcesReceived: false };
+      let sources: AnswerSource[] = [];
 
       for await (const event of events) {
         if (event.type === "error") throw new Error(event.error);
 
         if (event.type === "sources") {
-          answer = { ...answer, sources: event.sources, sourcesReceived: true };
+          sources = event.sources;
+          answer = { ...answer, sourcesReceived: true };
         } else if (event.type === "textDelta") {
-          answer = { ...answer, text: answer.text + event.text };
+          const text = answer.text + event.text;
+
+          answer = { ...answer, text, sources: getCitedSources(text, sources) };
         } else {
           answer = { text: event.answer, sources: event.sources, sourcesReceived: true };
         }

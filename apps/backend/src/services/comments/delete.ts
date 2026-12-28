@@ -7,14 +7,16 @@ import {
   type CommentTarget,
   fetchCommentThread,
   isCommentAuthor,
+  isVisibleTo,
   resolveCommentTarget,
   writeCommentChange
 } from "#backend/lib/comments";
-import { withAuthorization } from "#backend/lib/policy";
+import { getViewerID, withAuthorization } from "#backend/lib/policy";
 
 interface DeleteCommentResult {
   deleted?: { id: string; entryID: string };
   thread?: CommentThread;
+  recipientID?: string;
 }
 
 const deleteComment = withAuthorization<{ id: string }, CommentTarget, DeleteCommentResult>(
@@ -30,8 +32,14 @@ const deleteComment = withAuthorization<{ id: string }, CommentTarget, DeleteCom
     }
   },
   async ({ auth, authorization, database, resolved, workspaceID }) => {
+    const isPrivate = resolved.visibleToID !== null;
+
+    if (isPrivate && !isVisibleTo(auth, resolved)) {
+      throw new ORPCError("NOT_FOUND", { message: "Comment not found" });
+    }
+
     const canDeleteOwn =
-      isCommentAuthor(auth, resolved) &&
+      (isPrivate || isCommentAuthor(auth, resolved)) &&
       authorization.canEntry(resolved.collectionID, "comment:create");
     const canDeleteAny = authorization.canEntry(resolved.collectionID, "comment:resolve");
 
@@ -51,13 +59,17 @@ const deleteComment = withAuthorization<{ id: string }, CommentTarget, DeleteCom
     await writeCommentChange(database, workspaceID, resolved, async (transaction) => {
       // Others' replies need the resolve permission; checked under the lock that replies also take.
       if (isFirst && !canDeleteAny) {
+        // The assistant's replies to the author don't count as others'.
+        const isForOther = resolved.authorID
+          ? or(isNull(comments.onBehalfOfID), ne(comments.onBehalfOfID, resolved.authorID))
+          : undefined;
         const isOtherAuthor = resolved.visitorID
           ? or(isNull(comments.visitorID), ne(comments.visitorID, resolved.visitorID))
           : or(isNull(comments.authorID), ne(comments.authorID, resolved.authorID!));
         const [otherReply] = await transaction
           .select({ id: comments.id })
           .from(comments)
-          .where(and(eq(comments.threadID, resolved.threadID), isOtherAuthor))
+          .where(and(eq(comments.threadID, resolved.threadID), isOtherAuthor, isForOther))
           .limit(1);
 
         if (otherReply) {
@@ -70,6 +82,8 @@ const deleteComment = withAuthorization<{ id: string }, CommentTarget, DeleteCom
       await (isFirst
         ? transaction.delete(commentThreads).where(eq(commentThreads.id, resolved.threadID))
         : transaction.delete(comments).where(eq(comments.id, resolved.commentID)));
+
+      if (isPrivate) return null;
 
       return {
         key: resolved.commentID,
@@ -90,7 +104,12 @@ const deleteComment = withAuthorization<{ id: string }, CommentTarget, DeleteCom
       };
     }
 
-    return { thread: await fetchCommentThread(database, workspaceID, resolved.threadID) };
+    const viewerID = isPrivate ? getViewerID(auth) : undefined;
+
+    return {
+      recipientID: viewerID,
+      thread: await fetchCommentThread(database, workspaceID, resolved.threadID, viewerID)
+    };
   }
 );
 

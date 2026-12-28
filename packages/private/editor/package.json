@@ -14,6 +14,10 @@
       "types": "./src/ui/comments/thread-card.tsx",
       "default": "./src/ui/comments/thread-card.tsx"
     },
+    "./prompt": {
+      "types": "./src/ui/prompt/index.ts",
+      "default": "./src/ui/prompt/index.ts"
+    },
     "./highlight-code": {
       "types": "./src/lib/highlight-code.ts",
       "default": "./src/lib/highlight-code.ts"

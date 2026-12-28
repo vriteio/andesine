@@ -6,6 +6,7 @@ const commentThreadEventType = z.union([
   z.object({
     action: z.literal("comment-thread:update"),
     memberID: id().optional(),
+    recipientID: id().optional(),
     data: commentThreadType
   }),
   z.object({

@@ -64,14 +64,21 @@ const trashContract = baseContract.prefix("/trash").router({
     .route({
       summary: "Restore from the trash",
       description:
-        "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.",
+        "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number. When the schema changed since the delete, a restore can start a schema migration, which needs confirmedDataLoss.",
       tags: ["trash"],
       method: "POST",
       path: "/restore"
     })
     .meta({ example: { ids: ["ent_example"] } })
     .meta({ required: { session: true, key: ["entries", "collections"] } })
-    .input(trashIDsType)
+    .input(
+      trashIDsType.extend({
+        confirmedDataLoss: z
+          .boolean()
+          .default(false)
+          .describe("Confirmation that a schema migration caused by the restore can remove content")
+      })
+    )
     .output(z.void()),
   delete: authenticatedContract
     .route({

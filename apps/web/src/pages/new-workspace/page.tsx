@@ -51,7 +51,7 @@ const NewWorkspacePage: Component = () => {
       const workspace = await createWorkspaceMutation.mutateAsync({ name: trimmedName });
 
       await revalidate("workspaces");
-      navigate(`/${workspace.id}/`, { replace: true });
+      navigate(`/auth/welcome?workspaceID=${workspace.id}`, { replace: true });
     } catch {
       setError("Failed to create workspace");
     }
