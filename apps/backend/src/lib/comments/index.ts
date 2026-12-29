@@ -72,6 +72,7 @@ interface CommentTarget extends CommentThreadTarget {
   commentID: string;
   authorID: string | null;
   visitorID: string | null;
+  onBehalfOfID: string | null;
   visibleToID: string | null;
 }
 
@@ -89,6 +90,11 @@ const toProposal = ({ state, error, changes }: CommentProposalData): CommentProp
   state,
   error,
   changes: changes.map(({ input: _input, schemaHash: _hash, ...change }) => change)
+});
+/** For visitors, as proposals can have email addresses and paths. */
+const hideProposals = (thread: CommentThread): CommentThread => ({
+  ...thread,
+  comments: thread.comments.map((comment) => ({ ...comment, proposal: null }))
 });
 const mapComment = (row: CommentRow, visitorsByID: Map<string, Visitor>): Comment => ({
   id: toCommentID(row.id),
@@ -461,6 +467,7 @@ const resolveCommentTarget = async (
       commentID: comments.id,
       authorID: comments.authorID,
       visitorID: comments.visitorID,
+      onBehalfOfID: comments.onBehalfOfID,
       visibleToID: comments.visibleToID
     })
     .from(comments)
@@ -489,6 +496,7 @@ const resolveCommentTarget = async (
 export {
   fetchCommentThread,
   fetchCommentThreads,
+  hideProposals,
   resolveCommentEntry,
   resolveCommentTarget,
   readEntryDocument,

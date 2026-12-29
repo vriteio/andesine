@@ -48,7 +48,11 @@ const STEP_LABELS: Record<string, string> = {
   search_images: "Searching images",
   list_comments: "Reading comments",
   list_versions: "Looking at versions",
+  list_shares: "Looking at shares",
+  get_publish_status: "Looking for unpublished changes",
+  get_settings_page: "Looking for the settings",
   add_comment: "Commenting",
+  update_comment: "Commenting",
   resolve_comment: "Resolving comments"
 };
 const TARGET_STEP_LABELS: Record<string, string> = {
@@ -61,19 +65,27 @@ const TARGET_STEP_LABELS: Record<string, string> = {
   suggest_edit: "Suggesting edits",
   move: "Moving"
 };
-const COMMENT_TOOLS = ["add_comment", "suggest_edit"];
+const COMMENT_TOOLS = ["add_comment", "suggest_edit", "update_comment"];
 // Their results can include content that a thread's readers can't see.
-const MEMBER_TOOLS = ["list_channels", "list_members", "list_notifications"];
+const MEMBER_TOOLS = [
+  "list_channels",
+  "list_members",
+  "list_notifications",
+  "mark_notifications_read",
+  "get_publish_status",
+  "list_shares"
+];
 const CHANGE_TOOLS = ["create_collection", "create_entry", "edit_entry", "write_entry", "move"];
 
 const getResultText = ({ content }: CallToolResult): string => {
   return content.flatMap((item) => (item.type === "text" ? [item.text] : [])).join("\n");
 };
 const describeStep = (tool: string, input: unknown): string => {
-  const { id, entry, target, path, name, collection, query, url } = (input ?? {}) as Record<
+  const { id, entry, targets, path, name, collection, query, url } = (input ?? {}) as Record<
     string,
     unknown
   >;
+  const [target, ...others] = Array.isArray(targets) ? targets : [];
   const item = [id, entry, target, path, name].find((value) => typeof value === "string") as
     string | undefined;
   const label = TARGET_STEP_LABELS[tool];
@@ -89,6 +101,7 @@ const describeStep = (tool: string, input: unknown): string => {
   }
 
   if (!item || item.startsWith("/.")) return "Working";
+  if (others.length) return `${label}: ${others.length + 1} items`;
 
   return `${label}: ${item.split("/").filter(Boolean).pop() ?? "content"}`;
 };
@@ -169,14 +182,18 @@ const connectAssistantTools = async ({
 
     return (await loadHiddenScope(db, workspaceID)).getHiddenCollection(toUUID(id)) === ".Agent";
   };
-  const recordChange = async (tool: string, { structuredContent }: CallToolResult) => {
-    const id = structuredContent?.id;
-    const isRecorded = changes.some((change) => change.id === id);
+  const recordChange = async (tool: string, { structuredContent = {} }: CallToolResult) => {
+    if (!CHANGE_TOOLS.includes(tool)) return;
 
-    if (!CHANGE_TOOLS.includes(tool) || typeof id !== "string" || isRecorded) return;
-    if (await isAgentNote(id)) return;
+    const items = (structuredContent.moved ?? [structuredContent]) as Array<{ id?: unknown }>;
 
-    changes.push({ tool, id, versionID: versionIDs.get(id) ?? null });
+    for (const { id } of items) {
+      const isRecorded = changes.some((change) => change.id === id);
+
+      if (typeof id !== "string" || isRecorded || (await isAgentNote(id))) continue;
+
+      changes.push({ tool, id, versionID: versionIDs.get(id) ?? null });
+    }
   };
   const callTool = async (
     name: string,

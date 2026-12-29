@@ -12,9 +12,11 @@ import {
   type ToolContext
 } from "./context";
 import { commentReadTools, commentWriteTools } from "./tools/comments";
-import { publishTools } from "./tools/publish";
+import { publishReadTools, publishTools } from "./tools/publish";
 import { readTools } from "./tools/read";
 import { schemaTools } from "./tools/schema";
+import { settingsTools } from "./tools/settings";
+import { shareTools } from "./tools/shares";
 import { writeTools } from "./tools/write";
 import { createUploadTool, type ReadLocalFile } from "./tools/upload";
 import { registerWorkspaceElements, resources, type ResourceName } from "./resources";
@@ -56,7 +58,10 @@ type ToolName =
   | keyof typeof readTools
   | keyof typeof writeTools
   | keyof typeof schemaTools
+  | keyof typeof publishReadTools
   | keyof typeof publishTools
+  | keyof typeof shareTools
+  | keyof typeof settingsTools
   | keyof typeof commentReadTools
   | keyof typeof commentWriteTools
   | "list_workspaces"
@@ -75,6 +80,8 @@ const TOOL_PERMISSIONS: Record<ToolName, string[]> = {
   get_migration: ["read:collections"],
   list_versions: ["read:versions", "read:collections"],
   list_channels: ["read:publishing"],
+  get_publish_status: ["read:publishing"],
+  get_settings_page: [],
   create_collection: ["collections"],
   create_entry: ["entries"],
   edit_entry: ["entries"],
@@ -86,16 +93,24 @@ const TOOL_PERMISSIONS: Record<ToolName, string[]> = {
   revert_version: ["versions", "collections"],
   publish: ["publishing"],
   unpublish: ["publishing"],
+  discard_changes: ["entries"],
+  list_shares: ["sharing"],
+  share_entry: ["sharing"],
+  remove_share: ["sharing"],
   list_comments: ["read:entries"],
   list_members: ["read:memberships"],
   list_notifications: ["read:entries"],
+  mark_notifications_read: ["read:entries"],
   add_comment: ["comments"],
   suggest_edit: ["comments"],
+  update_comment: ["comments"],
+  delete_comment: ["comments"],
   resolve_comment: ["entries"],
   apply_suggestion: ["entries"],
   upload_image: ["entries"]
 };
 const SEARCH_TOOLS = ["search", "search_images"];
+const NOTIFICATION_TOOLS = ["list_notifications", "mark_notifications_read"];
 const RESOURCE_PERMISSIONS: Record<ResourceName, string[]> = {
   workspace: ["read:collections"],
   entries: ["read:entries"],
@@ -140,7 +155,11 @@ const TOOL_GROUPS = [
   { tools: commentReadTools, writes: false },
   { tools: commentWriteTools, writes: true },
   { tools: schemaTools, writes: true },
-  { tools: publishTools, writes: true }
+  { tools: publishReadTools, writes: false },
+  { tools: publishTools, writes: true },
+  // Reading shares needs the permission to share.
+  { tools: shareTools, writes: true },
+  { tools: settingsTools, writes: false }
 ];
 
 const isAllowed = (required: string[], permissions?: string[]): boolean => {
@@ -327,7 +346,7 @@ const createMCPServer = async (options: CreateMCPServerOptions): Promise<McpServ
         options.tools?.includes(name as ToolName) === false ||
         !isAllowed(TOOL_PERMISSIONS[name as ToolName], permissions) ||
         (SEARCH_TOOLS.includes(name) && !isAllowed(["read:collections"], permissions)) ||
-        (identity.type === "key" && name === "list_notifications");
+        (identity.type === "key" && NOTIFICATION_TOOLS.includes(name));
       const canHold = options.hold && writes;
 
       if (hidden) continue;

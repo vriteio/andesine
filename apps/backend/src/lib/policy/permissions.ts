@@ -21,6 +21,7 @@ const MCP_KEY_PERMISSIONS = new Set<KeyPermission>([
   "publishing",
   "read:entries",
   "comments",
+  "sharing",
   "read:collections",
   "read:versions",
   "read:publishing"
@@ -35,8 +36,10 @@ const ASSISTANT_KEY_PERMISSIONS = new Set<KeyPermission>([
   "read:collections",
   "read:versions"
 ]);
-// Not limited to what a thread's readers can read.
+// Not limited to what a thread's readers can read. Shares have no read permission of their own;
+// the assistant's tools hold every change of them for a person's confirmation.
 const ASSISTANT_FULL_ACCESS_PERMISSIONS = new Set<KeyPermission>([
+  "sharing",
   "read:memberships",
   "read:publishing"
 ]);

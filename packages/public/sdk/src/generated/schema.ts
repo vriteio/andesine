@@ -29878,6 +29878,8 @@ export interface operations {
               createdAt: string;
               /** @description Visitors who opened the share */
               visitors: number;
+              /** @description Doesn't work, as the workspace turned off shares of its kind */
+              paused: boolean;
             }[];
           };
         };
@@ -30462,6 +30464,8 @@ export interface operations {
                 createdAt: string;
                 /** @description Visitors who opened the share */
                 visitors: number;
+                /** @description Doesn't work, as the workspace turned off shares of its kind */
+                paused: boolean;
               }[];
             }[];
             pagination: components["schemas"]["Pagination"];

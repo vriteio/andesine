@@ -10,7 +10,12 @@ import {
   type ToolContext
 } from "../context";
 import { getEntryNotePath } from "@andesine/contracts/content";
-import { getSchemaFieldName, type ResolvedSchemaField } from "@andesine/contracts/schema";
+import {
+  getSchemaFieldKey,
+  getSchemaFieldName,
+  type ResolvedSchemaField
+} from "@andesine/contracts/schema";
+import { propertyFilterType } from "@andesine/contracts/search";
 import { getHeadings, getSections } from "./sections";
 
 interface TreeCollection {
@@ -51,9 +56,16 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
     {
       title: "Search content",
       description:
-        "Searches the workspace and returns matching entries with snippets. Use fetch with a result id to read an entry.",
+        "Searches the workspace and returns matching entries with snippets. Use fetch with a result id to read an entry. filters limits the results by property, and works without a query, for example to list the entries with one status; get_schema has the properties and their options.",
       inputSchema: {
-        query: z.string().min(1).max(500).describe("Search query"),
+        query: z.string().max(500).default("").describe("Search query; can be empty with filters"),
+        filters: z
+          .array(propertyFilterType)
+          .max(20)
+          .default([])
+          .describe(
+            "Conditions on properties, which must all match. key is the property's name. kind is text for text, url, select, multi-select and people (by name), boolean for a checkbox, else number or date"
+          ),
         semantic: z
           .boolean()
           .optional()
@@ -68,11 +80,20 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
       },
       annotations: { ...readAnnotations, title: "Search content" }
     },
-    runTool(async ({ query, semantic, scope, channel, collection, limit }) => {
+    runTool(async ({ query, filters, semantic, scope, channel, collection, limit }) => {
+      const hasQuery = Boolean(query.trim());
+
+      if (!hasQuery && !filters.length) throw new Error("Set query, filters, or both");
+
       const input = {
         query,
+        filters: filters.map((filter) => ({
+          ...filter,
+          key: getSchemaFieldKey({ kind: "property", label: filter.key })
+        })),
         limit,
-        semantic: semantic ?? context.semanticSearch,
+        // There is no meaning to search for without a query.
+        semantic: hasQuery && (semantic ?? context.semanticSearch),
         ...(collection ? collectionTarget(collection) : {})
       };
       const { results } =

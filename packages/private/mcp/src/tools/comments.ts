@@ -1,11 +1,23 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CODE_SPAN_PATTERN } from "@andesine/document";
 import * as z from "zod";
-import { entryURL, resolveEntryID, runTool, type ToolContext } from "../context";
+import {
+  entryURL,
+  resolveEntryID,
+  runTool,
+  type AndesineClient,
+  type ToolContext
+} from "../context";
 
 type CommentThread = Awaited<ReturnType<ToolContext["client"]["comments"]["list"]>>["data"][number];
 type Member = Awaited<ReturnType<ToolContext["client"]["memberships"]["list"]>>["data"][number];
 
+const contentSchema = z
+  .string()
+  .min(1)
+  .describe(
+    "Text of the comment, in Markdown: **bold**, _italic_, ~~strike~~, `code`, [links](url), @[email] mentions"
+  );
 const EMAIL_MENTION_PATTERN = /@\[([^\]\s@]+@[^\]\s]+)\]/g;
 const entrySchema = z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)");
 const readAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
@@ -82,6 +94,23 @@ const resolveMentions = async (context: ToolContext, content: string): Promise<s
     })
     .join("");
 };
+const findComment = async (client: AndesineClient, entryID: string, commentID: string) => {
+  let cursor: string | undefined;
+
+  do {
+    const { data, pagination } = await client.comments.list({ entryID, cursor, limit: 100 });
+
+    for (const thread of data) {
+      const comment = thread.comments.find(({ id }) => id === commentID);
+
+      if (comment) return { comment, deletesThread: thread.comments[0].id === commentID };
+    }
+
+    cursor = pagination.nextCursor ?? undefined;
+  } while (cursor);
+
+  throw new Error(`The entry has no comment ${commentID}`);
+};
 const registerListComments = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "list_comments",
@@ -125,12 +154,7 @@ const registerAddComment = (server: McpServer, context: ToolContext) => {
       inputSchema: {
         entry: entrySchema.optional().describe("Entry for a new thread"),
         thread: z.string().optional().describe("Thread ID (cth_...) to reply to"),
-        content: z
-          .string()
-          .min(1)
-          .describe(
-            "Text of the comment, in Markdown: **bold**, _italic_, ~~strike~~, `code`, [links](url), @[email] mentions"
-          ),
+        content: contentSchema,
         quote: z.string().min(1).optional().describe("Text to comment on, for a new thread"),
         blockID: z.string().optional().describe("Block to comment on, for a new thread"),
         suggestion: z
@@ -201,6 +225,48 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
     })
   );
 };
+const registerUpdateComment = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "update_comment",
+    {
+      title: "Edit a comment",
+      description: "Replaces the text of your own comment. Its suggestion stays the same.",
+      inputSchema: {
+        comment: z.string().describe("Comment ID (cmt_...) from list_comments"),
+        content: contentSchema
+      },
+      annotations: { ...writeAnnotations, idempotentHint: true, title: "Edit a comment" }
+    },
+    runTool(async ({ comment, content }) => {
+      const body = { content: await resolveMentions(context, content) };
+
+      return mapThread(await context.client.comments.update({ ...body, id: comment }));
+    })
+  );
+};
+const registerDeleteComment = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "delete_comment",
+    {
+      title: "Delete a comment",
+      description:
+        "Deletes a comment for good; the first comment of a thread deletes the whole thread. To close a thread, use resolve_comment instead.",
+      inputSchema: {
+        entry: entrySchema,
+        comment: z.string().describe("Comment ID (cmt_...) from list_comments")
+      },
+      annotations: { ...writeAnnotations, destructiveHint: true, title: "Delete a comment" }
+    },
+    runTool(async ({ entry, comment }) => {
+      const entryID = await resolveEntryID(context, entry);
+      const { deletesThread } = await findComment(context.client, entryID, comment);
+
+      await context.client.comments.delete({ id: comment });
+
+      return { deleted: comment, threadDeleted: deletesThread };
+    })
+  );
+};
 const registerResolveComment = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "resolve_comment",
@@ -241,7 +307,7 @@ const registerListNotifications = (server: McpServer, context: ToolContext) => {
     {
       title: "List notifications",
       description:
-        "Lists your notifications, newest first: mentions, replies in your comment threads, your resolved threads and suggestions, and people properties you were added to. Use it to find what needs your attention; it marks nothing as read. Pass cursor from the previous page to continue.",
+        "Lists your notifications, newest first: mentions, replies in your comment threads, your resolved threads and suggestions, and people properties you were added to. Use it to find what needs your attention; it marks nothing as read; mark_notifications_read does. Pass cursor from the previous page to continue.",
       inputSchema: {
         unread: z.boolean().default(true).describe("Only unread notifications"),
         cursor: z.string().optional().describe("nextCursor from the previous page"),
@@ -260,6 +326,7 @@ const registerListNotifications = (server: McpServer, context: ToolContext) => {
       return {
         unreadCount,
         notifications: data.map((notification) => ({
+          id: notification.id,
           kind: notification.kind,
           entry: notification.entryID,
           entryName: notification.entryName,
@@ -274,6 +341,35 @@ const registerListNotifications = (server: McpServer, context: ToolContext) => {
         })),
         nextCursor: pagination.nextCursor ?? undefined
       };
+    })
+  );
+};
+const registerMarkNotificationsRead = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "mark_notifications_read",
+    {
+      title: "Mark notifications as read",
+      description:
+        "Marks your notifications as read: those in ids, those of a comment thread, or all of them. Set exactly one. Do it only when the person asks, or after you handled what they are about.",
+      inputSchema: {
+        ids: z.array(z.string()).min(1).max(100).optional().describe("IDs from list_notifications"),
+        thread: z.string().optional().describe("Thread ID (cth_...)"),
+        all: z.literal(true).optional()
+      },
+      annotations: {
+        ...writeAnnotations,
+        idempotentHint: true,
+        title: "Mark notifications as read"
+      }
+    },
+    runTool(async ({ ids, thread, all }) => {
+      if ([ids, thread, all].filter(Boolean).length !== 1) {
+        throw new Error("Set exactly one of ids, thread, and all");
+      }
+
+      await context.client.notifications.markRead({ ids, threadID: thread });
+
+      return { read: true };
     })
   );
 };
@@ -314,8 +410,11 @@ const commentReadTools = {
 const commentWriteTools = {
   add_comment: registerAddComment,
   suggest_edit: registerSuggestEdit,
+  update_comment: registerUpdateComment,
+  delete_comment: registerDeleteComment,
   resolve_comment: registerResolveComment,
-  apply_suggestion: registerApplySuggestion
+  apply_suggestion: registerApplySuggestion,
+  mark_notifications_read: registerMarkNotificationsRead
 };
 
-export { commentReadTools, commentWriteTools };
+export { commentReadTools, commentWriteTools, findComment };

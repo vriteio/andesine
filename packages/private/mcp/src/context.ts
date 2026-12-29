@@ -1,5 +1,7 @@
+import { MAX_BULK_ITEMS } from "@andesine/contracts/limits";
 import type { createClient } from "@andesine/sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import * as z from "zod";
 
 interface ToolContext {
   client: AndesineClient;
@@ -26,15 +28,21 @@ type AndesineClient = ReturnType<typeof createClient>;
 
 const COLLECTION_PAGE_SIZE = 100;
 const TRASH_PATH = "/.Trash";
+const targetsSchema = z
+  .array(z.string())
+  .min(1)
+  .max(MAX_BULK_ITEMS)
+  .describe("IDs or paths of the entries, or of the collections");
 
 const toolResult = (value: Record<string, unknown>): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
   structuredContent: value
 });
-/** API errors become tool results with the code, message, and hints, so agents can correct calls. */
-const toolError = (error: unknown): CallToolResult => {
-  // The SDK's `AndesineAPIError` and the web app's `ORPCError` both have `code` and `data`.
-  const apiError = error instanceof Error && "code" in error ? (error as APIError) : undefined;
+/** The SDK's `AndesineAPIError` and the web app's `ORPCError` both have `code` and `data`. */
+const isAPIError = (error: unknown): error is APIError => error instanceof Error && "code" in error;
+/** The code, message, and hints, so agents can correct calls. */
+const getErrorText = (error: unknown): string => {
+  const apiError = isAPIError(error) ? error : undefined;
   const data =
     apiError?.data && typeof apiError.data === "object"
       ? (apiError.data as Record<string, unknown>)
@@ -45,14 +53,17 @@ const toolError = (error: unknown): CallToolResult => {
     : error instanceof Error
       ? error.message
       : String(error);
-  const lines = [
+
+  return [
     message,
     ...(Array.isArray(hints) ? hints.map((hint) => `Hint: ${String(hint)}`) : []),
     ...(Object.keys(details).length ? [`Details: ${JSON.stringify(details)}`] : [])
-  ];
-
-  return { content: [{ type: "text", text: lines.join("\n") }], isError: true };
+  ].join("\n");
 };
+const toolError = (error: unknown): CallToolResult => ({
+  content: [{ type: "text", text: getErrorText(error) }],
+  isError: true
+});
 const runTool = <Input>(handler: (input: Input) => Promise<Record<string, unknown>>) => {
   return async (input: Input): Promise<CallToolResult> => {
     try {
@@ -112,6 +123,19 @@ const resolveCollectionID = async (context: ToolContext, collection: string): Pr
 
   throw new Error(`Collection ${collection} not found`);
 };
+/** Resolves all targets before a change, so a wrong one changes nothing. */
+const resolveTargets = async (
+  context: ToolContext,
+  kind: "entry" | "collection",
+  targets: string[]
+): Promise<string[]> => {
+  const resolve = kind === "entry" ? resolveEntryID : resolveCollectionID;
+  const ids = new Set<string>();
+
+  for (const target of targets) ids.add(await resolve(context, target));
+
+  return [...ids];
+};
 const entryURL = (context: ToolContext, entryID: string): string | undefined => {
   return context.workspaceID ? `${context.appURL}/${context.workspaceID}/${entryID}` : undefined;
 };
@@ -152,49 +176,55 @@ const saveCheckpoint = async (context: ToolContext, entryID: string): Promise<vo
     throw error;
   }
 };
-/** A trash item by /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
-const findTrashItem = async (
-  context: Pick<ToolContext, "client">,
-  target: string,
-  kind: "entry" | "collection",
-  byID = false
-) => {
-  const trashPath = target.startsWith(`${TRASH_PATH}/`);
-  const trashID = byID && /^(ent|coll)_/.test(target);
+/** Finds trash items for one tool call, with one list of the trash. */
+const createTrashFinder = ({ client }: Pick<ToolContext, "client">) => {
+  let trash: ReturnType<typeof client.trash.list> | undefined;
 
-  if (!trashPath && !trashID) return undefined;
+  /** By /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
+  return async (target: string, kind: "entry" | "collection", byID = false) => {
+    const trashPath = target.startsWith(`${TRASH_PATH}/`);
+    const trashID = byID && /^(ent|coll)_/.test(target);
 
-  // shortcut: lists the whole trash; use a lookup by ID or path when trashes get large.
-  const { data } = await context.client.trash.list({});
-  const matches = data.filter(({ id, path }) => {
-    return [id, `${TRASH_PATH}/${id}`, `${TRASH_PATH}${path}`].includes(target);
-  });
-  const [item] = matches;
+    if (!trashPath && !trashID) return undefined;
 
-  if (trashPath && !item) throw new Error(`${target} isn't in the trash`);
+    // shortcut: lists the whole trash; use a lookup by ID or path when trashes get large.
+    trash ??= client.trash.list({});
 
-  if (matches.length > 1) {
-    const ids = matches.map(({ id }) => `${TRASH_PATH}/${id}`).join(", ");
+    const { data } = await trash;
+    const matches = data.filter(({ id, path }) => {
+      return [id, `${TRASH_PATH}/${id}`, `${TRASH_PATH}${path}`].includes(target);
+    });
+    const [item] = matches;
 
-    throw new Error(`Several trash items have this path; use one of ${ids}`);
-  }
+    if (trashPath && !item) throw new Error(`${target} isn't in the trash`);
 
-  if (item && item.kind !== kind) throw new Error(`${target} is a ${item.kind}, not a ${kind}`);
+    if (matches.length > 1) {
+      const ids = matches.map(({ id }) => `${TRASH_PATH}/${id}`).join(", ");
 
-  return item;
+      throw new Error(`Several trash items have this path; use one of ${ids}`);
+    }
+
+    if (item && item.kind !== kind) throw new Error(`${target} is a ${item.kind}, not a ${kind}`);
+
+    return item;
+  };
 };
 export {
   TRASH_PATH,
-  findTrashItem,
+  createTrashFinder,
   collectionTarget,
   createMemoryCheckpointStore,
   entrySelector,
   entryURL,
+  getErrorText,
+  isAPIError,
   resolveCollectionID,
   getMigrationSummary,
   resolveEntryID,
+  resolveTargets,
   runTool,
   saveCheckpoint,
+  targetsSchema,
   toolError,
   toolResult
 };

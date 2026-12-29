@@ -2,15 +2,25 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod";
 import {
   collectionTarget,
+  createTrashFinder,
   entryURL,
-  findTrashItem,
+  getErrorText,
   getMigrationSummary,
   resolveCollectionID,
   resolveEntryID,
+  resolveTargets,
   runTool,
   saveCheckpoint,
+  targetsSchema,
   type ToolContext
 } from "../context";
+
+interface MoveInput {
+  kind: "entry" | "collection";
+  name?: string;
+  to?: string;
+  confirmedDataLoss?: boolean;
+}
 
 const entrySchema = z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)");
 const kindSchema = z.enum(["entry", "collection"]);
@@ -220,17 +230,63 @@ const moveAfterRename = async <Result>(renamed: boolean, move: () => Promise<Res
     throw error;
   }
 };
+const moveTarget = async (
+  context: ToolContext,
+  target: string,
+  input: MoveInput,
+  findTrashItem: ReturnType<typeof createTrashFinder>
+) => {
+  const { kind, name, to, confirmedDataLoss } = input;
+  const trashItem = await findTrashItem(target, kind, true);
+
+  if (trashItem) {
+    await context.client.trash.restore({ ids: [trashItem.id], confirmedDataLoss });
+
+    if (!name && !to) return { restored: trashItem.id };
+  }
+
+  if (kind === "entry") {
+    const id = await resolveEntryID(context, trashItem?.id ?? target);
+
+    if (name) await context.client.entries.update({ id, name });
+    if (!to) return { id, url: entryURL(context, id) };
+
+    const moved = await moveAfterRename(Boolean(name), () => {
+      return context.client.entries.move({ id, ...collectionTarget(to), confirmedDataLoss });
+    });
+
+    return { id, url: entryURL(context, id), ...getMigrationSummary(moved) };
+  }
+
+  const id = await resolveCollectionID(context, trashItem?.id ?? target);
+
+  if (name) await context.client.collections.update({ id, name });
+  if (!to) return { id };
+
+  const parent = collectionTarget(to);
+  const moved = await moveAfterRename(Boolean(name), () => {
+    return context.client.collections.move({
+      id,
+      ...("collectionID" in parent
+        ? { newParentID: parent.collectionID }
+        : { newParentPath: parent.collectionPath }),
+      confirmedDataLoss
+    });
+  });
+
+  return { id, ...getMigrationSummary(moved) };
+};
 const registerMove = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "move",
     {
       title: "Rename or move",
       description:
-        "Renames an entry or a collection, moves it to another collection (to; / is the top level), or both. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move or restore that changes the schema can start a migration of the content, which fails until confirmedDataLoss is true. The result of a move then has the migration; follow it with get_migration. A restore runs its migration in the background and returns no ID.",
+        "Moves entries or collections to another collection (to; / is the top level), renames one (name), or both. Targets move one by one: failed lists those that didn't. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move or restore that changes the schema can start a migration of the content, which fails until confirmedDataLoss is true. The result of a move then has the migration; follow it with get_migration. A restore runs its migration in the background and returns no ID.",
       inputSchema: {
         kind: kindSchema,
-        target: z.string().describe("ID or path of the entry or collection"),
-        name: z.string().optional().describe("New name"),
+        targets: targetsSchema,
+        name: z.string().optional().describe("New name, with one target"),
         to: z.string().optional().describe("New parent collection ID or path"),
         confirmedDataLoss: z
           .boolean()
@@ -247,48 +303,27 @@ const registerMove = (server: McpServer, context: ToolContext) => {
         openWorldHint: false
       }
     },
-    runTool(async ({ kind, target: input, name, to, confirmedDataLoss }) => {
-      const trashItem = await findTrashItem(context, input, kind, true);
+    runTool(async ({ targets, ...input }) => {
+      const findTrashItem = createTrashFinder(context);
 
-      if (trashItem) {
-        await context.client.trash.restore({ ids: [trashItem.id], confirmedDataLoss });
+      if (targets.length === 1) {
+        return { moved: [await moveTarget(context, targets[0], input, findTrashItem)] };
       }
 
-      const target = trashItem?.id ?? input;
+      if (input.name) throw new Error("name needs exactly one target");
 
-      if (trashItem && !name && !to) return { restored: target };
+      const moved: Array<Awaited<ReturnType<typeof moveTarget>>> = [];
+      const failed: Array<{ target: string; error: string }> = [];
 
-      if (kind === "entry") {
-        const id = await resolveEntryID(context, target);
-
-        if (name) await context.client.entries.update({ id, name });
-        if (!to) return { id, url: entryURL(context, id) };
-
-        const moved = await moveAfterRename(Boolean(name), () => {
-          return context.client.entries.move({ id, ...collectionTarget(to), confirmedDataLoss });
-        });
-
-        return { id, url: entryURL(context, id), ...getMigrationSummary(moved) };
+      for (const target of new Set(targets)) {
+        try {
+          moved.push(await moveTarget(context, target, input, findTrashItem));
+        } catch (error) {
+          failed.push({ target, error: getErrorText(error) });
+        }
       }
 
-      const id = await resolveCollectionID(context, target);
-
-      if (name) await context.client.collections.update({ id, name });
-
-      if (!to) return { id };
-
-      const parent = collectionTarget(to);
-      const moved = await moveAfterRename(Boolean(name), () => {
-        return context.client.collections.move({
-          id,
-          ...("collectionID" in parent
-            ? { newParentID: parent.collectionID }
-            : { newParentPath: parent.collectionPath }),
-          confirmedDataLoss
-        });
-      });
-
-      return { id, ...getMigrationSummary(moved) };
+      return { moved, ...(failed.length && { failed }) };
     })
   );
 };
@@ -298,11 +333,8 @@ const registerDelete = (server: McpServer, context: ToolContext) => {
     {
       title: "Delete",
       description:
-        "Deletes an entry, or a collection with everything in it, to /.Trash, where it stays for 30 days. move restores it. Delete a /.Trash/<old path> or /.Trash/<ID> target to remove it for good; this can't be undone. A bare ID is never removed for good.",
-      inputSchema: {
-        kind: kindSchema,
-        target: z.string().describe("ID or path of the entry or collection")
-      },
+        "Deletes entries, or collections with everything in them, to /.Trash, where they stay for 30 days. move restores them. Delete /.Trash/<old path> or /.Trash/<ID> targets to remove them for good; this can't be undone. A bare ID is never removed for good.",
+      inputSchema: { kind: kindSchema, targets: targetsSchema },
       annotations: {
         title: "Delete",
         readOnlyHint: false,
@@ -311,28 +343,32 @@ const registerDelete = (server: McpServer, context: ToolContext) => {
         openWorldHint: false
       }
     },
-    runTool(async ({ kind, target }) => {
-      const trashItem = await findTrashItem(context, target, kind);
+    runTool(async ({ kind, targets }) => {
+      const findTrashItem = createTrashFinder(context);
+      const trashIDs: string[] = [];
+      const others: string[] = [];
 
-      if (trashItem) {
-        await context.client.trash.delete({ ids: [trashItem.id] });
+      for (const target of targets) {
+        const trashItem = await findTrashItem(target, kind);
 
-        return { deletedPermanently: trashItem.id };
+        if (trashItem) trashIDs.push(trashItem.id);
+        else others.push(target);
       }
 
-      if (kind === "entry") {
-        const id = await resolveEntryID(context, target);
+      const ids = await resolveTargets(context, kind, others);
 
-        await context.client.entries.delete({ id });
-
-        return { deleted: id };
+      if (ids.length) {
+        await (kind === "entry"
+          ? context.client.entries.bulkDelete({ ids })
+          : context.client.collections.bulkDelete({ ids }));
       }
 
-      const id = await resolveCollectionID(context, target);
+      if (trashIDs.length) await context.client.trash.delete({ ids: trashIDs });
 
-      await context.client.collections.delete({ id });
-
-      return { deleted: id };
+      return {
+        ...(ids.length && { deleted: ids }),
+        ...(trashIDs.length && { deletedPermanently: trashIDs })
+      };
     })
   );
 };

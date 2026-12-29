@@ -1,10 +1,10 @@
 import { createClient } from "@andesine/sdk";
-import { type CommentProposalData } from "@andesine/server/database";
+import { type CommentProposalChange, type CommentProposalData } from "@andesine/server/database";
 import { type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { config } from "#backend/lib/config";
 import { type SessionData } from "#backend/lib/policy";
 import { connectMCPClient, getResultText } from "../tools/connect";
-import { getSchemaHash, PROPOSAL_TOOLS } from "./recorder";
+import { BULK_TOOLS, getSchemaHash, PROPOSAL_TOOLS } from "./recorder";
 
 interface ApplyChangesInput {
   auth: SessionData;
@@ -36,6 +36,34 @@ const hasStaleSchema = async (
 
   return false;
 };
+const getBatchKey = ({ tool, input }: CommentProposalChange): string | null => {
+  return BULK_TOOLS.includes(tool)
+    ? JSON.stringify([tool, { ...input, targets: null, items: null }])
+    : null;
+};
+const joinInputs = (batch: CommentProposalChange[]): CommentProposalChange["input"] => {
+  const [{ input }] = batch;
+
+  return {
+    ...input,
+    ...(Boolean(input.targets) && { targets: batch.flatMap((change) => change.input.targets) }),
+    ...(Boolean(input.items) && { items: batch.flatMap((change) => change.input.items) })
+  };
+};
+/** Joins neighbors that differ only in their targets or items. */
+const batchChanges = (changes: CommentProposalChange[]): Array<CommentProposalChange[]> => {
+  const batches: Array<CommentProposalChange[]> = [];
+
+  for (const change of changes) {
+    const batch = batches[batches.length - 1];
+    const key = getBatchKey(change);
+
+    if (batch && key && key === getBatchKey(batch[0])) batch.push(change);
+    else batches.push([change]);
+  }
+
+  return batches;
+};
 /** Applies in order; a failure ends the proposal. */
 const applyChanges = async (input: ApplyChangesInput): Promise<void> => {
   const { auth, proposal, save } = input;
@@ -64,18 +92,23 @@ const applyChanges = async (input: ApplyChangesInput): Promise<void> => {
     });
 
     try {
-      for (const change of proposal.changes) {
+      for (const batch of batchChanges(proposal.changes)) {
+        const [{ tool }] = batch;
         const result = (await client.callTool({
-          name: change.tool,
-          arguments: change.input
+          name: tool,
+          arguments: joinInputs(batch)
         })) as CallToolResult;
 
-        if (result.isError) {
+        // An earlier change can delete the collection of the item.
+        const isAlreadyDeleted = tool === "delete" && getResultText(result).startsWith("NOT_FOUND");
+
+        if (result.isError && !isAlreadyDeleted) {
           proposal.error = getErrorMessage(result);
           break;
         }
 
-        change.done = true;
+        for (const change of batch) change.done = true;
+
         await save();
       }
     } finally {

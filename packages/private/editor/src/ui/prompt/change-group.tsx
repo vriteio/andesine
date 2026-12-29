@@ -58,6 +58,10 @@ const TOOL_ICONS: Record<string, string> = {
   delete: "i-lucide:trash-2",
   publish: "i-lucide:globe",
   unpublish: "i-lucide:globe-lock",
+  discard_changes: "i-lucide:undo-2",
+  share_entry: "i-lucide:share-2",
+  remove_share: "i-lucide:link-2-off",
+  delete_comment: "i-lucide:trash-2",
   revert_version: "i-lucide:history"
 };
 /** Like the version diff's marks, whose styles load only with the editor. */
@@ -349,7 +353,7 @@ const GroupRows: Component<GroupRowsProps> = (props) => {
   );
 };
 const GroupItem: Component<GroupItemProps> = (props) => {
-  const [opened, setOpened] = createSignal(false);
+  const [opened, setOpened] = createSignal(Boolean(props.group[0].detail));
   const title = () => getGroupTitle(props.group);
   const hasRows = () => hasGroupRows(props.group);
   const isDone = () => props.group.every(({ done }) => done);

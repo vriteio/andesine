@@ -1,6 +1,6 @@
 import { type CommentThread } from "@andesine/contracts/entities";
 import { type Page } from "#backend/lib/api/pagination";
-import { fetchCommentThreads, resolveCommentEntry } from "#backend/lib/comments";
+import { fetchCommentThreads, hideProposals, resolveCommentEntry } from "#backend/lib/comments";
 import { getViewerID, withAuthorization } from "#backend/lib/policy";
 import { DEFAULT_PAGE_SIZE } from "@andesine/contracts/limits";
 
@@ -36,7 +36,10 @@ const listCommentThreads = withAuthorization<
       limit
     });
 
-    return { data: threads, pagination: { hasMore: nextCursor !== null, nextCursor } };
+    return {
+      data: auth.visitor ? threads.map(hideProposals) : threads,
+      pagination: { hasMore: nextCursor !== null, nextCursor }
+    };
   }
 );
 

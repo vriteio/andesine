@@ -1,6 +1,7 @@
 import { type CommentThread } from "@andesine/contracts/entities";
 import { emitCommentThreadEvent } from "#backend/events";
 import { capture, trackEvent } from "#backend/lib/analytics";
+import { hideProposals } from "#backend/lib/comments";
 import { getActorMemberID, getViewerID, type SessionData } from "#backend/lib/policy";
 import { enforceRateLimit, RATE_LIMITS } from "#backend/lib/security";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
@@ -21,7 +22,7 @@ const emitThreadUpdate = (
     data: thread
   });
 
-  return thread;
+  return auth.visitor ? hideProposals(thread) : thread;
 };
 const trackComment = (auth: SessionData, thread: CommentThread, reply: boolean) => {
   if (auth.assistant && !reply && thread.suggestion) {
@@ -121,14 +122,16 @@ const commentsRouter = handlers.router({
     const thread = await Comments.reply({ ...input, auth: context.auth });
 
     trackComment(context.auth, thread, true);
-    emitThreadUpdate(
+
+    const visible = emitThreadUpdate(
       context.auth,
       thread,
       context.auth.assistant?.private ? context.auth.session?.memberID : undefined
     );
+
     await askAssistant(context.auth, thread);
 
-    return thread;
+    return visible;
   }),
   suggest: authorizedHandlers.suggest.handler(async ({ context, input }) => {
     await limitVisitorWrites(context.auth, context.reqHeaders);

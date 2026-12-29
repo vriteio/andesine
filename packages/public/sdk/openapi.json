@@ -36951,6 +36951,10 @@
                           "visitors": {
                             "type": "number",
                             "description": "Visitors who opened the share"
+                          },
+                          "paused": {
+                            "type": "boolean",
+                            "description": "Doesn't work, as the workspace turned off shares of its kind"
                           }
                         },
                         "required": [
@@ -36963,7 +36967,8 @@
                           "createdByID",
                           "expiresAt",
                           "createdAt",
-                          "visitors"
+                          "visitors",
+                          "paused"
                         ]
                       }
                     }
@@ -37737,6 +37742,10 @@
                                 "visitors": {
                                   "type": "number",
                                   "description": "Visitors who opened the share"
+                                },
+                                "paused": {
+                                  "type": "boolean",
+                                  "description": "Doesn't work, as the workspace turned off shares of its kind"
                                 }
                               },
                               "required": [
@@ -37749,7 +37758,8 @@
                                 "createdByID",
                                 "expiresAt",
                                 "createdAt",
-                                "visitors"
+                                "visitors",
+                                "paused"
                               ]
                             }
                           }

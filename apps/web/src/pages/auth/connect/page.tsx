@@ -280,7 +280,7 @@ const ConnectPage: Component = () => {
               />
               <span>
                 <span class="font-medium text-base-600">Enable write access:</span> create, edit,
-                move, publish, and delete content.
+                move, publish, share, and delete content.
               </span>
             </label>
           </Show>
