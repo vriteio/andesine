@@ -145,9 +145,10 @@ const saveCheckpoint = async (context: ToolContext, entryID: string): Promise<vo
 
     context.checkpoints.saved?.(entryID, id);
   } catch (error) {
+    await context.checkpoints.release(entryID);
+
     if (error instanceof Error && "code" in error && error.code === "FORBIDDEN") return;
 
-    await context.checkpoints.release(entryID);
     throw error;
   }
 };
@@ -194,6 +195,7 @@ export {
   resolveEntryID,
   runTool,
   saveCheckpoint,
-  toolError
+  toolError,
+  toolResult
 };
 export type { AndesineClient, CheckpointStore, ToolContext };

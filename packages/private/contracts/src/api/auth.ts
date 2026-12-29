@@ -19,6 +19,10 @@ const identityType = z.discriminatedUnion("type", [
     user: userProfileType,
     scopes: z.array(z.string()).optional().describe("Scopes of an MCP client's access token"),
     workspaceID: id().optional().describe("Workspace that an MCP client's access token is for"),
+    workspaces: z
+      .array(z.object({ id: id(), name: z.string() }))
+      .optional()
+      .describe("Workspaces of an MCP client's access token that is for more than one"),
     client: z
       .object({ id: z.string(), name: z.string() })
       .optional()
@@ -32,6 +36,9 @@ const connectedAppType = z.object({
   workspaces: z
     .array(z.object({ id: id(), name: z.string() }))
     .describe("Workspaces an MCP client can access; the CLI can access all of them"),
+  allWorkspaces: z
+    .boolean()
+    .describe("Whether the application can also access workspaces that the person joins later"),
   scopes: z.array(z.string()).describe("Granted scopes"),
   connectedAt: z.iso.datetime().describe("When access was first granted"),
   lastUsedAt: z.iso.datetime().nullable().describe("When the application last got a token")

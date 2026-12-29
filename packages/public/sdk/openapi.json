@@ -2453,6 +2453,15 @@
                 "type": "string",
                 "description": "Workspace that an MCP client's access token is for"
               },
+              "workspaces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+                  "required": ["id", "name"]
+                },
+                "description": "Workspaces of an MCP client's access token that is for more than one"
+              },
               "client": {
                 "type": "object",
                 "properties": { "id": { "type": "string" }, "name": { "type": "string" } },

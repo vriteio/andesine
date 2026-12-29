@@ -200,6 +200,41 @@ const registerElements = (server: McpServer, context: ToolContext) => {
     }
   );
 };
+const registerWorkspaceElements = (
+  server: McpServer,
+  workspaces: Array<{ id: string; name: string }>,
+  openWorkspace: (workspaceID: string) => ToolContext
+) => {
+  server.registerResource(
+    "workspace-elements-guide",
+    new ResourceTemplate("andesine://guide/elements/{workspace}", {
+      list: () => ({
+        resources: workspaces.map(({ id, name }) => ({
+          uri: `andesine://guide/elements/${id}`,
+          name: `Custom elements of ${name}`,
+          mimeType: "text/markdown"
+        }))
+      }),
+      complete: {
+        workspace: (value) => {
+          return workspaces.map(({ id }) => id).filter((id) => id.startsWith(value));
+        }
+      }
+    }),
+    {
+      title: "Custom elements",
+      description:
+        "A workspace's custom elements, e.g. Tabs: how to write them, their props, and which blocks their content accepts",
+      mimeType: "text/markdown"
+    },
+    async (uri, { workspace }) => {
+      const { client } = openWorkspace([workspace].flat()[0]);
+      const elements = await client.extensions.listElements({}).catch(() => []);
+
+      return textResource(uri, formatElementsGuide(elements));
+    }
+  );
+};
 
 const resources: Record<ResourceName, (server: McpServer, context: ToolContext) => void> = {
   workspace: registerWorkspace,
@@ -210,5 +245,5 @@ const resources: Record<ResourceName, (server: McpServer, context: ToolContext) 
   elements: registerElements
 };
 
-export { resources };
+export { registerWorkspaceElements, resources };
 export type { ResourceName };

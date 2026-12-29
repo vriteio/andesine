@@ -12,6 +12,7 @@ import {
   type PUBLISHABLE_KEYS_PERMISSION
 } from "@andesine/contracts/extensions";
 import { type CommentProposalData } from "@andesine/server/database";
+import type { WorkspaceGrant } from "#backend/lib/auth/workspace-grant";
 import * as z from "zod";
 
 interface UserAuthorization {
@@ -78,7 +79,7 @@ interface SessionData {
     /** Registered client name, for webhook actors. */
     clientName?: string;
     scopes?: string[];
-    workspaceID?: string;
+    workspaces?: WorkspaceGrant;
   };
   key?: {
     keyID: string;

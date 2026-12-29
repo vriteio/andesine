@@ -3909,6 +3909,11 @@ export interface components {
           scopes?: string[];
           /** @description Workspace that an MCP client's access token is for */
           workspaceID?: string;
+          /** @description Workspaces of an MCP client's access token that is for more than one */
+          workspaces?: {
+            id: string;
+            name: string;
+          }[];
           /** @description The OAuth client of the access token, with the name it registered */
           client?: {
             id: string;

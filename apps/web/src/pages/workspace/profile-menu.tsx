@@ -1,3 +1,4 @@
+import { WorkspacesIcon } from "#web/components/workspaces-icon";
 import { authClient } from "#web/lib/api";
 import { DropdownArea, DropdownMenu, type MenuItem } from "@andesine/components";
 import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
@@ -67,12 +68,6 @@ const AccountHeader: Component<AccountHeaderProps> = (props) => (
         {props.detail}
       </span>
     </div>
-  </div>
-);
-const SwitchWorkspaceIcon = () => (
-  <div class="h-full w-full relative">
-    <div class="h-full w-full absolute top-0 left-0 i-lucide:hexagon z-1" />
-    <div class="h-3.5 w-3.5 absolute -bottom-0.5 -right-0.5 i-tabler:hexagon-filled opacity-40" />
   </div>
 );
 /** Returns the account that becomes active, if any. */
@@ -207,7 +202,7 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
       dropdownOptions.push([
         {
           label: "Switch workspace",
-          icon: SwitchWorkspaceIcon,
+          icon: WorkspacesIcon,
           items: switchWorkspaceChildren
         }
       ]);

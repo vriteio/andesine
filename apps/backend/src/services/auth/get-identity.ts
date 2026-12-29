@@ -1,12 +1,40 @@
-import { oauthClients, users } from "@andesine/server/database";
+import { memberships, oauthClients, roles, users, workspaces } from "@andesine/server/database";
 import { getProfileImageURL } from "@andesine/server/assets";
 import { db } from "#backend/lib/adapters/postgres";
+import { isMultiWorkspaceGrant, type WorkspaceGrant } from "#backend/lib/auth/workspace-grant";
+import { getEffectivePlan } from "#backend/lib/billing";
 import { config } from "#backend/lib/config";
 import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
-import { toUUID } from "@andesine/contracts/primitives";
+import { toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
+/** The workspaces of a grant that the person can use now; guests can't use MCP. */
+const listGrantedWorkspaces = async (userID: string, grant: WorkspaceGrant) => {
+  const rows = await db
+    .select({
+      id: workspaces.id,
+      name: workspaces.name,
+      subscriptionPlan: workspaces.subscriptionPlan,
+      baseRole: roles.baseRole
+    })
+    .from(memberships)
+    .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceID))
+    .innerJoin(roles, eq(roles.id, memberships.roleID))
+    .where(
+      and(
+        eq(memberships.userID, toUUID(userID)),
+        grant === "all" ? undefined : inArray(workspaces.id, grant.map(toUUID)),
+        eq(memberships.kind, "member"),
+        isNull(workspaces.deletingAt)
+      )
+    )
+    .orderBy(workspaces.name);
+
+  return rows
+    .filter((row) => row.baseRole === "admin" || getEffectivePlan(row.subscriptionPlan) === "pro")
+    .map(({ id, name }) => ({ id: toWorkspaceID(id), name }));
+};
 const getIdentity = async (input: { auth: SessionData }) => {
   const { auth } = input;
   const actor = getUserAuthorization(auth);
@@ -25,7 +53,9 @@ const getIdentity = async (input: { auth: SessionData }) => {
   }
 
   const clientID = auth.oauth?.clientID;
-  const [[user], [client]] = await Promise.all([
+  const grant = auth.oauth?.workspaces;
+  const isMultiWorkspace = grant !== undefined && isMultiWorkspaceGrant(grant);
+  const [[user], [client], grantedWorkspaces] = await Promise.all([
     db
       .select()
       .from(users)
@@ -35,7 +65,8 @@ const getIdentity = async (input: { auth: SessionData }) => {
           .select({ name: oauthClients.name })
           .from(oauthClients)
           .where(eq(oauthClients.clientId, clientID))
-      : []
+      : [],
+    isMultiWorkspace ? listGrantedWorkspaces(actor.userID, grant) : undefined
   ]);
 
   if (!user) throw new ORPCError("UNAUTHORIZED");
@@ -43,7 +74,7 @@ const getIdentity = async (input: { auth: SessionData }) => {
   return {
     type: auth.type,
     ...(auth.oauth?.scopes && { scopes: auth.oauth.scopes }),
-    ...(auth.oauth?.workspaceID && { workspaceID: auth.oauth.workspaceID }),
+    ...(grantedWorkspaces ? { workspaces: grantedWorkspaces } : { workspaceID: grant?.[0] }),
     ...(clientID && { client: { id: clientID, name: client?.name || "Unnamed app" } }),
     user: {
       id: actor.userID,

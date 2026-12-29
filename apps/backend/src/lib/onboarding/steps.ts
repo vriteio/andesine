@@ -318,7 +318,10 @@ const loadOnboarding = async (
           .where(
             and(
               eq(oauthConsents.userId, userID),
-              eq(oauthConsents.referenceId, toWorkspaceID(workspaceID))
+              or(
+                eq(oauthConsents.referenceId, "all"),
+                sql`${toWorkspaceID(workspaceID)} = any(string_to_array(${oauthConsents.referenceId}, ','))`
+              )
             )
           )
           .limit(1)

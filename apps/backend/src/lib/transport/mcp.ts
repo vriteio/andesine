@@ -9,6 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toUUID } from "@andesine/contracts/primitives";
 import { getMCPResource, MCP_SCOPES } from "#backend/lib/auth/oauth";
+import { allowWorkspaceChanges } from "#backend/lib/auth/workspace-changes";
 import { config } from "#backend/lib/config";
 import { ORIGIN_SECRET_HEADER } from "#backend/lib/transport/origin";
 
@@ -176,19 +177,32 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
     };
 
     let identity: Awaited<ReturnType<ReturnType<typeof createAPIClient>["auth"]["getIdentity"]>>;
+    let grantedWorkspaces: Array<{ id: string; name: string }> | undefined;
 
     try {
       identity = await createAPIClient().auth.getIdentity({});
+      grantedWorkspaces = identity.type === "key" ? undefined : identity.workspaces;
+
+      const credentialWorkspaceIDs = identity.workspaceID
+        ? [identity.workspaceID]
+        : grantedWorkspaces?.map(({ id }) => id);
+      const requestedWorkspaceID = workspaceID;
       const otherWorkspace =
-        workspaceID !== undefined &&
-        identity.workspaceID !== undefined &&
-        !isSameWorkspace(identity.workspaceID, workspaceID);
+        requestedWorkspaceID !== undefined &&
+        credentialWorkspaceIDs?.some((id) => isSameWorkspace(id, requestedWorkspaceID)) === false;
 
       if (otherWorkspace) return sendError(reply, 403, "The credential is for another workspace");
 
+      if (grantedWorkspaces?.length === 0) {
+        return sendError(reply, 403, "You can't use any workspace of this connection now");
+      }
+
+      // A workspace's URL has only that workspace.
+      if (workspaceID) grantedWorkspaces = undefined;
+
       workspaceID ??= identity.workspaceID;
 
-      if (!workspaceID) {
+      if (!workspaceID && !grantedWorkspaces) {
         return sendError(reply, 400, "This credential has no workspace; use /mcp/{workspaceID}");
       }
     } catch (error) {
@@ -198,16 +212,28 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
       return sendError(status === 401 ? challenge() : reply, status, message);
     }
 
+    const principal =
+      identity.type === "key"
+        ? `key:${identity.keyID}`
+        : `${identity.client?.id ?? identity.type}:${identity.user.id}`;
+
+    const openWorkspace = (id: string) => ({
+      client: createAPIClient({ "x-workspace-id": id }),
+      checkpoints: createCheckpointStore(id, principal)
+    });
+    const allowChanges = async (id: string) => {
+      if (identity.type === "key" || !identity.client) return;
+
+      await allowWorkspaceChanges(identity.user.id, identity.client.id, id);
+    };
+
     const server = await createMCPServer({
-      client: createAPIClient({ "x-workspace-id": workspaceID }),
-      workspaceID,
       identity,
-      checkpoints: createCheckpointStore(
-        workspaceID,
-        identity.type === "key"
-          ? `key:${identity.keyID}`
-          : `${identity.client?.id ?? identity.type}:${identity.user.id}`
-      )
+      workspaceID,
+      ...(workspaceID ? openWorkspace(workspaceID) : { client: createAPIClient() }),
+      ...(grantedWorkspaces && {
+        workspaces: { list: grantedWorkspaces, open: openWorkspace, allowChanges }
+      })
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -225,11 +251,14 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
 
     const captureCall = async (call: ToolCall, errorType?: string) => {
       const duration = Date.now() - startedAt.getTime();
-      const agentNotes = await readsAgentNotes(call, workspaceID);
+      // The input can be any text, so only a workspace of this connection counts.
+      const callWorkspaceID =
+        workspaceID ?? grantedWorkspaces?.find(({ id }) => id === call.arguments.workspace)?.id;
+      const agentNotes = callWorkspaceID ? await readsAgentNotes(call, callWorkspaceID) : false;
 
       capture("$mcp_tool_call", {
         userID: identity.type === "key" ? undefined : identity.user.id,
-        workspaceID,
+        workspaceID: callWorkspaceID,
         timestamp: startedAt,
         properties: {
           $mcp_source: "posthog_mcp_analytics",

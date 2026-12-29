@@ -41,6 +41,16 @@ const ASSISTANT_FULL_ACCESS_PERMISSIONS = new Set<KeyPermission>([
   "read:publishing"
 ]);
 
+const getWriteKeyPermissions = (required?: AuthorizationRequirements): KeyPermission[] => {
+  const permissions = required && required !== true ? required.key : undefined;
+
+  return Array.isArray(permissions)
+    ? permissions.filter((permission) => !permission.startsWith("read:"))
+    : [];
+};
+const isWriteOperation = (required?: AuthorizationRequirements): boolean => {
+  return getWriteKeyPermissions(required).length > 0;
+};
 const isAdminAuthorization = (auth: SessionData): boolean => {
   return getUserAuthorization(auth)?.admin === true;
 };
@@ -71,9 +81,7 @@ const getMissingAuthorizationPermissions = (
   if (auth.type !== "oauth" && isAdminAuthorization(auth)) return [];
 
   const mcpScopes = auth.type === "oauth" ? auth.oauth?.scopes : undefined;
-  const writeKeyPermissions = Array.isArray(required.key)
-    ? required.key.filter((permission) => !permission.startsWith("read:"))
-    : [];
+  const writeKeyPermissions = getWriteKeyPermissions(required);
   const isMCPToken = mcpScopes?.some(
     (scope) => scope === MCP_READ_SCOPE || scope === MCP_WRITE_SCOPE
   );
@@ -192,5 +200,6 @@ export {
   hasAuthorizationRequirements,
   hasAuthPermission,
   isAdminAuthorization,
-  isGuestAuthorization
+  isGuestAuthorization,
+  isWriteOperation
 };

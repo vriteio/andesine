@@ -19,6 +19,7 @@ import { ORPCError } from "@orpc/server";
 import { base } from "../orpc";
 import { isPublicAPI } from "@andesine/contracts/api/base";
 import { setErrorResponseHeaders } from "../error";
+import { assertWorkspaceChanges } from "#backend/lib/auth/workspace-changes";
 import { config } from "#backend/lib/config";
 import { Billing } from "#backend/services/billing";
 import { enforceRateLimit, getPlanRateLimit } from "#backend/lib/security";
@@ -105,6 +106,7 @@ const authorized = base.middleware(async ({ procedure, context, next }, input) =
   assertGuestOperation(sessionData, meta.required);
   assertAssistantOperation(sessionData, meta.required);
   assertAuthorizationRequirements(sessionData, meta.required);
+  await assertWorkspaceChanges(sessionData, meta.required);
   checkPlanAccess(sessionData, meta.requireProPlan);
   await enforceRateLimit({
     scope: "api",
