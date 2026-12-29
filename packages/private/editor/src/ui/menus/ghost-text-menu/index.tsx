@@ -1,15 +1,25 @@
 import { Card, DropdownMenu, IconButton, Shortcut } from "@andesine/components";
 import type { Editor } from "@tiptap/core";
-import { type Component, createEffect, createSignal, For, on, onCleanup, onMount } from "solid-js";
+import type { Transaction } from "@tiptap/pm/state";
+import {
+  type Component,
+  createEffect,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show
+} from "solid-js";
 import tippy, { type Instance } from "tippy.js";
-import type { EditorGhostText } from "#editor/client-types";
+import type { EditorGhostText, EditorPrompt } from "#editor/client-types";
 import {
   acceptGhostText,
   dismissGhostText,
-  type GhostTextPart,
   holdGhostText,
   isGhostTextShown
 } from "#editor/extensions/ghost-text";
+import { getPromptGhost, type PromptGhost } from "#editor/extensions/placeholder";
 import {
   CARD_DURATION,
   getMenuContainer,
@@ -20,23 +30,22 @@ import {
 } from "#editor/lib";
 import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
 
-interface AcceptAction {
-  part: GhostTextPart;
+interface CardAction {
   label: string;
-  shortcut: string;
+  shortcut?: string;
+  run(): void;
 }
 interface GhostTextMenuProps {
   editor: Editor;
   ghostText?: EditorGhostText;
+  prompt?: EditorPrompt;
 }
 
-const ACCEPT_ACTIONS: AcceptAction[] = [
-  { part: "all", label: "Accept", shortcut: "tab" },
-  { part: "word", label: "Next word", shortcut: "$mod+→" }
-];
+type ShownKind = "suggestion" | PromptGhost["kind"];
 
 const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
   const [menuOpened, setMenuOpened] = createSignal(false);
+  const [shownKind, setShownKind] = createSignal<ShownKind>("suggestion");
 
   let popup: Instance | undefined;
   let showTimer: number | undefined;
@@ -44,8 +53,48 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
   let left = 0;
   let rect = new DOMRect();
 
-  const getTextRect = () => {
-    return props.editor.view.dom.querySelector("[data-ghost-text]")?.getBoundingClientRect();
+  const getText = () => props.editor.view.dom.querySelector("[data-ghost-text]");
+  const getTextRect = () => getText()?.getBoundingClientRect();
+  const getShown = (): ShownKind | undefined => {
+    const { editor, prompt } = props;
+
+    if (isGhostTextShown(editor.state)) return "suggestion";
+
+    return getPromptGhost(editor, editor.state, prompt)?.kind;
+  };
+  const acceptMenuItem = () => {
+    const { editor, prompt } = props;
+    const ghost = getPromptGhost(editor, editor.state, prompt);
+
+    if (ghost?.kind === "menuItem") editor.view.dispatch(editor.state.tr.insertText(ghost.text));
+  };
+  const actions = (): CardAction[] => {
+    const kind = shownKind();
+
+    if (kind === "suggestion") {
+      return [
+        {
+          label: "Accept",
+          shortcut: "tab",
+          run: () => acceptGhostText(props.editor, props.ghostText, "all")
+        },
+        {
+          label: "Next word",
+          shortcut: "$mod+→",
+          run: () => acceptGhostText(props.editor, props.ghostText, "word")
+        }
+      ];
+    }
+
+    const skip = { label: "Skip onboarding", run: () => props.prompt?.onSkipOnboarding() };
+
+    if (kind === "hint") return [skip];
+
+    if (kind === "menuItem") {
+      return [{ label: "Accept", shortcut: "tab", run: acceptMenuItem }, skip];
+    }
+
+    return [{ label: "Dismiss", shortcut: "esc", run: () => props.prompt?.onDismiss() }, skip];
   };
   const cancelShow = () => {
     clearTimeout(showTimer);
@@ -71,8 +120,12 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
     takeHoverCard(hideNow);
     showTimer = window.setTimeout(() => {
       showTimer = undefined;
-      if (!isGhostTextShown(props.editor.state)) return;
 
+      const kind = getShown();
+
+      if (!kind) return;
+
+      setShownKind(kind);
       left = getTextRect()?.left ?? 0;
       popup?.show();
     }, HOVER_SHOW_DELAY);
@@ -115,43 +168,47 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
         class="not-prose m-0 flex items-center gap-1 rounded-xl bg-base-0 p-1"
         shade
       >
-        <For each={ACCEPT_ACTIONS}>
-          {({ part, label, shortcut }) => (
+        <For each={actions()}>
+          {({ label, shortcut, run }) => (
             <button
               type="button"
               class="flex h-6.5 items-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-base-700 media-mouse:cursor-pointer @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
-              onClick={() => acceptGhostText(props.editor, props.ghostText, part)}
+              onClick={run}
             >
               {label}
-              <Shortcut class="opacity-50 font-mono text-[80%]" shortcut={shortcut} />
+              <Show when={shortcut}>
+                <Shortcut class="opacity-50 font-mono text-[80%]" shortcut={shortcut!} />
+              </Show>
             </button>
           )}
         </For>
-        <DropdownMenu
-          title="Text suggestions"
-          // In the card, so the pointer can move into it.
-          portal={false}
-          positioningStrategy="absolute"
-          // The right click is for the block menu.
-          opensOnContextMenu={false}
-          opened={menuOpened()}
-          setOpened={setMenuOpened}
-          cardProps={{ class: "min-w-36" }}
-          items={[
-            { type: "header", label: "Text suggestions" },
-            { label: "On", icon: "i-lucide:check", selected: true },
-            { label: "Off", icon: "i-lucide:x", onClick: turnOff }
-          ]}
-          trigger={() => (
-            <IconButton
-              icon="i-lucide:ellipsis"
-              variant="ghost"
-              text="base"
-              size="xs"
-              aria-label="Text suggestion options"
-            />
-          )}
-        />
+        <Show when={shownKind() === "suggestion"}>
+          <DropdownMenu
+            title="Text suggestions"
+            // In the card, so the pointer can move into it.
+            portal={false}
+            positioningStrategy="absolute"
+            // The right click is for the block menu.
+            opensOnContextMenu={false}
+            opened={menuOpened()}
+            setOpened={setMenuOpened}
+            cardProps={{ class: "min-w-36" }}
+            items={[
+              { type: "header", label: "Text suggestions" },
+              { label: "On", icon: "i-lucide:check", selected: true },
+              { label: "Off", icon: "i-lucide:x", onClick: turnOff }
+            ]}
+            trigger={() => (
+              <IconButton
+                icon="i-lucide:ellipsis"
+                variant="ghost"
+                text="base"
+                size="xs"
+                aria-label="Text suggestion options"
+              />
+            )}
+          />
+        </Show>
       </Card>
     </div>
   ) as HTMLElement;
@@ -169,20 +226,30 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
   onMount(() => {
     const { editor } = props;
     const editorElement = editor.view.dom;
-    const handleMouseMove = ({ target, buttons, movementX, movementY }: MouseEvent) => {
-      const isOverText = target instanceof Element && target.closest("[data-ghost-text]");
+    // By position, as prompts let the pointer through.
+    const isOverText = ({ clientX, clientY }: MouseEvent) => {
+      const rects = getShown() ? [...(getText()?.getClientRects() ?? [])] : [];
 
+      return rects.some(({ left, right, top, bottom }) => {
+        return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+      });
+    };
+    const handleMouseMove = (event: MouseEvent) => {
       // Browsers also send it when a suggestion appears under a resting pointer.
-      if (!movementX && !movementY) return;
+      if (!event.movementX && !event.movementY) return;
 
-      if (isOverText && !buttons) enter();
+      if (!event.buttons && isOverText(event)) enter();
       else leave();
     };
     // The text gets a new element each time it changes.
-    const updatePopup = () => {
+    const updatePopup = ({ transaction }: { transaction: Transaction }) => {
       if (!popup?.state.isVisible) return;
 
-      if (isGhostTextShown(editor.state)) void popup.popperInstance?.update();
+      const kind = getShown();
+      // Prompts follow the cursor to other lines, away from the pointer.
+      const isMoved = kind !== "suggestion" && transaction.selectionSet;
+
+      if (kind === shownKind() && !isMoved) void popup.popperInstance?.update();
       else popup.hide();
     };
 

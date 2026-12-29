@@ -91,8 +91,11 @@ const SuggestionList = <Item,>(props: SuggestionListProps<Item>): JSX.Element =>
                   onMouseMove={() => props.setSelected(index())}
                   onPointerDown={(event) => {
                     event.preventDefault();
-                    props.select(index());
+
+                    // A touch can start a scroll, so it selects on click.
+                    if (event.pointerType !== "touch") props.select(index());
                   }}
+                  onClick={() => props.select(index())}
                 >
                   {props.children(item)}
                 </button>

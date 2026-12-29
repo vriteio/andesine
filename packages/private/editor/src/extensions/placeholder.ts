@@ -25,7 +25,7 @@ interface PlaceholderOptions {
 
 const PAUSE_DELAY = 1000;
 
-const getGhost = (
+const getPromptGhost = (
   editor: Editor,
   state: EditorState,
   prompt: EditorPrompt | undefined
@@ -120,7 +120,7 @@ const Placeholder = Extension.create<PlaceholderOptions>({
                 }
               }
 
-              const ghost = getGhost(editor, state, prompt);
+              const ghost = getPromptGhost(editor, state, prompt);
               const lineID = state.selection.$from.parent.attrs.id;
               const key = `${lineID}:${ghost?.text}`;
 
@@ -148,7 +148,7 @@ const Placeholder = Extension.create<PlaceholderOptions>({
               if (view.composing) return false;
 
               const prompt = this.options.prompt?.();
-              const ghost = getGhost(editor, view.state, prompt);
+              const ghost = getPromptGhost(editor, view.state, prompt);
               const isTab = event.key === "Tab" && !event.shiftKey;
               // Also before the ghost shows, for a quick Tab after /.
               const rest = isTab && getMenuItemRest(editor, view.state, prompt?.menuItem);
@@ -181,16 +181,15 @@ const Placeholder = Extension.create<PlaceholderOptions>({
 
             const decorations: Decoration[] = [];
             const emptyDocument = isNodeEmpty(state.doc);
-            const { $from, anchor } = state.selection;
-            const ghost = getGhost(editor, state, this.options.prompt?.());
+            const { anchor } = state.selection;
+            const ghost = getPromptGhost(editor, state, this.options.prompt?.());
 
             if (ghost) {
               const { kind, text } = ghost;
               const key = kind === "menuItem" ? "Tab" : undefined;
-              const place = kind === "textEnd" ? $from.end() : anchor;
 
               decorations.push(
-                Decoration.widget(place, () => createGhostTextElement(text, { key }), {
+                Decoration.widget(anchor, () => createGhostTextElement(text, { key }), {
                   key: `${kind}-${text}`,
                   side: 1
                 })
@@ -264,4 +263,5 @@ const Placeholder = Extension.create<PlaceholderOptions>({
   }
 });
 
-export { Placeholder };
+export { getPromptGhost, Placeholder };
+export type { PromptGhost };

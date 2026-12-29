@@ -23,7 +23,9 @@ const PersonalSettingsPage: Component = () => {
       <ProfileSection />
       <AppearanceSection />
       <Show when={assistantAvailable()}>
-        <WritingSection />
+        <div class="hidden md:contents">
+          <WritingSection />
+        </div>
       </Show>
       <SecuritySection />
       {/* Guests can't open the workspace page, so their setting stays here. */}

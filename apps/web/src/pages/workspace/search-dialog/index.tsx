@@ -137,6 +137,7 @@ const SearchDialog: Component = () => {
   const [latestRequestID, setLatestRequestID] = createRef(0);
   const [emptyRequest, setEmptyRequest] = createRef<SearchRequest | undefined>(undefined);
   const [followAnswer, setFollowAnswer] = createRef(true);
+  const [lastScrollTop, setLastScrollTop] = createRef(0);
   const [commandRun, setCommandRun] = createRef(false);
   const [searchSlow, setSearchSlow] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
@@ -773,8 +774,10 @@ const SearchDialog: Component = () => {
               const container = event.currentTarget;
               const remaining =
                 container.scrollHeight - container.scrollTop - container.clientHeight;
+              const scrolledUp = container.scrollTop < lastScrollTop();
 
-              setFollowAnswer(remaining < 48);
+              setFollowAnswer(remaining < (scrolledUp ? 1 : 48));
+              setLastScrollTop(container.scrollTop);
             }}
             class={clsx(
               "relative z-0 flex min-h-0 w-full flex-1 flex-col scrollbar-sheet px-1 pb-1",

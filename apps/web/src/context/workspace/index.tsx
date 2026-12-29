@@ -57,6 +57,7 @@ interface SessionInfo {
     image?: string | null;
     createdAt?: Date;
     theme?: Theme;
+    textSuggestions?: boolean;
   };
   sessionToken: string;
 }
@@ -106,6 +107,7 @@ const listSessionsQuery = query(async () => {
         image?: string | null;
         createdAt: Date;
         theme?: Theme;
+        textSuggestions?: boolean;
       };
     }) => ({
       user: {
@@ -115,7 +117,8 @@ const listSessionsQuery = query(async () => {
         email: entry.user.email,
         image: entry.user.image,
         createdAt: entry.user.createdAt,
-        theme: entry.user.theme
+        theme: entry.user.theme,
+        textSuggestions: entry.user.textSuggestions
       },
       sessionToken: entry.session.token
     })

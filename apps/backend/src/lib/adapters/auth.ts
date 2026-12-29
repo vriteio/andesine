@@ -6,7 +6,7 @@ import { emailOTP, multiSession } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
 import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
 import { toUserID, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
-import { themeType } from "@andesine/contracts/entities";
+import { themeType, userType } from "@andesine/contracts/entities";
 import { db } from "./postgres";
 import { config } from "#backend/lib/config";
 import { sendEmail } from "./email";
@@ -164,6 +164,12 @@ const auth = betterAuth({
         required: false,
         defaultValue: "auto",
         validator: { input: themeType }
+      },
+      textSuggestions: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+        validator: { input: userType.shape.textSuggestions }
       }
     }
   },

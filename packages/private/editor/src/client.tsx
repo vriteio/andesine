@@ -645,7 +645,11 @@ const EditorContent: Component<EditorProps> = (props) => {
                         assistant={props.assistant}
                         menuContainerRef={menuContainerRef}
                       />
-                      <GhostTextMenu editor={currentEditor} ghostText={props.ghostText} />
+                      <GhostTextMenu
+                        editor={currentEditor}
+                        ghostText={props.ghostText}
+                        prompt={props.prompt}
+                      />
                       <DragHandleMenu editor={currentEditor} menuContainerRef={menuContainerRef} />
                       <AssistantPrompt
                         editor={currentEditor}

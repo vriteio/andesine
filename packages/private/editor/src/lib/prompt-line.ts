@@ -77,14 +77,12 @@ const getMenuItemRest = (editor: Editor, state: EditorState, item = ""): string 
   return isStart ? item.slice(query.length) : "";
 };
 const getTextEnd = (editor: Editor, state: EditorState, prompt: EditorPrompt): TextEnd | null => {
-  const { $from, empty } = state.selection;
-  const text = $from.parent.textContent;
-  const isInText = empty && text && !text.startsWith("/") && getPlace(editor, $from);
+  const { $from } = state.selection;
+  const text = getLineText(editor, state);
 
-  if (!isInText) return null;
+  if (!text || text.startsWith("/")) return null;
 
-  const isHintPlace = cursorKey.getState(state)?.isTyping && getLineText(editor, state);
-  const hint = isHintPlace && prompt.getHint(isInList($from));
+  const hint = cursorKey.getState(state)?.isTyping && prompt.getHint(isInList($from));
 
   if (hint) return { kind: "hint", text: hint };
 

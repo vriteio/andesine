@@ -1,8 +1,18 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { type Editor, Extension, type NodeViewRenderer } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import tippy, { type Instance } from "tippy.js";
-import { createEffect, createRoot, createSignal, onCleanup, Show } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createRoot,
+  createSignal,
+  getOwner,
+  onCleanup,
+  type Owner,
+  Show
+} from "solid-js";
 import { render } from "solid-js/web";
 import { Mention } from "@andesine/document/tiptap";
 import type { EditorPeople, EditorPerson } from "#editor/client-types";
@@ -15,7 +25,7 @@ import {
   releaseHoverCard,
   takeHoverCard
 } from "#editor/lib";
-import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
+import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY, TOUCH_MENU_OFFSET } from "#editor/ui/constants";
 import { MARK_CLASSES } from "#editor/ui/comments/comment-text";
 import { filterPeople, MentionCard, MentionLabel, PeopleList } from "#editor/ui/people";
 import { createSuggestionMenu } from "#editor/ui/suggestion-menu";
@@ -33,7 +43,11 @@ const mentionsPluginKey = new PluginKey("mentions");
  * Shows a mention as `@Name`, updated when the people load. On hover, or while selected, a card
  * shows the person, as a link's details, and can change them.
  */
-const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRenderer => {
+const createMentionView = (
+  { people, onAssistant }: MentionsOptions,
+  isDesktop: Accessor<boolean>,
+  owner: Owner | null
+): NodeViewRenderer => {
   return ({ node, editor, getPos }) => {
     const dom = document.createElement("span");
     const person = () => people()?.get(node.attrs.id);
@@ -43,29 +57,40 @@ const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRe
     const [rendered, setRendered] = createSignal(false);
     // Checked on each show, as the editor turns read-only, e.g. during a sync.
     const [editable, setEditable] = createSignal(editor.isEditable);
-    const shown = () => hovered() || selected() || editing();
+    const shown = () => (editing() ? isDesktop() : hovered() || selected());
     const mentionable = () => {
       return (people()?.list?.() ?? []).filter(({ assistant }) => !assistant || !onAssistant);
     };
     const list = () => (editable() && people()?.list ? mentionable : undefined);
     const unmountLabel = render(() => <MentionLabel name={person()?.name} />, dom);
+    const stopEditing = () => {
+      const position = getPos();
+
+      // No focus on mobile, which opens the keyboard, and a caret, so the card stays hidden.
+      if (!isDesktop()) {
+        setHovered(false);
+
+        if (typeof position === "number") {
+          editor.commands.setTextSelection(position + node.nodeSize);
+        }
+      }
+
+      setEditing(false);
+
+      if (isDesktop()) editor.commands.focus();
+    };
     const replace = (chosen: EditorPerson) => {
       const position = getPos();
 
       if (!editor.isEditable) return;
 
-      setEditing(false);
-      editor.commands.focus();
+      stopEditing();
 
       if (typeof position !== "number" || chosen.id === node.attrs.id) return;
 
       editor.view.dispatch(
         editor.state.tr.setNodeMarkup(position, undefined, { ...node.attrs, id: chosen.id })
       );
-    };
-    const back = () => {
-      setEditing(false);
-      editor.commands.focus();
     };
     // Without the animation, e.g. as another mention's or link's card shows.
     const hideHoverNow = () => {
@@ -116,7 +141,7 @@ const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRe
                 people={list()}
                 editing={editing()}
                 edit={() => setEditing(true)}
-                back={back}
+                back={stopEditing}
                 select={replace}
               />
             )}
@@ -140,15 +165,20 @@ const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRe
           duration: CARD_DURATION,
           hideOnClick: false,
           interactive: true,
-          offset: [0, 6],
-          placement: "bottom-start",
+          maxWidth: "none",
+          ...(window.matchMedia(TOUCH_MEDIA_QUERY).matches
+            ? { offset: [0, TOUCH_MENU_OFFSET], placement: "top-start" }
+            : { offset: [0, 6], placement: "bottom-start" }),
+          popperOptions: isDesktop()
+            ? {}
+            : { modifiers: [{ name: "preventOverflow", options: { padding: 0 } }] },
           trigger: "manual",
           zIndex: EDITOR_MENU_Z_INDEX.bubbleMenu
         });
         popup.show();
       });
       createEffect(() => {
-        if (!editing()) return;
+        if (!editing() || !isDesktop()) return;
 
         const handlePointerDown = (event: PointerEvent) => {
           const target = event.target instanceof Node ? event.target : null;
@@ -162,7 +192,7 @@ const createMentionView = ({ people, onAssistant }: MentionsOptions): NodeViewRe
       });
 
       return dispose;
-    });
+    }, owner);
 
     dom.dataset.type = "mention";
     dom.className = `${MARK_CLASSES.mention} ${MENTION_VIEW_CLASS}`;
@@ -247,8 +277,11 @@ const Mentions = Extension.create<MentionsOptions>({
 });
 
 const createMentionExtensions = (options: MentionsOptions) => {
+  const isDesktop = createMediaQuery("(min-width: 768px)");
+  const owner = getOwner();
+
   return [
-    Mention.extend({ addNodeView: () => createMentionView(options) }),
+    Mention.extend({ addNodeView: () => createMentionView(options, isDesktop, owner) }),
     Mentions.configure(options)
   ];
 };

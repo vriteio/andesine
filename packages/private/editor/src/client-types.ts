@@ -273,6 +273,7 @@ interface EditorPrompt {
   onReplyShown(place: "block" | "hint"): void;
   onShown(lineID: string): void;
   onDismiss(): void;
+  onSkipOnboarding(): void;
 }
 /** Tab accepts all, Mod-ArrowRight a word, Escape dismisses. */
 interface EditorGhostText {

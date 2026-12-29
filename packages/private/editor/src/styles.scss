@@ -986,13 +986,22 @@ header:only-of-type.is-empty:first-child::before,
 
 // Editor menus
 @screen lt-md {
-  [data-text-menu] {
+  [data-text-menu],
+  [data-link-menu] {
     width: 100dvw !important;
     max-width: 100dvw;
+    padding-right: var(--mobile-floating-right);
+    padding-left: var(--mobile-floating-left);
+  }
 
-    > [data-menu] {
-      border-right-width: 0 !important;
-      border-left-width: 0 !important;
+  // Not in a sheet, which is narrower.
+  body > [data-tippy-root]:has([data-menu="mention-details"]) {
+    padding-right: var(--mobile-floating-right);
+    padding-left: var(--mobile-floating-left);
+
+    [data-menu] {
+      @apply max-w-none;
+      width: calc(100dvw - var(--mobile-floating-left) - var(--mobile-floating-right));
     }
   }
 

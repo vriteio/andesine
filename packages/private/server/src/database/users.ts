@@ -35,6 +35,7 @@ const users = pgTable(
       onDelete: "set null"
     }),
     theme: userThemeEnum("theme").notNull().default("auto"),
+    textSuggestions: boolean("text_suggestions").notNull().default(true),
     ...timestamps
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)]

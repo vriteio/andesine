@@ -15,11 +15,11 @@ import {
 import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
 import { client } from "#web/lib/api";
-import { isAutocompleteEnabled } from "#web/lib/autocomplete";
 import { getAvailablePagePath, getExtensionPages, resolvePageContext } from "#web/lib/extensions";
 import { isOffline } from "#web/lib/offline";
 import { useOpenPage } from "#web/pages/workspace/search-dialog/commands/use-open-page";
 import { ASSISTANT_PROFILE } from "#web/lib/data/people";
+import { useTextSuggestionsSetting } from "#web/lib/data/text-suggestions";
 import {
   BLANK,
   type ChecklistStep,
@@ -52,6 +52,7 @@ interface AssistantContextValue {
   promptStep: Accessor<OnboardingStep | undefined>;
   tipStep: Accessor<OnboardingStep | undefined>;
   collectionTip: Accessor<CollectionTip | undefined>;
+  findCollectionTip(step: OnboardingStep): CollectionTip | undefined;
   editorPrompt: Accessor<EditorPrompt | undefined>;
   editorFocused: Accessor<boolean>;
   setEditorFocused(focused: boolean): void;
@@ -141,6 +142,7 @@ const AssistantProvider: ParentComponent = (props) => {
     workspaces
   } = useWorkspace();
   const openPage = useOpenPage();
+  const { textSuggestions } = useTextSuggestionsSetting();
   const isDesktop = createMediaQuery("(min-width: 768px)");
   // Undefined until the first check.
   const [onboarding, setOnboarding] = createSignal<Onboarding | null>();
@@ -175,7 +177,7 @@ const AssistantProvider: ParentComponent = (props) => {
   const findCollectionTip = (step: OnboardingStep): CollectionTip | undefined => {
     const hasTip = step === "edit_schema" || step === "create_site";
 
-    if (!hasTip || !isDesktop()) return undefined;
+    if (!hasTip) return undefined;
 
     const { schemaCollection } = texts();
     const collections = content.collections.getInParent({ parentID: null }).filter(({ id }) => {
@@ -332,7 +334,7 @@ const AssistantProvider: ParentComponent = (props) => {
   const loadWrittenSubject = (isFinished: boolean) => {
     if (!writtenLine || isAnswerFinished) return;
 
-    const canLoad = palette.available() && isAutocompleteEnabled();
+    const canLoad = palette.available() && textSuggestions();
 
     isAnswerFinished = isFinished;
 
@@ -411,7 +413,8 @@ const AssistantProvider: ParentComponent = (props) => {
         showPrompt(step, lineID);
         loadWrittenSubject(true);
       },
-      onDismiss: () => dismissPrompt(step)
+      onDismiss: () => dismissPrompt(step),
+      onSkipOnboarding: skipOnboarding
     };
   });
   // Not a query, as recorded steps change it locally first.
@@ -550,6 +553,7 @@ const AssistantProvider: ParentComponent = (props) => {
         promptStep,
         tipStep,
         collectionTip,
+        findCollectionTip,
         editorPrompt,
         editorFocused,
         setEditorFocused,

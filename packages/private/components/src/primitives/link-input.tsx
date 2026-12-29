@@ -13,6 +13,8 @@ interface LinkInputProps extends LinkOptionsSource {
   error?: string;
   /** Shows the options at first, e.g. the entries when an entry link is edited. */
   defaultOpen?: boolean;
+  /** Always shows the options, as grid items of the parent, below the field's row. */
+  inline?: boolean;
   /** The element that the options line up with, edge to edge, e.g. the menu around the field. */
   anchor(): HTMLElement | null;
   ref?(element: HTMLInputElement): void;
@@ -55,12 +57,15 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
 
   return (
     <ArkCombobox.Root
-      class={clsx(":base: relative flex w-full min-w-0 flex-col", props.class)}
+      class={clsx(
+        props.inline ? ":base: contents" : ":base: relative flex w-full min-w-0 flex-col",
+        props.class
+      )}
       collection={collection()}
       inputBehavior="autohighlight"
       selectionBehavior="preserve"
       inputValue={query() ?? displayValue()}
-      open={opened() && options().length > 0}
+      open={props.inline || opened()}
       positioning={{
         placement: "bottom-start",
         strategy: "absolute",
@@ -80,13 +85,11 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
       onOpenChange={(details) => {
         setOpened(details.open);
 
-        if (!details.open) setQuery(null);
+        // Text without options stays, e.g. to correct it after Enter.
+        if (!details.open && !props.inline && options().length) setQuery(null);
       }}
-      onValueChange={(details) => {
-        const href = details.value[0];
-
-        if (href) choose(href);
-      }}
+      // Not `onValueChange`, which skips the entry that is already linked.
+      onSelect={({ itemValue }) => choose(itemValue)}
       onKeyDown={(event) => {
         event.stopPropagation();
 
@@ -98,7 +101,8 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
       lazyMount
       unmountOnExit
     >
-      <ArkCombobox.Control class=":base: relative flex w-full min-w-0 items-center">
+      {/* Above the inline options, so they don't cover the field's shadow. */}
+      <ArkCombobox.Control class=":base: relative z-1 flex w-full min-w-0 items-center">
         <ArkCombobox.Input
           ref={props.ref}
           aria-invalid={Boolean(props.error)}
@@ -116,12 +120,21 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
           )}
         </Show>
       </ArkCombobox.Control>
-      <ArkCombobox.Positioner class=":base: z-50 w-[var(--reference-width)]">
+      <ArkCombobox.Positioner
+        class={
+          props.inline
+            ? ":base: !static !inset-auto !w-full !min-w-0 !max-w-full !transform-none col-span-full row-start-2 self-stretch min-h-0 pointer-events-auto!"
+            : ":base: z-50 w-[var(--reference-width)]"
+        }
+      >
         {/* A white card, as the editor's menus; it pads the sides, as the slash menu, so the scrollbar is inside its corners. */}
         <ArkCombobox.Content
           class={clsx(
-            ":base: relative flex max-h-96 flex-col overflow-hidden rounded-xl border border-base-200 bg-base-0 py-0 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
-            scrolls() ? ":base: pl-2 pr-1" : ":base: px-2"
+            ":base: relative flex flex-col overflow-hidden bg-base-0 py-0",
+            props.inline
+              ? ":base: h-full"
+              : ":base: max-h-[min(24rem,var(--available-height,24rem))] rounded-xl border border-base-200 shadow-[0_0_12px_0px] shadow-gray-900/8 dark:shadow-black/40",
+            !props.inline && (scrolls() ? ":base: pl-2 pr-1" : ":base: px-2")
           )}
         >
           <ScrollShadow color="white" scrollableContainerRef={listRef} />
@@ -132,7 +145,10 @@ const LinkInput = (props: LinkInputProps): JSX.Element => {
             }}
             class=":base: flex min-h-0 w-full flex-1 flex-col overflow-auto pb-2 pt-1 scrollbar-sm scrollbar-white"
           >
-            <For each={options()}>
+            <For
+              each={options()}
+              fallback={<div class=":base: px-2 py-1 text-sm text-base-400">No entries found</div>}
+            >
               {(option, index) => (
                 <>
                   <Show when={option.group !== options()[index() - 1]?.group}>

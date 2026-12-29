@@ -1,4 +1,5 @@
 import { Card, IconButton, Tooltip, getLinkedEntryID } from "@andesine/components";
+import { createMediaQuery } from "@solid-primitives/media";
 import { type Editor } from "@tiptap/core";
 import { BubbleMenuPlugin } from "@tiptap/extension-bubble-menu";
 import clsx from "clsx";
@@ -26,8 +27,8 @@ import {
 } from "#editor/lib";
 import { hasAssistantTarget } from "#editor/extensions/assistant-target";
 import { openLink } from "#editor/extensions/links";
-import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
-import { LinkMenu } from "#editor/ui/menus/bubble-menu/link";
+import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY, TOUCH_MENU_OFFSET } from "#editor/ui/constants";
+import { LinkMenu, LinkSheet } from "#editor/ui/menus/bubble-menu/link";
 
 interface LinkBubbleMenuProps {
   editor: Editor;
@@ -78,7 +79,7 @@ const LinkDetails: Component<LinkDetailsProps> = (props) => {
   return (
     <Card
       data-menu="link-details"
-      class="not-prose flex max-w-80 items-center gap-1 rounded-xl bg-base-0 p-1"
+      class="not-prose flex items-center gap-1 rounded-xl bg-base-0 p-1 md:max-w-80"
       shade
     >
       {/* The icon and the target are the link, as a slash menu item: an entry opens in the app. */}
@@ -87,7 +88,7 @@ const LinkDetails: Component<LinkDetailsProps> = (props) => {
         {...(!isUnavailable() && { href: url(), target: "_blank", rel: "noopener noreferrer" })}
         title={entry()?.title ?? props.href}
         class={clsx(
-          "group/link flex min-w-32 max-w-48 flex-1 items-center rounded-lg py-0.5 pl-0.75 pr-0.5 text-sm font-medium",
+          "group/link flex min-w-32 flex-1 items-center md:max-w-48 rounded-lg py-0.5 pl-0.75 pr-0.5 text-sm font-medium",
           isUnavailable()
             ? "text-base-400"
             : "cursor-pointer text-base-700 @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
@@ -145,9 +146,11 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
   const [wrapper, setWrapper] = createSignal<HTMLElement | null>(null);
   const [opened, setOpened] = createSignal(false);
   const [editing, setEditing] = createSignal(false);
+  const [sheetOpened, setSheetOpened] = createSignal(false);
   const [href, setHref] = createSignal("");
   // Starts hidden on each show, so the menu fades in; fades out before a hover's hide.
   const [visible, setVisible] = createSignal(false);
+  const md = createMediaQuery("(min-width: 768px)");
   // The link's element, so the menu lines up with the link, not with the cursor.
   const getCursorLink = (): HTMLElement | null => {
     const { node } = props.editor.view.domAtPos(props.editor.state.selection.from);
@@ -235,7 +238,12 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
       props.editor.chain().focus().setTextSelection(position).run();
     }
 
-    setEditing(true);
+    if (md()) {
+      setEditing(true);
+    } else {
+      setMenu("hide");
+      setSheetOpened(true);
+    }
   };
 
   createEffect(() => {
@@ -284,8 +292,9 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
           return link && { getBoundingClientRect: () => link.getBoundingClientRect() };
         },
         options: {
-          placement: "bottom-start",
-          offset: 6,
+          ...(window.matchMedia(TOUCH_MEDIA_QUERY).matches
+            ? { placement: "top-start", offset: TOUCH_MENU_OFFSET }
+            : { placement: "bottom-start", offset: 6 }),
           onShow: () => {
             setOpened(true);
             setVisible(false);
@@ -323,30 +332,39 @@ const LinkBubbleMenu: Component<LinkBubbleMenuProps> = (props) => {
   });
 
   return (
-    <Show when={wrapper()}>
-      <Portal mount={wrapper()!}>
-        <div
-          data-state={visible() ? "visible" : "hidden"}
-          class="transition data-[state=hidden]:-translate-y-1 data-[state=hidden]:opacity-0"
-          style={{ "transition-duration": `${CARD_DURATION[visible() ? 0 : 1]}ms` }}
-        >
-          <Switch>
-            <Match when={editing()}>
-              <LinkMenu
-                editor={props.editor}
-                links={props.links}
-                opened={opened()}
-                cursorLink
-                setMode={() => setEditing(false)}
-              />
-            </Match>
-            <Match when={href()}>
-              <LinkDetails href={href()} links={props.links} onEdit={edit} />
-            </Match>
-          </Switch>
-        </div>
-      </Portal>
-    </Show>
+    <>
+      <Show when={wrapper()}>
+        <Portal mount={wrapper()!}>
+          <div
+            data-state={visible() ? "visible" : "hidden"}
+            class="transition data-[state=hidden]:-translate-y-1 data-[state=hidden]:opacity-0"
+            style={{ "transition-duration": `${CARD_DURATION[visible() ? 0 : 1]}ms` }}
+          >
+            <Switch>
+              <Match when={editing()}>
+                <LinkMenu
+                  editor={props.editor}
+                  links={props.links}
+                  opened={opened()}
+                  cursorLink
+                  setMode={() => setEditing(false)}
+                />
+              </Match>
+              <Match when={href()}>
+                <LinkDetails href={href()} links={props.links} onEdit={edit} />
+              </Match>
+            </Switch>
+          </div>
+        </Portal>
+      </Show>
+      <LinkSheet
+        editor={props.editor}
+        links={props.links}
+        cursorLink
+        opened={sheetOpened()}
+        setOpened={setSheetOpened}
+      />
+    </>
   );
 };
 

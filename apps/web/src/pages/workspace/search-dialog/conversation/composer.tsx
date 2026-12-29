@@ -71,7 +71,7 @@ const Composer: Component<ComposerProps> = (props) => {
         "ph-no-capture flex min-w-0 flex-1 flex-col gap-0.5 p-1",
         !props.bare &&
           "rounded-xl shadow-md shadow-gray-900/8 outline outline-1 -outline-offset-1 outline-base-200 focus-within:bg-base-100 dark:shadow-black/40",
-        !props.bare && (conversation.inline ? "bg-base-50" : "bg-base-0")
+        !props.bare && (conversation.inline ? "bg-base-50" : "bg-base-50 md:bg-base-0")
       )}
     >
       {/* Outside the conversation, which is busy during an answer and would stay silent. */}

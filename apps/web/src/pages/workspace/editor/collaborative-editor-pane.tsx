@@ -112,7 +112,10 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
 
     return getCollaborationStatus(state);
   };
-  const collaborationUser = () => getCollaborationUser(props.user);
+  // The editor builds again when it changes, which a reload of the sessions must not cause.
+  const collaborationUser = createMemo(() => getCollaborationUser(props.user), undefined, {
+    equals: (previous, next) => previous.name === next.name && previous.color === next.color
+  });
   const editable = () => {
     const state = documentLoadState();
     const schemaConnected = state.connection === "connected" && state.authenticated;

@@ -182,6 +182,16 @@ const useMobileDropdownDrag = (options: MobileDropdownDragOptions) => {
 
     return Math.min(1, (restingHeight - currentHeight) / (restingHeight - minHeight()));
   });
+  // iOS can't scroll some content after the sheet's height changes, until it renders again
+  const renderContentAgain = (sheet: HTMLElement) => {
+    const content = sheet.querySelector<HTMLElement>("[data-dropdown-mobile-scroll]");
+
+    if (!content) return;
+
+    content.style.display = "none";
+    void content.offsetHeight;
+    content.style.display = "";
+  };
   const onHeightTransitionEnd: JSX.EventHandler<HTMLElement, TransitionEvent> = (event) => {
     const isHeightTransition =
       event.target === event.currentTarget && event.propertyName === "height";
@@ -190,6 +200,7 @@ const useMobileDropdownDrag = (options: MobileDropdownDragOptions) => {
 
     setHeightCleanupPending(false);
     setHeight(null);
+    renderContentAgain(event.currentTarget);
   };
 
   // Mouse and pen gestures can use pointer capture without affecting native touch scrolling.

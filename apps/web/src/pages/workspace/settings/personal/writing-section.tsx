@@ -1,6 +1,7 @@
 import { ToggleGroup } from "@andesine/components";
 import { type Component } from "solid-js";
-import { isAutocompleteEnabled, setAutocompleteEnabled } from "#web/lib/autocomplete";
+import { useWorkspace } from "#web/context/workspace";
+import { useTextSuggestionsSetting } from "#web/lib/data/text-suggestions";
 import { Setting } from "../setting";
 import { SettingsSection } from "../settings-section";
 
@@ -10,15 +11,20 @@ const SWITCH_OPTIONS = [
 ];
 
 const WritingSection: Component = () => {
+  const { currentSession } = useWorkspace();
+  const { textSuggestions, textSuggestionsMutation } = useTextSuggestionsSetting();
+
   return (
     <SettingsSection label="Writing">
       <Setting
         label="Text suggestions"
-        description="Ande suggests text while you write. Applies to this browser."
+        fade={false}
+        description="Ande suggests text while you write"
       >
         <ToggleGroup
-          value={isAutocompleteEnabled() ? "on" : "off"}
-          setValue={(value) => value && setAutocompleteEnabled(value === "on")}
+          disabled={!currentSession() || textSuggestionsMutation.isPending}
+          value={textSuggestions() ? "on" : "off"}
+          setValue={(value) => value && textSuggestionsMutation.mutate(value === "on")}
           options={SWITCH_OPTIONS}
         />
       </Setting>

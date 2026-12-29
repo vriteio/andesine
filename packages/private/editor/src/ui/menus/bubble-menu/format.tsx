@@ -112,7 +112,7 @@ const FormatMenu: Component<FormatMenuProps> = (props) => {
     <Card
       data-menu="format"
       class={clsx(
-        "z-10 relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden not-prose bg-base-0 items-center md:w-auto md:max-w-none md:rounded-xl md:overflow-initial",
+        "z-10 relative flex w-full max-w-full p-1 gap-1 rounded-xl overflow-x-auto scrollbar-hidden not-prose bg-base-0 items-center md:w-auto md:max-w-none md:overflow-initial",
         props.class
       )}
       shade

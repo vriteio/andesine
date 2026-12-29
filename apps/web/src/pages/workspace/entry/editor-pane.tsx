@@ -34,6 +34,7 @@ import { useAssistant } from "#web/context/assistant";
 import { usePalette } from "#web/context/palette";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
+import { useTextSuggestionsSetting } from "#web/lib/data/text-suggestions";
 import { client } from "#web/lib/api";
 import { type CommentThread, commentThreadsQuery } from "#web/lib/data/comments";
 import {
@@ -86,6 +87,7 @@ const SILENT_SAVE_FAILURES = 3;
 const EditorPane: Component = () => {
   const { currentWorkspace, currentSession, content, subscribeToUpdates } = useWorkspace();
   const notify = useNotify();
+  const textSuggestionsSetting = useTextSuggestionsSetting();
   const { layout, setLayout } = useLayout();
   const commentsPanel = useComments();
   const assistant = useAssistant();
@@ -495,9 +497,9 @@ const EditorPane: Component = () => {
   const ghostText = createMemo(() => {
     const entryID = availableEntryID();
 
-    return palette.available() && entryID && canUpdate()
-      ? createGhostText(entryID, notify)
-      : undefined;
+    if (!palette.available() || palette.target() || !entryID || !canUpdate()) return undefined;
+
+    return createGhostText(entryID, notify, textSuggestionsSetting);
   });
   const editorPrompt = () => {
     const isAsking = Boolean(palette.target());
@@ -739,7 +741,7 @@ const EditorPane: Component = () => {
         editable={editable()}
         comments={comments()}
         suggesting={editorSuggesting()}
-        ghostText={palette.target() ? undefined : ghostText()}
+        ghostText={ghostText()}
         prompt={editorPrompt()}
         onBlockAdd={() => assistant.completeStep("add_block")}
         assistant={editorAssistant()}

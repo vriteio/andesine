@@ -41,6 +41,8 @@ interface ResultProps {
 const SHADED_ACTION_CLASS = "@hover:bg-base-500/10 dark:@hover:bg-base-500/10";
 const INLINE_BUTTON_CLASS =
   "bg-base-50 @hover:bg-base-100 dark:@hover:bg-base-150 focus-visible:bg-base-100 dark:focus-visible:bg-base-150";
+const PALETTE_BUTTON_CLASS =
+  "max-md:bg-base-50 max-md:@hover:bg-base-100 max-md:dark:@hover:bg-base-150 max-md:focus-visible:bg-base-100 max-md:dark:focus-visible:bg-base-150";
 const MESSAGE_ACTIONS_CLASS =
   "transition-opacity delay-200 duration-200 ease-out media-mouse:opacity-0 media-mouse:group-hover/message:opacity-100 media-mouse:group-hover/message:delay-100 media-mouse:focus-within:opacity-100 media-mouse:focus-within:delay-0";
 // A longer note between steps shows until the next step.
@@ -128,7 +130,7 @@ const Result: Component<ResultProps> = (props) => {
   const getCommands = useCommands();
   const { getLinkItem, getName, getSource } = useItemLinks();
   const [opened, setOpened] = createSignal(false);
-  const buttonClass = conversation.inline ? INLINE_BUTTON_CLASS : undefined;
+  const buttonClass = conversation.inline ? INLINE_BUTTON_CLASS : PALETTE_BUTTON_CLASS;
   const running = () => props.message.state === "running";
   const isFailed = () => ["failed", "limited"].includes(props.message.state);
   const billing = createMemo(() => {

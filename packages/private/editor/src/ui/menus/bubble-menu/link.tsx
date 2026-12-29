@@ -1,7 +1,8 @@
 import clsx from "clsx";
-import { type Component, createSignal, onMount, Show } from "solid-js";
+import { type Component, createEffect, createSignal, onMount, Show } from "solid-js";
 import {
   Card,
+  Dropdown,
   IconButton,
   LinkInput,
   Shortcut,
@@ -9,6 +10,7 @@ import {
   createRef,
   getLinkedEntryID
 } from "@andesine/components";
+import { createMediaQuery } from "@solid-primitives/media";
 import { type ChainedCommands, type Editor } from "@tiptap/core";
 import { validateURL } from "@andesine/document/tiptap";
 import type { EditorLinks } from "#editor/client-types";
@@ -20,7 +22,12 @@ interface LinkMenuProps {
   opened?: boolean;
   /** Changes the whole link around the cursor, not the selection, e.g. from the link's menu. */
   cursorLink?: boolean;
+  sheet?: boolean;
   setMode(mode: string): void;
+}
+interface LinkSheetProps extends Pick<LinkMenuProps, "editor" | "links" | "cursorLink"> {
+  opened: boolean;
+  setOpened(opened: boolean): void;
 }
 
 const LinkMenu: Component<LinkMenuProps> = (props) => {
@@ -43,7 +50,15 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
     const chain = props.editor.chain();
     const changed = change(props.cursorLink ? chain.extendMarkRange("link") : chain);
 
-    (props.cursorLink ? changed.setTextSelection(cursor) : changed).focus().run();
+    if (props.cursorLink) changed.setTextSelection(cursor);
+    // A caret, so the text menu stays hidden.
+    else if (props.sheet) changed.setTextSelection(props.editor.state.selection.to);
+
+    // No focus after a sheet, as it opens the keyboard.
+    if (props.sheet) changed.setMeta("linkMenu", "hide");
+    else changed.focus();
+
+    changed.run();
   };
   const saveLink = (chosenHref?: string): void => {
     const text = inputRef()?.value.trim() ?? "";
@@ -65,6 +80,8 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
   };
 
   onMount(() => {
+    if (props.sheet) return;
+
     setTimeout(() => {
       inputRef()?.focus();
       inputRef()?.select();
@@ -75,34 +92,42 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
     <Card
       ref={setCardRef}
       data-menu="link"
+      // Takes the sheet's first focus, so the field doesn't open the keyboard.
+      data-autofocus={props.sheet ? "" : undefined}
+      tabIndex={props.sheet ? -1 : undefined}
       class={clsx(
-        "relative flex w-full max-w-full p-1 gap-1 rounded-none overflow-x-auto scrollbar-hidden items-center not-prose bg-base-0 md:w-auto md:max-w-none md:rounded-xl md:overflow-visible",
+        "relative p-1 gap-1 rounded-xl items-center not-prose bg-base-0",
+        props.sheet
+          ? "grid min-h-0 max-h-[60dvh] grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-[auto_minmax(0,1fr)] border-0"
+          : "flex",
         props.class
       )}
-      shade
+      shade={!props.sheet}
     >
-      <Tooltip
-        content={
-          <div class="flex flex-col items-center justify-center gap-0.5">
-            <span>Go back</span>
-          </div>
-        }
-        placement="bottom"
-        wrapperClass="snap-start shrink-0"
-        enabled={props.opened}
-      >
-        <IconButton
-          icon="i-lucide:arrow-left"
-          variant="ghost"
-          text="base"
-          size="xs"
-          onClick={(event) => {
-            props.setMode("format");
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-        />
-      </Tooltip>
+      <Show when={!props.sheet}>
+        <Tooltip
+          content={
+            <div class="flex flex-col items-center justify-center gap-0.5">
+              <span>Go back</span>
+            </div>
+          }
+          placement="bottom"
+          wrapperClass="snap-start shrink-0"
+          enabled={props.opened}
+        >
+          <IconButton
+            icon="i-lucide:arrow-left"
+            variant="ghost"
+            text="base"
+            size="xs"
+            onClick={(event) => {
+              props.setMode("format");
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+          />
+        </Tooltip>
+      </Show>
       <LinkInput
         ref={setInputRef}
         value={url()}
@@ -116,7 +141,8 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
         }
         anchor={cardRef}
         defaultOpen={Boolean(getLinkedEntryID(initialHref))}
-        class="w-56 flex-1"
+        inline={props.sheet}
+        class={props.sheet ? undefined : "w-56 flex-1"}
         setValue={(href) => {
           setUrl(href);
           setInvalid(false);
@@ -173,5 +199,35 @@ const LinkMenu: Component<LinkMenuProps> = (props) => {
     </Card>
   );
 };
+const LinkSheet: Component<LinkSheetProps> = (props) => {
+  const md = createMediaQuery("(min-width: 768px)");
 
-export { LinkMenu };
+  // E.g. as the phone turns, so the sheet doesn't open again by itself.
+  createEffect(() => {
+    if (md()) props.setOpened(false);
+  });
+
+  return (
+    <Show when={!md()}>
+      <Dropdown
+        title="Edit link"
+        class="absolute"
+        anchorPoint={{ x: 0, y: 0 }}
+        mobileSheetDragFromContent={false}
+        opensOnContextMenu={false}
+        opened={props.opened}
+        setOpened={props.setOpened}
+      >
+        <LinkMenu
+          editor={props.editor}
+          links={props.links}
+          cursorLink={props.cursorLink}
+          sheet
+          setMode={() => props.setOpened(false)}
+        />
+      </Dropdown>
+    </Show>
+  );
+};
+
+export { LinkMenu, LinkSheet };

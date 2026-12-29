@@ -1,13 +1,8 @@
 import { createAsync, query, revalidate, useNavigate } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { type Component, createSignal, Show } from "solid-js";
-import {
-  IconButton,
-  Input,
-  Tooltip,
-  AnimatedGradientCard,
-  DotsBackground
-} from "@andesine/components";
+import { IconButton, Input, Tooltip } from "@andesine/components";
+import { AuthFrame } from "#web/components/auth-frame";
 import { authClient, client } from "#web/lib/api";
 import { getPostAuthRedirectPath } from "#web/lib/navigation";
 import { createMutation } from "@tanstack/solid-query";
@@ -68,100 +63,73 @@ const NewWorkspacePage: Component = () => {
   };
 
   return (
-    <div class="flex flex-row-reverse h-full w-full">
+    <AuthFrame>
       <Title>Create a workspace | Andesine</Title>
-      <DotsBackground class="absolute mask-edge-fading-16" />
-      <div class="hidden lg:block flex-1 p-3 max-w-5/12">
-        <AnimatedGradientCard class="h-full w-full rounded-2xl shadow-md shadow-tertiary/25">
-          <div class="flex flex-col items-center text-center max-w-xl relative p-4">
-            <div class="rounded-md font-medium px-1.5 bg-base-100 bg-opacity-30 backdrop-blur-md border-base-0 absolute -top-8">
-              Getting started
-            </div>
-            <div class="text-2xl">
-              <p>
-                Create a workspace to organize your content. You can invite team members and assign
-                roles later from workspace settings.
-              </p>
-            </div>
-          </div>
-        </AnimatedGradientCard>
-      </div>
-      <div class="flex-1 relative flex justify-center items-center min-w-0">
-        <div class="p-4 lg:p-24 relative min-w-0">
-          <div class="absolute h-full w-full top-0 left-0 mask-edge-fading-4 lg:mask-edge-fading-24 bg-base-100 rounded-2xl" />
-          <div class="relative flex flex-col w-80 max-w-full">
-            <div>
-              <span class="text-2xl font-semibold">New workspace</span>
-              <div class="text-base-400 leading-5 text-sm">
-                Give your workspace a name to get started.
-              </div>
-            </div>
-            <div class="flex flex-col my-4 gap-2.5">
-              <Input
-                size="medium"
-                color="base"
-                variant="solid"
-                placeholder="Workspace name"
-                value={name()}
-                setValue={setName}
-                onEnter={handleCreate}
-                labelWrapperClass="flex"
-                slotWrapperClass="gap-1.5"
-                slot={() => (
-                  <Tooltip content="Continue">
-                    <IconButton
-                      disabled={!name().trim() || createWorkspaceMutation.isPending}
-                      loading={createWorkspaceMutation.isPending}
-                      icon="i-lucide:arrow-right"
-                      variant="primary"
-                      size="medium"
-                      onClick={handleCreate}
-                    />
-                  </Tooltip>
-                )}
-              />
-              {error() && <div class="text-red-500 text-sm">{error()}</div>}
-            </div>
-            <div class="flex flex-col items-start justify-center w-full transform text-sm text-base-400">
-              <Show
-                when={(workspaces() || []).length > 0}
-                fallback={
-                  <>
-                    <span>Not right now?</span>
-                    <IconButton
-                      icon="i-lucide:log-out"
-                      iconProps={{ class: "h-4 w-4" }}
-                      variant="link"
-                      label={() => <span>Log out</span>}
-                      class="gap-1 inline-flex font-medium px-0 -mt-1"
-                      loading={signOutMutation.isPending}
-                      onClick={async () => {
-                        await signOutMutation.mutateAsync();
-                        window.location.href = "/auth/sign-in";
-                      }}
-                    ></IconButton>
-                  </>
-                }
-              >
-                <span>Already have a workspace?</span>
-                <IconButton
-                  icon="i-lucide:arrow-left"
-                  iconProps={{ class: "h-4 w-4" }}
-                  variant="link"
-                  label={() => <span>Go back</span>}
-                  class="gap-1 inline-flex font-medium px-0 -mt-1"
-                  onClick={goBack}
-                ></IconButton>
-              </Show>
-            </div>
-          </div>
+      <div>
+        <span class="text-2xl font-semibold">New workspace</span>
+        <div class="text-base-400 leading-5 text-sm">
+          Give your workspace a name to get started.
         </div>
       </div>
-      <div class="flex items-center font-bold text-3xl top-4 left-4 absolute">
-        <div class="h-8 w-8 i-andesine:logo bg-gradient-to-tr" />
-        ndesine
+      <div class="flex flex-col my-4 gap-2.5">
+        <Input
+          size="medium"
+          color="base"
+          variant="solid"
+          placeholder="Workspace name"
+          value={name()}
+          setValue={setName}
+          onEnter={handleCreate}
+          labelWrapperClass="flex"
+          slotWrapperClass="gap-1.5"
+          slot={() => (
+            <Tooltip content="Continue">
+              <IconButton
+                disabled={!name().trim() || createWorkspaceMutation.isPending}
+                loading={createWorkspaceMutation.isPending}
+                icon="i-lucide:arrow-right"
+                variant="primary"
+                size="medium"
+                onClick={handleCreate}
+              />
+            </Tooltip>
+          )}
+        />
+        {error() && <div class="text-red-500 text-sm">{error()}</div>}
       </div>
-    </div>
+      <div class="flex flex-col items-start justify-center w-full transform text-sm text-base-400">
+        <Show
+          when={(workspaces() || []).length > 0}
+          fallback={
+            <>
+              <span>Not right now?</span>
+              <IconButton
+                icon="i-lucide:log-out"
+                iconProps={{ class: "h-4 w-4" }}
+                variant="link"
+                label={() => <span>Log out</span>}
+                class="gap-1 inline-flex font-medium px-0 -mt-1"
+                loading={signOutMutation.isPending}
+                onClick={async () => {
+                  await signOutMutation.mutateAsync();
+                  window.location.href = "/auth/sign-in";
+                }}
+              ></IconButton>
+            </>
+          }
+        >
+          <span>Already have a workspace?</span>
+          <IconButton
+            icon="i-lucide:arrow-left"
+            iconProps={{ class: "h-4 w-4" }}
+            variant="link"
+            label={() => <span>Go back</span>}
+            class="gap-1 inline-flex font-medium px-0 -mt-1"
+            onClick={goBack}
+          ></IconButton>
+        </Show>
+      </div>
+    </AuthFrame>
   );
 };
 

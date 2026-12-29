@@ -81,17 +81,11 @@ const useOpenPrimaryPanel = () => {
 
 const SidePanel: Component<SidePanelProps> = (props) => {
   const routePanel = usePrimaryPanel();
-  const { checklist, restartOnboarding, skipOnboarding } = useAssistant();
+  const { checklist, skipOnboarding } = useAssistant();
   const panel = () => props.selectedPanel || routePanel();
   const helpMenuItems = () => {
-    const restart = restartOnboarding();
-
-    if (checklist().length) {
-      return [{ label: "Skip onboarding", icon: "i-lucide:skip-forward", onClick: skipOnboarding }];
-    }
-
-    return restart
-      ? [{ label: "Go through onboarding", icon: "i-lucide:list-checks", onClick: restart }]
+    return checklist().length
+      ? [{ label: "Skip onboarding", icon: "i-lucide:skip-forward", onClick: skipOnboarding }]
       : [];
   };
 

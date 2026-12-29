@@ -1,8 +1,9 @@
 import type { NotificationEmail, Theme } from "@andesine/contracts/entities";
+import { createMediaQuery } from "@solid-primitives/media";
 import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
-import { isAutocompleteEnabled, setAutocompleteEnabled } from "#web/lib/autocomplete";
 import { EMAIL_OPTIONS, useNotificationEmailMutation } from "#web/lib/data";
+import { useTextSuggestionsSetting } from "#web/lib/data/text-suggestions";
 import { THEME_OPTIONS, useThemeSetting } from "#web/lib/data/theme";
 import { type Command, onlyIf, toPaletteOptions, withGroup } from "./command";
 import { useOpenPage } from "./use-open-page";
@@ -15,8 +16,10 @@ const SWITCH_OPTIONS = [
 const useSettingsCommands = () => {
   const openPage = useOpenPage();
   const palette = usePalette();
+  const md = createMediaQuery("(min-width: 768px)");
   const { currentWorkspace, hasPermission } = useWorkspace();
   const { theme, themeMutation } = useThemeSetting();
+  const { textSuggestions, textSuggestionsMutation } = useTextSuggestionsSetting();
   const emailMutation = useNotificationEmailMutation();
   const getAPICommands = (): Command[] => {
     if (!currentWorkspace() || currentWorkspace()!.guest) return [];
@@ -49,7 +52,7 @@ const useSettingsCommands = () => {
     ];
   };
   const getPreferenceCommands = (): Command[] => {
-    const autocomplete = palette.available() && isAutocompleteEnabled() ? "on" : "off";
+    const autocomplete = palette.available() && textSuggestions() ? "on" : "off";
 
     return [
       {
@@ -65,7 +68,7 @@ const useSettingsCommands = () => {
         },
         run: (input) => themeMutation.mutateAsync(input as Theme)
       },
-      ...onlyIf(palette.available(), {
+      ...onlyIf(palette.available() && md(), {
         id: "change_text_suggestions",
         label: "Text suggestions",
         keywords: "autocomplete",
@@ -79,7 +82,7 @@ const useSettingsCommands = () => {
             return toPaletteOptions(SWITCH_OPTIONS, "i-lucide:text-cursor-input", autocomplete);
           }
         },
-        run: (input) => setAutocompleteEnabled(input === "on")
+        run: (input) => textSuggestionsMutation.mutateAsync(input === "on")
       }),
       {
         id: "change_email_notifications",

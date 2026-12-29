@@ -2,17 +2,18 @@ import type { EditorGhostText } from "@andesine/editor";
 import type { useNotify } from "#web/context/notifications";
 import { captureEvent } from "#web/lib/analytics";
 import { client } from "#web/lib/api";
-import { isAutocompleteEnabled, setAutocompleteEnabled } from "#web/lib/autocomplete";
+import type { useTextSuggestionsSetting } from "#web/lib/data/text-suggestions";
 
 const createGhostText = (
   entryID: string,
-  notify: ReturnType<typeof useNotify>
+  notify: ReturnType<typeof useNotify>,
+  { textSuggestions, textSuggestionsMutation }: ReturnType<typeof useTextSuggestionsSetting>
 ): EditorGhostText => ({
   async prepare(outline) {
-    if (isAutocompleteEnabled()) await client.assistant.prepareCompletion({ ...outline, entryID });
+    if (textSuggestions()) await client.assistant.prepareCompletion({ ...outline, entryID });
   },
   async *complete(input, signal) {
-    if (!isAutocompleteEnabled()) return;
+    if (!textSuggestions()) return;
 
     yield* await client.assistant.complete({ ...input, entryID }, { signal });
   },
@@ -20,11 +21,14 @@ const createGhostText = (
     captureEvent(`assistant_prompt_${event}`, { surface: "ghost_text", ...properties });
   },
   turnOff() {
-    setAutocompleteEnabled(false);
-    notify({
-      type: "success",
-      text: "Text suggestions are off",
-      description: "Turn them on again in your personal settings"
+    textSuggestionsMutation.mutate(false, {
+      onSuccess: () => {
+        notify({
+          type: "success",
+          text: "Text suggestions are off",
+          description: "Turn them on again in your personal settings"
+        });
+      }
     });
   }
 });

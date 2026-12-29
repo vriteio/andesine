@@ -1,7 +1,10 @@
+import { createMediaQuery } from "@solid-primitives/media";
+import { useNavigate } from "@solidjs/router";
 import clsx from "clsx";
 import { batch, type Component, For, Show } from "solid-js";
 import { MenuSection } from "#web/components/menu-section";
 import { useAssistant } from "#web/context/assistant";
+import { useNotify } from "#web/context/notifications";
 import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
 import { CONNECT_AI_APP_URL } from "#web/lib/links";
@@ -16,7 +19,11 @@ interface OnboardingChecklistProps {
 }
 
 const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
-  const { checklist, offerStep, onboarding, request } = useAssistant();
+  const { checklist, findCollectionTip, offerStep, onboarding, request, restartOnboarding } =
+    useAssistant();
+  const navigate = useNavigate();
+  const notify = useNotify();
+  const md = createMediaQuery("(min-width: 768px)");
   const palette = usePalette();
   const openPage = useOpenPage();
   const getCreateCommands = useCreateCommands();
@@ -42,13 +49,33 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
         .find((collection) => collection.name === name)?.id;
     }, null);
   };
+  const findEntryIn = (collectionID?: string | null) => {
+    return collectionID ? content.entries.getInCollection({ collectionID })[0] : undefined;
+  };
   const openEntryIn = (collectionID?: string | null) => {
-    const [entry] = collectionID ? content.entries.getInCollection({ collectionID }) : [];
+    const entry = findEntryIn(collectionID);
 
     if (entry) openPage(entry.id);
     else props.openExplorer();
   };
   const openStartEntry = () => openEntryIn(currentWorkspace()?.exampleCollectionID);
+  const guideStep = (step: ChecklistStep, mobileGuide: string) => {
+    offerStep(step);
+
+    if (!md()) notify({ type: "info", text: STEP_LABELS[step], description: mobileGuide });
+  };
+  const openSite = () => {
+    const path = md() ? undefined : findCollectionTip("create_site")?.path;
+
+    if (path) {
+      navigate(path);
+
+      return;
+    }
+
+    offerStep("create_site");
+    props.openExplorer();
+  };
   const openSchema = () => {
     const { schemaCollection } = TEMPLATE_TEXTS[onboarding()!.template];
     const collectionID = schemaCollection && findCollectionID([schemaCollection]);
@@ -60,7 +87,10 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
       return;
     }
 
-    offerStep("edit_schema");
+    guideStep(
+      "edit_schema",
+      "Swipe a collection to the left, and pick Add schema to give its entries fields"
+    );
     props.openExplorer();
   };
   const actions: Record<ChecklistStep, () => void> = {
@@ -80,62 +110,83 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
     write_rule: () => props.openExplorer(),
     comment: openStartEntry,
     publish: () => {
-      offerStep("publish");
-
       const isDocs = onboarding()?.template === "docs";
+      const collectionID = findCollectionID(isDocs ? ["Docs", "Getting started"] : ["Blog"]);
 
-      openEntryIn(findCollectionID(isDocs ? ["Docs", "Getting started"] : ["Blog"]));
+      guideStep(
+        "publish",
+        findEntryIn(collectionID)
+          ? "Tap the three dots at the end of the toolbar, then the publishing status of this entry"
+          : "Swipe a collection to the left, and pick Enable publishing to publish its entries"
+      );
+      openEntryIn(collectionID);
     },
-    create_site: () => {
-      offerStep("create_site");
-      props.openExplorer();
-    },
+    create_site: openSite,
     create_api_key: () => openPage("settings/key?kind=secret"),
     connect_agent: () => window.open(CONNECT_AI_APP_URL, "_blank", "noreferrer")
   };
 
   return (
-    <For each={sections()}>
-      {(section) => (
-        <Show when={section.steps.length}>
-          <MenuSection label={section.label}>
-            <For each={section.steps}>
-              {({ step, done }) => (
-                <button
-                  type="button"
-                  class={HELP_ROW_CLASS}
-                  onClick={() => {
-                    batch(() => {
-                      props.close?.();
-                      actions[step]();
-                    });
-                  }}
-                >
-                  <div class="flex h-6 w-6 items-center justify-center">
-                    <div
-                      class={clsx(
-                        "h-5 w-5",
-                        done
-                          ? "i-lucide:circle-check text-base-300"
-                          : "i-lucide:circle text-base-400"
-                      )}
-                    />
-                  </div>
-                  <span
-                    class={clsx("min-w-0 flex-1 truncate", done && "text-base-400 line-through")}
+    <>
+      <Show when={restartOnboarding()}>
+        <MenuSection label="Get started">
+          <button
+            type="button"
+            class={HELP_ROW_CLASS}
+            onClick={() => {
+              void restartOnboarding()?.();
+              props.close?.();
+            }}
+          >
+            <div class="flex h-6 w-6 items-center justify-center">
+              <div class="i-lucide:list-checks h-5 w-5 text-base-400" />
+            </div>
+            <span class="min-w-0 flex-1 truncate">Go through onboarding</span>
+          </button>
+        </MenuSection>
+      </Show>
+      <For each={sections()}>
+        {(section) => (
+          <Show when={section.steps.length}>
+            <MenuSection label={section.label}>
+              <For each={section.steps}>
+                {({ step, done }) => (
+                  <button
+                    type="button"
+                    class={HELP_ROW_CLASS}
+                    onClick={() => {
+                      batch(() => {
+                        props.close?.();
+                        actions[step]();
+                      });
+                    }}
                   >
-                    {STEP_LABELS[step]}
-                  </span>
-                  <Show when={done}>
-                    <span class="sr-only">Done</span>
-                  </Show>
-                </button>
-              )}
-            </For>
-          </MenuSection>
-        </Show>
-      )}
-    </For>
+                    <div class="flex h-6 w-6 items-center justify-center">
+                      <div
+                        class={clsx(
+                          "h-5 w-5",
+                          done
+                            ? "i-lucide:circle-check text-base-300"
+                            : "i-lucide:circle text-base-400"
+                        )}
+                      />
+                    </div>
+                    <span
+                      class={clsx("min-w-0 flex-1 truncate", done && "text-base-400 line-through")}
+                    >
+                      {STEP_LABELS[step]}
+                    </span>
+                    <Show when={done}>
+                      <span class="sr-only">Done</span>
+                    </Show>
+                  </button>
+                )}
+              </For>
+            </MenuSection>
+          </Show>
+        )}
+      </For>
+    </>
   );
 };
 

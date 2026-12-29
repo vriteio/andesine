@@ -34,7 +34,8 @@ const AssistantSection: Component = () => {
     <SettingsSection label="Assistant">
       <Setting
         label="Ande"
-        description="Members can ask Ande in conversations and comments. Each request uses 20 AI credits."
+        fade={false}
+        description="Members can ask Ande in conversations and comments"
       >
         <ToggleGroup
           disabled={
