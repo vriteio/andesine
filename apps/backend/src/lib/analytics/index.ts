@@ -5,6 +5,7 @@ import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
 interface CaptureInput {
   userID?: string;
   workspaceID?: string;
+  timestamp?: Date;
   properties?: AnalyticsProperties;
   personProperties?: AnalyticsProperties;
   /** Set only when the person has no value yet. */
@@ -63,6 +64,7 @@ const capture = (event: string, input: CaptureInput): void => {
   client.capture({
     distinctId: distinctID,
     event,
+    timestamp: input.timestamp,
     properties: {
       ...input.properties,
       ...(input.personProperties && { $set: input.personProperties }),

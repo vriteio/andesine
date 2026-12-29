@@ -85,7 +85,7 @@ const formatElementsGuide = (elements: CustomElement[]): string => {
   return [
     "# Custom elements",
     "",
-    "Elements that the workspace's extensions draw in the editor. Write them as in andesine://guide/mdx, and follow each element's content rules: the editor marks content that doesn't fit and offers to clean it up.",
+    "Elements that the workspace's extensions draw in the editor. Put the opening and closing tags on their own lines, with MDX content between them, and give props static values. Follow each element's content rules: the editor marks content that doesn't fit and offers to clean it up.",
     "",
     ...(sections.length ? sections : ["No custom elements, or no access to them."])
   ].join("\n");

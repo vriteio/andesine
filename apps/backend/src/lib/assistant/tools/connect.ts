@@ -1,7 +1,8 @@
 import {
   createMCPServer,
   type CreateMCPServerOptions,
-  createMemoryCheckpointStore
+  createMemoryCheckpointStore,
+  formatElementsGuide
 } from "@andesine/mcp";
 import { type AssistantChange } from "@andesine/contracts/entities";
 import { toUUID } from "@andesine/contracts/primitives";
@@ -44,6 +45,7 @@ const STEP_LABELS: Record<string, string> = {
   [PAGE_TOOL]: "Reading a web page",
   use_app: "Using the app",
   get_tree: "Looking through the workspace",
+  search_images: "Searching images",
   list_comments: "Reading comments",
   list_versions: "Looking at versions",
   add_comment: "Commenting",
@@ -134,7 +136,10 @@ const connectAssistantTools = async ({
       saved: (entryID, versionID) => versionIDs.set(entryID, versionID)
     }
   });
-  const { tools } = await client.listTools();
+  const [{ tools }, elements] = await Promise.all([
+    client.listTools(),
+    options.client.extensions.listElements({}).catch(() => [])
+  ]);
   const readTools = tools
     .filter(({ annotations }) => annotations?.readOnlyHint)
     .map(({ name }) => name);
@@ -239,7 +244,10 @@ const connectAssistantTools = async ({
         }
       })
     },
-    guide: client.getInstructions() ?? "",
+    guide: [
+      client.getInstructions(),
+      ...(elements.length ? [formatElementsGuide(elements)] : [])
+    ].join("\n\n"),
     changes,
     proposed: recorder.changes,
     getActiveTools,

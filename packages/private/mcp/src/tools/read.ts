@@ -93,6 +93,30 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
     })
   );
 };
+const registerSearchImages = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "search_images",
+    {
+      title: "Search images",
+      description:
+        "Finds images in the workspace's entries by filename, description, or text in the image. To use one in an entry, write ![alt text](asset:<assetID>) in MDX.",
+      inputSchema: {
+        query: z.string().min(1).max(500).describe("What the image shows, or its filename"),
+        limit: z.number().int().min(1).max(50).default(10)
+      },
+      annotations: { ...readAnnotations, title: "Search images" }
+    },
+    runTool(async ({ query, limit }) => {
+      const images = await context.client.assets.search({
+        query,
+        limit,
+        semantic: context.semanticSearch
+      });
+
+      return { images: images.map(({ thumbnailURL: _thumbnailURL, ...image }) => image) };
+    })
+  );
+};
 const loadEntryNote = async (context: ToolContext, entryID: string) => {
   try {
     const { mdx } = await context.client.entries.get({
@@ -111,7 +135,7 @@ const registerFetch = (server: McpServer, context: ToolContext) => {
     {
       title: "Read an entry",
       description:
-        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), the schema, and the agents' note about the entry (note), if there is one. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
+        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), the schema, and the agents' note about the entry (note), if there is one, as background that answers don't mention. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
       inputSchema: {
         id: z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)"),
         scope: scopeSchema,
@@ -483,6 +507,7 @@ const registerListChannels = (server: McpServer, context: ToolContext) => {
 
 const readTools = {
   search: registerSearch,
+  search_images: registerSearchImages,
   fetch: registerFetch,
   get_tree: registerGetTree,
   get_schema: registerGetSchema,

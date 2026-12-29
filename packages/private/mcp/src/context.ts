@@ -9,6 +9,7 @@ interface ToolContext {
   /** The connected client's name, known after initialization. */
   clientName: () => string;
   checkpoints: CheckpointStore;
+  notesHint: string;
 }
 /** Records which entries have a checkpoint version; claim is true only for the first edit. */
 interface CheckpointStore {

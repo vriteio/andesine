@@ -89,8 +89,7 @@ const registerCreateEntry = (server: McpServer, context: ToolContext) => {
     "create_entry",
     {
       title: "Create an entry",
-      description:
-        "Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here.",
+      description: `Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here.${context.notesHint}`,
       inputSchema: {
         path: z.string().optional().describe("Full path of the new entry"),
         collection: z.string().optional().describe("Existing parent collection ID or path"),
@@ -136,8 +135,7 @@ const registerEditEntry = (server: McpServer, context: ToolContext) => {
     "edit_entry",
     {
       title: "Edit an entry",
-      description:
-        "Changes parts of an entry with operations, applied in order; all or none apply. Use this for all changes to existing content. replaceText needs text that occurs once in one block; block IDs come from fetch with format blocks. Live edits by people in other blocks are kept. name also renames the entry.",
+      description: `Changes parts of an entry with operations, applied in order; all or none apply. Use this for all changes to existing content. replaceText needs text that occurs once in one block; block IDs come from fetch with format blocks. Live edits by people in other blocks are kept. name also renames the entry.${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         operations: z.array(operationSchema).min(1),
@@ -179,8 +177,7 @@ const registerWriteEntry = (server: McpServer, context: ToolContext) => {
     "write_entry",
     {
       title: "Replace an entry's content",
-      description:
-        "Replaces the whole content of an entry with MDX. Use only for full rewrites or when asked; prefer edit_entry. Needs expectedHash from fetch. Unchanged blocks keep their IDs.",
+      description: `Replaces the whole content of an entry with MDX. Use only for full rewrites or when asked; prefer edit_entry. Needs expectedHash from fetch. Unchanged blocks keep their IDs.${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         mdx: z.string(),

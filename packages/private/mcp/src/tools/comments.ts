@@ -121,8 +121,7 @@ const registerAddComment = (server: McpServer, context: ToolContext) => {
     "add_comment",
     {
       title: "Add a comment",
-      description:
-        "Starts a comment thread, or replies to one with thread. quote comments on text: plain text as readers see it (no MDX markup; \\n between blocks) that occurs once in the entry; add blockID (from fetch with format blocks) when it occurs more than once. blockID alone comments on a block, and neither comments on the entry. suggestion proposes a replacement for a quote within one paragraph that people can apply; for other changes, use suggest_edit. @[email] or @[ms_...] in content mentions a member or guest who can read the entry and notifies them; list_members has the emails and IDs.",
+      description: `Starts a comment thread, or replies to one with thread. quote comments on text: plain text as readers see it (no MDX markup; \\n between blocks) that occurs once in the entry; add blockID (from fetch with format blocks) when it occurs more than once. blockID alone comments on a block, and neither comments on the entry. suggestion proposes a replacement for a quote within one paragraph that people can apply; for other changes, use suggest_edit. @[email] or @[ms_...] in content mentions a member or guest who can read the entry and notifies them; list_members has the emails and IDs.${context.notesHint}`,
       inputSchema: {
         entry: entrySchema.optional().describe("Entry for a new thread"),
         thread: z.string().optional().describe("Thread ID (cth_...) to reply to"),
@@ -167,8 +166,7 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
     "suggest_edit",
     {
       title: "Suggest an edit",
-      description:
-        "Suggests replacing consecutive blocks (blockIDs from fetch with format blocks) with MDX, inserting MDX after a block, or a new entry title (title, with empty blockIDs), for people to review and apply. Empty mdx suggests deleting the blocks. Use it instead of edit_entry to propose changes for review. It joins your own overlapping suggestion when that has no replies or note, and returns that thread.",
+      description: `Suggests replacing consecutive blocks (blockIDs from fetch with format blocks) with MDX, inserting MDX after a block, or a new entry title (title, with empty blockIDs), for people to review and apply. Empty mdx suggests deleting the blocks. Use it instead of edit_entry to propose changes for review. It joins your own overlapping suggestion when that has no replies or note, and returns that thread.${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         blockIDs: z.array(z.string()).describe("Consecutive blocks to replace; empty to insert"),

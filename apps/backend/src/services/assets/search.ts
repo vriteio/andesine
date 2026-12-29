@@ -33,7 +33,10 @@ const searchAssets = withAuthorization<AssetSearchInput, undefined, AssetSearchR
     await loadAssetWorkspace(database, workspaceID);
 
     const collectionIDs = authorization.collections
-      .filter(({ id }) => authorization.canEntry(id, "entry:read"))
+      // Duplicate checks also cover templates and agent notes.
+      .filter(({ id, hidden }) => {
+        return (input.checksum || !hidden) && authorization.canEntry(id, "entry:read");
+      })
       .map(({ id }) => toUUID(id));
 
     if (!collectionIDs.length && !authorization.canEntry(null, "entry:read")) return [];
