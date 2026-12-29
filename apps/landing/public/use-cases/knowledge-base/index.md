@@ -21,13 +21,13 @@ Answers, not hunting.
 
 At any level, to any degree.
 
-| Role | Can |
-| --- | --- |
-| Admin | Everything, including members and billing |
+| Role      | Can                                        |
+| --------- | ------------------------------------------ |
+| Admin     | Everything, including members and billing  |
 | Developer | Write, share, publish, and manage API keys |
-| Editor | Write, share, and publish |
-| Commenter | Read and comment |
-| Viewer | Read |
+| Editor    | Write, share, and publish                  |
+| Commenter | Read and comment                           |
+| Viewer    | Read                                       |
 
 On Pro, make your own roles, and keep restricted collections to the people who need them.
 
@@ -51,7 +51,7 @@ Yes. See who changed what, and restore any version.
 
 ### Is my content used to train AI models?
 
-No. AI features use the OpenAI API, which does not train on API data.
+No. We exclusively use AI providers that do not train on the API data.
 
 ## Links
 

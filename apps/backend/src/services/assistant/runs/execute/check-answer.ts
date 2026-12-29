@@ -26,20 +26,21 @@ const requestCheck = async ({
   ...run
 }: CheckAnswerInput): Promise<string | null> => {
   const startedAt = Date.now();
-  const result = await generateText({
+  const step = await generateText({
     model: assistantModel,
     providerOptions: assistantModelOptions,
     instructions: ANSWER_CHECK_INSTRUCTIONS,
     prompt: createAnswerCheckPrompt(run, isCut),
+    include: { requestBody: true },
     abortSignal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
   });
-  const checked = result.text.trim();
+  const checked = step.text.trim();
   const isFinished = checked === FINISHED_ANSWER;
-  const isUnusable = !checked || result.finishReason === "length" || (isFinished && isCut);
+  const isUnusable = !checked || step.finishReason === "length" || (isFinished && isCut);
 
   captureGeneration(
     { ...generation, trigger: "answer_check" },
-    { usage: result.usage, latency: (Date.now() - startedAt) / 1000 }
+    { step, latency: (Date.now() - startedAt) / 1000 }
   );
 
   if (isUnusable) return null;

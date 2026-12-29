@@ -218,23 +218,20 @@ const runAssistant = async (input: RunInput): Promise<void> => {
       messages,
       tools: connected.tools,
       stopWhen: isStepCount(MAX_STEPS),
+      include: { requestBody: true },
       prepareStep: ({ stepNumber }) => ({
         activeTools: connected.getActiveTools(),
         ...(stepNumber === MAX_STEPS - 1 && { toolChoice: "none" })
       }),
       abortSignal: AbortSignal.any([input.signal, AbortSignal.timeout(RUN_TIMEOUT_MS)]),
-      onStepEnd: ({ usage, performance, toolCalls }) => {
-        const tools = toolCalls.map(({ toolName }) => toolName);
+      onStepEnd: (step) => {
+        const { usage, performance, toolCalls } = step;
 
         stats.steps += 1;
         stats.inputTokens += usage.inputTokens ?? 0;
         stats.outputTokens += usage.outputTokens ?? 0;
-        stats.tools.push(...tools);
-        captureGeneration(generation, {
-          usage,
-          latency: performance.responseTimeMs / 1000,
-          tools
-        });
+        stats.tools.push(...toolCalls.map(({ toolName }) => toolName));
+        captureGeneration(generation, { step, latency: performance.responseTimeMs / 1000 });
       },
       onStepError: () => captureGeneration(generation, { isError: true }),
       // The default logs the whole error, which has the prompt.

@@ -18,6 +18,11 @@ interface ModelUsage {
   /** In USD. */
   cost?: number;
 }
+interface ModelContent {
+  input: unknown;
+  output: unknown;
+  tools?: unknown;
+}
 interface ModelCall {
   userID?: string;
   workspaceID: string;
@@ -27,6 +32,8 @@ interface ModelCall {
   model: string;
   trigger: string;
   usage?: ModelUsage;
+  /** Only for the assistant's calls. */
+  content?: ModelContent;
   /** In seconds. */
   latency?: number;
   isError?: boolean;
@@ -37,10 +44,15 @@ type AnalyticsProperties = Record<string, string | number | boolean | null | und
 
 const SHUTDOWN_TIMEOUT_MS = 3000;
 const DELETE_TIMEOUT_MS = 30_000;
+// Events with prompts are large and stay in memory while PostHog is down.
+const MAX_QUEUE_SIZE = 500;
 
 const client =
   config.PUBLIC_POSTHOG_KEY && config.POSTHOG_HOST
-    ? new PostHog(config.PUBLIC_POSTHOG_KEY, { host: config.POSTHOG_HOST })
+    ? new PostHog(config.PUBLIC_POSTHOG_KEY, {
+        host: config.POSTHOG_HOST,
+        maxQueueSize: MAX_QUEUE_SIZE
+      })
     : null;
 
 /** Sends an event for a user, or for the workspace alone (e.g. API keys); never sends content. */
@@ -61,11 +73,12 @@ const capture = (event: string, input: CaptureInput): void => {
     ...(input.workspaceID && { groups: { workspace: input.workspaceID } })
   });
 };
-/** Never send content: no prompts, answers, tool arguments or error messages. */
-const captureModelCall = ({ userID, workspaceID, usage, ...call }: ModelCall): void => {
-  capture("$ai_generation", {
-    userID,
-    workspaceID,
+const captureModelCall = ({ userID, workspaceID, usage, content, ...call }: ModelCall): void => {
+  // Takes larger events than `capture`.
+  client?.captureAi({
+    distinctId: userID ?? workspaceID,
+    event: "$ai_generation",
+    groups: { workspace: workspaceID },
     properties: {
       ...call.properties,
       trigger: call.trigger,
@@ -80,10 +93,14 @@ const captureModelCall = ({ userID, workspaceID, usage, ...call }: ModelCall): v
       $ai_cache_read_input_tokens: usage?.cacheReadTokens,
       $ai_latency: call.latency,
       $ai_is_error: call.isError,
+      $ai_input: content?.input,
+      $ai_output_choices: content?.output,
+      $ai_tools: content?.tools,
       ...(usage?.cost !== undefined && {
         $ai_total_cost_usd: usage.cost,
         $ai_cost_passthrough: true
-      })
+      }),
+      ...(!userID && { $process_person_profile: false })
     }
   });
 };
@@ -131,4 +148,4 @@ export {
   shutdownAnalytics,
   trackEvent
 };
-export type { ModelCall };
+export type { ModelCall, ModelContent };

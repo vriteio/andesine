@@ -73,8 +73,8 @@ const complete = withAuthorization<
       prompt: createCompletionPrompt(input, context),
       maxRetries: 0,
       abortSignal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
-      onEnd: ({ usage }) => {
-        captureGeneration(generation, { usage, latency: (Date.now() - startedAt) / 1000 });
+      onEnd: (step) => {
+        captureGeneration(generation, { step, latency: (Date.now() - startedAt) / 1000 });
       },
       // The whole error has the prompt.
       onError: ({ error }) => {

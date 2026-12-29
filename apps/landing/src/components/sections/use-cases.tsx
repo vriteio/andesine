@@ -90,7 +90,7 @@ const knowledgeFaq: FAQItem[] = [
   },
   {
     question: "Is my content used to train AI models?",
-    answer: "No. AI features use the OpenAI API, which does not train on API data."
+    answer: "No. We exclusively use AI providers that do not train on the API data."
   }
 ];
 const hubFaq: FAQItem[] = [

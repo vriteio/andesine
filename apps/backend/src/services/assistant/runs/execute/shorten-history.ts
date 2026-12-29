@@ -38,14 +38,15 @@ const shortenHistory = async ({
   if (!lastSummarized) return history;
 
   try {
-    const { text, usage } = await generateText({
+    const step = await generateText({
       model: assistantModel,
       providerOptions: assistantModelOptions,
       instructions: SUMMARY_INSTRUCTIONS,
       prompt: createSummaryPrompt({ ...history, messages: older }),
+      include: { requestBody: true },
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
     });
-    const summary = text.trim();
+    const summary = step.text.trim();
 
     captureGeneration(
       {
@@ -56,7 +57,7 @@ const shortenHistory = async ({
         model: assistantModel.modelId,
         trigger: "summary"
       },
-      { usage, latency: (Date.now() - startedAt) / 1000 }
+      { step, latency: (Date.now() - startedAt) / 1000 }
     );
 
     if (!summary) throw new Error("The summary is empty");

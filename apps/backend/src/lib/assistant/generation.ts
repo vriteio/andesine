@@ -1,5 +1,5 @@
-import { type LanguageModelUsage } from "ai";
-import { captureModelCall, type ModelCall } from "#backend/lib/analytics";
+import { type StepResult, type ToolSet } from "ai";
+import { captureModelCall, type ModelCall, type ModelContent } from "#backend/lib/analytics";
 import { assistantBaseURL, completionBaseURL } from "./model";
 
 interface Generation extends Pick<ModelCall, "workspaceID" | "traceID" | "sessionID" | "model"> {
@@ -8,16 +8,32 @@ interface Generation extends Pick<ModelCall, "workspaceID" | "traceID" | "sessio
     "mention" | "conversation" | "ghost_text" | "notes" | "summary" | "title" | "answer_check";
 }
 interface GenerationResult extends Pick<ModelCall, "latency" | "isError"> {
-  usage?: LanguageModelUsage;
-  tools?: string[];
+  step?: GeneratedStep;
 }
 
-const captureGeneration = (
-  generation: Generation,
-  { usage, tools, ...result }: GenerationResult
-): void => {
+type GeneratedStep = Pick<StepResult<ToolSet>, "request" | "text" | "toolCalls" | "usage">;
+
+// The API's format, which PostHog shows as messages.
+const getContent = ({ request, text, toolCalls }: GeneratedStep): ModelContent => {
+  const body = typeof request.body === "string" ? JSON.parse(request.body) : request.body;
+  const calls = toolCalls.map(({ toolCallId, toolName, input }) => ({
+    type: "function",
+    id: toolCallId,
+    function: { name: toolName, arguments: input }
+  }));
+
+  return {
+    input: body?.messages,
+    output: [{ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...calls] }],
+    tools: body?.tools
+  };
+};
+const captureGeneration = (generation: Generation, { step, ...result }: GenerationResult): void => {
   const usesCompletionModel = ["ghost_text", "title"].includes(generation.trigger);
+  const usage = step?.usage;
   const cost = usage?.raw?.cost;
+  // Text suggestions are frequent and hold what a member is writing.
+  const hasContent = generation.trigger !== "ghost_text";
 
   captureModelCall({
     ...generation,
@@ -29,7 +45,8 @@ const captureGeneration = (
       cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
       cost: typeof cost === "number" ? cost : undefined
     },
-    properties: { tools: tools?.join(",") }
+    content: step && hasContent ? getContent(step) : undefined,
+    properties: { tools: step?.toolCalls.map(({ toolName }) => toolName).join(",") }
   });
 };
 

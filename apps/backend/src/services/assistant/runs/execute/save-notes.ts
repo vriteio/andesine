@@ -56,8 +56,9 @@ const saveNotes = async ({ run, entryIDs, signal, refreshAccess, ...input }: Sav
       prompt: createNotesPrompt(input, await loadNotes({ auth, entryIDs })),
       tools: createNoteTool(client, refreshAccess),
       stopWhen: isStepCount(MAX_STEPS),
+      include: { requestBody: true },
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
-      onStepEnd: ({ usage, performance, toolCalls }) => {
+      onStepEnd: (step) => {
         captureGeneration(
           {
             userID,
@@ -67,11 +68,7 @@ const saveNotes = async ({ run, entryIDs, signal, refreshAccess, ...input }: Sav
             model: assistantModel.modelId,
             trigger: "notes"
           },
-          {
-            usage,
-            latency: performance.responseTimeMs / 1000,
-            tools: toolCalls.map(({ toolName }) => toolName)
-          }
+          { step, latency: step.performance.responseTimeMs / 1000 }
         );
       }
     });

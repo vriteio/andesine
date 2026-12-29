@@ -65,7 +65,7 @@ Only if its person can publish. Agents can also suggest edits for you to approve
 
 ### Is my content used to train AI models?
 
-No. AI features use the OpenAI API, which does not train on API data.
+No. We exclusively use AI providers that do not train on the API data.
 
 ### How is this different from building my own RAG pipeline?
 

@@ -35,7 +35,7 @@ const AssistantSection: Component = () => {
       <Setting
         label="Ande"
         fade={false}
-        description="Members can ask Ande in conversations and comments"
+        description="Members can ask Ande in conversations and comments, and get text suggestions while they write"
       >
         <ToggleGroup
           disabled={

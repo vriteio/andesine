@@ -29,11 +29,12 @@ const generateTitle = async ({
   const startedAt = Date.now();
 
   try {
-    const { text, usage } = await generateText({
+    const step = await generateText({
       model: completionModel,
       providerOptions: completionModelOptions,
       instructions,
       prompt: createTitlePrompt(input),
+      include: { requestBody: true },
       abortSignal: AbortSignal.timeout(TIMEOUT_MS)
     });
 
@@ -46,10 +47,10 @@ const generateTitle = async ({
         model: completionModel.modelId,
         trigger: "title"
       },
-      { usage, latency: (Date.now() - startedAt) / 1000 }
+      { step, latency: (Date.now() - startedAt) / 1000 }
     );
 
-    return toTitle(text, maxLength);
+    return toTitle(step.text, maxLength);
   } catch (error) {
     // The whole error has the prompt.
     console.error("Failed to generate a title", { error: String(error) });

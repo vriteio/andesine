@@ -13,7 +13,7 @@ const description =
   page="Privacy policy"
   heading="Andesine Privacy Policy"
 >
-  <p>Effective date: November 9, 2026. Last updated: December 20, 2026.</p>
+  <p>Effective date: November 9, 2026. Last updated: December 29, 2026.</p>
   <p>
     This policy explains what data Andesine collects, why we collect it, who we share it with, how
     long we keep it, and what choices you have.
@@ -84,6 +84,10 @@ const description =
     Events about how you use Andesine, such as sign-ins, created workspaces, published entries, and
     searches. These events contain IDs, not your content. See section 6.
   </p>
+  <p>
+    Request and response data for Ande, our AI assistant, including your queries and its answers.
+    See sections 5 and 6.
+  </p>
   <h3>Technical logs</h3>
   <p>
     Our hosting providers log requests, including the IP address, time, and path, to run and protect
@@ -115,8 +119,8 @@ const description =
       has an unsubscribe link. Legal basis: legitimate interests.
     </li>
     <li>
-      <strong>To improve Andesine</strong>: usage data that contain IDs only. Legal basis:
-      legitimate interests.
+      <strong>To improve Andesine</strong>: usage data that contain IDs only, as well as the
+      requests and responses from queries to Ande. Legal basis: legitimate interests.
     </li>
     <li>
       <strong>To comply with the law</strong> and to protect our rights. Legal basis: legal obligation
@@ -135,6 +139,23 @@ const description =
   <p>
     OpenAI does not use data sent through its API to train its models. OpenAI can keep this data for
     up to 30 days to detect abuse, and then deletes it.
+  </p>
+  <p>
+    Ande, our AI assistant, uses models through OpenRouter. When you ask Ande, we send your request,
+    recent messages in the conversation or comment thread, notes about the workspace, and the
+    content that Ande reads to answer. Ande reads only content that you can access, public web pages
+    that you link, pages that those link to, and our docs. When Ande suggests text while you write,
+    we send the text around your cursor and related content. Admins can turn Ande off in the
+    workspace settings.
+  </p>
+  <p>
+    OpenRouter sends this data to a company that runs the model. We allow only companies that do not
+    store the data and do not train their models with it.
+  </p>
+  <p>
+    To find problems in Ande and improve it, we keep its requests and responses in PostHog for 30
+    days. For text suggestions, we keep only numbers, such as cost and speed. We do not use this
+    data to train AI models.
   </p>
 
   <h2>6. Cookies and local storage</h2>
@@ -169,7 +190,14 @@ const description =
     <li><strong>Stripe</strong> (United States): payments, invoices, and taxes.</li>
     <li><strong>Resend</strong> (United States): email delivery.</li>
     <li><strong>OpenAI</strong> (United States): AI features (section 5).</li>
-    <li><strong>PostHog</strong> (United States): product analytics, email delivery.</li>
+    <li>
+      <strong>OpenRouter</strong> (United States), and the companies that run its models: Ande (section
+      5).
+    </li>
+    <li>
+      <strong>PostHog</strong> (United States): product analytics, analysis of Ande's requests and responses,
+      email delivery.
+    </li>
     <li>
       <strong>Google and GitHub</strong>: sign-in, if you choose it. <strong>GitHub</strong>: GitHub
       Sync, if you connect a repository.
@@ -222,6 +250,14 @@ const description =
     <li>
       <strong>Automatic versions and webhook history</strong>: 7 days on the Free plan, 30 days on
       the Pro plan. Named and published versions stay until you delete them.
+    </li>
+    <li>
+      <strong>Conversations with Ande</strong>: until you delete them, or 30 days after the last
+      message.
+    </li>
+    <li>
+      <strong>Ande's requests and responses in PostHog</strong>: 30 days, also after you delete the
+      workspace or your account.
     </li>
     <li><strong>Unused files</strong>: 7 days after no entry uses them.</li>
     <li>
