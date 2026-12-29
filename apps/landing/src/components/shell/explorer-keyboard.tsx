@@ -1,5 +1,6 @@
+import { getParentIDs } from "./explorer-tree";
 import { getCollectionMenu, getRootMenu, useMenuActions } from "./explorer-menus";
-import { TREE_ROOT_ID, TreeKeyboard, type TreeMap, useTree } from "@andesine/components/tree";
+import { TreeKeyboard, type TreeMap, useTree } from "@andesine/components/tree";
 import { type Accessor, type ParentComponent } from "solid-js";
 
 interface ExplorerKeyboardProps {
@@ -11,10 +12,8 @@ const CREATE_SHORTCUTS = { entry: "$mod+e", collection: "$mod+shift+c" } as cons
 
 // As `use-explorer-keyboard.ts` in the app, on the landing page's tree.
 const ExplorerKeyboard: ParentComponent<ExplorerKeyboardProps> = (props) => {
-  const [
-    { focusedID, isExpanded, selection },
-    { setExactSelection, setExpanded, toggleExpanded }
-  ] = useTree();
+  const [{ focusedID, isExpanded, selection }, { setExactSelection, setExpanded, toggleExpanded }] =
+    useTree();
   const actions = useMenuActions();
   const focusItem = (id: string): void => {
     const root = document.activeElement?.closest("[data-tree-keyboard]");
@@ -24,11 +23,7 @@ const ExplorerKeyboard: ParentComponent<ExplorerKeyboardProps> = (props) => {
     element?.focus({ preventScroll: true });
     element?.scrollIntoView({ block: "nearest" });
   };
-  const parentOf = (id: string): string | undefined => {
-    return Object.entries(props.tree()).find(([levelID, level]) => {
-      return levelID !== TREE_ROOT_ID && (level.levels.includes(id) || level.items.includes(id));
-    })?.[0];
-  };
+  const parentOf = (id: string): string | undefined => getParentIDs(props.tree(), id).at(-1);
   // Right expands a collection, then enters it; left collapses it, then goes to the parent.
   const navigateHierarchy = (direction: "left" | "right"): boolean => {
     const id = focusedID();

@@ -36,7 +36,7 @@ interface ProfileMenuProps {
   class?: string;
   compact?: boolean;
   account?: ProfileMenuAccount;
-  placement?: "top-start" | "bottom-end";
+  placement?: "top-start" | "bottom-start" | "bottom-end";
   /** Where log out and added accounts go instead of the default. */
   returnPath?: string;
   trigger?(): JSX.Element;

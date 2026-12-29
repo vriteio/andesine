@@ -2,6 +2,7 @@ import { type DraftWorkspace, getDraftHref } from "./drafts";
 import { type EntryNode } from "./explorer-menus";
 import { collections, docsLink, githubLink, type NavigationCollection } from "../../navigation";
 import { TREE_ROOT_ID, type TreeMap } from "@andesine/components/tree";
+import { createSignal } from "solid-js";
 
 interface CollectionNode {
   label: string;
@@ -9,8 +10,16 @@ interface CollectionNode {
   local?: { parentID: string | null };
 }
 
+interface RevealedItem {
+  id: string;
+  rename?: boolean;
+}
+
+// The item the breadcrumbs ask the explorer to show, as the islands share the module.
+const [revealedItem, setRevealedItem] = createSignal<RevealedItem>();
 // The site's pages, as view-only collections and entries.
 const collectionNodes = new Map<string, CollectionNode>();
+const collapsedIDs = new Set<string>();
 const entryNodes = new Map<string, EntryNode>(
   [githubLink, docsLink].map((link) => [link.href, { ...link, outside: true }])
 );
@@ -19,6 +28,8 @@ const addCollection = (collection: NavigationCollection, parentID: string): void
   const id = `${parentID}/${collection.label}`;
 
   collectionNodes.set(id, { label: collection.label });
+  if (collection.collapsed) collapsedIDs.add(id);
+
   staticTree[parentID].levels.push(id);
   staticTree[id] = { levels: [], items: [] };
   collection.collections?.forEach((child) => addCollection(child, id));
@@ -57,7 +68,23 @@ const buildTree = (workspace: DraftWorkspace): TreeMap => {
     }
   };
 };
+const getInitialExpanded = (tree: TreeMap): string[] => {
+  return Object.keys(tree).filter((id) => !collapsedIDs.has(id));
+};
+const pathOf = (href: string): string => new URL(href, "https://andesine.app").pathname;
+const getPageID = (path: string): string | undefined => {
+  return [...entryNodes.keys()].find((href) => pathOf(href) === path);
+};
+// From the top-level collection to the direct parent.
+const getParentIDs = (tree: TreeMap, id: string): string[] => {
+  const parentID = Object.keys(tree).find((levelID) => {
+    return tree[levelID].levels.includes(id) || tree[levelID].items.includes(id);
+  });
 
+  if (!parentID || parentID === TREE_ROOT_ID) return [];
+
+  return [...getParentIDs(tree, parentID), parentID];
+};
 const getEntryNode = (workspace: DraftWorkspace, id: string): EntryNode => {
   const draft = workspace.entries.find((current) => getDraftHref(current.id) === id);
 
@@ -69,4 +96,15 @@ const getCollectionNode = (workspace: DraftWorkspace, id: string): CollectionNod
   return local ? { label: local.name, local } : collectionNodes.get(id)!;
 };
 
-export { buildTree, getCollectionNode, getEntryNode, type CollectionNode };
+export {
+  buildTree,
+  getCollectionNode,
+  getEntryNode,
+  getInitialExpanded,
+  getPageID,
+  getParentIDs,
+  pathOf,
+  revealedItem,
+  setRevealedItem,
+  type CollectionNode
+};

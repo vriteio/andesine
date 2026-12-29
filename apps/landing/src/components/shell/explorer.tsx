@@ -37,7 +37,17 @@ import {
   ExplorerOpenedIndicator,
   useExplorerItemSwipe
 } from "@andesine/web/landing";
-import { buildTree, type CollectionNode, getCollectionNode, getEntryNode } from "./explorer-tree";
+import {
+  buildTree,
+  type CollectionNode,
+  getCollectionNode,
+  getEntryNode,
+  getInitialExpanded,
+  getParentIDs,
+  pathOf,
+  revealedItem,
+  setRevealedItem
+} from "./explorer-tree";
 import { DropdownArea, type MenuItem } from "@andesine/components";
 import { PanelLayout } from "@andesine/components/fragments";
 import {
@@ -92,7 +102,6 @@ interface ExplorerState {
 
 type ItemDnD = ReturnType<typeof createExplorerItemDnD>;
 
-const pathOf = (href: string): string => new URL(href, "https://andesine.app").pathname;
 // The item handles clicks, to navigate or, with a modifier key, to select.
 const preventLink = (event: MouseEvent): void => event.preventDefault();
 const ExplorerContext = createContext<ExplorerState>();
@@ -348,7 +357,7 @@ const ExplorerCollection: Component<ExplorerItemProps> = (props) => {
 // The panel, with the root's drop area and a marquee selection of either drafts or site pages.
 const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
   const explorer = useContext(ExplorerContext)!;
-  const [{ selection }, { setExactSelection }] = useTree();
+  const [{ selection }, { setExactSelection, setExpanded, setRenaming }] = useTree();
   const marquee = useTreeMarquee(
     () => scroller ?? null,
     () => content,
@@ -357,6 +366,28 @@ const ExplorerPanel: ParentComponent<ExplorerPanelProps> = (props) => {
   let scroller: HTMLElement | undefined;
   let content!: HTMLDivElement;
 
+  const revealItem = (): void => {
+    const target = revealedItem();
+
+    // Only the visible explorer does it: the side panel's or the mobile sheet's.
+    if (!target || !scroller?.getClientRects().length) return;
+
+    const { id, rename } = target;
+
+    setRevealedItem(undefined);
+    setExpanded((expanded) => [
+      ...new Set([...expanded, ...getParentIDs(explorer.tree(), id), id])
+    ]);
+    setExactSelection([id]);
+    if (rename) setRenaming(id);
+
+    content.querySelector(`[data-tree-item="${id}"]`)?.scrollIntoView({ block: "center" });
+  };
+
+  createEffect(() => {
+    // The rows render after this effect.
+    if (revealedItem()) requestAnimationFrame(revealItem);
+  });
   // Items deleted elsewhere, e.g. in another tab, leave the selection.
   createEffect(() => {
     const ids = Object.values(explorer.tree()).flatMap(({ levels, items }) => [
@@ -418,7 +449,9 @@ const Explorer: Component<ExplorerProps> = (props) => {
   // Prerendered with the starter drafts most visitors have, so the stored ones don't push the pages down.
   const [workspace, setWorkspace] = createSignal<DraftWorkspace>(createSeed());
   const [current, setCurrent] = createSignal(props.current);
-  const [initialExpanded, setInitialExpanded] = createSignal(Object.keys(buildTree(workspace())));
+  const [initialExpanded, setInitialExpanded] = createSignal(
+    getInitialExpanded(buildTree(workspace()))
+  );
 
   let scroller: HTMLElement | undefined;
   let scrollTop = 0;
@@ -462,7 +495,7 @@ const Explorer: Component<ExplorerProps> = (props) => {
 
     void checkSession();
     update();
-    setInitialExpanded(Object.keys(tree()));
+    setInitialExpanded(getInitialExpanded(tree()));
     document.addEventListener("astro:before-swap", saveScroll);
     document.addEventListener("astro:after-swap", afterSwap);
     onCleanup(() => {

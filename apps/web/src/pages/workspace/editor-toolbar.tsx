@@ -1,5 +1,6 @@
 import { createAsync, useParams, useSearchParams } from "@solidjs/router";
-import { type Component, createMemo, createSignal, For, Show, Suspense } from "solid-js";
+import { type Component, createMemo, createSignal, Index, Show, Suspense } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { useWorkspace } from "#web/context/workspace";
 import { useRouteData } from "#web/lib/navigation";
 import { Button, IconButton, Skeleton, Tooltip } from "@andesine/components";
@@ -20,12 +21,26 @@ import { ShareButton } from "./share-dialog";
 import { SchemaApplication } from "./schema-application";
 import clsx from "clsx";
 import { usePublishing } from "#web/context/publishing";
+import {
+  Breadcrumb,
+  CollectionBreadcrumb,
+  EntryBreadcrumb,
+  ParentCollections,
+  WorkspaceBreadcrumb
+} from "./content-breadcrumbs";
+import { BreadcrumbSeparator } from "./breadcrumbs";
 import { useComments } from "./comments/context";
+
+interface ToolbarItem {
+  label: string;
+  path?: string;
+  id?: string;
+}
 
 const EditorToolbar: Component = () => {
   const params = useParams<{ slug?: string; workspaceID?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { content, currentWorkspace } = useWorkspace();
+  const { content } = useWorkspace();
   const publishing = usePublishing();
   const comments = useComments();
   const routeData = useRouteData();
@@ -112,7 +127,20 @@ const EditorToolbar: Component = () => {
       params.slug && !routeData() && !collection() && !entry() && !schema() && content.loading()
     );
   };
-  const items = createMemo(() => {
+  const parentCollections = createMemo(() => {
+    if (routeData() || trashView()) return [];
+
+    const parentID =
+      collection()?.ancestors.at(-1) ?? entry()?.collectionID ?? schema()?.collectionID;
+    const parent = parentID ? content.collections.get({ collectionID: parentID }) : undefined;
+
+    if (!parent) return [];
+
+    return [...parent.ancestors, parent.id].flatMap((collectionID) => {
+      return content.collections.get({ collectionID }) ?? [];
+    });
+  });
+  const items = createMemo((): ToolbarItem[] => {
     const data = routeData();
 
     if (data) {
@@ -126,12 +154,10 @@ const EditorToolbar: Component = () => {
     const currentEntry = entry();
     const currentDeletedEntry = deletedEntry();
 
-    if (currentCollection) return [{ label: currentCollection.name }];
-    if (currentEntry) return [{ label: currentEntry.name }];
+    if (currentCollection) return [{ label: currentCollection.name, id: currentCollection.id }];
+    if (currentEntry) return [{ label: currentEntry.name, id: currentEntry.id }];
     if (currentDeletedEntry) return [{ label: currentDeletedEntry.name }];
-    if (schema()) {
-      return [{ label: schemaCollection()?.name || "Collection" }, { label: "Schema" }];
-    }
+    if (schema()) return [{ label: "Schema" }];
     if (content.loading()) return [];
 
     return [
@@ -157,62 +183,55 @@ const EditorToolbar: Component = () => {
     <Show when={!documentMissing() || rightSidePanelOptions().length > 0}>
       <div class="relative z-20 h-11 w-full shrink-0 items-center justify-center gap-1 p-2 flex">
         <Show when={items().length > 0 || isContentTitleLoading()}>
-          <span class="flex-1 inline-flex items-center justify-center text-base font-medium leading-[1] bg-base-50/2.5 backdrop-blur-sm rounded-lg overflow-hidden mr-4">
-            <Show
-              when={currentWorkspace()?.logo}
-              fallback={<IconButton icon="i-lucide:hexagon" variant="ghost" badge />}
-            >
-              {(logo) => (
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center">
-                  <img
-                    src={logo()}
-                    alt={currentWorkspace()?.name || "Workspace"}
-                    class="h-4 w-4 rounded object-contain"
-                  />
-                </span>
-              )}
+          <span class="@container/breadcrumbs flex-1 inline-flex items-center justify-center text-base font-medium leading-[1] bg-base-50/2.5 backdrop-blur-sm rounded-lg overflow-hidden mr-4">
+            <WorkspaceBreadcrumb />
+            <Show when={parentCollections().length > 0}>
+              <ParentCollections collections={parentCollections()} />
             </Show>
-            <For each={items()}>
+            <Index each={items()}>
               {(item, index) => {
-                const currentEntry = () => {
-                  return Boolean(versionID() && index() === items().length - 1);
+                const versionOpened = () => {
+                  return Boolean(versionID() && index === items().length - 1);
+                };
+                const onClick = () => (versionOpened() ? returnToCurrent : undefined);
+                const path = () => {
+                  return item().path && !versionOpened()
+                    ? `/${params.workspaceID || ""}${item().path}`
+                    : undefined;
                 };
 
                 return (
                   <>
-                    <span class="h-4 text-base-200 flex justify-center items-center w-2">/</span>
-                    <Button
-                      variant="ghost"
-                      hover={false}
-                      link={
-                        item.path && !currentEntry()
-                          ? `/${params.workspaceID || ""}${item.path}`
-                          : undefined
+                    <BreadcrumbSeparator />
+                    <Show
+                      when={item().id}
+                      fallback={
+                        <Breadcrumb label={item().label} path={path()} onClick={onClick()} />
                       }
-                      onClick={currentEntry() ? returnToCurrent : undefined}
-                      badge={!item.path}
-                      class={clsx(
-                        "text-sm p-0.5 m-0.5 max-w-64 truncate",
-                        (item.path || currentEntry()) && "underline-offset-2 @hover:underline",
-                        currentEntry() && "cursor-pointer"
-                      )}
-                      title={item.label}
+                      keyed
                     >
-                      {item.label}
-                    </Button>
+                      {(id) => (
+                        <Dynamic
+                          component={id.startsWith("ent_") ? EntryBreadcrumb : CollectionBreadcrumb}
+                          id={id}
+                          label={item().label}
+                          onClick={onClick()}
+                        />
+                      )}
+                    </Show>
                   </>
                 );
               }}
-            </For>
+            </Index>
             <Show when={isContentTitleLoading()}>
-              <span class="h-4 text-base-200 flex justify-center items-center w-2">/</span>
+              <BreadcrumbSeparator />
               <Skeleton class="m-0.5 h-4 w-20 rounded" />
             </Show>
             <Show when={versionID()}>
               <Suspense
                 fallback={
                   <>
-                    <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
+                    <BreadcrumbSeparator />
                     <Skeleton class="m-0.5 h-4 w-24 rounded" />
                   </>
                 }
@@ -220,7 +239,7 @@ const EditorToolbar: Component = () => {
                 <Show when={version()?.entryID === params.slug ? version() : undefined}>
                   {(currentVersion) => (
                     <>
-                      <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
+                      <BreadcrumbSeparator />
                       <Button
                         badge
                         variant="ghost"
@@ -245,7 +264,7 @@ const EditorToolbar: Component = () => {
                 >
                   {(currentVersion) => (
                     <>
-                      <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
+                      <BreadcrumbSeparator />
                       <Button
                         badge
                         variant="ghost"
@@ -270,7 +289,7 @@ const EditorToolbar: Component = () => {
             <Show when={trashEntry()}>
               {(deleted) => (
                 <>
-                  <span class="flex h-4 w-2 items-center justify-center text-base-200">/</span>
+                  <BreadcrumbSeparator />
                   <Button badge variant="ghost" class="m-0.5 max-w-64 gap-1 p-0.5 text-sm">
                     <span class="h-3.5 w-3.5 shrink-0 text-base-400 i-lucide:trash-2" />
                     <span class="flex min-w-0 items-center">

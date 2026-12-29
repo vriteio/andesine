@@ -7,6 +7,7 @@ import {
   getDraftHref
 } from "./drafts";
 import { signedIn } from "./auth";
+import { setRevealedItem } from "./explorer-tree";
 import { type FeatureID, getFeatureItems, openFeature, signIn } from "./feature-menu";
 import { type MenuItem } from "@andesine/components";
 import { useTree } from "@andesine/components/tree";
@@ -45,6 +46,12 @@ const useMenuActions = (id?: string): MenuActions => {
     }
   };
 };
+// For an item's menu outside the explorer: names are edited in the explorer, which opens for it.
+const createRevealingActions = (id: string): MenuActions => ({
+  rename: () => setRevealedItem({ id, rename: true }),
+  reveal: (collectionID) => setRevealedItem({ id: collectionID, rename: true }),
+  delete: deleteItems
+});
 // Labels and icons follow `use-collection-menu.tsx` and `use-entry-menu.tsx` in the app.
 // Locked items show the feature in a sub-menu; `onClick` is for their shortcuts.
 const signUp = (item: MenuItem, feature: FeatureID = "workspace"): MenuItem => {
@@ -140,6 +147,7 @@ const getSelectionMenu = (
 };
 
 export {
+  createRevealingActions,
   getCollectionMenu,
   getEntryMenu,
   getRootMenu,

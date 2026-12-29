@@ -24,7 +24,7 @@ import { useConversation } from "#web/context/conversation";
 import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
 import { conversationsQuery } from "#web/lib/data";
-import { setRevealedCollection } from "../../side-panel/explorer/explorer-view";
+import { setRevealedItem } from "../../side-panel/explorer/explorer-view";
 import { useOpenPage } from "../commands/use-open-page";
 import { removeCitations } from "./citations";
 import { MESSAGE_ACTIONS_CLASS, Result, splitReplies } from "./result";
@@ -276,7 +276,7 @@ const Conversation: Component<ConversationProps> = (props) => {
   const openItem = (path: string) => {
     if (path.startsWith("coll_")) {
       palette.close();
-      setRevealedCollection({ collectionID: path, entryID: currentEntryID() });
+      setRevealedItem({ id: path, entryID: currentEntryID() });
 
       return;
     }

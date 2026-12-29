@@ -87,4 +87,4 @@ const HeaderMenu: Component<HeaderMenuProps> = (props) => {
   );
 };
 
-export { HeaderMenu, ItemMenu };
+export { HeaderMenu, ItemMenu, SUB_MENU_CARD_PROPS };

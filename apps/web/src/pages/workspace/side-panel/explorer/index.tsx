@@ -26,9 +26,9 @@ import { ExplorerCollection } from "./explorer-collection";
 import { ExplorerProvider } from "./explorer-context";
 import {
   createdItemIDs,
-  revealedCollection,
+  revealedItem,
   setCreatedItemIDs,
-  setRevealedCollection,
+  setRevealedItem,
   useExplorerView
 } from "./explorer-view";
 import { EXPLORER_GESTURE_PROPS } from "./explorer-dnd";
@@ -49,8 +49,10 @@ import { sortExplorerCollectionIDs } from "./sort-collections";
 import { sortExplorerEntryIDs } from "./sort-entries";
 
 const Explorer = () => {
-  const [{ gap, getSelectionGroup, itemHeight }, { setExpanded, setFocusedID, setSelection }] =
-    useTree();
+  const [
+    { gap, getSelectionGroup, itemHeight },
+    { setExpanded, setFocusedID, setRenaming, setSelection }
+  ] = useTree();
   const { content, currentWorkspace } = useWorkspace();
   const view = useExplorerView();
   const publishing = usePublishing();
@@ -75,7 +77,7 @@ const Explorer = () => {
   onMount(() => setMounted(true));
   createEffect(() => {
     // The rows render after this effect.
-    if (revealedCollection() && !loading()) requestAnimationFrame(revealCollection);
+    if (revealedItem() && !loading()) requestAnimationFrame(revealItem);
   });
   createEffect(() => {
     if (loading()) return;
@@ -110,25 +112,34 @@ const Explorer = () => {
     else if (itemRect.bottom > containerRect.bottom)
       container.scrollTop += itemRect.bottom - containerRect.bottom;
   };
-  const revealCollection = () => {
+  const revealItem = () => {
     const container = scrollableContainerRef();
-    const target = revealedCollection();
+    const target = revealedItem();
 
     // On mobile, the sheet's explorer does it, not the hidden side panel's.
     if (!target || !container?.getClientRects().length) return;
 
-    const { collectionID } = target;
-    const collection = content.collections.get({ collectionID });
+    const { id, rename } = target;
+    const entry = content.entries.get({ entryID: id });
+    const collectionID = entry ? entry.collectionID : id;
+    const collection = collectionID ? content.collections.get({ collectionID }) : undefined;
 
-    setRevealedCollection(undefined);
+    setRevealedItem(undefined);
 
-    if (!collection) return;
-    if (content.collections.isHidden({ collectionID })) view.setShowHidden(true);
+    if (!entry && !collection) return;
 
-    setExpanded((expanded) => [...new Set([...expanded, ...collection.ancestors, collectionID])]);
-    setSelection([collectionID]);
+    if (collection) {
+      if (content.collections.isHidden({ collectionID: collection.id })) view.setShowHidden(true);
 
-    const item = container.querySelector(`[data-tree-item="${collectionID}"]`);
+      setExpanded((expanded) => [
+        ...new Set([...expanded, ...collection.ancestors, collection.id])
+      ]);
+    }
+
+    setSelection([id]);
+    if (rename) setRenaming(id);
+
+    const item = container.querySelector(`[data-lazy-item="${id}"], [data-tree-item="${id}"]`);
 
     if (!item) return;
 

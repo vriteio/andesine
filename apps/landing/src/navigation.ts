@@ -8,11 +8,17 @@ interface NavigationLink {
 
 interface NavigationCollection {
   label: string;
+  /** Collapsed in the explorer by default. */
+  collapsed?: boolean;
   collections?: NavigationCollection[];
   links?: NavigationLink[];
 }
 
-const homeLink: NavigationLink = { label: "Home", href: links.pages.home, icon: "i-lucide:hexagon" };
+const homeLink: NavigationLink = {
+  label: "Home",
+  href: links.pages.home,
+  icon: "i-lucide:hexagon"
+};
 const docsLink: NavigationLink = { label: "Docs", href: links.docs, icon: "i-lucide:book-open" };
 const githubLink: NavigationLink = {
   label: "Star on GitHub",
@@ -23,10 +29,7 @@ const githubLink: NavigationLink = {
 const collections: NavigationCollection[] = [
   {
     label: "Andesine",
-    links: [
-      homeLink,
-      { label: "Pricing", href: links.pages.pricing, icon: "i-lucide:credit-card" }
-    ]
+    links: [homeLink, { label: "Pricing", href: links.pages.pricing, icon: "i-lucide:credit-card" }]
   },
   {
     label: "Product",
@@ -64,6 +67,7 @@ const collections: NavigationCollection[] = [
   },
   {
     label: "Help & legal",
+    collapsed: true,
     links: [
       { label: "Support", href: links.legal.support, icon: "i-lucide:life-buoy" },
       { label: "Privacy policy", href: links.legal.privacy, icon: "i-lucide:shield-check" },

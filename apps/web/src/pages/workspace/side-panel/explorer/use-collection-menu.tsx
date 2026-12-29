@@ -2,15 +2,15 @@ import { useDropdown, type MenuItem } from "@andesine/components";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, type JSX, on } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
-import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
 import { useContentActions } from "./content-actions";
+import { type ItemMenuTree, useItemMenuTree } from "./item-menu-tree";
 import { usePublishingActions } from "./publishing-actions";
 import { useSchemaActions } from "./schema-actions";
 import { ExplorerSchemaMigrationMenu } from "./explorer-schema-migration";
 import { markCreated } from "./created-items";
 
-const useCollectionMenu = (collectionID: string) => {
+const useCollectionMenu = (collectionID: string, tree: ItemMenuTree = useItemMenuTree()) => {
   const { closeMobileDropdowns } = useDropdown();
   const { content } = useWorkspace();
   const navigate = useNavigate();
@@ -19,7 +19,7 @@ const useCollectionMenu = (collectionID: string) => {
   const publishingActions = usePublishingActions();
   const schemaActions = useSchemaActions();
   const extensionPageItems = useExtensionPageItems("collection");
-  const [{ selection }, { setExpanded, setRenaming, setSelection }] = useTree();
+  const { selection, setExpanded, setRenaming, setSelection } = tree;
   const [menuOpened, setMenuOpened] = createSignal(false);
   const [createMenuOpened, setCreateMenuOpened] = createSignal(false);
   const startRenaming = (id: string) => {

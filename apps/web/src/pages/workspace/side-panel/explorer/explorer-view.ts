@@ -2,14 +2,16 @@ import { createSignal } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
 import { readCookie } from "#web/lib/cookies";
 
-interface RevealedCollection {
-  collectionID: string;
+interface RevealedItem {
+  id: string;
+  /** The entry to go back to from the settings. */
   entryID?: string;
+  rename?: boolean;
 }
 
 const SHOW_HIDDEN_COOKIE_PREFIX = "explorer-show-hidden-";
 const [choices, setChoices] = createSignal<Record<string, boolean>>({});
-const [revealedCollection, setRevealedCollection] = createSignal<RevealedCollection>();
+const [revealedItem, setRevealedItem] = createSignal<RevealedItem>();
 
 const [createdItemIDs, setCreatedItemIDs] = createSignal<string[]>([]);
 
@@ -27,10 +29,4 @@ const useExplorerView = () => {
   return { showHidden, setShowHidden };
 };
 
-export {
-  createdItemIDs,
-  revealedCollection,
-  setCreatedItemIDs,
-  setRevealedCollection,
-  useExplorerView
-};
+export { createdItemIDs, revealedItem, setCreatedItemIDs, setRevealedItem, useExplorerView };

@@ -37,7 +37,7 @@ import {
   usePrimaryPanel
 } from "./side-panel";
 import { VerticalResizeHandle } from "./vertical-resize-handle";
-import { revealedCollection } from "./side-panel/explorer/explorer-view";
+import { revealedItem } from "./side-panel/explorer/explorer-view";
 import { SidePanelFrame } from "./side-panel-frame";
 import { MobilePanelSheet } from "./mobile-panel-sheet";
 import { SnapshotErrorDialog } from "./snapshot-error-dialog";
@@ -147,7 +147,7 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
     openPrimaryPanel(nextPanel, currentEntryID);
   };
   createEffect(
-    on(revealedCollection, (target) => {
+    on(revealedItem, (target) => {
       if (target) openPanel("explorer", target.entryID);
     })
   );

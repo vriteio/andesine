@@ -1,4 +1,5 @@
 import { Explorer } from "./explorer";
+import { revealedItem } from "./explorer-tree";
 import { ShellProviders } from "./shell-providers";
 import { signedIn } from "./auth";
 import { openFeature, signIn } from "./feature-menu";
@@ -10,7 +11,7 @@ import {
   VerticalResizeHandle
 } from "@andesine/web/landing";
 import { IconButton, Shortcut, Tooltip } from "@andesine/components";
-import { type Component, createSignal, For, onMount, Show } from "solid-js";
+import { type Component, createEffect, createSignal, For, onMount, Show, untrack } from "solid-js";
 import clsx from "clsx";
 
 interface MenuItem {
@@ -63,6 +64,7 @@ const bottomMenu: MenuItem[] = [
 ];
 // Kept across page swaps, as the islands share the module.
 const [panel, setPanel] = createSignal<Panel>("explorer");
+const isMobile = (): boolean => !matchMedia("(min-width: 768px)").matches;
 
 const active = (item: MenuItem): boolean => Boolean(item.panel) && item.panel === panel();
 const select = (item: MenuItem, openPanel?: (panel: Panel) => void): void => {
@@ -188,6 +190,12 @@ const SidePanel: Component<PanelProps> = (props) => {
   onMount(() => {
     setWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_SIDE_PANEL_WIDTH));
   });
+  createEffect(() => {
+    if (!revealedItem() || isMobile()) return;
+
+    setPanel("explorer");
+    if (untrack(width) === 0) resize(DEFAULT_SIDE_PANEL_WIDTH);
+  });
 
   return (
     <ShellProviders>
@@ -207,6 +215,13 @@ const SidePanel: Component<PanelProps> = (props) => {
 // As the app's bottom navigation in `apps/web/src/pages/workspace/layout.tsx`.
 const BottomNavigation: Component<PanelProps> = (props) => {
   const [opened, setOpened] = createSignal(false);
+
+  createEffect(() => {
+    if (!revealedItem() || !isMobile()) return;
+
+    setPanel("explorer");
+    setOpened(true);
+  });
 
   return (
     <ShellProviders>

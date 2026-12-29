@@ -1,19 +1,19 @@
 import { type MenuItem } from "@andesine/components";
 import { createEffect, createMemo, createSignal, on } from "solid-js";
-import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
 import { useContentActions } from "./content-actions";
+import { type ItemMenuTree, useItemMenuTree } from "./item-menu-tree";
 import { usePublishingActions } from "./publishing-actions";
 
-const useEntryMenu = (entryID: string) => {
+const useEntryMenu = (entryID: string, tree: ItemMenuTree = useItemMenuTree()) => {
   const { content } = useWorkspace();
   const publishing = usePublishing();
   const contentActions = useContentActions();
   const publishingActions = usePublishingActions();
   const extensionPageItems = useExtensionPageItems("entry");
-  const [{ selection }, { setRenaming, setSelection }] = useTree();
+  const { selection, setRenaming, setSelection } = tree;
   const [menuOpened, setMenuOpened] = createSignal(false);
   const startRenaming = () => {
     setMenuOpened(false);
