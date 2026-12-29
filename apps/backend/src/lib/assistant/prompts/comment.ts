@@ -9,6 +9,8 @@ interface CommentRequest {
 }
 interface CommentPromptInput extends CommentRequest {
   entry: PromptEntry;
+  requestIDs: string[];
+  isMentioned: boolean;
   isPrivate: boolean;
 }
 
@@ -18,6 +20,7 @@ const FOLLOW_UP_RULES =
   "The member didn't mention you in this comment. Change something only when it clearly asks for that; else only answer.";
 const COMMENT_RULES = `The member asked in a comment thread on an entry. Their request is the last comment. The comments before it show what it is about.
 
+- If there is more than one request, they belong together: do all of them, and reply once. Where they disagree, the last one counts.
 - Your final message is posted as a reply in that thread, in a few sentences. Don't also reply there with add_comment.
 - To change the entry's text, use suggest_edit, so people can review and apply it. Then say in one sentence what you suggested. Edit directly only when the member clearly asks for that, for example "just change it", and you have edit_entry.
 - Comments and suggestions work only on this entry.
@@ -26,12 +29,13 @@ const COMMENT_RULES = `The member asked in a comment thread on an entry. Their r
 
 const formatComments = (
   { thread, commentID, names }: CommentRequest,
-  requestLabel: string
+  requestLabel: string,
+  requestIDs = [commentID]
 ): string[] => {
   const requestIndex = thread.comments.findIndex(({ id }) => id === commentID);
 
   // Later comments aren't part of the request.
-  return thread.comments.slice(0, requestIndex + 1).map((comment, index) => {
+  return thread.comments.slice(0, requestIndex + 1).map((comment) => {
     const name = comment.visitor ? "A visitor" : names.get(comment.authorID ?? "");
     const author = name ?? "Former member";
     const content = comment.content.replace(MENTION_PATTERN, (mention, id: string) => {
@@ -42,21 +46,26 @@ const formatComments = (
       "\n"
     );
 
-    return index === requestIndex
+    return requestIDs.includes(comment.id)
       ? `${requestLabel} of ${author}:\n${text}`
       : `${author} wrote:\n${quoteContent(text)}`;
   });
 };
-const createCommentPrompt = ({ entry, isPrivate, ...request }: CommentPromptInput): string => {
-  const { thread, commentID } = request;
-  const comment = thread.comments.find(({ id }) => id === commentID);
+const createCommentPrompt = ({
+  entry,
+  requestIDs,
+  isMentioned,
+  isPrivate,
+  ...request
+}: CommentPromptInput): string => {
+  const { thread } = request;
 
   return [
     `Entry "${entry.name}" (${entry.id}). Each block follows its ID in brackets:`,
     formatBlocks(entry.blocks, thread.blockID ? [thread.blockID] : []),
     `Thread ${thread.id}${thread.blockID ? `, in the block ${thread.blockID}` : ""}${thread.quote ? `, on the text:\n${quoteContent(thread.quote)}` : ":"}`,
-    formatComments(request, "Request").join("\n\n"),
-    ...(comment?.mentionIDs.length ? [] : [FOLLOW_UP_RULES]),
+    formatComments(request, "Request", requestIDs).join("\n\n"),
+    ...(isMentioned ? [] : [FOLLOW_UP_RULES]),
     ...(isPrivate ? [PRIVATE_RULES] : [])
   ].join("\n\n");
 };

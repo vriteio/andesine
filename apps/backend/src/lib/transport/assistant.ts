@@ -4,8 +4,8 @@ import { emitAssistantRunEvent } from "#backend/events";
 import { config } from "#backend/lib/config";
 import {
   ASSISTANT_RUN_QUEUE_NAME,
-  assistantRunQueue,
   type AssistantRunJobData,
+  getThreadRunJobs,
   queueRedisConnection
 } from "#backend/lib/queue";
 import { Assistant } from "#backend/services/assistant";
@@ -35,13 +35,9 @@ const isThreadBusy = async ({
 }: Job<AssistantRunJobData>): Promise<boolean> => {
   if (data.kind !== "comment") return false;
 
-  const jobs = await assistantRunQueue.getJobs(["active", "delayed", "waiting"]);
+  const jobs = await getThreadRunJobs(data.threadID);
 
-  return jobs.some((job) => {
-    const isSameThread = job.data.kind === "comment" && job.data.threadID === data.threadID;
-
-    return isSameThread && job.id !== id && job.timestamp < timestamp;
-  });
+  return jobs.some((job) => job.id !== id && job.timestamp < timestamp);
 };
 /** Runs here, not in the worker, as tools call this API in-process. */
 const startAssistantRuns = (app: FastifyInstance): void => {

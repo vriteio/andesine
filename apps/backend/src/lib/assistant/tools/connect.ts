@@ -25,6 +25,7 @@ interface AssistantToolsInput extends Pick<CreateMCPServerOptions, "client" | "i
   extraTools?: ToolSet;
   getAccess(): AssistantAuthorization;
   readMore(): Promise<void>;
+  onWrite?(): void;
   refreshAccess(): Promise<void>;
 }
 interface AssistantTools {
@@ -106,6 +107,7 @@ const connectAssistantTools = async ({
   getAccess,
   readMore,
   refreshAccess,
+  onWrite,
   ...options
 }: AssistantToolsInput): Promise<AssistantTools> => {
   const changes: AssistantChange[] = [];
@@ -208,6 +210,8 @@ const connectAssistantTools = async ({
         const call = () => callTool(name, input as Record<string, unknown>, abortSignal);
 
         if (readTools.includes(name)) return call();
+
+        onWrite?.();
 
         // One at a time, so a version is saved before the first edit.
         const written = writes.then(call);

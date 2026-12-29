@@ -67,7 +67,9 @@ interface RunInput extends RunContext {
   extraTools?: ToolSet;
   getMessages(context: ActiveRunContext): Promise<ModelMessage[]>;
   onReadMore?(): Promise<unknown>;
+  onWrite?(): void;
   onProgress?(progress: RunProgress): void;
+  isStopped(): boolean;
   reply(answer: RunAnswer, context: ActiveRunContext): Promise<void>;
   reportFailure(error: unknown, client: AndesineClient): Promise<void>;
 }
@@ -174,6 +176,7 @@ const runAssistant = async (input: RunInput): Promise<void> => {
 
   let closeTools: (() => Promise<void>) | undefined;
   let failed = false;
+  let stopped = false;
   let isCut = false;
 
   try {
@@ -195,7 +198,8 @@ const runAssistant = async (input: RunInput): Promise<void> => {
         canReadMore,
         getAccess: () => run.assistant,
         readMore,
-        refreshAccess
+        refreshAccess,
+        onWrite: input.onWrite
       })
     ]);
 
@@ -317,12 +321,19 @@ const runAssistant = async (input: RunInput): Promise<void> => {
   } catch (error) {
     const reason = isLimitError(error) ? "limited" : "failed";
 
-    failed = true;
-    capture("assistant_failed", {
-      userID,
-      workspaceID,
-      properties: { trigger, reason: input.signal.aborted ? "stopped" : reason }
-    });
+    stopped = input.isStopped();
+    failed = !stopped;
+
+    if (stopped) {
+      capture("assistant_stopped", { userID, workspaceID, properties: { trigger } });
+    } else {
+      capture("assistant_failed", {
+        userID,
+        workspaceID,
+        properties: { trigger, reason: input.signal.aborted ? "interrupted" : reason }
+      });
+    }
+
     await input.reportFailure(error, client).catch((reportError) => {
       console.error("Failed to report a failed assistant run", { runID, error: reportError });
     });
@@ -336,6 +347,7 @@ const runAssistant = async (input: RunInput): Promise<void> => {
       trigger,
       model: assistantModel.modelId,
       failed,
+      stopped,
       private: run.assistant.private,
       durationMs: Date.now() - startedAt,
       ...stats

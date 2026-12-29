@@ -4,7 +4,7 @@ import {
   SEARCH_INDEXING_QUEUE_NAME
 } from "@andesine/server/queue";
 import { config } from "#backend/lib/config";
-import { Queue, createNodeRedisClient } from "bullmq";
+import { type Job, Queue, createNodeRedisClient } from "bullmq";
 import { createClient } from "redis";
 
 interface RunJobData {
@@ -53,6 +53,11 @@ const assistantRunQueue = new Queue<AssistantRunJobData>(ASSISTANT_RUN_QUEUE_NAM
   },
   skipWaitingForReady: true
 });
+const getThreadRunJobs = async (threadID: string): Promise<Array<Job<AssistantRunJobData>>> => {
+  const jobs = await assistantRunQueue.getJobs(["active", "delayed", "waiting"]);
+
+  return jobs.filter(({ data }) => data.kind === "comment" && data.threadID === threadID);
+};
 const closeQueues = async (): Promise<void> => {
   await Promise.all([searchIndexingQueue.close(), assistantRunQueue.close()]);
 
@@ -72,6 +77,7 @@ export {
   ASSISTANT_RUN_QUEUE_NAME,
   assistantRunQueue,
   closeQueues,
+  getThreadRunJobs,
   queueRedisConnection,
   searchIndexingQueue
 };

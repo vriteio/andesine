@@ -237,6 +237,7 @@ const answerConversation = async (
       ...context,
       signal,
       trigger: "conversation",
+      isStopped: () => stop.signal.aborted,
       loadAccess: async () => {
         return { ...(await loadConversationScope(await loadAuth())), private: false };
       },
