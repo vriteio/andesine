@@ -1,27 +1,22 @@
 import { comments, memberships, workspaces } from "@andesine/server/database";
 import { generateUUID } from "@andesine/server/primitives";
 import { toCommentID, toCommentThreadID, toEntryID } from "@andesine/contracts/primitives";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { isAssistantConfigured } from "#backend/lib/assistant";
 import { type CommentTarget, isCommentAuthor, resolveCommentTarget } from "#backend/lib/comments";
 import { getViewerID, isGuestAuthorization, withAuthorization } from "#backend/lib/policy";
 import { assistantRunQueue } from "#backend/lib/queue";
+import { checkFollowUp } from "./check-follow-up";
 
 interface StartRunInput {
   commentID: string;
 }
 
-const startRun = withAuthorization<StartRunInput, CommentTarget, boolean>(
+type RunTrigger = "mention" | "follow_up";
+
+/** Checks no access, as writing the comment did, and the run does again. */
+const startRun = withAuthorization<StartRunInput, CommentTarget, RunTrigger | null>(
   {
-    actions: ({ resolved }) => ({
-      entries: [
-        {
-          action: "comment:create",
-          collectionID: resolved.collectionID,
-          entryID: resolved.entryID
-        }
-      ]
-    }),
     resolve: ({ database, input, workspaceID }) => {
       return resolveCommentTarget(database, workspaceID, input.commentID);
     }
@@ -31,10 +26,10 @@ const startRun = withAuthorization<StartRunInput, CommentTarget, boolean>(
     const viewerID = getViewerID(auth);
     const isMember = viewerID && !isGuestAuthorization(auth);
 
-    if (!isAssistantConfigured || !isMember || !isCommentAuthor(auth, resolved)) return false;
+    if (!isAssistantConfigured || !isMember || !isCommentAuthor(auth, resolved)) return null;
 
-    const [asked] = await database
-      .select({ id: memberships.id })
+    const [comment] = await database
+      .select({ mentionIDs: comments.mentionIDs, assistantID: memberships.id })
       .from(comments)
       .innerJoin(workspaces, eq(workspaces.id, comments.workspaceID))
       .innerJoin(memberships, eq(memberships.workspaceID, comments.workspaceID))
@@ -43,12 +38,24 @@ const startRun = withAuthorization<StartRunInput, CommentTarget, boolean>(
           eq(comments.id, resolved.commentID),
           eq(comments.workspaceID, workspaceID),
           eq(workspaces.assistantEnabled, true),
-          eq(memberships.kind, "assistant"),
-          sql`${memberships.id} = any(${comments.mentionIDs})`
+          eq(memberships.kind, "assistant")
         )
       );
 
-    if (!asked) return false;
+    if (!comment) return null;
+
+    const { mentionIDs, assistantID } = comment;
+    const { userID } = auth.session!;
+    const isMentioned = mentionIDs.includes(assistantID);
+
+    // Other mentions make the comment theirs.
+    if (!isMentioned && mentionIDs.length) return null;
+
+    const isAsked =
+      isMentioned ||
+      (await checkFollowUp(database, workspaceID, { target: resolved, assistantID, userID }));
+
+    if (!isAsked) return null;
 
     const commentID = toCommentID(resolved.commentID);
 
@@ -60,14 +67,14 @@ const startRun = withAuthorization<StartRunInput, CommentTarget, boolean>(
         runID: generateUUID(),
         commentID,
         workspaceID: auth.workspaceID,
-        userID: auth.session!.userID,
+        userID,
         entryID: toEntryID(resolved.entryID),
         threadID: toCommentThreadID(resolved.threadID)
       },
       { jobId: commentID }
     );
 
-    return true;
+    return isMentioned ? "mention" : "follow_up";
   }
 );
 

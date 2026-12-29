@@ -4,7 +4,15 @@ import { captureModelCall, type ModelCall, type ModelContent } from "#backend/li
 interface Generation extends Pick<ModelCall, "workspaceID" | "traceID" | "sessionID" | "model"> {
   userID: string;
   trigger:
-    "mention" | "conversation" | "ghost_text" | "notes" | "summary" | "title" | "answer_check";
+    | "mention"
+    | "follow_up"
+    | "conversation"
+    | "ghost_text"
+    | "notes"
+    | "summary"
+    | "title"
+    | "answer_check"
+    | "follow_up_check";
 }
 interface GenerationResult extends Pick<ModelCall, "latency" | "isError"> {
   step?: GeneratedStep;
@@ -33,8 +41,8 @@ const getContent = ({ request, text, toolCalls }: GeneratedStep): ModelContent =
 const captureGeneration = (generation: Generation, { step, ...result }: GenerationResult): void => {
   const usage = step?.usage;
   const cost = usage?.raw?.cost;
-  // Text suggestions are frequent and hold what a member is writing.
-  const hasContent = generation.trigger !== "ghost_text";
+  // These are frequent and hold what members write.
+  const hasContent = !["ghost_text", "follow_up_check"].includes(generation.trigger);
 
   captureModelCall({
     ...generation,

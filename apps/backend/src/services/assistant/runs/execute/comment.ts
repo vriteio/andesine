@@ -3,8 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { db } from "#backend/lib/adapters";
 import { capture } from "#backend/lib/analytics";
 import { COMMENT_RULES, createCommentPrompt, loadRunScope } from "#backend/lib/assistant";
-import { fetchCommentThread, resolveCommentTarget } from "#backend/lib/comments";
-import { loadMemberNames } from "#backend/lib/content";
+import { fetchCommentThread, loadThreadNames, resolveCommentTarget } from "#backend/lib/comments";
 import { type CommentRunJobData } from "#backend/lib/queue";
 import { Entries } from "#backend/services/entries";
 import { isLimitError, runAssistant, type RunContext } from "./run";
@@ -34,12 +33,13 @@ const answerComment = async (context: RunContext, job: CommentRunJobData): Promi
   const earlierComments = comments.filter(({ onBehalfOfID }, index) => {
     return index < requestIndex || (index > requestIndex && onBehalfOfID);
   });
+  const trigger = comments[requestIndex].mentionIDs.length ? "mention" : "follow_up";
   const isPrivate = earlierComments.some((comment) => comment.private);
   const thread = { ...details, comments: [...earlierComments, comments[requestIndex]] };
 
   await runAssistant({
     ...context,
-    trigger: "mention",
+    trigger,
     loadAccess: async () => {
       const scope = await loadRunScope({
         workspaceID: workspaceUUID,
@@ -58,14 +58,7 @@ const answerComment = async (context: RunContext, job: CommentRunJobData): Promi
 
       const [entry, names] = await Promise.all([
         Entries.get({ auth: { ...auth, assistant: run.assistant }, id: entryID, format: "blocks" }),
-        loadMemberNames(
-          db,
-          workspaceUUID,
-          thread.comments.flatMap(({ authorID, mentionIDs }) => [
-            ...(authorID ? [authorID] : []),
-            ...mentionIDs
-          ])
-        )
+        loadThreadNames(db, workspaceUUID, thread)
       ]);
       const content = createCommentPrompt({
         entry: { id: entryID, name: entry.name, blocks: entry.blocks ?? [] },
@@ -83,11 +76,15 @@ const answerComment = async (context: RunContext, job: CommentRunJobData): Promi
       capture("assistant_replied", {
         userID,
         workspaceID,
-        properties: { trigger: "mention", thread_id: threadID, private: run.assistant.private }
+        properties: { trigger, thread_id: threadID, private: run.assistant.private }
       });
     },
     reportFailure: async (error, client) => {
-      const content = isLimitError(error) ? LIMIT_REPLY : FAILURE_REPLY;
+      const isLimited = isLimitError(error);
+      const content = isLimited ? LIMIT_REPLY : FAILURE_REPLY;
+
+      // Else each follow-up would get the same reply.
+      if (isLimited && trigger === "follow_up") return;
 
       await client.comments.reply({ threadID, content });
     }

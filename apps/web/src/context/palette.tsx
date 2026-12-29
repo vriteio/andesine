@@ -50,19 +50,12 @@ const MAX_BLOCKS = 100;
 const PaletteContext = createContext<PaletteContextValue>();
 const PaletteProvider: ParentComponent = (props) => {
   const params = useParams<{ slug?: string }>();
-  const { currentWorkspace, subscribeToUpdates, workspaceID } = useWorkspace();
+  const { canAskAssistant, subscribeToUpdates, workspaceID } = useWorkspace();
   const [opened, setOpened] = createSignal(false);
   const [conversing, setConversing] = createSignal(false);
   const [queue, setQueue] = createSignal<QueuedRequest[]>([]);
   const [target, setTarget] = createSignal<AssistantTarget>();
   const clientID = generateUUID();
-  const available = () => {
-    const workspace = currentWorkspace();
-
-    return Boolean(
-      workspace?.assistant.configured && workspace.assistant.enabled && !workspace.guest
-    );
-  };
   const openEntryID = () => (params.slug?.startsWith("ent_") ? params.slug : undefined);
 
   let promptBlockIDs: string[] = [];
@@ -169,7 +162,7 @@ const PaletteProvider: ParentComponent = (props) => {
         closePrompt,
         prompt,
         continuePrompt,
-        available,
+        available: canAskAssistant,
         clientID,
         conversing,
         setConversing,

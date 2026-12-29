@@ -85,7 +85,8 @@ const LIVE_STATUS_MAX_DELAY = 2000;
 const SILENT_SAVE_FAILURES = 3;
 
 const EditorPane: Component = () => {
-  const { currentWorkspace, currentSession, content, subscribeToUpdates } = useWorkspace();
+  const { canAskAssistant, currentWorkspace, currentSession, content, subscribeToUpdates } =
+    useWorkspace();
   const notify = useNotify();
   const textSuggestionsSetting = useTextSuggestionsSetting();
   const { layout, setLayout } = useLayout();
@@ -349,13 +350,15 @@ const EditorPane: Component = () => {
       getMemberName: getAuthorName,
       getMemberImage: (authorID) => people.get(authorID ?? "")?.image,
       isOwn: ({ authorID }) => isOwnComment(authorID),
-      canResolve: canResolve()
+      canResolve: canResolve(),
+      assistantID: canAskAssistant() ? assistantID() : undefined
     });
   };
   // Unchanged threads keep their object, so they don't redraw.
   const mappingContext = createMemo(() => ({
     members: members(),
     assistantID: assistantID(),
+    canAskAssistant: canAskAssistant(),
     ownMemberID: ownMemberID(),
     canResolve: canResolve()
   }));

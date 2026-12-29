@@ -59,7 +59,7 @@ interface ActiveRunContext {
   readMore(): Promise<void>;
 }
 interface RunInput extends RunContext {
-  trigger: Exclude<Generation["trigger"], "ghost_text" | "summary" | "title" | "answer_check">;
+  trigger: Extract<Generation["trigger"], "mention" | "follow_up" | "conversation" | "notes">;
   loadAccess(): Promise<RunAccess>;
   entryID?: string;
   threadID?: string;

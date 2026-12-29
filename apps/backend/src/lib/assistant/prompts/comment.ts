@@ -2,16 +2,20 @@ import { type CommentThread } from "@andesine/contracts/entities";
 import { MENTION_PATTERN } from "@andesine/document";
 import { describeProposal, formatBlocks, type PromptEntry, quoteContent } from "./content";
 
-interface CommentPromptInput {
-  entry: PromptEntry;
+interface CommentRequest {
   thread: CommentThread;
   commentID: string;
   names: Map<string, string>;
+}
+interface CommentPromptInput extends CommentRequest {
+  entry: PromptEntry;
   isPrivate: boolean;
 }
 
 const PRIVATE_RULES =
   "Your reply is visible only to the member who asked. You can't comment or suggest edits: put proposed text in your reply.";
+const FOLLOW_UP_RULES =
+  "The member didn't mention you in this comment. Change something only when it clearly asks for that; else only answer.";
 const COMMENT_RULES = `The member asked in a comment thread on an entry. Their request is the last comment. The comments before it show what it is about.
 
 - Your final message is posted as a reply in that thread, in a few sentences. Don't also reply there with add_comment.
@@ -20,16 +24,14 @@ const COMMENT_RULES = `The member asked in a comment thread on an entry. Their r
 - If you have no tool for a change that the member asks for, say that you can't do it in this thread, and that they can ask you for it in the command palette.
 - If you see a real problem that is left, or a clear next step, name it in one last sentence and offer to do it. Else leave that out.`;
 
-const createCommentPrompt = ({
-  entry,
-  thread,
-  commentID,
-  names,
-  isPrivate
-}: CommentPromptInput): string => {
+const formatComments = (
+  { thread, commentID, names }: CommentRequest,
+  requestLabel: string
+): string[] => {
   const requestIndex = thread.comments.findIndex(({ id }) => id === commentID);
+
   // Later comments aren't part of the request.
-  const comments = thread.comments.slice(0, requestIndex + 1).map((comment, index) => {
+  return thread.comments.slice(0, requestIndex + 1).map((comment, index) => {
     const name = comment.visitor ? "A visitor" : names.get(comment.authorID ?? "");
     const author = name ?? "Former member";
     const content = comment.content.replace(MENTION_PATTERN, (mention, id: string) => {
@@ -41,17 +43,23 @@ const createCommentPrompt = ({
     );
 
     return index === requestIndex
-      ? `Request of ${author}:\n${text}`
+      ? `${requestLabel} of ${author}:\n${text}`
       : `${author} wrote:\n${quoteContent(text)}`;
   });
+};
+const createCommentPrompt = ({ entry, isPrivate, ...request }: CommentPromptInput): string => {
+  const { thread, commentID } = request;
+  const comment = thread.comments.find(({ id }) => id === commentID);
 
   return [
     `Entry "${entry.name}" (${entry.id}). Each block follows its ID in brackets:`,
     formatBlocks(entry.blocks, thread.blockID ? [thread.blockID] : []),
     `Thread ${thread.id}${thread.blockID ? `, in the block ${thread.blockID}` : ""}${thread.quote ? `, on the text:\n${quoteContent(thread.quote)}` : ":"}`,
-    comments.join("\n\n"),
+    formatComments(request, "Request").join("\n\n"),
+    ...(comment?.mentionIDs.length ? [] : [FOLLOW_UP_RULES]),
     ...(isPrivate ? [PRIVATE_RULES] : [])
   ].join("\n\n");
 };
 
-export { COMMENT_RULES, createCommentPrompt, PRIVATE_RULES };
+export { COMMENT_RULES, createCommentPrompt, formatComments, PRIVATE_RULES };
+export type { CommentRequest };

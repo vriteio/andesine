@@ -5,7 +5,7 @@ import { useWorkspace } from "#web/context/workspace";
 import { ASSISTANT_PROFILE, membershipsQuery } from "#web/lib/data/people";
 
 const createEditorPeople = (list?: Accessor<EditorPerson[]>): EditorPeople => {
-  const { currentWorkspace } = useWorkspace();
+  const { canAskAssistant, currentWorkspace } = useWorkspace();
   const members = createAsync(async () => membershipsQuery().catch(() => []), {
     initialValue: []
   });
@@ -34,13 +34,7 @@ const createEditorPeople = (list?: Accessor<EditorPerson[]>): EditorPeople => {
       .map(({ id }) => people().get(id)!);
   };
 
-  const mentionable = () => {
-    const workspace = currentWorkspace();
-    const canAsk =
-      workspace?.assistant.configured && workspace.assistant.enabled && !workspace.guest;
-
-    return [...(canAsk ? assistant() : []), ...(list?.() ?? [])];
-  };
+  const mentionable = () => [...(canAskAssistant() ? assistant() : []), ...(list?.() ?? [])];
 
   return { list: list ? mentionable : active, get: (id) => people().get(id) };
 };

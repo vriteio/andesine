@@ -424,6 +424,11 @@ const ThreadCard: Component<ThreadCardProps> = (props) => {
                       : props.comments.reply(props.thread.id, content);
                   }}
                 />
+                <Show when={props.thread.followed}>
+                  <p class="mt-1 text-xs text-base-400">
+                    Ande follows this thread. Mention it to always get an answer.
+                  </p>
+                </Show>
               </div>
             </div>
           </Show>

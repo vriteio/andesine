@@ -10,6 +10,8 @@ interface ThreadMapping {
   getMemberImage?(memberID: string | null): string | undefined;
   isOwn(author: CommentAuthor): boolean;
   canResolve: boolean;
+  /** Only while the user can ask it. */
+  assistantID?: string;
 }
 
 type ThreadComment = CommentThread["comments"][number];
@@ -59,7 +61,8 @@ const mapThread = (thread: CommentThread, mapping: ThreadMapping): EditorComment
     deletable: mapping.isOwn(comment) || mapping.canResolve || comment.private,
     private: comment.private,
     proposal: comment.proposal
-  }))
+  })),
+  followed: thread.comments.some(({ authorID }) => authorID === mapping.assistantID)
 });
 /** The user's open suggestions, oldest first, for suggesting mode. */
 const getOwnSuggestions = (

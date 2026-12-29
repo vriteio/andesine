@@ -47,19 +47,35 @@ const trackResolved = (auth: SessionData, thread: CommentThread, reason: string)
   });
 };
 /** Failures keep the comment. */
+const startAssistant = async (auth: SessionData, threadID: string, commentID: string) => {
+  try {
+    const trigger = await Assistant.runs.start({ auth, commentID });
+
+    if (!trigger) return;
+
+    trackEvent(trigger === "mention" ? "assistant_mentioned" : "assistant_followed_up", auth, {
+      thread_id: threadID
+    });
+  } catch (error) {
+    // The whole error can have the prompt.
+    console.error("Failed to start an assistant run", { error: String(error) });
+  }
+};
 const askAssistant = async (auth: SessionData, thread: CommentThread): Promise<void> => {
   const memberID = getViewerID(auth);
   const comment = thread.comments.filter(({ authorID }) => authorID === memberID).pop();
 
-  if (!comment?.mentionIDs.length) return;
+  // Most threads never have the assistant.
+  const canInvolveAssistant = thread.comments.some(({ mentionIDs, onBehalfOfID }) => {
+    return mentionIDs.length || onBehalfOfID;
+  });
 
-  try {
-    const started = await Assistant.runs.start({ auth, commentID: comment.id });
+  if (!comment || !canInvolveAssistant) return;
 
-    if (started) trackEvent("assistant_mentioned", auth, { thread_id: thread.id });
-  } catch (error) {
-    console.error("Failed to start an assistant run", { error });
-  }
+  const start = startAssistant(auth, thread.id, comment.id);
+
+  // Without mentions, a model check runs first, which the reply doesn't wait for.
+  if (comment.mentionIDs.length) await start;
 };
 // Against spam through public links; per IP for the share, so one visitor can't block the others.
 const limitVisitorWrites = async (auth: SessionData, headers?: Headers) => {

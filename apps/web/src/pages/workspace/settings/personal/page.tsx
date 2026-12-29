@@ -9,20 +9,13 @@ import { ConnectedAppsSection } from "./connected-apps-section";
 import { AccountDeleteSection } from "./delete-section";
 
 const PersonalSettingsPage: Component = () => {
-  const { currentWorkspace } = useWorkspace();
-  const assistantAvailable = () => {
-    const workspace = currentWorkspace();
-
-    return Boolean(
-      workspace?.assistant.configured && workspace.assistant.enabled && !workspace.guest
-    );
-  };
+  const { canAskAssistant, currentWorkspace } = useWorkspace();
 
   return (
     <>
       <ProfileSection />
       <AppearanceSection />
-      <Show when={assistantAvailable()}>
+      <Show when={canAskAssistant()}>
         <div class="hidden md:contents">
           <WritingSection />
         </div>

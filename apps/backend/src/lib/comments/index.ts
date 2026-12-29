@@ -497,7 +497,7 @@ export {
   withEntryDocument
 };
 export { getCommentAuthor, getInvokerID, isCommentAuthor, isVisibleTo } from "./authors";
-export { prepareCommentMentions } from "./mentions";
+export { loadThreadNames, prepareCommentMentions } from "./mentions";
 export { createAnchor } from "./anchors";
 export {
   createTextSuggestion,

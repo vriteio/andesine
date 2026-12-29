@@ -15,6 +15,7 @@ export * from "./proposals/recorder";
 export * from "./proposals/state";
 export * from "./runs/active-runs";
 export * from "./runs/answer-check";
+export * from "./runs/follow-up";
 export * from "./runs/notes";
 export * from "./runs/scope";
 export * from "./saved-commands";

@@ -419,6 +419,8 @@ interface EditorCommentThread {
   suggestion: EditorCommentSuggestion | null;
   /** Oldest first. */
   comments: EditorComment[];
+  /** The assistant also answers replies without a mention. */
+  followed?: boolean;
 }
 interface EditorCommentPlace {
   threadID: string;
