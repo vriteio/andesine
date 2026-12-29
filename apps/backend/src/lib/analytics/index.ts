@@ -28,7 +28,6 @@ interface ModelCall {
   workspaceID: string;
   traceID: string;
   sessionID?: string;
-  baseURL: string;
   model: string;
   trigger: string;
   usage?: ModelUsage;
@@ -85,8 +84,9 @@ const captureModelCall = ({ userID, workspaceID, usage, content, ...call }: Mode
       $ai_span_name: call.trigger,
       $ai_trace_id: call.traceID,
       $ai_session_id: call.sessionID ?? null,
-      $ai_provider: new URL(call.baseURL).hostname === "openrouter.ai" ? "openrouter" : "openai",
-      $ai_base_url: call.baseURL,
+      $ai_provider:
+        new URL(config.AI_BASE_URL).hostname === "openrouter.ai" ? "openrouter" : "openai",
+      $ai_base_url: config.AI_BASE_URL,
       $ai_model: call.model,
       $ai_input_tokens: usage?.inputTokens,
       $ai_output_tokens: usage?.outputTokens,

@@ -131,26 +131,21 @@ const description =
 
   <h2>5. AI features</h2>
   <p>
-    Search, Ask AI, and image analysis use OpenAI. When these features run, we send OpenAI the
-    content that they need: entry text for search embeddings, images for descriptions and text
-    extraction, and, for Ask AI, your question, recent messages in the conversation, and the
-    matching parts of your content.
+    Our AI features use models through OpenRouter. OpenRouter sends the data to a company that runs
+    the model. We allow only companies that do not store the data and do not train their models with
+    it.
   </p>
   <p>
-    OpenAI does not use data sent through its API to train its models. OpenAI can keep this data for
-    up to 30 days to detect abuse, and then deletes it.
+    For search, Ask AI, and image analysis, we send the content that they need: entry text and
+    search queries for search embeddings, images for descriptions and text extraction, and, for Ask
+    AI, your question, recent messages in the conversation, and the matching parts of your content.
   </p>
   <p>
-    Ande, our AI assistant, uses models through OpenRouter. When you ask Ande, we send your request,
-    recent messages in the conversation or comment thread, notes about the workspace, and the
-    content that Ande reads to answer. Ande reads only content that you can access, public web pages
-    that you link, pages that those link to, and our docs. When Ande suggests text while you write,
-    we send the text around your cursor and related content. Admins can turn Ande off in the
-    workspace settings.
-  </p>
-  <p>
-    OpenRouter sends this data to a company that runs the model. We allow only companies that do not
-    store the data and do not train their models with it.
+    When you ask Ande, our AI assistant, we send your request, recent messages in the conversation
+    or comment thread, notes about the workspace, and the content that Ande reads to answer. Ande
+    reads only content that you can access, public web pages that you link, pages that those link
+    to, and our docs. When Ande suggests text while you write, we send the text around your cursor
+    and related content. Admins can turn Ande off in the workspace settings.
   </p>
   <p>
     To find problems in Ande and improve it, we keep its requests and responses in PostHog for 30
@@ -189,10 +184,9 @@ const description =
     </li>
     <li><strong>Stripe</strong> (United States): payments, invoices, and taxes.</li>
     <li><strong>Resend</strong> (United States): email delivery.</li>
-    <li><strong>OpenAI</strong> (United States): AI features (section 5).</li>
     <li>
-      <strong>OpenRouter</strong> (United States), and the companies that run its models: Ande (section
-      5).
+      <strong>OpenRouter</strong> (United States), and the companies that run its models: AI features
+      (section 5).
     </li>
     <li>
       <strong>PostHog</strong> (United States): product analytics, analysis of Ande's requests and responses,

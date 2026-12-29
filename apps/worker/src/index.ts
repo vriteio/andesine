@@ -134,7 +134,7 @@ if (assetStorage) {
     maintainAssets(searchIndexingQueue, assetStorage, typesenseClient)
   );
 
-  if (config.OPENAI_API_KEY) {
+  if (config.AI_API_KEY) {
     jobHandlers.set(ASSET_ANALYSIS_JOB_NAME, (job) =>
       analyzeAsset(job.data.assetID as string, assetStorage)
     );

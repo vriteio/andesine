@@ -1,4 +1,5 @@
 export * from "./documents";
+export * from "./model-fetch";
 export * from "./openai-compatible";
 export * from "./query-types";
 export * from "./query";

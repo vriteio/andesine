@@ -164,7 +164,6 @@ async function prepareAnswer(input: AskSearchIndexInput): Promise<PreparedAnswer
     userID: input.userID,
     workspaceID: input.workspaceID,
     traceID: generateUUID(),
-    baseURL: config.OPENAI_BASE_URL,
     model: config.SEARCH_ASK_MODEL,
     trigger: "ask",
     properties: { scope: input.scope }
@@ -181,7 +180,9 @@ async function prepareAnswer(input: AskSearchIndexInput): Promise<PreparedAnswer
       maxTokens: 1000,
       messages,
       signal: input.signal,
-      onUsage: ({ latency, ...usage }) => captureModelCall({ ...call, usage, latency })
+      onUsage: ({ model, latency, ...usage }) => {
+        captureModelCall({ ...call, model, usage, latency });
+      }
     }
   };
 }

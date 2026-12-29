@@ -133,7 +133,7 @@ const searchIndex = async (input: SearchIndexInput): Promise<SearchIndexMatch[]>
   // Typesense drops matches by meaning only when it groups; the loop below limits them.
   const groupByEntry = maxChunksPerEntry === 1 && !input.semantic;
 
-  if (input.semantic && !config.OPENAI_API_KEY) {
+  if (input.semantic && !config.AI_API_KEY) {
     throw new ORPCError("SERVICE_UNAVAILABLE", {
       message: "AI features are not configured on this instance",
       data: { hints: ["Use text search instead, with semantic set to false where available."] }

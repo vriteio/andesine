@@ -71,6 +71,7 @@ const analyzeAsset = async (assetID: string, storage: AssetStorage): Promise<voi
         JSON.parse(
           await openAIClient.createChatCompletion({
             model,
+            reasoningEffort: config.ASSET_ANALYSIS_REASONING_EFFORT,
             maxTokens: 4096,
             json: true,
             messages: [

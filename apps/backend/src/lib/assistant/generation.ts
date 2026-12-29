@@ -1,6 +1,5 @@
 import { type StepResult, type ToolSet } from "ai";
 import { captureModelCall, type ModelCall, type ModelContent } from "#backend/lib/analytics";
-import { assistantBaseURL, completionBaseURL } from "./model";
 
 interface Generation extends Pick<ModelCall, "workspaceID" | "traceID" | "sessionID" | "model"> {
   userID: string;
@@ -11,7 +10,10 @@ interface GenerationResult extends Pick<ModelCall, "latency" | "isError"> {
   step?: GeneratedStep;
 }
 
-type GeneratedStep = Pick<StepResult<ToolSet>, "request" | "text" | "toolCalls" | "usage">;
+type GeneratedStep = Pick<
+  StepResult<ToolSet>,
+  "request" | "response" | "text" | "toolCalls" | "usage"
+>;
 
 // The API's format, which PostHog shows as messages.
 const getContent = ({ request, text, toolCalls }: GeneratedStep): ModelContent => {
@@ -29,7 +31,6 @@ const getContent = ({ request, text, toolCalls }: GeneratedStep): ModelContent =
   };
 };
 const captureGeneration = (generation: Generation, { step, ...result }: GenerationResult): void => {
-  const usesCompletionModel = ["ghost_text", "title"].includes(generation.trigger);
   const usage = step?.usage;
   const cost = usage?.raw?.cost;
   // Text suggestions are frequent and hold what a member is writing.
@@ -38,7 +39,8 @@ const captureGeneration = (generation: Generation, { step, ...result }: Generati
   captureModelCall({
     ...generation,
     ...result,
-    baseURL: usesCompletionModel ? completionBaseURL : assistantBaseURL,
+    // A fallback can answer instead.
+    model: step?.response.modelId ?? generation.model,
     usage: usage && {
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,

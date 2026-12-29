@@ -23,20 +23,20 @@ const getInstance = async ({
     semanticSearch: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL
     ),
     aiAnswers: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL &&
       config.SEARCH_ASK_MODEL
     ),
     aiAnswerStreaming: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL &&
       config.SEARCH_ASK_MODEL
     )
