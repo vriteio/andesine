@@ -1,8 +1,8 @@
-import { workspaces } from "@andesine/server/database";
+import { memberships, workspaces } from "@andesine/server/database";
 import { type WorkspaceTemplate } from "@andesine/contracts/entities";
 import { toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
 import { config } from "#backend/lib/config";
 import { enqueueCurrentEntrySync } from "#backend/lib/queue";
@@ -47,7 +47,21 @@ const setOnboardingPending = async (
   return updated.length > 0;
 };
 
-/** Adds the first content of a new workspace, once: a template with its own guide, or the general guide. */
+const isFirstWorkspace = async (userID: string, workspaceID: string): Promise<boolean> => {
+  const [first] = await db
+    .select({ workspaceID: memberships.workspaceID })
+    .from(memberships)
+    .where(eq(memberships.userID, toUUID(userID)))
+    .orderBy(asc(memberships.createdAt))
+    .limit(1);
+
+  return first?.workspaceID === toUUID(workspaceID);
+};
+
+/**
+ * Adds the first content of a new workspace, once: a template with its own guide, or the general
+ * guide for a skip. After a skip, only the user's first workspace gets content.
+ */
 const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
   const { auth } = input;
 
@@ -55,9 +69,12 @@ const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
     throw new ORPCError("FORBIDDEN", { message: "Only admins can add the first content" });
   }
 
+  const { memberID, userID } = getUserAuthorization(auth)!;
+  const staysEmpty =
+    input.template === "guide" && !(await isFirstWorkspace(userID, auth.workspaceID));
   const context: SeedContext = {
     auth,
-    contributorIDs: [getUserAuthorization(auth)!.memberID],
+    contributorIDs: [memberID],
     collections: [],
     entryIDs: []
   };
@@ -68,6 +85,8 @@ const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
   if (!claimed) {
     throw new ORPCError("CONFLICT", { message: "The workspace already has its first content" });
   }
+
+  if (staysEmpty) return null;
 
   try {
     for (const example of workspaceTemplates[input.template](config.PUBLIC_API_URL)) {

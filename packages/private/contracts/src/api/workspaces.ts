@@ -75,10 +75,13 @@ const workspacesContract = baseContract.router({
     })
   ),
   applyTemplate: sessionContract.input(z.object({ template: workspaceTemplateType })).output(
-    z.object({
-      collectionID: id().describe("ID of the template collection"),
-      entryID: id().describe("ID of the first template entry")
-    })
+    z
+      .object({
+        collectionID: id().describe("ID of the template collection"),
+        entryID: id().describe("ID of the first template entry")
+      })
+      .nullable()
+      .describe("The added content, or null when the workspace stays empty")
   ),
   switch: guestContract
     .meta({

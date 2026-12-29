@@ -80,12 +80,14 @@ const workspacesRouter = handlers.router({
   applyTemplate: authorizedHandlers.applyTemplate.handler(async ({ context, input }) => {
     const result = await Workspaces.applyTemplate({ auth: context.auth, template: input.template });
 
+    if (!result) return null;
+
     // Server-side: template entries aren't the user's own, and ad blockers can't drop use_case.
     capture("template_applied", {
       userID: getUserAuthorization(context.auth)?.userID,
       workspaceID: context.auth.workspaceID,
       properties: { template: input.template, source: context.auth.type },
-      personProperties: { use_case: input.template === "guide" ? "skipped" : input.template }
+      personPropertiesOnce: { use_case: input.template === "guide" ? "skipped" : input.template }
     });
 
     return result;

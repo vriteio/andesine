@@ -13,10 +13,9 @@ import { createInitialPublishingChannel } from "#backend/lib/publishing";
 import { PUBLISHED_CHANNEL_CODE } from "@andesine/contracts/publishing";
 import { HIDDEN_COLLECTION_NAMES, ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
 import { HIDDEN_COLLECTION_RANKS } from "#backend/lib/content";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { capture } from "#backend/lib/analytics";
-import { config } from "#backend/lib/config";
 
 const DEFAULT_ROLES: Array<{
   name: string;
@@ -34,15 +33,9 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
   const userID = toUUID(input.userID);
 
   const workspace = await db.transaction(async (tx) => {
-    const [{ value: membershipCount }] = await tx
-      .select({ value: count() })
-      .from(memberships)
-      .where(eq(memberships.userID, userID));
-    // The welcome page adds content to the user's first workspace (every workspace outside production).
-    const onboardingPending = membershipCount === 0 || config.NODE_ENV !== "production";
     const [workspace] = await tx
       .insert(workspaces)
-      .values({ name: input.name, onboardingPending })
+      .values({ name: input.name, onboardingPending: true })
       .returning();
 
     const createdRoles = await tx
@@ -108,16 +101,11 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
 
     return {
       id: toWorkspaceID(workspace.id),
-      name: workspace.name,
-      onboardingPending: workspace.onboardingPending
+      name: workspace.name
     };
   });
 
-  capture("workspace_created", {
-    userID: input.userID,
-    workspaceID: workspace.id,
-    properties: { onboarding_pending: workspace.onboardingPending }
-  });
+  capture("workspace_created", { userID: input.userID, workspaceID: workspace.id });
 
   return workspace;
 };

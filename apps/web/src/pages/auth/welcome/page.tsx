@@ -72,7 +72,7 @@ const WelcomePage: Component = () => {
 
       return client.workspaces.applyTemplate({ template }, { context: { headers } });
     },
-    onSuccess: (_data, template) => finish(template),
+    onSuccess: (content, template) => (content ? finish(template) : openWorkspace()),
     onError: (error) => {
       // Another tab already added the first content and sent the answer.
       if (error instanceof ORPCError && error.code === "CONFLICT") return openWorkspace();
