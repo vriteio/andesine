@@ -9,13 +9,13 @@ import { type instanceInfoType } from "@andesine/contracts/instance";
 import type * as z from "zod";
 import { config } from "#backend/lib/config";
 import { getAssetStorageLimit } from "#backend/lib/assets/quota";
-import { withAuthorization } from "#backend/lib/policy";
+import { type SessionData } from "#backend/lib/policy";
 
-const getInstance = withAuthorization<
-  Record<never, never>,
-  undefined,
-  z.infer<typeof instanceInfoType>
->({}, async ({ auth }) => ({
+const getInstance = async ({
+  auth
+}: {
+  auth: SessionData;
+}): Promise<z.infer<typeof instanceInfoType>> => ({
   apiVersion: API_VERSION,
   appURL: config.PUBLIC_APP_URL,
   features: {
@@ -23,20 +23,20 @@ const getInstance = withAuthorization<
     semanticSearch: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL
     ),
     aiAnswers: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL &&
       config.SEARCH_ASK_MODEL
     ),
     aiAnswerStreaming: Boolean(
       config.TYPESENSE_URL &&
       config.TYPESENSE_API_KEY &&
-      config.OPENAI_API_KEY &&
+      config.AI_API_KEY &&
       config.SEARCH_EMBEDDING_MODEL &&
       config.SEARCH_ASK_MODEL
     )
@@ -49,6 +49,6 @@ const getInstance = withAuthorization<
     maxBulkItems: MAX_BULK_ITEMS,
     maxSearchResults: MAX_SEARCH_RESULTS
   }
-}));
+});
 
 export { getInstance };

@@ -20,7 +20,12 @@ export type {
   SchemaProperty,
   SchemaPropertyValue
 } from "./definition";
-export { getSchemaFieldKey, getSchemaFieldKeyConflicts, getSchemaFieldName } from "./keys";
+export {
+  findSchemaField,
+  getSchemaFieldKey,
+  getSchemaFieldKeyConflicts,
+  getSchemaFieldName
+} from "./keys";
 export type { SchemaFieldKeyConflict } from "./keys";
 export { contentSchemaMetadataType, schemaHashType, schemaRevisionType } from "./recorded";
 export type { ContentSchemaMetadata, SchemaRevision } from "./recorded";

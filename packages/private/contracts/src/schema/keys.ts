@@ -1,6 +1,11 @@
 import { getContentFieldKey, getContentFieldName } from "@andesine/document";
 import { type SchemaField } from "./definition";
 
+interface SchemaFieldTarget {
+  id?: string;
+  kind: SchemaField["kind"];
+  name: string;
+}
 interface SchemaFieldKeyConflict {
   key: string;
   kind: SchemaField["kind"];
@@ -12,6 +17,19 @@ const getSchemaFieldKey = (field: Pick<SchemaField, "kind" | "label">): string =
 };
 const getSchemaFieldName = (field: Pick<SchemaField, "kind" | "label">): string => {
   return getContentFieldName(field.kind, field.label);
+};
+const findSchemaField = (
+  fields: SchemaField[],
+  input: SchemaFieldTarget,
+  claimedIDs: Set<string>
+): SchemaField | undefined => {
+  const key = getSchemaFieldKey({ kind: input.kind, label: input.name });
+
+  return fields.find((field) => {
+    if (input.id) return field.id === input.id;
+
+    return !claimedIDs.has(field.id) && getSchemaFieldKey(field) === key;
+  });
 };
 const getSchemaFieldKeyConflicts = (fields: Array<SchemaField>): SchemaFieldKeyConflict[] => {
   const namespaces = {
@@ -37,5 +55,5 @@ const getSchemaFieldKeyConflicts = (fields: Array<SchemaField>): SchemaFieldKeyC
   return conflicts;
 };
 
-export { getSchemaFieldKey, getSchemaFieldKeyConflicts, getSchemaFieldName };
+export { findSchemaField, getSchemaFieldKey, getSchemaFieldKeyConflicts, getSchemaFieldName };
 export type { SchemaFieldKeyConflict };

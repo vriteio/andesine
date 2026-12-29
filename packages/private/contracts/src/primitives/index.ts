@@ -5,6 +5,8 @@ export {
   id,
   publicID,
   toAssetID,
+  toAssistantConversationID,
+  toAssistantMessageID,
   toCollectionID,
   toCommentID,
   toCommentThreadID,

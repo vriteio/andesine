@@ -85,4 +85,4 @@ const EditingModeMenu: Component<EditingModeMenuProps> = (props) => {
   );
 };
 
-export { EditingModeMenu };
+export { EDITING_MODE, EditingModeMenu, SUGGESTING_MODE };

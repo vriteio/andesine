@@ -1,27 +1,21 @@
 import { useDropdown, type MenuItem } from "@andesine/components";
 import { useNavigate, useParams } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, type JSX, on } from "solid-js";
-import { useClipboard } from "#web/context/clipboard";
-import { useNotify } from "#web/context/notifications";
-import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
-import { useCanManageGuests } from "#web/lib/policy/guests";
 import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
+import { useContentActions } from "./content-actions";
 import { usePublishingActions } from "./publishing-actions";
 import { useSchemaActions } from "./schema-actions";
 import { ExplorerSchemaMigrationMenu } from "./explorer-schema-migration";
 import { markCreated } from "./created-items";
 
 const useCollectionMenu = (collectionID: string) => {
-  const { copyText } = useClipboard();
-  const notify = useNotify();
   const { closeMobileDropdowns } = useDropdown();
-  const { content, currentWorkspace } = useWorkspace();
-  const canManageGuests = useCanManageGuests();
-  const publishing = usePublishing();
+  const { content } = useWorkspace();
   const navigate = useNavigate();
   const params = useParams<{ workspaceID?: string }>();
+  const contentActions = useContentActions();
   const publishingActions = usePublishingActions();
   const schemaActions = useSchemaActions();
   const extensionPageItems = useExtensionPageItems("collection");
@@ -152,38 +146,8 @@ const useCollectionMenu = (collectionID: string) => {
     const canPublish = targetCollections.every((selectedCollection) => {
       return content.canCollection(selectedCollection.id, "publishing:publish-tree");
     });
-    const collections = content.collectionsCollection().find().fetch();
-    const entries = content.entriesCollection().find().fetch();
-    const canUnpublish = targetCollections.every((selectedCollection) => {
-      const subtreeCollectionIDs = new Set(
-        collections
-          .filter((subtreeCollection) => {
-            return (
-              subtreeCollection.id === selectedCollection.id ||
-              subtreeCollection.ancestors.includes(selectedCollection.id)
-            );
-          })
-          .map(({ id }) => id)
-      );
-      const containsPublishedCollection = collections.some((subtreeCollection) => {
-        return (
-          subtreeCollectionIDs.has(subtreeCollection.id) &&
-          Boolean(publishing.getPublishedCollectionRoot(subtreeCollection.id))
-        );
-      });
-      const containsPublishedEntry = entries.some((entry) => {
-        return (
-          Boolean(entry.collectionID && subtreeCollectionIDs.has(entry.collectionID)) &&
-          Boolean(publishing.getPublishedEntryRoot(entry.id))
-        );
-      });
-
-      return (
-        !publishing.statusLoading() &&
-        !publishing.statusError() &&
-        (containsPublishedCollection || containsPublishedEntry) &&
-        content.canCollection(selectedCollection.id, "publishing:unpublish-tree")
-      );
+    const canUnpublish = targetCollections.every(({ id }) => {
+      return publishingActions.canUnpublishCollection(id);
     });
     const migrationBlocked =
       selected.collections.some((id) => content.hasActiveSchemaMigration(id, true)) ||
@@ -212,10 +176,7 @@ const useCollectionMenu = (collectionID: string) => {
           icon: "i-lucide:copy",
           shortcut: "$mod+alt+c",
           onClick: () => {
-            void copyText(collectionID, {
-              success: "ID copied to clipboard",
-              fallback: { title: "Copy ID manually" }
-            });
+            contentActions.copyID(collectionID);
           }
         }
       ];
@@ -276,15 +237,7 @@ const useCollectionMenu = (collectionID: string) => {
             if (!collection) return;
 
             setMenuOpened(false);
-            void content.schemas
-              .create(collection.id)
-              .then((createdSchema) => {
-                navigate(`/${params.workspaceID || ""}/${createdSchema.id}`);
-              })
-              .catch((error) => {
-                console.error(error);
-                notify({ type: "error", text: "Failed to add schema" });
-              });
+            void contentActions.addSchema(collection.id);
           }
         });
       }
@@ -295,69 +248,32 @@ const useCollectionMenu = (collectionID: string) => {
 
       if (createOptions.length > 0) opts.push(createOptions);
 
-      const isPro = currentWorkspace()?.subscriptionPlan === "pro";
+      const access = contentActions.getAccess(collectionID);
+      const accessOptions: MenuItem[] = [];
 
-      // Guests can get access to any collection.
-      const canManageAccess =
-        collection &&
-        (canManageGuests() ||
-          content.canCollection(collection.id, "collection:set-restricted") ||
-          content.canCollection(collection.id, "collection:manage-restricted-access"));
-
-      if (canManageAccess) {
-        const restrictionRoot = content.collections.isRestrictionRoot({ collectionID });
-        const requiresPro = !restrictionRoot && !isPro;
-        const canManageAssignments =
-          canManageGuests() ||
-          (restrictionRoot &&
-            isPro &&
-            content.canCollection(collection.id, "collection:manage-restricted-access"));
-
-        if (!requiresPro) {
-          const restrictedOptions: MenuItem[] = [];
-
-          if (canManageAssignments) {
-            restrictedOptions.push({
-              label: "Manage access",
-              icon: "i-lucide:shield",
-              disabled: migrationDisabled,
-              onClick: () => {
-                setMenuOpened(false);
-                closeMobileDropdowns();
-                navigate(`/${params.workspaceID || ""}/${encodeURIComponent(collection.id)}`);
-              }
-            });
+      if (collection && access.canManage) {
+        accessOptions.push({
+          label: "Manage access",
+          icon: "i-lucide:shield",
+          disabled: migrationDisabled,
+          onClick: () => {
+            setMenuOpened(false);
+            closeMobileDropdowns();
+            navigate(`/${params.workspaceID || ""}/${encodeURIComponent(collectionID)}`);
           }
-
-          if (content.canCollection(collection.id, "collection:set-restricted")) {
-            restrictedOptions.push({
-              label: restrictionRoot ? "Derestrict access" : "Restrict access",
-              icon: restrictionRoot ? "i-lucide:lock-open" : "i-lucide:lock",
-              disabled: migrationDisabled,
-              onClick: () => {
-                void content.collections
-                  .setRestricted({
-                    collectionID: collection.id,
-                    restricted: !restrictionRoot
-                  })
-                  .catch((error) => {
-                    console.error(error);
-                    notify({
-                      type: "error",
-                      text: restrictionRoot
-                        ? "Failed to remove access restriction"
-                        : "Failed to restrict collection"
-                    });
-                  });
-              }
-            });
-          }
-
-          if (restrictedOptions.length > 0) {
-            opts.push(restrictedOptions);
-          }
-        }
+        });
       }
+
+      if (collection && access.canRestrict) {
+        accessOptions.push({
+          label: access.restricted ? "Derestrict access" : "Restrict access",
+          icon: access.restricted ? "i-lucide:lock-open" : "i-lucide:lock",
+          disabled: migrationDisabled,
+          onClick: () => contentActions.toggleRestricted(collectionID)
+        });
+      }
+
+      if (accessOptions.length > 0) opts.push(accessOptions);
     }
 
     const selectsHidden = selected.collections.some((id) => {
@@ -398,7 +314,7 @@ const useCollectionMenu = (collectionID: string) => {
             : "Revert pending changes",
           icon: "i-lucide:undo-2",
           disabled: publishingActions.revertPending(),
-          onClick: () => publishingActions.openRevert(publishingTarget)
+          onClick: () => publishingActions.openRevert(publishingTarget, () => setSelection([]))
         });
       }
 

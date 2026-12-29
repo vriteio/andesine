@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import {
   type CommentTarget,
   fetchCommentThread,
+  getInvokerID,
   isCommentAuthor,
   prepareCommentMentions,
   resolveCommentTarget,
@@ -31,7 +32,11 @@ const updateComment = withAuthorization<UpdateCommentInput, CommentTarget, Comme
     }
   },
   async ({ auth, database, input, resolved, workspaceID }) => {
-    if (!isCommentAuthor(auth, resolved)) {
+    // The assistant writes for all members, but edits only what it wrote for this one.
+    const isAuthor =
+      isCommentAuthor(auth, resolved) && getInvokerID(auth) === resolved.onBehalfOfID;
+
+    if (!isAuthor) {
       throw new ORPCError("FORBIDDEN", { message: "Only the author can edit" });
     }
 

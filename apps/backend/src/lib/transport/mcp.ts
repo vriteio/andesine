@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { AndesineAPIError, createClient } from "@andesine/sdk";
-import { createMCPServer, type CheckpointStore } from "@andesine/mcp";
+import { createMCPServer, isToolName, type CheckpointStore } from "@andesine/mcp";
 import { db, redis } from "#backend/lib/adapters";
 import { analyticsEnabled, capture } from "#backend/lib/analytics";
 import { getEntryBuiltIn } from "#backend/lib/content";
@@ -9,6 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { toUUID } from "@andesine/contracts/primitives";
 import { getMCPResource, MCP_SCOPES } from "#backend/lib/auth/oauth";
+import { allowWorkspaceChanges } from "#backend/lib/auth/workspace-changes";
 import { config } from "#backend/lib/config";
 import { ORIGIN_SECRET_HEADER } from "#backend/lib/transport/origin";
 
@@ -24,8 +25,13 @@ interface MCPRouteParams {
   workspaceID?: string;
 }
 interface ToolCall {
+  id: unknown;
   name: string;
   arguments: Record<string, unknown>;
+}
+interface ToolResponse {
+  id?: unknown;
+  result?: { isError?: boolean; content?: Array<{ text?: string }> };
 }
 
 const CHECKPOINT_TTL_SECONDS = 60 * 60;
@@ -37,11 +43,16 @@ const MCP_REQUEST_SECRET = randomUUID();
 const createCheckpointStore = (workspaceID: string, principal: string): CheckpointStore => {
   const principalHash = createHash("sha256").update(principal).digest("hex");
 
+  const getKey = (entryID: string) => `mcp-checkpoint:${workspaceID}:${principalHash}:${entryID}`;
+
   return {
     claim: async (entryID) => {
-      const key = `mcp-checkpoint:${workspaceID}:${principalHash}:${entryID}`;
+      const options = { NX: true, EX: CHECKPOINT_TTL_SECONDS } as const;
 
-      return (await redis.set(key, "1", { NX: true, EX: CHECKPOINT_TTL_SECONDS })) !== null;
+      return (await redis.set(getKey(entryID), "1", options)) !== null;
+    },
+    release: async (entryID) => {
+      await redis.del(getKey(entryID));
     }
   };
 };
@@ -85,17 +96,18 @@ const getResourceMetadataURL = (publicURL: string, workspaceID?: string): string
 const isMCPRequest = (headers?: Headers): boolean => {
   return headers?.get(MCP_REQUEST_HEADER) === MCP_REQUEST_SECRET;
 };
-/** The tools that a JSON-RPC message or batch calls. */
+/** The calls in a JSON-RPC message or batch, without unknown tools: their names can be any text. */
 const getToolCalls = (body: unknown): ToolCall[] => {
   return [body].flat().flatMap((message) => {
-    const { method, params } = (message ?? {}) as {
+    const { id, method, params } = (message ?? {}) as {
+      id?: unknown;
       method?: unknown;
       params?: { name?: unknown; arguments?: unknown };
     };
     const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
 
-    return method === "tools/call" && typeof params?.name === "string"
-      ? [{ name: params.name, arguments: args as Record<string, unknown> }]
+    return method === "tools/call" && typeof params?.name === "string" && isToolName(params.name)
+      ? [{ id, name: params.name, arguments: args as Record<string, unknown> }]
       : [];
   });
 };
@@ -112,6 +124,17 @@ const readsAgentNotes = async (call: ToolCall, workspaceID: string): Promise<boo
   } catch {
     return false;
   }
+};
+/** Only a code, as messages can have content. */
+const getToolErrorType = ({ result }: ToolResponse): string | undefined => {
+  if (result && !result.isError) return undefined;
+
+  const message = result?.content?.[0]?.text ?? "";
+
+  if (/^MCP error -32602: Tool \w+ not found$/.test(message)) return "permission";
+  if (message.startsWith("MCP error -32602:")) return "validation";
+
+  return /^([A-Z][A-Z_]+): /.exec(message)?.[1] ?? "Error";
 };
 const isSameWorkspace = (first: string, second: string): boolean => {
   try {
@@ -154,19 +177,32 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
     };
 
     let identity: Awaited<ReturnType<ReturnType<typeof createAPIClient>["auth"]["getIdentity"]>>;
+    let grantedWorkspaces: Array<{ id: string; name: string }> | undefined;
 
     try {
       identity = await createAPIClient().auth.getIdentity({});
+      grantedWorkspaces = identity.type === "key" ? undefined : identity.workspaces;
+
+      const credentialWorkspaceIDs = identity.workspaceID
+        ? [identity.workspaceID]
+        : grantedWorkspaces?.map(({ id }) => id);
+      const requestedWorkspaceID = workspaceID;
       const otherWorkspace =
-        workspaceID !== undefined &&
-        identity.workspaceID !== undefined &&
-        !isSameWorkspace(identity.workspaceID, workspaceID);
+        requestedWorkspaceID !== undefined &&
+        credentialWorkspaceIDs?.some((id) => isSameWorkspace(id, requestedWorkspaceID)) === false;
 
       if (otherWorkspace) return sendError(reply, 403, "The credential is for another workspace");
 
+      if (grantedWorkspaces?.length === 0) {
+        return sendError(reply, 403, "You can't use any workspace of this connection now");
+      }
+
+      // A workspace's URL has only that workspace.
+      if (workspaceID) grantedWorkspaces = undefined;
+
       workspaceID ??= identity.workspaceID;
 
-      if (!workspaceID) {
+      if (!workspaceID && !grantedWorkspaces) {
         return sendError(reply, 400, "This credential has no workspace; use /mcp/{workspaceID}");
       }
     } catch (error) {
@@ -176,16 +212,28 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
       return sendError(status === 401 ? challenge() : reply, status, message);
     }
 
+    const principal =
+      identity.type === "key"
+        ? `key:${identity.keyID}`
+        : `${identity.client?.id ?? identity.type}:${identity.user.id}`;
+
+    const openWorkspace = (id: string) => ({
+      client: createAPIClient({ "x-workspace-id": id }),
+      checkpoints: createCheckpointStore(id, principal)
+    });
+    const allowChanges = async (id: string) => {
+      if (identity.type === "key" || !identity.client) return;
+
+      await allowWorkspaceChanges(identity.user.id, identity.client.id, id);
+    };
+
     const server = await createMCPServer({
-      client: createAPIClient({ "x-workspace-id": workspaceID }),
-      workspaceID,
       identity,
-      checkpoints: createCheckpointStore(
-        workspaceID,
-        identity.type === "key"
-          ? `key:${identity.keyID}`
-          : `${identity.client?.id ?? identity.type}:${identity.user.id}`
-      )
+      workspaceID,
+      ...(workspaceID ? openWorkspace(workspaceID) : { client: createAPIClient() }),
+      ...(grantedWorkspaces && {
+        workspaces: { list: grantedWorkspaces, open: openWorkspace, allowChanges }
+      })
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -197,28 +245,64 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
       if (value !== undefined) reply.raw.setHeader(name, value);
     }
 
-    for (const call of getToolCalls(request.body)) {
-      const captureCall = (agentNotes: boolean) => {
-        capture("mcp_tool_called", {
-          userID: identity.type === "key" ? undefined : identity.user.id,
-          workspaceID,
-          properties: {
-            tool: call.name,
-            ...(agentNotes && { agent_notes: true }),
-            credential: identity.type,
-            client_name: identity.type === "key" ? null : identity.client?.name
-          }
-        });
-      };
+    const calls = new Map(getToolCalls(request.body).map((call) => [call.id, call]));
+    const startedAt = new Date();
+    const sendResponse = transport.send.bind(transport);
 
-      // The lookup doesn't delay the tool call.
-      if (analyticsEnabled) void readsAgentNotes(call, workspaceID).then(captureCall);
+    const captureCall = async (call: ToolCall, errorType?: string) => {
+      const duration = Date.now() - startedAt.getTime();
+      // The input can be any text, so only a workspace of this connection counts.
+      const callWorkspaceID =
+        workspaceID ?? grantedWorkspaces?.find(({ id }) => id === call.arguments.workspace)?.id;
+      const agentNotes = callWorkspaceID ? await readsAgentNotes(call, callWorkspaceID) : false;
+
+      capture("$mcp_tool_call", {
+        userID: identity.type === "key" ? undefined : identity.user.id,
+        workspaceID: callWorkspaceID,
+        timestamp: startedAt,
+        properties: {
+          $mcp_source: "posthog_mcp_analytics",
+          $mcp_server_name: "andesine",
+          $mcp_tool_name: call.name,
+          $mcp_resource_name: call.name,
+          $mcp_is_error: errorType !== undefined,
+          $mcp_duration_ms: duration,
+          $mcp_client_name: identity.type === "key" ? undefined : identity.client?.name,
+          $mcp_client_user_agent: request.headers["user-agent"]?.slice(0, 256),
+          $mcp_vendor_client:
+            String(request.headers["x-anthropic-client"] ?? "").slice(0, 256) || undefined,
+          $session_id: `ses_${randomUUID()}`,
+          credential: identity.type,
+          $mcp_error_type: errorType,
+          ...(agentNotes && { agent_notes: true })
+        }
+      });
+    };
+
+    if (analyticsEnabled) {
+      transport.send = (message, sendOptions) => {
+        const response = message as ToolResponse;
+        const call = calls.get(response.id);
+
+        if (call) {
+          calls.delete(call.id);
+          void captureCall(call, getToolErrorType(response));
+        }
+
+        return sendResponse(message, sendOptions);
+      };
     }
 
     reply.hijack();
     reply.raw.on("close", () => {
+      const clientLeft = !reply.raw.writableFinished;
+
       void transport.close();
       void server.close();
+
+      if (analyticsEnabled && clientLeft) {
+        for (const call of calls.values()) void captureCall(call, "disconnected");
+      }
     });
 
     await server.connect(transport);
@@ -263,4 +347,4 @@ const mcpPlugin: FastifyPluginAsync<MCPRouteOptions> = async (app, options) => {
   });
 };
 
-export { isMCPRequest, mcpPlugin };
+export { createInjectFetch, isMCPRequest, mcpPlugin };

@@ -8,6 +8,7 @@ import { getContentSnapshot } from "#backend/collaboration";
 import {
   fetchCommentThread,
   getCommentAuthor,
+  getInvokerID,
   prepareCommentMentions,
   prepareSuggestion,
   readEntryDocument,
@@ -17,7 +18,7 @@ import {
   type SuggestionPatch
 } from "#backend/lib/comments";
 import { notifyComment } from "#backend/lib/notifications";
-import { createEmptyCollectionTree, withAuthorization } from "#backend/lib/policy";
+import { createEmptyCollectionTree, getOnlyEntryID, withAuthorization } from "#backend/lib/policy";
 import { findJoinedSuggestion } from "./join";
 
 interface SuggestInput extends SuggestionPatch {
@@ -55,8 +56,8 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
     const suggestion = await prepareSuggestion(database, workspaceID, {
       entryID: toEntryID(entryID),
       schemaRevisionID: resolved.schemaRevisionID,
-      // Visitors can't link to the collection's other entries.
-      authorization: auth.visitor ? createEmptyCollectionTree() : authorization,
+      // With access to one entry, links to other entries aren't allowed.
+      authorization: getOnlyEntryID(auth) ? createEmptyCollectionTree() : authorization,
       document,
       patch: input
     });
@@ -149,9 +150,15 @@ const suggestChange = withAuthorization<SuggestInput, CommentEntryTarget, Commen
         ...author
       });
 
-      await transaction
-        .insert(comments)
-        .values({ id: commentID, workspaceID, threadID, ...author, content, mentionIDs });
+      await transaction.insert(comments).values({
+        id: commentID,
+        workspaceID,
+        threadID,
+        ...author,
+        onBehalfOfID: getInvokerID(auth),
+        content,
+        mentionIDs
+      });
 
       return {
         key: commentID,

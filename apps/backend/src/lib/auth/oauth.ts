@@ -17,10 +17,16 @@ import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { CLI_CLIENT_ID } from "@andesine/server/database";
 import { capture } from "#backend/lib/analytics";
 import { toUserID } from "@andesine/contracts/primitives";
+import {
+  isMultiWorkspaceGrant,
+  isWorkspaceGranted,
+  parseWorkspaceGrant,
+  type WorkspaceGrant
+} from "./workspace-grant";
 
 interface ConsentWorkspaceStore {
-  /** Checks membership and keeps the picked workspace for the browser session. */
-  select: (input: { sessionID: string; userID: string; workspaceID: string }) => Promise<void>;
+  /** Checks membership and keeps the picked workspaces for the browser session. */
+  select: (input: { sessionID: string; userID: string; grant: WorkspaceGrant }) => Promise<void>;
   get: (sessionID: string) => Promise<string | undefined>;
   clear: (sessionID: string) => Promise<void>;
 }
@@ -34,8 +40,8 @@ interface VerifiedAccessToken {
   userID: string;
   clientID: string;
   scopes: string[];
-  /** The workspace picked at consent for an MCP token; CLI tokens select it per request. */
-  workspaceID?: string;
+  /** The workspaces picked at consent for an MCP token; CLI tokens can use all of them. */
+  workspaces?: WorkspaceGrant;
 }
 interface ConsentResult {
   url?: unknown;
@@ -65,6 +71,14 @@ const isMCPResource = (apiURL: string, resource: string): boolean => {
   return resource === getMCPResource(apiURL) || parseMCPResource(apiURL, resource) !== null;
 };
 
+/** A workspace's URL gives access to that workspace only; the fixed URL to each picked one. */
+const matchesMCPResource = (apiURL: string, resource: string, grant: WorkspaceGrant): boolean => {
+  const workspaceID = parseMCPResource(apiURL, resource);
+
+  if (!workspaceID) return true;
+
+  return !isMultiWorkspaceGrant(grant) && isWorkspaceGranted(grant, workspaceID);
+};
 const isHTTPLoopback = (uri: string): boolean => {
   return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(uri);
 };
@@ -75,7 +89,7 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
   const provider = oauthProvider({
     loginPage: `${appURL}/auth/sign-in`,
     consentPage: `${appURL}/auth/connect`,
-    // The workspace is picked on the consent page; it becomes the consent's reference ID.
+    // Workspaces are picked on the consent page; they become the consent's reference ID.
     postLogin: {
       page: `${appURL}/auth/connect`,
       shouldRedirect: () => false,
@@ -84,7 +98,7 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
       }
     },
     customAccessTokenClaims: ({ referenceId }) => {
-      return referenceId && referenceId !== NO_WORKSPACE ? { workspace_id: referenceId } : {};
+      return referenceId && referenceId !== NO_WORKSPACE ? { workspaces: referenceId } : {};
     },
     disableJwtPlugin: true,
     // The CLI client uses the device grant; MCP clients use authorization codes with PKCE.
@@ -162,15 +176,14 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
             return { userID: claims.sub!, clientID: CLI_CLIENT_ID, scopes };
           }
 
-          // Other clients get MCP tokens for one MCP resource and the workspace picked at consent.
+          // Other clients get MCP tokens for one MCP resource and the workspaces picked at consent.
           const resources = audiences.filter((audience) => isMCPResource(apiURL, audience));
-          const workspaceID = typeof claims.workspace_id === "string" ? claims.workspace_id : null;
-          const resourceWorkspaceID = resources[0] && parseMCPResource(apiURL, resources[0]);
+          const workspaces = parseWorkspaceGrant(claims.workspaces);
           const hasMCPScope = scopes.includes(MCP_READ_SCOPE) || scopes.includes(MCP_WRITE_SCOPE);
           const validMCPToken =
             resources.length === 1 &&
-            workspaceID !== null &&
-            (!resourceWorkspaceID || resourceWorkspaceID === workspaceID);
+            workspaces !== null &&
+            matchesMCPResource(apiURL, resources[0], workspaces);
 
           if (!validMCPToken) throw invalidToken();
 
@@ -184,7 +197,7 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
             userID: claims.sub!,
             clientID: claims.client_id as string,
             scopes,
-            workspaceID
+            workspaces
           };
         }
       )
@@ -213,10 +226,10 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
         },
         {
           matcher: (context) => context.path === "/oauth2/consent",
-          // An approved MCP consent names its workspace: the picked one, or the one in the URL.
+          // An approved MCP consent names its workspaces: the picked ones, or the one in the URL.
           handler: createAuthMiddleware(async (context) => {
             const body = (context.body ?? {}) as Record<string, unknown>;
-            const workspaceID = body.workspace_id;
+            const grant = parseWorkspaceGrant(body.workspaces);
             const query = new URLSearchParams(String(body.oauth_query ?? ""));
             const resources = query.getAll("resource").filter((resource) => {
               return isMCPResource(apiURL, resource);
@@ -233,12 +246,10 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
 
             if (!approvesMCPResource) return;
 
-            if (typeof workspaceID !== "string") throw invalidWorkspace("Pick a workspace.");
+            if (!grant) throw invalidWorkspace("Pick from 1 to 50 workspaces, or all of them.");
 
             const otherWorkspace = resources.some((resource) => {
-              const resourceWorkspaceID = parseMCPResource(apiURL, resource);
-
-              return resourceWorkspaceID !== null && resourceWorkspaceID !== workspaceID;
+              return !matchesMCPResource(apiURL, resource, grant);
             });
 
             if (otherWorkspace) throw invalidWorkspace("The workspace doesn't match the MCP URL.");
@@ -246,7 +257,7 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
             await consentWorkspace.select({
               sessionID: session.session.id,
               userID: session.user.id,
-              workspaceID
+              grant
             });
           })
         },
@@ -302,7 +313,7 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
       after: [
         {
           matcher: (context) => context.path === "/oauth2/consent",
-          // Each authorization picks its workspace again; the choice served only this consent.
+          // Each authorization picks its workspaces again; the choice served only this consent.
           handler: createAuthMiddleware(async (context) => {
             const session = await getSessionFromCtx(context);
 
@@ -316,14 +327,17 @@ const createOAuthPlugins = (options: OAuthPluginOptions) => {
             const granted =
               typeof returned?.url === "string" &&
               Boolean(URL.parse(returned.url)?.searchParams.has("code"));
-            const workspaceID = granted && (await consentWorkspace.get(session.session.id));
+            const grant =
+              granted && parseWorkspaceGrant(await consentWorkspace.get(session.session.id));
 
-            if (workspaceID) {
+            if (grant) {
               capture("mcp_connected", {
                 userID: toUserID(session.user.id),
-                workspaceID,
+                workspaceID: isMultiWorkspaceGrant(grant) ? undefined : grant[0],
                 properties: {
                   client_id: query.get("client_id"),
+                  all_workspaces: grant === "all",
+                  workspace_count: grant === "all" ? undefined : grant.length,
                   write_access: scope?.split(" ").includes(MCP_WRITE_SCOPE) ?? false
                 }
               });

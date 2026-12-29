@@ -161,6 +161,173 @@ body {
   }
 }
 
+// Text of work in progress
+@keyframes text-shimmer {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: 0% center;
+  }
+}
+.text-shimmer {
+  @apply bg-clip-text;
+  // The gradient uses the text color, so it can't be transparent.
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    currentColor 35%,
+    color-mix(in srgb, currentColor 35%, transparent) 50%,
+    currentColor 65%
+  );
+  background-size: 200% auto;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: text-shimmer 2s linear infinite;
+  }
+}
+
+// Outline trace
+@keyframes outline-trace {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.outline-trace {
+  // In parts of the path's length, which is 100.
+  @media (prefers-reduced-motion: no-preference) {
+    stroke-dasharray: 60 40;
+    animation: outline-trace 1.8s linear infinite;
+  }
+}
+
+// Text swap
+// Transitions, not animations, so a swap can turn around at any point.
+.text-swap {
+  transition:
+    opacity 0.2s ease-out 0.08s,
+    transform 0.2s ease-out 0.08s;
+
+  &[aria-hidden="true"] {
+    @apply pointer-events-none opacity-0;
+    transform: translateY(-0.25rem);
+    transition-duration: 0.15s;
+    transition-delay: 0s;
+  }
+
+  @starting-style {
+    &[data-swapped] {
+      opacity: 0;
+      transform: translateY(0.25rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Markdown
+// Not `prose`, which is off in editor menus.
+.markdown {
+  :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, [data-table]) {
+    @apply my-2;
+  }
+  :where(h1, h2, h3, h4, h5, h6, strong) {
+    @apply font-semibold text-base-700;
+  }
+  :where(h1) {
+    font-size: 1.5em;
+  }
+  :where(h2) {
+    font-size: 1.25em;
+  }
+  :where(h5, h6) {
+    font-size: 0.875em;
+  }
+  :where(ul, ol) {
+    padding-left: 1.625em;
+  }
+  :where(ul) {
+    @apply list-disc;
+  }
+  :where(ol) {
+    @apply list-decimal;
+  }
+  :where(li) {
+    @apply my-1;
+
+    &::marker {
+      @apply text-base-500;
+    }
+
+    &:has(> input, > p > input) {
+      @apply list-none;
+      margin-left: -1.625em;
+    }
+
+    > input,
+    > p > input {
+      @apply mr-1.5 h-4 w-4 align-middle;
+    }
+  }
+  :where(blockquote) {
+    @apply border-l-3 border-solid border-base-300 pl-5.5 text-base-500;
+  }
+  :where(hr) {
+    @apply my-4 border-base-200;
+  }
+  :where(a) {
+    @apply font-medium text-base-900 underline decoration-base-300 @hover:decoration-base-400;
+
+    > [aria-hidden] {
+      @apply mr-0.5 inline-block text-base-400;
+      width: 0.875em;
+      height: 0.875em;
+      vertical-align: -0.0625em;
+    }
+
+    &:hover > [aria-hidden] {
+      @apply text-base-500;
+    }
+  }
+  :where([data-citation]) {
+    @apply ml-0.5 bg-gradient-to-tr bg-clip-text text-transparent no-underline @hover:opacity-70;
+  }
+  :where(code) {
+    @apply rounded-md bg-base-950/5 px-1 py-0.5 font-mono font-medium;
+    font-size: 0.875em;
+  }
+  :where(pre) {
+    @apply overflow-x-auto rounded-lg bg-base-950/5 px-3 py-2 text-sm;
+
+    > code {
+      @apply bg-transparent p-0 font-normal;
+      font-size: inherit;
+    }
+  }
+  :where([data-table]) {
+    @apply overflow-x-auto;
+  }
+  :where(table) {
+    @apply w-full border-separate overflow-hidden rounded-lg border border-base-300;
+    border-spacing: 0;
+
+    td,
+    th {
+      @apply border-0 border-t border-base-300 p-2 text-left align-top;
+    }
+
+    th {
+      @apply border-t-0 bg-base-950/5 font-semibold;
+    }
+
+    :is(td, th) ~ :is(td, th) {
+      @apply border-l;
+    }
+  }
+}
+
 // Ark UI visibility state
 [hidden] {
   @apply hidden!;

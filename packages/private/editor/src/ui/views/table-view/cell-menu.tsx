@@ -9,6 +9,7 @@ import {
   type TableRect
 } from "@tiptap/pm/tables";
 import { type Accessor, createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { hasAssistantTarget } from "#editor/extensions/assistant-target";
 import type { TableControlsProps, TableLayout } from "./types";
 
 interface TableMenuPoint {
@@ -156,6 +157,7 @@ const TableCellMenu = (props: TableCellMenuProps) => {
 
     if (
       !props.enabled() ||
+      hasAssistantTarget(props.editor.state) ||
       !cell ||
       !props.view.table.contains(cell) ||
       typeof tablePos !== "number"

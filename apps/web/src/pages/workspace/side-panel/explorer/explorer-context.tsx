@@ -1,41 +1,15 @@
-import {
-  type Accessor,
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  on,
-  type ParentComponent,
-  useContext
-} from "solid-js";
+import { createEffect, createMemo, createSignal, on, type ParentComponent } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { TREE_ROOT_ID, TreeProvider, type TreeMap, useTree } from "@andesine/components/tree";
-import { getRequestEvent } from "solid-js/web";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
+import { readCookie } from "#web/lib/cookies";
+import { useExplorerView } from "./explorer-view";
 import { sortExplorerCollectionIDs } from "./sort-collections";
 import { sortExplorerEntryIDs } from "./sort-entries";
 import { createExplorerTrash, ExplorerTrashProvider, TRASH_ID_PREFIX } from "./trash-context";
 
-interface ExplorerView {
-  /** Whether the built-ins, e.g. `.Trash`, show at the root. */
-  showHidden: Accessor<boolean>;
-  setShowHidden(show: boolean): void;
-}
-
 const EXPLORER_STATE_COOKIE = "explorer-state";
-const SHOW_HIDDEN_COOKIE_PREFIX = "explorer-show-hidden-";
-const ExplorerViewContext = createContext<ExplorerView>();
-
-const readCookieValue = (cookieHeader: string, name: string) => {
-  const prefix = `${name}=`;
-
-  return cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix))
-    ?.slice(prefix.length);
-};
 
 const parseExpandedCookie = (value: string | undefined | null) => {
   if (!value) {
@@ -62,21 +36,11 @@ const parseExpandedCookie = (value: string | undefined | null) => {
   }
 };
 
-/** A cookie from the request on the server, or from the document in the browser. */
-const readCookie = (name: string) => {
-  const event = getRequestEvent();
-  const cookieHeader = event
-    ? event.request.headers.get("cookie") || ""
-    : typeof document === "undefined"
-      ? ""
-      : document.cookie;
-
-  return readCookieValue(cookieHeader, name);
-};
 const readExplorerStateCookie = () => parseExpandedCookie(readCookie(EXPLORER_STATE_COOKIE));
 
 const ExplorerProvider: ParentComponent = (props) => {
-  const { content, currentSession, currentWorkspace } = useWorkspace();
+  const { content, currentWorkspace } = useWorkspace();
+  const { showHidden } = useExplorerView();
   const publishing = usePublishing();
   const params = useParams<{ workspaceID?: string }>();
   const currentWorkspaceID = () => params.workspaceID || null;
@@ -95,19 +59,10 @@ const ExplorerProvider: ParentComponent = (props) => {
     return readExplorerStateCookie()[workspaceID] ?? (collectionID ? [collectionID] : []);
   };
   const [changedExpanded, setChangedExpanded] = createSignal<string[]>();
-  const [showHiddenChoice, setShowHiddenChoice] = createSignal<boolean>();
-  // A cookie for each user, so the server renders it and other sign-ins keep their own.
-  const showHiddenCookie = () => `${SHOW_HIDDEN_COOKIE_PREFIX}${currentSession()?.user.id ?? ""}`;
-  // Not a memo: server memos compute once, maybe before the session that names the cookie loads.
-  const showHidden = () => showHiddenChoice() ?? readCookie(showHiddenCookie()) === "1";
   // Hidden, .Trash counts as collapsed, so its list doesn't load.
   const trash = createExplorerTrash(() => {
     return showHidden() ? (changedExpanded() ?? initialExpanded()) : [];
   });
-  const setShowHidden = (show: boolean) => {
-    setShowHiddenChoice(show);
-    document.cookie = `${showHiddenCookie()}=${show ? "1" : "0"}; path=/; max-age=31536000; SameSite=Lax`;
-  };
   const persistExpanded = (expanded: string[]) => {
     setChangedExpanded(expanded);
 
@@ -251,7 +206,6 @@ const ExplorerProvider: ParentComponent = (props) => {
     return { ...nextTree, ...trash.tree() };
   });
 
-  createEffect(on(showHiddenCookie, () => setShowHiddenChoice(undefined), { defer: true }));
   createEffect(on(currentWorkspaceID, () => setChangedExpanded(undefined), { defer: true }));
 
   return (
@@ -264,13 +218,10 @@ const ExplorerProvider: ParentComponent = (props) => {
       onExpandedChange={persistExpanded}
       getSelectionGroup={getSelectionGroup}
     >
-      <ExplorerViewContext.Provider value={{ showHidden, setShowHidden }}>
-        <ExplorerTrashProvider trash={trash}>{props.children}</ExplorerTrashProvider>
-      </ExplorerViewContext.Provider>
+      <ExplorerTrashProvider trash={trash}>{props.children}</ExplorerTrashProvider>
     </TreeProvider>
   );
 };
 const useExplorer = useTree;
-const useExplorerView = () => useContext(ExplorerViewContext)!;
 
-export { ExplorerProvider, useExplorer, useExplorerView };
+export { ExplorerProvider, useExplorer };

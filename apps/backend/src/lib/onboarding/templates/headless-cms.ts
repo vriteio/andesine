@@ -9,16 +9,12 @@ const createHeadlessCMSTemplate = (): ExampleCollection[] => [
       {
         mdx: `# Model your content
 
-Each collection is a content type, and its schema sets the fields that your site reads. Compare the two here:
+Each collection is a content type, and its schema sets the fields that your site reads. To change them, open the menu of a collection, and select **Edit schema**. [Read more](${DOCS_URL}/organizing-content/schemas/)
 
 | Collection | Fields |
 | --- | --- |
 | [Blog](entry:/Blog/Hello%20world) | Status, Publish date, Author, Tags, Featured, Summary, Content |
 | [Changelog](entry:/Changelog/Version%201.0) | Version, Release date, Type, Content |
-
-To change the fields, open the menu of a collection, and select **Edit schema**. Then select **Save & apply**, and Andesine migrates the entries.
-
-More: [Schemas](${DOCS_URL}/organizing-content/schemas/)
 `
       },
       {

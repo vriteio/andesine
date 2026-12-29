@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0
+
+- `trash.restore` takes `confirmedDataLoss`. When the schema changed since the delete, a restore can
+  start a schema migration, which needs it.
+- Shares have `paused`: the share doesn't work, as the workspace turned off shares of its kind.
+- Ask AI: complete answers, and the `completed` event of streams, have only the sources that the
+  answer cites. The `sources` event still has all sources that the answer can use.
+- Ande, the workspace's assistant: workspaces have `assistant` (`memberID`, `configured`,
+  `enabled`). Comments have `onBehalfOfID` (the member who asked Ande), `private` (only you can see
+  the comment) and `proposal` (changes that Ande proposes).
+
 ## 0.19.0
 
 - Trash: deleted entries and collections stay in `.Trash` for 30 days. New `trash.list` (newest

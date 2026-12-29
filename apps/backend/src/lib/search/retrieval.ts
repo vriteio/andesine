@@ -130,9 +130,10 @@ const searchIndex = async (input: SearchIndexInput): Promise<SearchIndexMatch[]>
   const collection =
     input.scope === "current" ? CURRENT_SEARCH_COLLECTION_ALIAS : PUBLISHED_SEARCH_COLLECTION_ALIAS;
   const maxChunksPerEntry = input.maxChunksPerEntry || 1;
-  const groupByEntry = maxChunksPerEntry === 1;
+  // Typesense drops matches by meaning only when it groups; the loop below limits them.
+  const groupByEntry = maxChunksPerEntry === 1 && !input.semantic;
 
-  if (input.semantic && !config.OPENAI_API_KEY) {
+  if (input.semantic && !config.AI_API_KEY) {
     throw new ORPCError("SERVICE_UNAVAILABLE", {
       message: "AI features are not configured on this instance",
       data: { hints: ["Use text search instead, with semantic set to false where available."] }
@@ -167,14 +168,15 @@ const searchIndex = async (input: SearchIndexInput): Promise<SearchIndexMatch[]>
       exclude_fields: "embedding",
       validate_field_names: false,
       sort_by: "_text_match:desc,updatedAt:desc",
+      // Otherwise, queries without results match entries with only one of the words.
+      ...((embedding || input.scope === "current") && { drop_tokens_threshold: 0 }),
       ...(groupByEntry && {
         group_by: "entryID",
         group_limit: 1
       }),
       ...(embedding && {
         vector_query: getVectorQuery(embedding, input.limit),
-        rerank_hybrid_matches: true,
-        drop_tokens_threshold: 0
+        rerank_hybrid_matches: true
       })
     },
     input.signal

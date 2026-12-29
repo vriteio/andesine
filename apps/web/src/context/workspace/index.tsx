@@ -35,6 +35,7 @@ interface WorkspaceInfo {
   currentEntryID?: string;
   exampleCollectionID?: string;
   onboardingPending: boolean;
+  assistant: { memberID: string; configured: boolean; enabled: boolean };
   permissions: Permission[];
   admin: boolean;
   guest: boolean;
@@ -56,6 +57,7 @@ interface SessionInfo {
     image?: string | null;
     createdAt?: Date;
     theme?: Theme;
+    textSuggestions?: boolean;
   };
   sessionToken: string;
 }
@@ -71,6 +73,7 @@ interface WorkspaceContextValue {
   setCurrentEntry(entryID: string): void;
   sessions(): SessionInfo[];
   hasPermission(required: Permission): boolean;
+  canAskAssistant(): boolean;
   subscribeToUpdates(listener: (event: WorkspaceEvent) => void): () => void;
   /** Without a user ID, switches to the active account's entry of the workspace when it has one. */
   switchWorkspace(id: string, userID?: string): Promise<void>;
@@ -105,6 +108,7 @@ const listSessionsQuery = query(async () => {
         image?: string | null;
         createdAt: Date;
         theme?: Theme;
+        textSuggestions?: boolean;
       };
     }) => ({
       user: {
@@ -114,7 +118,8 @@ const listSessionsQuery = query(async () => {
         email: entry.user.email,
         image: entry.user.image,
         createdAt: entry.user.createdAt,
-        theme: entry.user.theme
+        theme: entry.user.theme,
+        textSuggestions: entry.user.textSuggestions
       },
       sessionToken: entry.session.token
     })
@@ -225,6 +230,13 @@ const WorkspaceProvider: ParentComponent = (props) => {
 
     return Boolean(
       workspace?.admin || hasGrantedPermission(workspace?.permissions || [], required)
+    );
+  };
+  const canAskAssistant = () => {
+    const workspace = currentWorkspace();
+
+    return Boolean(
+      workspace?.assistant.configured && workspace.assistant.enabled && !workspace.guest
     );
   };
   // Detached while switching, so the old page neither syncs nor stores with the next account.
@@ -430,6 +442,7 @@ const WorkspaceProvider: ParentComponent = (props) => {
         refreshWorkspaces,
         sessions: () => sessions() ?? [],
         hasPermission,
+        canAskAssistant,
         subscribeToUpdates,
         switchWorkspace,
         content

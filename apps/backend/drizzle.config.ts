@@ -5,6 +5,7 @@ export default defineConfig({
   schema: [
     "../../packages/private/server/src/database/asset-uploads.ts",
     "../../packages/private/server/src/database/assets.ts",
+    "../../packages/private/server/src/database/assistant.ts",
     "../../packages/private/server/src/database/auth.ts",
     "../../packages/private/server/src/database/oauth.ts",
     "../../packages/private/server/src/database/outbound-events.ts",

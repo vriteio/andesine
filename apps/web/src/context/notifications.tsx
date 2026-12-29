@@ -11,13 +11,15 @@ import {
   onMount
 } from "solid-js";
 import clsx from "clsx";
-import { Card, Spinner, IconButton } from "@andesine/components";
+import { Card, IconButton, Spinner } from "@andesine/components";
 import styles from "./notifications.module.scss";
 
 interface NotificationData {
   type: "success" | "error" | "info" | "loading";
   text: string;
   description?: string;
+  icon?: string;
+  onOpen?(): void;
   promise?: Promise<unknown>;
 }
 interface NotificationProps extends NotificationData {
@@ -35,10 +37,12 @@ interface NotificationStackProps {
   notifier: Notifier;
 }
 
+const OPEN_DURATION = 15_000;
+
 const Notification: Component<NotificationProps> = (props) => (
   <Card
     color="contrast"
-    class="flex p-0 justify-center items-center w-full rounded-xl transition-shadow duration-250 shadow-lg"
+    class="relative flex p-0 justify-center items-center w-full rounded-xl transition-shadow duration-250 shadow-lg"
   >
     <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start w-full p-1 rounded-xl shadow-inner shadow-gray-900/8 dark:shadow-black/40">
       <Show
@@ -49,7 +53,8 @@ const Notification: Component<NotificationProps> = (props) => (
           <div
             class={clsx(
               "h-5 w-5",
-              props.type === "success" && "text-green-500 i-lucide:circle-check",
+              props.icon,
+              props.type === "success" && !props.icon && "text-green-500 i-lucide:circle-check",
               props.type === "error" && "text-red-500 i-lucide:circle-alert",
               props.type === "info" && "text-blue-500 i-lucide:info"
             )}
@@ -62,16 +67,35 @@ const Notification: Component<NotificationProps> = (props) => (
           props.description && "font-medium"
         )}
       >
-        {props.text}
+        <Show when={props.onOpen} fallback={props.text}>
+          {(open) => (
+            <button
+              type="button"
+              class="after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:bg-base-500/10 media-mouse:hover:after:bg-base-500/5"
+              onClick={() => {
+                open()();
+                props.onDismiss?.();
+              }}
+            >
+              {props.text}
+            </button>
+          )}
+        </Show>
       </span>
       <IconButton
+        class="z-1"
         aria-label="Dismiss notification"
         variant="ghost"
         onClick={() => props.onDismiss?.()}
         icon="i-lucide:x"
       />
       <Show when={props.description}>
-        <p class="col-start-2 px-1 text-sm leading-5 text-base-500 mt-0.5 mb-1 break-words">
+        <p
+          class={clsx(
+            "col-start-2 px-1 text-sm leading-5 text-base-500 mt-0.5 mb-1 break-words",
+            props.onOpen && "line-clamp-2"
+          )}
+        >
           {props.description}
         </p>
       </Show>
@@ -200,11 +224,13 @@ const NotificationStack: Component<NotificationStackProps> = (props) => {
         () => dismiss(activeNotification.id)
       );
     } else {
+      const readTime = notification.description ? 6000 : 3000;
+
       notificationTimers.set(
         activeNotification.id,
         window.setTimeout(
           () => dismiss(activeNotification.id),
-          notification.description ? 6000 : 3000
+          notification.onOpen ? OPEN_DURATION : readTime
         )
       );
     }

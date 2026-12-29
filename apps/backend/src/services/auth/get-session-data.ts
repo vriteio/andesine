@@ -10,9 +10,11 @@ import { getEffectivePlan } from "#backend/lib/billing";
 import { loadGuestPolicy } from "#backend/lib/guests";
 import { loadMemberDetails } from "@andesine/server/data";
 import { ORPCError } from "@orpc/server";
+import { getAssistantSessionData } from "./get-assistant-session-data";
 import { getExtensionSessionData, isExtensionToken } from "./get-extension-session-data";
 import { getVisitorSessionData } from "./get-visitor-session-data";
 import { getKeySessionData } from "./get-key-session-data";
+import { isAssistantToken } from "#backend/lib/assistant/runs/active-runs";
 import { isVisitorToken } from "#backend/lib/shares";
 import { OAuth } from "./oauth";
 
@@ -99,6 +101,8 @@ const getSessionData = async (input: GetSessionDataInput): Promise<SessionData> 
       data = await OAuth.getSessionData({ ...input, token });
     } else if (isVisitorToken(token)) {
       data = await getVisitorSessionData(token);
+    } else if (isAssistantToken(token)) {
+      data = await getAssistantSessionData(token);
     } else if (isExtensionToken(token)) {
       data = await getExtensionSessionData(token);
     } else {

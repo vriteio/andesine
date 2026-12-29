@@ -13,6 +13,7 @@ import { getUserSessionCacheKey, parseSessionData, type SessionData } from "#bac
 import { and, eq, isNull } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { CLI_CLIENT_ID } from "./oauth";
+import { isMultiWorkspaceGrant, isWorkspaceGranted, type WorkspaceGrant } from "./workspace-grant";
 
 interface UserAuthorizationInput {
   userID: string;
@@ -27,8 +28,8 @@ interface OAuthTokenDetails {
   clientID: string;
   clientName?: string;
   scopes: string[];
-  /** Set for MCP tokens, which belong to one workspace. */
-  workspaceID?: string;
+  /** Set for MCP tokens. */
+  workspaces?: WorkspaceGrant;
 }
 
 const SESSION_TTL = 300;
@@ -41,10 +42,11 @@ const tryResolveUUID = (id: string | undefined | null) => {
     return null;
   }
 };
-const resolveOAuthWorkspaceID = (value: string | null, tokenWorkspaceID?: string): string => {
-  const requestedWorkspaceID = value ?? tokenWorkspaceID ?? null;
+const resolveOAuthWorkspaceID = (value: string | null, grant?: WorkspaceGrant): string => {
+  const onlyWorkspaceID = grant && !isMultiWorkspaceGrant(grant) ? grant[0] : null;
+  const requestedWorkspaceID = value ?? onlyWorkspaceID;
   const otherWorkspace =
-    tokenWorkspaceID !== undefined && requestedWorkspaceID !== tokenWorkspaceID;
+    grant && requestedWorkspaceID && !isWorkspaceGranted(grant, requestedWorkspaceID);
   const workspaceID =
     requestedWorkspaceID && publicID("ws").safeParse(requestedWorkspaceID).success
       ? tryResolveUUID(requestedWorkspaceID)
@@ -53,7 +55,7 @@ const resolveOAuthWorkspaceID = (value: string | null, tokenWorkspaceID?: string
   if (otherWorkspace) {
     throw new ORPCError("FORBIDDEN", {
       message: "The access token belongs to another workspace",
-      data: { hints: ["Connect the MCP server of this workspace to get a token for it."] }
+      data: { hints: ["Connect the MCP server again and select this workspace."] }
     });
   }
 
@@ -79,7 +81,7 @@ const resolveUserAuthorization = async (input: UserAuthorizationInput): Promise<
     clientName: input.oauth?.clientName,
     ...(input.oauth?.clientID !== CLI_CLIENT_ID && {
       scopes: input.oauth?.scopes,
-      workspaceID: input.oauth?.workspaceID
+      workspaces: input.oauth?.workspaces
     })
   };
   const basicSessionData = (): SessionData => ({
@@ -102,7 +104,7 @@ const resolveUserAuthorization = async (input: UserAuthorizationInput): Promise<
   const requestedWorkspaceID = input.headers.get("x-workspace-id");
   const workspaceID =
     input.type === "oauth"
-      ? resolveOAuthWorkspaceID(requestedWorkspaceID, input.oauth?.workspaceID)
+      ? resolveOAuthWorkspaceID(requestedWorkspaceID, input.oauth?.workspaces)
       : tryResolveUUID(requestedWorkspaceID) || user.currentWorkspaceID || null;
 
   if (!workspaceID) throw new ORPCError("UNAUTHORIZED");

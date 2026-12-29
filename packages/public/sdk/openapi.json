@@ -2453,6 +2453,15 @@
                 "type": "string",
                 "description": "Workspace that an MCP client's access token is for"
               },
+              "workspaces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
+                  "required": ["id", "name"]
+                },
+                "description": "Workspaces of an MCP client's access token that is for more than one"
+              },
               "client": {
                 "type": "object",
                 "properties": { "id": { "type": "string" }, "name": { "type": "string" } },
@@ -2485,6 +2494,25 @@
           "onboardingPending": {
             "type": "boolean",
             "description": "Whether the workspace waits for the welcome page to add its first content"
+          },
+          "assistant": {
+            "type": "object",
+            "properties": {
+              "memberID": {
+                "type": "string",
+                "description": "Membership that writes the assistant's comments"
+              },
+              "configured": {
+                "type": "boolean",
+                "description": "Whether the instance has a model for the assistant"
+              },
+              "enabled": {
+                "type": "boolean",
+                "description": "Whether members can ask the assistant"
+              }
+            },
+            "required": ["memberID", "configured", "enabled"],
+            "description": "The workspace's assistant, Ande"
           },
           "permissions": {
             "type": "array",
@@ -2521,6 +2549,7 @@
           "name",
           "userID",
           "onboardingPending",
+          "assistant",
           "permissions",
           "admin",
           "guest",
@@ -3552,7 +3581,108 @@
             ],
             "description": "Visitor that wrote the comment, or null for members"
           },
+          "onBehalfOfID": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Member that asked the assistant, Ande, for the comment, or null for other comments"
+          },
+          "private": { "type": "boolean", "description": "Whether only you can see the comment" },
           "content": { "type": "string", "description": "Text of the comment" },
+          "proposal": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "enum": ["open", "applying", "applied", "failed", "dismissed"],
+                    "type": "string",
+                    "description": "open: waits for a person; failed: stopped at the first change that isn't done"
+                  },
+                  "error": {
+                    "anyOf": [{ "type": "string" }, { "type": "null" }],
+                    "description": "Why a failed proposal stopped, or null"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tool": {
+                          "type": "string",
+                          "description": "MCP tool that makes the change"
+                        },
+                        "title": { "type": "string", "description": "The change in words" },
+                        "detail": {
+                          "anyOf": [{ "type": "string" }, { "type": "null" }],
+                          "description": "Content or effects of the change"
+                        },
+                        "item": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "path": {
+                              "type": "string",
+                              "description": "Path of the item, as in the title"
+                            }
+                          },
+                          "required": ["id", "path"],
+                          "description": "Existing entry or collection that changes"
+                        },
+                        "destination": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "path": {
+                              "type": "string",
+                              "description": "Path of the collection, as in the title"
+                            }
+                          },
+                          "required": ["id", "path"],
+                          "description": "Collection that the item moves to"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": "string", "description": "Name of the field" },
+                              "type": {
+                                "type": "string",
+                                "description": "Type of the property, or fragment"
+                              },
+                              "optional": {
+                                "type": "boolean",
+                                "description": "Whether entries can leave out the field"
+                              },
+                              "state": {
+                                "enum": ["added", "changed", "removed", "kept"],
+                                "type": "string",
+                                "description": "What happens to the field"
+                              },
+                              "note": {
+                                "anyOf": [{ "type": "string" }, { "type": "null" }],
+                                "description": "What changes in the field, one change per line, or null"
+                              }
+                            },
+                            "required": ["name", "type", "state", "note"]
+                          },
+                          "description": "Fields of a new schema, compared with the current ones"
+                        },
+                        "done": {
+                          "type": "boolean",
+                          "description": "Whether the change is applied"
+                        }
+                      },
+                      "required": ["tool", "title", "detail", "done"]
+                    },
+                    "description": "Changes in the order they apply"
+                  }
+                },
+                "required": ["state", "error", "changes"]
+              },
+              { "type": "null" }
+            ],
+            "description": "Changes that the assistant proposes and a member can apply, or null for none"
+          },
           "mentionIDs": {
             "type": "array",
             "items": { "type": "string" },
@@ -3566,7 +3696,10 @@
           "threadID",
           "authorID",
           "visitor",
+          "onBehalfOfID",
+          "private",
           "content",
+          "proposal",
           "mentionIDs",
           "createdAt",
           "updatedAt"
@@ -12198,7 +12331,7 @@
       "post": {
         "operationId": "trash.restore",
         "summary": "Restore from the trash",
-        "description": "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
+        "description": "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number. When the schema changed since the delete, a restore can start a schema migration, which needs confirmedDataLoss.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
         "tags": ["trash"],
         "requestBody": {
           "required": true,
@@ -12211,6 +12344,11 @@
                     "type": "array",
                     "items": { "type": "string" },
                     "description": "IDs of trash items; children of a selected collection come with it"
+                  },
+                  "confirmedDataLoss": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Confirmation that a schema migration caused by the restore can remove content"
                   }
                 },
                 "required": ["ids"]
@@ -35369,7 +35507,7 @@
       "post": {
         "operationId": "search.askCurrent",
         "summary": "Ask AI about current content",
-        "description": "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
+        "description": "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
         "tags": ["search"],
         "requestBody": {
           "required": true,
@@ -35700,7 +35838,7 @@
       "post": {
         "operationId": "search.askPublished",
         "summary": "Ask AI about published content",
-        "description": "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
+        "description": "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
         "tags": ["search"],
         "requestBody": {
           "required": true,
@@ -36032,7 +36170,7 @@
       "post": {
         "operationId": "search.askCurrentStream",
         "summary": "Stream an AI answer about current content",
-        "description": "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
+        "description": "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
         "tags": ["search"],
         "requestBody": {
           "required": true,
@@ -36389,7 +36527,7 @@
       "post": {
         "operationId": "search.askPublishedStream",
         "summary": "Stream an AI answer about published content",
-        "description": "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
+        "description": "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
         "tags": ["search"],
         "requestBody": {
           "required": true,
@@ -36813,6 +36951,10 @@
                           "visitors": {
                             "type": "number",
                             "description": "Visitors who opened the share"
+                          },
+                          "paused": {
+                            "type": "boolean",
+                            "description": "Doesn't work, as the workspace turned off shares of its kind"
                           }
                         },
                         "required": [
@@ -36825,7 +36967,8 @@
                           "createdByID",
                           "expiresAt",
                           "createdAt",
-                          "visitors"
+                          "visitors",
+                          "paused"
                         ]
                       }
                     }
@@ -37599,6 +37742,10 @@
                                 "visitors": {
                                   "type": "number",
                                   "description": "Visitors who opened the share"
+                                },
+                                "paused": {
+                                  "type": "boolean",
+                                  "description": "Doesn't work, as the workspace turned off shares of its kind"
                                 }
                               },
                               "required": [
@@ -37611,7 +37758,8 @@
                                 "createdByID",
                                 "expiresAt",
                                 "createdAt",
-                                "visitors"
+                                "visitors",
+                                "paused"
                               ]
                             }
                           }

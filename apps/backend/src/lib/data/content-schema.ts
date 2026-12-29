@@ -4,7 +4,7 @@ import {
   type schemaMigrations,
   type schemaVersions
 } from "@andesine/server/database";
-import { createSchemaEditorDocument } from "@andesine/server/schema";
+import { createSchemaEditorDocument, hashSchemaDefinition } from "@andesine/server/schema";
 import {
   type SchemaVersionSummary,
   type SchemaVersionDetails,
@@ -90,7 +90,8 @@ const mapLocalCollectionSchema = ({
   enabled: row.enabled,
   draft: row.draftDocument,
   draftDocument: row.draftDocument ? createSchemaEditorDocument(row.draftDocument) : null,
-  draftHash: row.draftHash,
+  // Stored hashes can include block IDs.
+  draftHash: row.draftDocument && hashSchemaDefinition(row.draftDocument),
   hasUnappliedChanges: Boolean(
     row.draftHash && (!activeVersion || row.draftHash !== activeVersion.hash)
   ),

@@ -8,13 +8,14 @@ import {
 } from "@andesine/server/database";
 import { CLI_CLIENT_ID, parseMCPResource } from "#backend/lib/auth/oauth";
 import { db } from "#backend/lib/adapters/postgres";
+import { parseWorkspaceGrant } from "#backend/lib/auth/workspace-grant";
 import { config } from "#backend/lib/config";
 import { toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { and, eq, gt, inArray, isNull, max } from "drizzle-orm";
 
 interface Grant {
   clientID: string;
-  /** The workspace picked at consent. */
+  /** The workspaces picked at consent. */
   referenceID: string | null;
   resources: string[] | null;
   scopes: string[];
@@ -28,6 +29,7 @@ interface ConnectedApp {
   name: string;
   type: "cli" | "mcp";
   workspaces: Array<{ id: string; name: string }>;
+  allWorkspaces: boolean;
   scopes: string[];
   connectedAt: string;
   lastUsedAt: string | null;
@@ -38,13 +40,15 @@ const getWorkspaceIDs = (grants: Grant[]): string[] => {
     const resourceWorkspaceIDs = (resources ?? []).flatMap((resource) => {
       return parseMCPResource(config.PUBLIC_API_URL, resource) ?? [];
     });
+    const grant = parseWorkspaceGrant(referenceID);
 
-    return referenceID?.startsWith("ws_")
-      ? [referenceID, ...resourceWorkspaceIDs]
-      : resourceWorkspaceIDs;
+    return grant && grant !== "all" ? [...grant, ...resourceWorkspaceIDs] : resourceWorkspaceIDs;
   });
 
   return [...new Set(workspaceIDs)];
+};
+const hasAllWorkspaces = (grants: Grant[]): boolean => {
+  return grants.some(({ referenceID }) => parseWorkspaceGrant(referenceID) === "all");
 };
 
 /** Lists applications with a consent or an active token: MCP clients and the CLI. */
@@ -89,6 +93,7 @@ const listConnectedApps = async (input: ListConnectedAppsInput): Promise<Connect
   const grants: Grant[] = [...consents, ...refreshTokens, ...accessTokens];
   const clientIDs = [...new Set(grants.map(({ clientID }) => clientID))];
   const workspaceIDs = getWorkspaceIDs(grants);
+  const allWorkspaces = hasAllWorkspaces(grants);
 
   if (!clientIDs.length) return [];
 
@@ -97,14 +102,14 @@ const listConnectedApps = async (input: ListConnectedAppsInput): Promise<Connect
       .select({ clientID: oauthClients.clientId, name: oauthClients.name })
       .from(oauthClients)
       .where(inArray(oauthClients.clientId, clientIDs)),
-    workspaceIDs.length
+    allWorkspaces || workspaceIDs.length
       ? db
           .select({ id: workspaces.id, name: workspaces.name })
           .from(workspaces)
           .innerJoin(memberships, eq(memberships.workspaceID, workspaces.id))
           .where(
             and(
-              inArray(workspaces.id, workspaceIDs.map(toUUID)),
+              allWorkspaces ? undefined : inArray(workspaces.id, workspaceIDs.map(toUUID)),
               eq(memberships.userID, userID),
               isNull(workspaces.deletingAt)
             )
@@ -116,6 +121,7 @@ const listConnectedApps = async (input: ListConnectedAppsInput): Promise<Connect
     .map((clientID): ConnectedApp => {
       const clientGrants = grants.filter((grant) => grant.clientID === clientID);
       const clientWorkspaceIDs = getWorkspaceIDs(clientGrants);
+      const hasAll = hasAllWorkspaces(clientGrants);
       const usedAt = lastUses.find((use) => use.clientID === clientID)?.usedAt;
       const createdAt = Math.min(...clientGrants.map(({ createdAt }) => createdAt.getTime()));
       const isCLI = clientID === CLI_CLIENT_ID;
@@ -126,7 +132,8 @@ const listConnectedApps = async (input: ListConnectedAppsInput): Promise<Connect
         type: isCLI ? "cli" : "mcp",
         workspaces: memberWorkspaces
           .map(({ id, name }) => ({ id: toWorkspaceID(id), name }))
-          .filter(({ id }) => clientWorkspaceIDs.includes(id)),
+          .filter(({ id }) => hasAll || clientWorkspaceIDs.includes(id)),
+        allWorkspaces: hasAll,
         scopes: [...new Set(clientGrants.flatMap(({ scopes }) => scopes))],
         connectedAt: new Date(createdAt).toISOString(),
         lastUsedAt: usedAt ? usedAt.toISOString() : null

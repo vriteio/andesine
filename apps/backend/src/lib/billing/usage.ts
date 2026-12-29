@@ -12,6 +12,19 @@ interface UsageCounters extends UsageCounts {
   seats: number;
 }
 
+interface MeterTotal {
+  total: number;
+  limit: number;
+}
+
+interface UsageTotals {
+  apiCalls: MeterTotal;
+  aiCredits: MeterTotal;
+  /** In cents. */
+  spendingLimit: number | null;
+  resetDate: Date;
+}
+
 // Reloads from Postgres limit drift from concurrent loads.
 const USAGE_COUNTERS_TTL = 5 * 60;
 
@@ -94,4 +107,4 @@ export {
   toMeterEventTimestamp,
   toUsageDate
 };
-export type { UsageCounters, UsageCounts };
+export type { UsageCounters, UsageCounts, UsageTotals };

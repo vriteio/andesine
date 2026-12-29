@@ -283,7 +283,8 @@ const TableControls = (props: TableControlsProps) => {
       scheduleMeasure();
     });
     observer.observe(props.view.table);
-    observer.observe(props.view.dom);
+    // With its padding, which moves the table as the width changes.
+    observer.observe(props.view.dom, { box: "border-box" });
     window.addEventListener("scroll", scheduleMeasure, true);
     window.addEventListener("resize", scheduleMeasure);
     window.addEventListener("pointermove", movePointer, { passive: false });

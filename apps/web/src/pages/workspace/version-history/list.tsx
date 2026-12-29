@@ -160,8 +160,13 @@ const VersionHistoryList: Component<VersionHistoryListProps> = (props) => {
               items={options()}
               mobileSheetDragFromContent={false}
               portal={false}
-              trigger={() => (
-                <div class="opacity-20 media-mouse:opacity-0 media-mouse:group-hover/version-header:opacity-100">
+              trigger={(trigger) => (
+                <div
+                  class={clsx(
+                    (!trigger.opened || trigger.contextMenu) &&
+                      "opacity-20 media-mouse:opacity-0 media-mouse:group-hover/version-header:opacity-100"
+                  )}
+                >
                   <IconButton icon="i-lucide:ellipsis-vertical" variant="ghost" />
                 </div>
               )}

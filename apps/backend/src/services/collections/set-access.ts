@@ -2,6 +2,7 @@ import {
   collectionGroupRoles,
   collectionMemberRoles,
   groups,
+  isPersonMembership,
   memberships
 } from "@andesine/server/database";
 import {
@@ -72,7 +73,11 @@ const setCollectionAccess = withAuthorization<
             .select({ id: memberships.id, userID: memberships.userID, kind: memberships.kind })
             .from(memberships)
             .where(
-              and(eq(memberships.workspaceID, workspaceID), inArray(memberships.id, memberIDs))
+              and(
+                eq(memberships.workspaceID, workspaceID),
+                inArray(memberships.id, memberIDs),
+                isPersonMembership
+              )
             )
         : [],
       database

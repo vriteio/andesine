@@ -29,7 +29,9 @@ const setMemberAccess = withAuthorization<SetMemberAccessInput, undefined, SetMe
       .from(memberships)
       .where(and(eq(memberships.id, membershipID), eq(memberships.workspaceID, workspaceID)));
 
-    if (!membership) throw new ORPCError("NOT_FOUND", { message: "Membership not found" });
+    if (!membership || membership.kind === "assistant") {
+      throw new ORPCError("NOT_FOUND", { message: "Membership not found" });
+    }
 
     const collectionIDs = await setPrincipalGrants({
       auth,

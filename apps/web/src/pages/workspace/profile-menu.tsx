@@ -1,3 +1,4 @@
+import { WorkspacesIcon } from "#web/components/workspaces-icon";
 import { authClient } from "#web/lib/api";
 import { DropdownArea, DropdownMenu, type MenuItem } from "@andesine/components";
 import { MAX_BROWSER_ACCOUNTS } from "@andesine/contracts/limits";
@@ -69,12 +70,6 @@ const AccountHeader: Component<AccountHeaderProps> = (props) => (
     </div>
   </div>
 );
-const SwitchWorkspaceIcon = () => (
-  <div class="h-full w-full relative">
-    <div class="h-full w-full absolute top-0 left-0 i-lucide:hexagon z-1" />
-    <div class="h-3.5 w-3.5 absolute -bottom-0.5 -right-0.5 i-tabler:hexagon-filled opacity-40" />
-  </div>
-);
 /** Returns the account that becomes active, if any. */
 const logOutAccount = async (
   sessions: SessionInfo[],
@@ -111,21 +106,28 @@ const logOutAccount = async (
 
   return other;
 };
-const ProfileMenu: Component<ProfileMenuProps> = (props) => {
-  const account: ProfileMenuAccount = props.account ?? useWorkspace();
-  const { currentWorkspace, workspaces, sessions, switchWorkspace } = account;
-  const currentUserID = () => account.currentUserID?.() ?? currentWorkspace()?.userID;
-  const navigate = useNavigate();
-  const logOutMutation = createMutation(() => ({
-    mutationFn: () => logOutAccount(sessions(), currentUserID()),
+const getActiveUserID = (account: ProfileMenuAccount) => {
+  return account.currentUserID?.() ?? account.currentWorkspace()?.userID;
+};
+const useLogOutMutation = (account: ProfileMenuAccount, returnPath?: () => string | undefined) => {
+  return createMutation(() => ({
+    mutationFn: () => logOutAccount(account.sessions(), getActiveUserID(account)),
     onSuccess: (other) => {
-      const otherWorkspace = other && workspaces().find(({ userID }) => userID === other.user.id);
+      const otherWorkspace =
+        other && account.workspaces().find(({ userID }) => userID === other.user.id);
       const otherPath = otherWorkspace ? `/${otherWorkspace.id}/` : "/new-workspace";
 
-      window.location.href = props.returnPath ?? (other ? otherPath : "/auth/sign-in");
+      window.location.href = returnPath?.() ?? (other ? otherPath : "/auth/sign-in");
     },
     onError: () => window.location.reload()
   }));
+};
+const ProfileMenu: Component<ProfileMenuProps> = (props) => {
+  const account: ProfileMenuAccount = props.account ?? useWorkspace();
+  const { currentWorkspace, workspaces, sessions, switchWorkspace } = account;
+  const currentUserID = () => getActiveUserID(account);
+  const navigate = useNavigate();
+  const logOutMutation = useLogOutMutation(account, () => props.returnPath);
   const [menuOpened, setMenuOpened] = createSignal(false);
   const logoutPending = () => logOutMutation.isPending;
 
@@ -200,7 +202,7 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
       dropdownOptions.push([
         {
           label: "Switch workspace",
-          icon: SwitchWorkspaceIcon,
+          icon: WorkspacesIcon,
           items: switchWorkspaceChildren
         }
       ]);
@@ -234,7 +236,7 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
     dropdownOptions.push([
       {
         label: "Create workspace",
-        icon: "i-lucide:plus",
+        icon: "i-tabler:hexagon-plus",
         onClick() {
           navigate("/new-workspace");
         }
@@ -326,4 +328,4 @@ const ProfileMenu: Component<ProfileMenuProps> = (props) => {
   );
 };
 
-export { AccountHeader, logOutAccount, ProfileMenu };
+export { AccountHeader, logOutAccount, ProfileMenu, useLogOutMutation };

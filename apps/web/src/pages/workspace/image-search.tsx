@@ -24,7 +24,7 @@ import {
 } from "solid-js";
 import { client } from "#web/lib/api";
 import { isOffline } from "#web/lib/offline";
-import { SearchResultLink, SearchResultNotice } from "./search-dialog/search-results";
+import { SearchResultLink, SearchResultNotice } from "./search-dialog/search/results";
 
 interface ImageSearchProps {
   workspaceID: string;

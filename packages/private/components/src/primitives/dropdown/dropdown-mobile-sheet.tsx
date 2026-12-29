@@ -134,6 +134,7 @@ const DropdownMobileSheet: Component<DropdownMobileSheetProps> = (props) => {
           </div>
           {/* Safari's bottom bar takes its color from here, not from the sheet */}
           <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-base-50 md:hidden" />
+          {/* Only on scrollers: in Chrome, it stops scrolling that starts on any clipped element */}
           <Card
             {...(cardProps() || {})}
             data-dropdown-mobile-sheet
@@ -148,7 +149,7 @@ const DropdownMobileSheet: Component<DropdownMobileSheetProps> = (props) => {
             }}
             onTransitionEnd={drag.onHeightTransitionEnd}
             class={clsx(
-              ":base-2: fixed left-[var(--mobile-floating-left)] right-[var(--mobile-floating-right)] bottom-[var(--mobile-floating-bottom)] z-50 flex !w-auto min-w-0 max-w-none flex-col select-none rounded-2xl !border-0 p-1 pointer-events-auto bg-transparent [&_*]:overscroll-none",
+              ":base-2: fixed left-[var(--mobile-floating-left)] right-[var(--mobile-floating-right)] bottom-[var(--mobile-floating-bottom)] z-50 flex !w-auto min-w-0 max-w-none flex-col select-none rounded-2xl !border-0 p-1 pointer-events-auto bg-transparent [&_[class*='overflow-y-auto']]:overscroll-none",
               cardProps()?.class
             )}
           >

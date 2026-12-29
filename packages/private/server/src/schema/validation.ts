@@ -173,7 +173,7 @@ const validateContentSchema = (
       if (!isValidPropertyValue(field, node.attrs?.value)) {
         addIssue(
           "invalid_property_value",
-          `Value of property "${field.label}" does not match its ${field.type} type`,
+          `Value of property "${field.label}" does not match its ${field.type} type${field.options ? `; use ${field.options.map((option) => `"${option}"`).join(", ")}` : ""}`,
           "value"
         );
       }

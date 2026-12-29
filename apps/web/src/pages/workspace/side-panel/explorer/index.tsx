@@ -6,6 +6,9 @@ import {
   useTreeMarquee
 } from "@andesine/components/tree";
 import { PanelLayout } from "@andesine/components/fragments";
+import { useAssistant } from "#web/context/assistant";
+import { useLayout } from "#web/context/layout";
+import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
 import {
   createDebounced,
@@ -13,12 +16,21 @@ import {
   DropdownArea,
   type MenuItem,
   Shortcut,
-  Button
+  Button,
+  Tip
 } from "@andesine/components";
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createMediaQuery } from "@solid-primitives/media";
+import { createEffect, createSignal, For, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ExplorerCollection } from "./explorer-collection";
-import { ExplorerProvider, useExplorerView } from "./explorer-context";
+import { ExplorerProvider } from "./explorer-context";
+import {
+  createdItemIDs,
+  revealedCollection,
+  setCreatedItemIDs,
+  setRevealedCollection,
+  useExplorerView
+} from "./explorer-view";
 import { EXPLORER_GESTURE_PROPS } from "./explorer-dnd";
 import { ExplorerEntry } from "./explorer-entry";
 import { ExplorerHeaderMenu } from "./explorer-item-parts";
@@ -29,8 +41,6 @@ import { useEntryPreload } from "./use-entry-preload";
 import { useExplorerDrop } from "./use-explorer-drop";
 import { isExplorerMenuElement, useExplorerKeyboard } from "./use-explorer-keyboard";
 import clsx from "clsx";
-import { PublishingActionsProvider } from "./publishing-actions";
-import { SchemaActionsProvider } from "./schema-actions";
 import { usePublishing } from "#web/context/publishing";
 import { SchemaMigrationFailureDialog } from "../../schema-migration-failure-dialog";
 import { OverlayCollection } from "./overlay-collection";
@@ -39,10 +49,15 @@ import { sortExplorerCollectionIDs } from "./sort-collections";
 import { sortExplorerEntryIDs } from "./sort-entries";
 
 const Explorer = () => {
-  const [{ gap, getSelectionGroup, itemHeight }, { setFocusedID }] = useTree();
+  const [{ gap, getSelectionGroup, itemHeight }, { setExpanded, setFocusedID, setSelection }] =
+    useTree();
   const { content, currentWorkspace } = useWorkspace();
   const view = useExplorerView();
   const publishing = usePublishing();
+  const palette = usePalette();
+  const { layout } = useLayout();
+  const md = createMediaQuery("(min-width: 768px)");
+  const { closeTip, editorFocused, skipStep, tipStep } = useAssistant();
   const actions = useExplorerActions();
   const [dropRef, setDropRef] = createRef<HTMLElement | null>(null);
   const [scrollableContainerRef, setScrollableContainerRef] = createRef<HTMLElement | null>(null);
@@ -52,13 +67,35 @@ const Explorer = () => {
   const [pointerInside, setPointerInside] = createSignal(false);
   const [focusInside, setFocusInside] = createSignal(false);
   const [menuOpened, setMenuOpened] = createSignal(false);
+  const [openedOnContextMenu, setOpenedOnContextMenu] = createSignal(false);
   const [createMenuOpened, setCreateMenuOpened] = createSignal(false);
   const debouncedLoading = createDebounced(content.loading, 100);
   const loading = () => !mounted() || content.loading() || debouncedLoading();
 
   onMount(() => setMounted(true));
+  createEffect(() => {
+    // The rows render after this effect.
+    if (revealedCollection() && !loading()) requestAnimationFrame(revealCollection);
+  });
+  createEffect(() => {
+    if (loading()) return;
+
+    const items = createdItemIDs().flatMap((id) => {
+      const collectionID = content.entries.get({ entryID: id })?.collectionID ?? id;
+      const collection = content.collections.get({ collectionID });
+
+      return collection ? [{ id, collectionIDs: [...collection.ancestors, collectionID] }] : [];
+    });
+
+    if (!items.length) return;
+
+    const collectionIDs = items.flatMap((item) => item.collectionIDs);
+
+    setExpanded((expanded) => [...new Set([...expanded, ...collectionIDs])]);
+    setCreatedItemIDs((ids) => ids.filter((id) => !items.some((item) => item.id === id)));
+  });
   useEntryPreload();
-  const { dialogs: moveDialogs, isDraggedOver } = useExplorerDrop(dropRef);
+  const { isDraggedOver } = useExplorerDrop(dropRef);
   const marquee = useTreeMarquee(scrollableContainerRef, contentContainerRef, getSelectionGroup);
   const scrollItemIntoView = (id: string) => {
     const container = scrollableContainerRef();
@@ -72,6 +109,33 @@ const Explorer = () => {
     if (itemRect.top < visibleTop) container.scrollTop -= visibleTop - itemRect.top;
     else if (itemRect.bottom > containerRect.bottom)
       container.scrollTop += itemRect.bottom - containerRect.bottom;
+  };
+  const revealCollection = () => {
+    const container = scrollableContainerRef();
+    const target = revealedCollection();
+
+    // On mobile, the sheet's explorer does it, not the hidden side panel's.
+    if (!target || !container?.getClientRects().length) return;
+
+    const { collectionID } = target;
+    const collection = content.collections.get({ collectionID });
+
+    setRevealedCollection(undefined);
+
+    if (!collection) return;
+    if (content.collections.isHidden({ collectionID })) view.setShowHidden(true);
+
+    setExpanded((expanded) => [...new Set([...expanded, ...collection.ancestors, collectionID])]);
+    setSelection([collectionID]);
+
+    const item = container.querySelector(`[data-tree-item="${collectionID}"]`);
+
+    if (!item) return;
+
+    container.scrollTop +=
+      item.getBoundingClientRect().top -
+      container.getBoundingClientRect().top -
+      container.clientHeight / 4;
   };
   const keyboard = useExplorerKeyboard({
     active: () => pointerInside() || focusInside(),
@@ -167,6 +231,33 @@ const Explorer = () => {
   };
   const { collections, entries } = content.tree.getLevel({ parentID: null });
   const collectionOverlays = () => publishing.getCollectionOverlaysInParent(null);
+  const isBusy = () => editorFocused() || palette.opened() || Boolean(palette.target());
+  // The focus also leaves for a moment, e.g. when it moves to a field.
+  const wasBusy = createDebounced(isBusy, 500);
+  const showEntryTip = () => {
+    const isOffered = md() && Boolean(layout.leftSidePanelWidth) && tipStep() === "new_entry";
+
+    return isOffered && !createMenuOpened() && !isBusy() && !wasBusy();
+  };
+  const entryTipActions = [
+    {
+      label: "Create an entry",
+      icon: "i-lucide:file-plus-2",
+      onClick: () => {
+        closeTip("new_entry");
+        actions.createEntry();
+      }
+    },
+    {
+      label: "Not now",
+      icon: "i-lucide:x",
+      onClick: () => {
+        skipStep("new_entry");
+        skipStep("edit_entry");
+      }
+    }
+  ];
+  const menuLocked = () => (menuOpened() && !openedOnContextMenu()) || showEntryTip();
   const pendingCollectionOverlays = () => {
     return publishing.getPendingCollectionOverlaysInParent(null);
   };
@@ -193,7 +284,6 @@ const Explorer = () => {
 
   return (
     <DropdownArea {...EXPLORER_GESTURE_PROPS}>
-      {moveDialogs()}
       <SchemaMigrationFailureDialog />
       <TreeRoot>
         <div
@@ -236,7 +326,7 @@ const Explorer = () => {
                 <div
                   class={clsx(
                     "media-mouse:group-hover/explorer-header:opacity-0",
-                    (menuOpened() || createMenuOpened()) && "opacity-0"
+                    (menuLocked() || createMenuOpened()) && "opacity-0"
                   )}
                 >
                   <ExplorerSyncStatusIndicator
@@ -252,15 +342,25 @@ const Explorer = () => {
                 <Show when={mounted()}>
                   <div class="flex gap-px md:absolute right-0">
                     <Show when={createOptions().length > 0}>
-                      <ExplorerHeaderMenu
-                        items={[createOptions()]}
-                        icon="i-lucide:plus"
-                        label="Add"
-                        opened={createMenuOpened()}
-                        setOpened={setCreateMenuOpened}
-                        opensOnContextMenu={false}
-                        locked={menuOpened()}
-                      />
+                      <Tip
+                        opened={showEntryTip()}
+                        title="Entries"
+                        icon="i-lucide:file-text"
+                        text="Your content lives in entries, such as a page, a post or a guide. Start one of your own."
+                        actions={entryTipActions}
+                        placement="right-start"
+                        onClose={() => closeTip("new_entry")}
+                      >
+                        <ExplorerHeaderMenu
+                          items={[createOptions()]}
+                          icon="i-lucide:plus"
+                          label="Add"
+                          opened={createMenuOpened()}
+                          setOpened={setCreateMenuOpened}
+                          opensOnContextMenu={false}
+                          locked={menuLocked()}
+                        />
+                      </Tip>
                     </Show>
                     <ExplorerHeaderMenu
                       items={headerOptions()}
@@ -268,6 +368,7 @@ const Explorer = () => {
                       label="Explorer options"
                       opened={menuOpened()}
                       setOpened={setMenuOpened}
+                      onContextMenuChange={setOpenedOnContextMenu}
                       locked={createMenuOpened()}
                     />
                   </div>
@@ -406,11 +507,7 @@ const Explorer = () => {
 
 const ExplorerPanel = () => (
   <ExplorerProvider>
-    <PublishingActionsProvider>
-      <SchemaActionsProvider>
-        <Explorer />
-      </SchemaActionsProvider>
-    </PublishingActionsProvider>
+    <Explorer />
   </ExplorerProvider>
 );
 

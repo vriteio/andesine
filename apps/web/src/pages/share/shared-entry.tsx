@@ -135,7 +135,9 @@ const SharedEntry: Component<SharedEntryProps> = (props) => {
   const loadMemberNames = (loaded: CommentThread[]) => {
     const unknownIDs = new Set(
       loaded.flatMap(({ comments }) => {
-        return comments.flatMap(({ authorID, mentionIDs }) => [authorID ?? "", ...mentionIDs]);
+        return comments.flatMap(({ authorID, onBehalfOfID, mentionIDs }) => {
+          return [authorID ?? "", onBehalfOfID ?? "", ...mentionIDs];
+        });
       })
     );
 

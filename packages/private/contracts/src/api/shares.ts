@@ -24,7 +24,8 @@ const expiresAtType = z.iso
   .nullable()
   .describe("When the share expires, or null for never");
 const listedShareType = shareType.extend({
-  visitors: z.number().int().describe("Visitors who opened the share")
+  visitors: z.number().int().describe("Visitors who opened the share"),
+  paused: z.boolean().describe("Doesn't work, as the workspace turned off shares of its kind")
 });
 const sharedEntryType = z.object({
   share: shareType.pick({ access: true }),

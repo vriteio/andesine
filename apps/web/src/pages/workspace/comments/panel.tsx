@@ -232,7 +232,7 @@ const CommentsPanel: Component = () => {
                     <Show when={filter() === "open" && current().canComment && startComment()}>
                       {(start) => (
                         <Button
-                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row hover-shade"
+                          class="flex w-full items-center justify-start gap-1 py-0.75 pl-0.75 text-row row-shade"
                           variant="ghost"
                           size="medium"
                           onClick={() => start()()}

@@ -1,9 +1,10 @@
 import { hasAuthorizationRequirements, isGuestAuthorization } from "./permissions";
-import { getUserAuthorization, type SessionData } from "./session";
+import { getUserAuthorization, getViewerID, type SessionData } from "./session";
 
 const GUEST_EVENT_PREFIXES = [
   "entry:",
   "comment-thread:",
+  "assistant-run:",
   "notification:",
   "collection:",
   "version:",
@@ -33,11 +34,19 @@ const isWorkspaceEventVisible = (
     return hasAuthorizationRequirements(auth, { session: true, key: ["read:entries"] });
   }
 
-  if (event.action.startsWith("notification:")) {
+  const isPersonal = ["notification:", "assistant-message:", "assistant-command:"].some((prefix) =>
+    event.action.startsWith(prefix)
+  );
+
+  if (isPersonal) {
     return getUserAuthorization(auth)?.memberID === event.recipientID;
   }
 
-  if (event.action.startsWith("comment-thread:")) {
+  const isForOther = Boolean(event.recipientID) && event.recipientID !== getViewerID(auth);
+
+  if (isForOther) return false;
+
+  if (event.action.startsWith("comment-thread:") || event.action.startsWith("assistant-run:")) {
     return hasAuthorizationRequirements(auth, { session: true, key: ["read:entries"] });
   }
 

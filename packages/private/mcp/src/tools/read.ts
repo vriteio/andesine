@@ -9,7 +9,13 @@ import {
   TRASH_PATH,
   type ToolContext
 } from "../context";
-import { getSchemaFieldName, type ResolvedSchemaField } from "@andesine/contracts/schema";
+import { getEntryNotePath } from "@andesine/contracts/content";
+import {
+  getSchemaFieldKey,
+  getSchemaFieldName,
+  type ResolvedSchemaField
+} from "@andesine/contracts/schema";
+import { propertyFilterType } from "@andesine/contracts/search";
 import { getHeadings, getSections } from "./sections";
 
 interface TreeCollection {
@@ -50,9 +56,16 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
     {
       title: "Search content",
       description:
-        "Searches the workspace and returns matching entries with snippets. Use fetch with a result id to read an entry.",
+        "Searches the workspace and returns matching entries with snippets. Use fetch with a result id to read an entry. filters limits the results by property, and works without a query, for example to list the entries with one status; get_schema has the properties and their options.",
       inputSchema: {
-        query: z.string().min(1).max(500).describe("Search query"),
+        query: z.string().max(500).default("").describe("Search query; can be empty with filters"),
+        filters: z
+          .array(propertyFilterType)
+          .max(20)
+          .default([])
+          .describe(
+            "Conditions on properties, which must all match. key is the property's name. kind is text for text, url, select, multi-select and people (by name), boolean for a checkbox, else number or date"
+          ),
         semantic: z
           .boolean()
           .optional()
@@ -67,11 +80,20 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
       },
       annotations: { ...readAnnotations, title: "Search content" }
     },
-    runTool(async ({ query, semantic, scope, channel, collection, limit }) => {
+    runTool(async ({ query, filters, semantic, scope, channel, collection, limit }) => {
+      const hasQuery = Boolean(query.trim());
+
+      if (!hasQuery && !filters.length) throw new Error("Set query, filters, or both");
+
       const input = {
         query,
+        filters: filters.map((filter) => ({
+          ...filter,
+          key: getSchemaFieldKey({ kind: "property", label: filter.key })
+        })),
         limit,
-        semantic: semantic ?? context.semanticSearch,
+        // There is no meaning to search for without a query.
+        semantic: hasQuery && (semantic ?? context.semanticSearch),
         ...(collection ? collectionTarget(collection) : {})
       };
       const { results } =
@@ -92,13 +114,49 @@ const registerSearch = (server: McpServer, context: ToolContext) => {
     })
   );
 };
+const registerSearchImages = (server: McpServer, context: ToolContext) => {
+  server.registerTool(
+    "search_images",
+    {
+      title: "Search images",
+      description:
+        "Finds images in the workspace's entries by filename, description, or text in the image. To use one in an entry, write ![alt text](asset:<assetID>) in MDX.",
+      inputSchema: {
+        query: z.string().min(1).max(500).describe("What the image shows, or its filename"),
+        limit: z.number().int().min(1).max(50).default(10)
+      },
+      annotations: { ...readAnnotations, title: "Search images" }
+    },
+    runTool(async ({ query, limit }) => {
+      const images = await context.client.assets.search({
+        query,
+        limit,
+        semantic: context.semanticSearch
+      });
+
+      return { images: images.map(({ thumbnailURL: _thumbnailURL, ...image }) => image) };
+    })
+  );
+};
+const loadEntryNote = async (context: ToolContext, entryID: string) => {
+  try {
+    const { mdx } = await context.client.entries.get({
+      path: getEntryNotePath(entryID),
+      contentFormat: "mdx"
+    });
+
+    return { note: mdx };
+  } catch {
+    return {};
+  }
+};
 const registerFetch = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "fetch",
     {
       title: "Read an entry",
       description:
-        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), and the schema. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
+        "Reads an entry as MDX (default), ProseMirror JSON, or blocks. The result has the content hash for edits, the linked entries (references), the schema, and the agents' note about the entry (note), if there is one, as background that answers don't mention. Use format blocks before edit_entry operations that need block IDs. For long current drafts, use format outline to list the headings, and section to read one or more parts as MDX or blocks; these partial reads return only the path and the hash as metadata.",
       inputSchema: {
         id: z.string().describe("Entry ID (ent_...) or path (/Collection/Entry)"),
         scope: scopeSchema,
@@ -169,7 +227,12 @@ const registerFetch = (server: McpServer, context: ToolContext) => {
       });
       const allBlocks = entry.blocks ?? [];
       const blocks = section ? getSections(allBlocks, [section].flat()) : allBlocks;
-      const base = { id: entry.id, title: entry.name, url: entryURL(context, entry.id) };
+      const base = {
+        id: entry.id,
+        title: entry.name,
+        url: entryURL(context, entry.id),
+        ...(!section && !entry.path.startsWith("/.") && (await loadEntryNote(context, entry.id)))
+      };
       const metadata = {
         path: entry.path,
         slugPath: entry.slugPath,
@@ -465,6 +528,7 @@ const registerListChannels = (server: McpServer, context: ToolContext) => {
 
 const readTools = {
   search: registerSearch,
+  search_images: registerSearchImages,
   fetch: registerFetch,
   get_tree: registerGetTree,
   get_schema: registerGetSchema,

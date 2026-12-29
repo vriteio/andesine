@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.24.0
+
+- `andesine mcp`: `move`, `delete`, `publish` and `unpublish` take `targets`, a list of up to 100
+  IDs or paths, instead of `target`.
+- `andesine mcp`: `search` takes `filters` on properties, and works without a query. New
+  `search_images`, `create_collection`, `update_comment`, `delete_comment`,
+  `mark_notifications_read` and `get_settings_page` tools. `fetch` returns the agents' note about
+  the entry.
+- `andesine mcp`: new `get_publish_status` shows what isn't published as it is now, and
+  `discard_changes` puts entries and collections back to what is published.
+- `andesine mcp`: new `list_shares`, `share_entry` and `remove_share` tools, by link or email.
+  They need the `sharing` permission. Existing connections that have it get them too, except with
+  `--read-only`.
+- `api trash restore` takes `--confirmed-data-loss`, for a restore that starts a schema migration.
+- Uses `@andesine/sdk` 0.20.0.
+
 ## 0.23.0
 
 - New `api trash list`, `api trash get-entry`, `api trash restore` and `api trash delete` commands.

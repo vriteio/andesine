@@ -155,7 +155,8 @@ const authClient = createAuthClient({
     inferAdditionalFields({
       user: {
         currentWorkspaceID: { type: "string", required: false },
-        theme: { type: ["auto", "light", "dark"], required: false }
+        theme: { type: ["auto", "light", "dark"], required: false },
+        textSuggestions: { type: "boolean", required: false }
       }
     })
   ]

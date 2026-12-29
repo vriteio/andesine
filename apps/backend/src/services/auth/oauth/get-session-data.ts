@@ -46,7 +46,7 @@ const getSessionData = async (input: GetOAuthSessionDataInput): Promise<SessionD
       clientID: identity.clientID,
       clientName: client?.name ?? undefined,
       scopes: identity.scopes,
-      workspaceID: identity.workspaceID
+      workspaces: identity.workspaces
     }
   });
 };

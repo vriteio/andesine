@@ -16,6 +16,7 @@
     "openapi:export": "tsx scripts/export-openapi.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.110",
     "@andesine/contracts": "workspace:*",
     "@andesine/converters": "workspace:*",
     "@andesine/document": "workspace:*",
@@ -68,12 +69,14 @@
     "@tiptap/pm": "catalog:",
     "@tiptap/y-tiptap": "catalog:",
     "acorn": "8.18.0",
+    "ai": "^7.1.16",
     "base-x": "catalog:",
     "better-auth": "1.7.18",
     "bullmq": "catalog:",
     "date-fns": "^4.4.0",
     "drizzle-orm": "catalog:",
     "fastify": "^5.12.8",
+    "htmlparser2": "12.0.0",
     "jose": "6.2.8",
     "lexorank": "catalog:",
     "nodemailer": "^10.4.0",

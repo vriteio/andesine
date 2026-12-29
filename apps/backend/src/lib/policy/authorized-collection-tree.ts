@@ -383,6 +383,14 @@ const createAuthorizedCollectionTree = (
   );
 
   const guest = isGuestAuthorization(input.auth);
+  const assistantCollectionIDs =
+    input.auth.assistant?.readableCollectionIDs &&
+    new Set(input.auth.assistant.readableCollectionIDs);
+  const notesCollectionID =
+    input.auth.assistant?.canSaveNotes === false &&
+    input.allCollections.find(({ name, ancestors }) => {
+      return name === ".Agent" && ancestors.every((ancestorID) => ancestorID === root.id);
+    })?.id;
 
   for (const collection of input.allCollections) {
     const boundaryIDs = getRestrictedBoundaryIDs(collection, restrictedBoundaryIDs);
@@ -400,7 +408,10 @@ const createAuthorizedCollectionTree = (
       ? !guestPermissions && !guestRoot
       : !isCollectionVisible(input.auth, collection, boundaryIDs, input.permissionsByBoundaryID);
 
-    if (hidden) continue;
+    const outsideAssistantScope =
+      assistantCollectionIDs !== undefined && !assistantCollectionIDs.has(collection.id);
+
+    if (hidden || (outsideAssistantScope && collection.id !== root.id)) continue;
 
     const access = guest
       ? getGuestActions(guestPermissions)
@@ -410,6 +421,14 @@ const createAuthorizedCollectionTree = (
             input.auth,
             getUserCollectionPermissions(input.auth, boundaryIDs, input.permissionsByBoundaryID)
           );
+
+    // The root leads to the readable collections.
+    if (outsideAssistantScope) access.entryActions = [];
+
+    if (notesCollectionID && [...collection.ancestors, collection.id].includes(notesCollectionID)) {
+      access.collectionActions = ["collection:read"];
+      access.entryActions = ["entry:read"];
+    }
 
     if (collection.id === root.id) {
       access.collectionActions = access.collectionActions.filter((action) => {

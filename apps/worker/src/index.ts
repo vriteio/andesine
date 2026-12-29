@@ -29,6 +29,7 @@ import { removeUnusedOAuthClients } from "./oauth/maintenance";
 import { removeUnusedVisitors } from "./shares/maintenance";
 import { deactivateInactiveGuests } from "./guests/maintenance";
 import { purgeTrash } from "./trash/maintenance";
+import { removeOldConversations } from "./assistant/maintenance";
 import { createCurrentSearchJobHandlers } from "./search/current";
 import { createPublishedSearchJobHandlers } from "./search/published";
 import {
@@ -90,6 +91,7 @@ const maintenanceHandlers = new Map([
   ["oauth-client-cleanup", removeUnusedOAuthClients],
   ["share-visitor-cleanup", removeUnusedVisitors],
   ["trash-purge", purgeTrash],
+  ["assistant-conversation-cleanup", removeOldConversations],
   [
     "guest-deactivation",
     () => {
@@ -104,7 +106,8 @@ const maintenanceIntervals = new Map<string, number>([
   ["oauth-client-cleanup", 60 * 60 * 1000],
   ["share-visitor-cleanup", 60 * 60 * 1000],
   ["guest-deactivation", 60 * 60 * 1000],
-  ["trash-purge", 60 * 60 * 1000]
+  ["trash-purge", 60 * 60 * 1000],
+  ["assistant-conversation-cleanup", 60 * 60 * 1000]
 ]);
 const reconciliations = new Set<Promise<void>>();
 
@@ -131,7 +134,7 @@ if (assetStorage) {
     maintainAssets(searchIndexingQueue, assetStorage, typesenseClient)
   );
 
-  if (config.OPENAI_API_KEY) {
+  if (config.AI_API_KEY) {
     jobHandlers.set(ASSET_ANALYSIS_JOB_NAME, (job) =>
       analyzeAsset(job.data.assetID as string, assetStorage)
     );

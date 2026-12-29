@@ -8,6 +8,7 @@ import {
   createRequiredMenuItem
 } from "#editor/ui/views/required-menu-item";
 import { MAX_PROPERTY_NAME_LENGTH } from "@andesine/document";
+import { propertyTypeDetails } from "./property-types";
 
 interface PropertyAttrs {
   type: "text" | "number" | "checkbox" | "date" | "url" | "select" | "multi-select" | "people";
@@ -34,20 +35,6 @@ interface PropertyMenuProps {
   selectProperty(): void;
   updateAttributes(attributes: Partial<PropertyAttrs>): void;
 }
-
-const propertyTypeDetails = {
-  "text": { icon: "i-lucide:text", label: "Text", value: "" },
-  "number": { icon: "i-lucide:hash", label: "Number", value: "" },
-  "checkbox": { icon: "i-lucide:toggle-right", label: "Checkbox", value: false },
-  "date": { icon: "i-lucide:calendar", label: "Date", value: "" },
-  "url": { icon: "i-lucide:link", label: "URL", value: "" },
-  "select": { icon: "i-lucide:circle-chevron-down", label: "Select", value: "" },
-  "multi-select": { icon: "i-lucide:list-collapse", label: "Multi-select", value: [] },
-  "people": { icon: "i-lucide:users", label: "People", value: "" }
-} satisfies Record<
-  PropertyAttrs["type"],
-  { icon: string; label: string; value: PropertyAttrs["value"] }
->;
 
 const PropertyMenu = (props: PropertyMenuProps): JSX.Element => {
   const [opened, setOpened] = createSignal(false);
@@ -293,5 +280,5 @@ const PropertyMenu = (props: PropertyMenuProps): JSX.Element => {
   );
 };
 
-export { PropertyMenu, propertyTypeDetails };
+export { PropertyMenu };
 export type { PropertyAttrs };

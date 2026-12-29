@@ -3,12 +3,15 @@ import { type Component, createEffect, For, type JSX, on, onCleanup, Show } from
 import clsx from "clsx";
 import { useWorkspace } from "#web/context/workspace";
 import { useLayout } from "#web/context/layout";
+import { useConversation } from "#web/context/conversation";
+import { usePalette } from "#web/context/palette";
 import { createMediaQuery } from "@solid-primitives/media";
 import { type PrimaryPanel } from "./side-panel";
 import { ExtensionIconScope } from "#web/components/extensions/panel-view";
 import { getAvailablePagePath, getExtensionPages, getExtensionPanels } from "#web/lib/extensions";
 import { createAsync, revalidate, useLocation, useNavigate, useParams } from "@solidjs/router";
 import { notificationsQuery } from "#web/lib/data";
+import { ASSISTANT_PROFILE } from "#web/lib/data/people";
 
 type MenuItem =
   | {
@@ -19,6 +22,7 @@ type MenuItem =
       active?: boolean;
       count?: number;
       onlineOnly?: boolean;
+      busy?: boolean;
       /** In the account menu on mobile. */
       desktopOnly?: boolean;
       link?: string;
@@ -32,7 +36,6 @@ interface MenuProps {
   class?: string;
   direction?: "horizontal" | "vertical";
   bottomNavigation?: boolean;
-  openSearch(): void;
   openPanel(panel: PrimaryPanel, currentEntryID?: string): void;
 }
 interface IconScopeProps {
@@ -81,6 +84,8 @@ const CountBadge: Component<CountBadgeProps> = (props) => {
 };
 const Menu: Component<MenuProps> = (props) => {
   const { layout } = useLayout();
+  const palette = usePalette();
+  const conversation = useConversation();
   const { currentEntryID, content, subscribeToUpdates } = useWorkspace();
   const notifications = createAsync(
     async () => (content.offline() ? null : notificationsQuery(true)),
@@ -120,7 +125,10 @@ const Menu: Component<MenuProps> = (props) => {
       onlineOnly: true,
       shortcut: "$mod+k",
       icon: "i-tabler:search",
-      onClick: props.openSearch
+      get busy() {
+        return conversation.running() && !palette.opened();
+      },
+      onClick: () => palette.open()
     },
     { separator: true },
     {
@@ -265,6 +273,13 @@ const Menu: Component<MenuProps> = (props) => {
                   </Show>
                   <Show when={!item().active && item().count}>
                     {(count) => <CountBadge count={count()} />}
+                  </Show>
+                  <Show when={item().busy}>
+                    <span
+                      role="status"
+                      aria-label={`${ASSISTANT_PROFILE.name} is answering`}
+                      class="pointer-events-none absolute right-0.5 top-0.5 z-2 h-2 w-2 animate-pulse rounded-full bg-gradient-to-tr"
+                    />
                   </Show>
                   <Show
                     when={props.bottomNavigation}

@@ -1,4 +1,4 @@
-import { inviteStatusType } from "@andesine/contracts/entities";
+import { inviteStatusType, type MembershipKind } from "@andesine/contracts/entities";
 import { sql } from "drizzle-orm";
 import {
   foreignKey,
@@ -26,7 +26,7 @@ const invitations = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     email: varchar("email", { length: 320 }),
     roleID: uuid("role_id").notNull(),
-    kind: membershipKindEnum("kind").notNull().default("member"),
+    kind: membershipKindEnum("kind").$type<MembershipKind>().notNull().default("member"),
     invitedBy: uuid("invited_by").references(() => memberships.id, {
       onDelete: "set null"
     }),

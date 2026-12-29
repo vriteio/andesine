@@ -145,9 +145,10 @@ const findBlockRange = (
   document: ContentNode,
   { blockIDs, after }: BlockRangeTarget
 ): BlockRange | null => {
-  const firstID = blockIDs[0] ?? after;
+  // Blocks without an ID aren't insertions.
+  const firstID = blockIDs[0] ?? (after || null);
 
-  if (!firstID) {
+  if (firstID === null) {
     const container = (document.content ??= []);
 
     return { container, start: container[0]?.type === "title" ? 1 : 0, count: 0 };

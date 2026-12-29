@@ -3,6 +3,7 @@ import { toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { subscribeToWorkspaceEvents } from "#backend/events";
 import { SESSION_CHECK_INTERVAL } from "#backend/lib/auth/session-check";
+import { hideProposals } from "#backend/lib/comments";
 import { viaIterator } from "#backend/lib/messaging";
 import { type VisitorAuthorization, withAuthorization } from "#backend/lib/policy";
 import { resolveVisitorEntry, type VisitorEntry } from "#backend/lib/shares";
@@ -15,7 +16,8 @@ interface ListenToShareEventsInput {
 
 const isSharedEntryEvent = (visitor: VisitorAuthorization, event: WorkspaceEvent): boolean => {
   const isCommentEvent =
-    event.action === "comment-thread:update" || event.action === "comment-thread:delete";
+    (event.action === "comment-thread:update" && !event.recipientID) ||
+    event.action === "comment-thread:delete";
 
   return isCommentEvent && toUUID(event.data.entryID) === toUUID(visitor.entryID);
 };
@@ -41,7 +43,11 @@ const streamShareEvents = async function* (
     for await (const event of events) {
       const parsed = workspaceEventType.safeParse(event);
 
-      if (parsed.success && isSharedEntryEvent(visitor, parsed.data)) yield parsed.data;
+      if (!parsed.success || !isSharedEntryEvent(visitor, parsed.data)) continue;
+
+      yield parsed.data.action === "comment-thread:update"
+        ? { ...parsed.data, data: hideProposals(parsed.data.data) }
+        : parsed.data;
     }
   } finally {
     clearInterval(shareCheck);

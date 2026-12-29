@@ -6,6 +6,7 @@ interface OpenAICompatibleClientConfig {
   baseURL: string;
   embeddingDimensions: number;
   embeddingModel: string;
+  fetch: typeof fetch;
 }
 
 interface OpenAICompatibleMessage {
@@ -18,7 +19,20 @@ interface OpenAICompatibleMessage {
   role: "assistant" | "system" | "user";
 }
 
+interface OpenAICompatibleUsage {
+  /** The one that answered, which can be a fallback. */
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  /** In USD. */
+  cost?: number;
+  /** In seconds. */
+  latency: number;
+}
+
 interface OpenAICompatibleCompletionInput {
+  onUsage?: (usage: OpenAICompatibleUsage) => void;
   signal?: AbortSignal;
   maxTokens?: number;
   json?: boolean;
@@ -42,8 +56,16 @@ interface OpenAICompatibleCompletionResponse {
       content?: string | null;
     };
   }>;
+  model?: string;
+  usage?: unknown;
 }
 
+const usageType = z.object({
+  prompt_tokens: z.number(),
+  completion_tokens: z.number(),
+  prompt_tokens_details: z.object({ cached_tokens: z.number().nullish() }).nullish(),
+  cost: z.number().nullish()
+});
 const completionChunkType = z.object({
   choices: z.array(
     z.object({
@@ -52,8 +74,28 @@ const completionChunkType = z.object({
       finish_reason: z.string().nullish()
     })
   ),
+  model: z.string().optional(),
+  usage: z.unknown().optional(),
   error: z.unknown().optional()
 });
+const reportUsage = (
+  { onUsage, model }: OpenAICompatibleCompletionInput,
+  response: Pick<OpenAICompatibleCompletionResponse, "model" | "usage">,
+  startedAt: number
+): void => {
+  const { data: usage } = usageType.safeParse(response.usage);
+
+  if (!usage) return;
+
+  onUsage?.({
+    model: response.model ?? model,
+    inputTokens: usage.prompt_tokens,
+    outputTokens: usage.completion_tokens,
+    cacheReadTokens: usage.prompt_tokens_details?.cached_tokens ?? undefined,
+    cost: usage.cost ?? undefined,
+    latency: (Date.now() - startedAt) / 1000
+  });
+};
 const completionBody = (input: OpenAICompatibleCompletionInput) => ({
   model: input.model,
   messages: input.messages,
@@ -73,13 +115,13 @@ class OpenAICompatibleClient {
   }
 
   private async getResponse(path: string, body: object, signal?: AbortSignal): Promise<Response> {
-    if (!this.config.apiKey) throw new Error("Set OPENAI_API_KEY to use AI features");
+    if (!this.config.apiKey) throw new Error("Set AI_API_KEY to use AI features");
 
     const timeoutSignal = AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS);
     const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 
     requestSignal.throwIfAborted();
-    const response = await fetch(`${this.config.baseURL}${path}`, {
+    const response = await this.config.fetch(`${this.config.baseURL}${path}`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${this.config.apiKey}`,
@@ -158,12 +200,15 @@ class OpenAICompatibleClient {
   }
 
   async createChatCompletion(input: OpenAICompatibleCompletionInput): Promise<string> {
+    const startedAt = Date.now();
     const result = await this.request<OpenAICompatibleCompletionResponse>(
       "/chat/completions",
       completionBody(input),
       input.signal
     );
     const content = result.choices?.[0]?.message?.content?.trim();
+
+    reportUsage(input, result, startedAt);
 
     if (!content) throw new Error("The AI API returned an empty completion");
 
@@ -175,13 +220,14 @@ class OpenAICompatibleClient {
   ): AsyncIterableIterator<string> {
     return createAbortableIterator(
       async function* (this: OpenAICompatibleClient, callerSignal: AbortSignal) {
+        const startedAt = Date.now();
         const signal = AbortSignal.any([
           callerSignal,
           AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS)
         ]);
         const response = await this.getResponse(
           "/chat/completions",
-          { ...completionBody(input), stream: true },
+          { ...completionBody(input), stream: true, stream_options: { include_usage: true } },
           signal
         );
         const contentType = response.headers
@@ -192,6 +238,8 @@ class OpenAICompatibleClient {
 
         let hasContent = false;
         let finished = false;
+        let model: string | undefined;
+        let usage: unknown;
 
         if (!response.body || contentType !== "text/event-stream") {
           await response.body?.cancel();
@@ -206,6 +254,8 @@ class OpenAICompatibleClient {
               throw new Error("The AI API returned an empty or incomplete completion");
             }
 
+            reportUsage(input, { model, usage }, startedAt);
+
             return;
           }
 
@@ -215,20 +265,24 @@ class OpenAICompatibleClient {
             throw new Error("The AI API returned an invalid completion event");
           }
 
+          model = chunk.data.model ?? model;
+          usage = chunk.data.usage ?? usage;
+
           const choice = chunk.data.choices.find(({ index }) => index === 0);
 
           // Usage-only events have no choices.
           if (!choice) continue;
-          if (finished) throw new Error("The AI API sent content after finishing the completion");
 
           const content = choice.delta.content;
 
           if (content) {
+            if (finished) throw new Error("The AI API sent content after finishing the completion");
+
             hasContent ||= Boolean(content.trim());
             yield content;
           }
 
-          finished = choice.finish_reason != null;
+          finished ||= choice.finish_reason != null;
         }
 
         throw new Error("The AI API stream ended before its completion marker");

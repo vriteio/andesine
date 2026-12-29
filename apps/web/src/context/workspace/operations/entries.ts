@@ -2,7 +2,7 @@ import { getAvailableContentName } from "#web/lib/validation/content-name";
 import { type Entry, client } from "#web/lib/api";
 import { generateUUID, toEntryID } from "#web/lib/primitives";
 import { LexoRank } from "lexorank";
-import { createMemo } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { type WorkspaceContentOperationsInput } from "./types";
 
 interface UpdateEntryOptions {
@@ -12,6 +12,7 @@ interface UpdateEntryOptions {
 const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
   const { entriesCollection } = input;
   const pendingCreates = new Map<string, Promise<unknown>>();
+  const [lastCreatedID, setLastCreatedID] = createSignal<string>();
   const getEntries = createMemo(() => entriesCollection().find().fetch());
   const entriesByID = createMemo(() => new Map(getEntries().map((entry) => [entry.id, entry])));
   const entriesByCollectionID = createMemo(() => {
@@ -102,6 +103,7 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
     };
 
     applyEntryCreate(entry);
+    setLastCreatedID(id);
 
     const createRequest = client.entries
       .create({ ...entry, ...(template && { templateID: template.id }) })
@@ -125,6 +127,9 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
       });
 
     return entry;
+  };
+  const whenEntryCreated = async (entryID: string) => {
+    await pendingCreates.get(entryID)?.catch(() => undefined);
   };
   const updateEntry = (
     entryID: string,
@@ -218,6 +223,8 @@ const createEntryOperations = (input: WorkspaceContentOperationsInput) => {
     applyEntryDelete,
     getEntryDropOrders,
     createEntry,
+    lastCreatedID,
+    whenEntryCreated,
     updateEntry,
     deleteEntries
   };

@@ -9,7 +9,12 @@ import { type Entry } from "@andesine/contracts/entities";
 import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull, or } from "drizzle-orm";
-import { type ServiceResolveContext, withAuthorization } from "#backend/lib/policy";
+import {
+  createEmptyCollectionTree,
+  getOnlyEntryID,
+  type ServiceResolveContext,
+  withAuthorization
+} from "#backend/lib/policy";
 import {
   encodeEntryMDX,
   getContentBlockDetails,
@@ -100,13 +105,19 @@ async function resolveGetEntry({
 const getEntry = withAuthorization<GetEntryInput, ResolvedGetEntry, EntryDetails>(
   {
     actions: ({ resolved }) => ({
-      entries: [{ action: "entry:read", collectionID: resolved.authorizationCollectionID }]
+      entries: [
+        {
+          action: "entry:read",
+          collectionID: resolved.authorizationCollectionID,
+          entryID: resolved.id
+        }
+      ]
     }),
     transaction: "atomic",
     tree: true,
     resolve: resolveGetEntry
   },
-  async ({ authorization, database, input, resolved, workspaceID }) => {
+  async ({ auth, authorization, database, input, resolved, workspaceID }) => {
     // An open document has edits that aren't saved yet; content writes compare against it.
     const loaded = await getOpenDocumentContent(toEntryID(resolved.id), workspaceID);
     const content =
@@ -119,7 +130,12 @@ const getEntry = withAuthorization<GetEntryInput, ResolvedGetEntry, EntryDetails
       expectedSchemaHash: input.expectedSchemaHash
     });
     const { fragments, properties } = getContentBlocks(content);
-    const references = await loadEntryReferences(database, workspaceID, content, authorization);
+    const references = await loadEntryReferences(
+      database,
+      workspaceID,
+      content,
+      getOnlyEntryID(auth) ? createEmptyCollectionTree() : authorization
+    );
     const linkedContent = withEntryLinkPaths(content, references);
 
     return {

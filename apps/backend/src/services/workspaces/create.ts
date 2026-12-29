@@ -1,4 +1,11 @@
-import { collections, memberships, roles, users, workspaces } from "@andesine/server/database";
+import {
+  ASSISTANT_USER_ID,
+  collections,
+  memberships,
+  roles,
+  users,
+  workspaces
+} from "@andesine/server/database";
 import { type Permission } from "@andesine/contracts/entities";
 import { rankBetweenNeighbors, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
@@ -50,10 +57,11 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
       )
       .returning();
     const adminRole = createdRoles.find((role) => role.baseRole === "admin");
+    const viewerRole = createdRoles.find((role) => role.baseRole === "viewer");
 
-    if (!adminRole) {
+    if (!adminRole || !viewerRole) {
       throw new ORPCError("INTERNAL_SERVER_ERROR", {
-        message: "Admin role not found for workspace"
+        message: "Base roles not found for workspace"
       });
     }
 
@@ -84,11 +92,15 @@ const createWorkspace = async (input: { name: string; userID: string }) => {
       builtIn: true,
       creatorID: userID
     });
-    await tx.insert(memberships).values({
-      userID,
-      workspaceID: workspace.id,
-      roleID: adminRole.id
-    });
+    await tx.insert(memberships).values([
+      { userID, workspaceID: workspace.id, roleID: adminRole.id },
+      {
+        userID: ASSISTANT_USER_ID,
+        workspaceID: workspace.id,
+        roleID: viewerRole.id,
+        kind: "assistant"
+      }
+    ]);
     await tx
       .update(users)
       .set({ currentWorkspaceID: workspace.id, updatedAt: new Date() })

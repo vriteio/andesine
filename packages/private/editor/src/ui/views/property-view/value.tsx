@@ -67,7 +67,9 @@ const PropertyValue = (props: PropertyValueProps): JSX.Element => {
   const choices = () => {
     if (!isPeople()) return props.attrs.options.map((option) => ({ label: option, value: option }));
 
-    const listedIDs = (people()?.list?.() ?? []).map(({ id }) => id);
+    const listedIDs = (people()?.list?.() ?? [])
+      .filter(({ assistant }) => !assistant)
+      .map(({ id }) => id);
     const setIDs = [...multiSelectValues(), stringValue()].filter(Boolean);
 
     return [...new Set([...listedIDs, ...setIDs])].map((id) => ({

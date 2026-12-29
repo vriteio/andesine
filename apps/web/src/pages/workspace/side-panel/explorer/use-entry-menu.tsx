@@ -2,17 +2,15 @@ import { type MenuItem } from "@andesine/components";
 import { createEffect, createMemo, createSignal, on } from "solid-js";
 import { useTree } from "@andesine/components/tree";
 import { useExtensionPageItems } from "#web/components/extensions/page-menu-items";
-import { useClipboard } from "#web/context/clipboard";
 import { usePublishing } from "#web/context/publishing";
 import { useWorkspace } from "#web/context/workspace";
-import { useNotify } from "#web/context/notifications";
+import { useContentActions } from "./content-actions";
 import { usePublishingActions } from "./publishing-actions";
 
 const useEntryMenu = (entryID: string) => {
-  const { copyText } = useClipboard();
   const { content } = useWorkspace();
-  const notify = useNotify();
   const publishing = usePublishing();
+  const contentActions = useContentActions();
   const publishingActions = usePublishingActions();
   const extensionPageItems = useExtensionPageItems("entry");
   const [{ selection }, { setRenaming, setSelection }] = useTree();
@@ -91,10 +89,7 @@ const useEntryMenu = (entryID: string) => {
           icon: "i-lucide:copy",
           shortcut: "$mod+alt+c",
           onClick: () => {
-            void copyText(entryID, {
-              success: "ID copied to clipboard",
-              fallback: { title: "Copy ID manually" }
-            });
+            contentActions.copyID(entryID);
           }
         }
       ];
@@ -111,28 +106,11 @@ const useEntryMenu = (entryID: string) => {
         });
       }
 
-      const templatesID = content.collections.getBuiltInID({ name: ".Templates" });
-      const canSaveAsTemplate =
-        entry &&
-        templatesID &&
-        !content.collections.getBuiltInName({ collectionID: entry.collectionID ?? null }) &&
-        content.canEntry(templatesID, "entry:create");
-
-      if (canSaveAsTemplate && !content.offline()) {
+      if (contentActions.canSaveAsTemplate(entryID) && !content.offline()) {
         entryOptions.push({
           label: "Save as template",
           icon: "i-lucide:layout-template",
-          onClick: () => {
-            const template = content.entries.create({
-              collectionID: templatesID,
-              templateID: entryID
-            });
-
-            // Templates are hidden by default, so the copy shows nowhere else.
-            if (template) {
-              notify({ type: "success", text: `Saved to templates as ${template.name}` });
-            }
-          }
+          onClick: () => contentActions.saveAsTemplate(entryID)
         });
       }
 
@@ -163,7 +141,7 @@ const useEntryMenu = (entryID: string) => {
             : "Revert pending changes",
           icon: "i-lucide:undo-2",
           disabled: publishingActions.revertPending(),
-          onClick: () => publishingActions.openRevert(publishingTarget)
+          onClick: () => publishingActions.openRevert(publishingTarget, () => setSelection([]))
         });
       }
 

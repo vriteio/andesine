@@ -40,7 +40,9 @@ import { Subscript } from "#editor/extensions/marks/subscript";
 import { Strike } from "#editor/extensions/marks/strike";
 import { TaskItem } from "#editor/extensions/nodes/task-item";
 import { Table } from "#editor/extensions/nodes/table";
+import { AssistantPrompt } from "./ui/assistant-prompt";
 import { BubbleMenu } from "./ui/menus/bubble-menu";
+import { GhostTextMenu } from "./ui/menus/ghost-text-menu";
 import { LinkBubbleMenu } from "./ui/menus/link-menu";
 import { BlockSelection as BlockSelectionMenu } from "./ui/block-selection";
 import {
@@ -67,10 +69,13 @@ import {
   TrailingNode,
   Collaboration,
   CollaborationCaret,
-  createPlaceholder,
+  Placeholder,
   UniqueID,
+  askAssistant,
+  AssistantTarget,
   BlockSelection,
   Gapcursor,
+  GhostText,
   Dropcursor,
   NodeCharacterLimit,
   VersionDiff,
@@ -225,7 +230,15 @@ const EditorContent: Component<EditorProps> = (props) => {
       Paragraph,
       Text,
       HardBreak,
-      ...createMentionExtensions(() => props.people),
+      ...createMentionExtensions({
+        people: () => props.people,
+        onAssistant: (editor) => {
+          askAssistant(
+            editor,
+            untrack(() => props.assistant)
+          );
+        }
+      }),
       ...titleExtensions,
       Property.extend({
         addNodeView() {
@@ -330,10 +343,15 @@ const EditorContent: Component<EditorProps> = (props) => {
       Dropcursor,
       BlockSelection,
       Comments,
+      AssistantTarget,
       ...diffExtensions,
       ...collaborationExtensions,
       TrailingNode.configure({ mode: editorMode }),
-      createPlaceholder(editorMode),
+      Placeholder.configure({ mode: editorMode, prompt: () => untrack(() => props.prompt) }),
+      GhostText.configure({
+        ghostText: () => untrack(() => props.ghostText),
+        prompt: () => untrack(() => props.prompt)
+      }),
       Separator
     ];
     const initialContent =
@@ -442,6 +460,13 @@ const EditorContent: Component<EditorProps> = (props) => {
 
     if (currentEditor && own) untrack(() => syncOwnSuggestions(currentEditor, own));
   });
+
+  // Placeholders draw again only after a transaction.
+  createEffect(
+    on([editor, () => props.prompt?.text], ([currentEditor]) => {
+      if (currentEditor) currentEditor.view.dispatch(currentEditor.state.tr);
+    })
+  );
 
   // Entry links show their entries' current titles, e.g. after a rename.
   createEffect(() => {
@@ -578,6 +603,7 @@ const EditorContent: Component<EditorProps> = (props) => {
           <BlockMenuArea
             editor={menuEditor()}
             readOnly={props.editable === false}
+            assistant={props.assistant}
             blockActions={props.blockActions}
             comments={props.comments}
             elementViews={props.elementViews}
@@ -602,20 +628,34 @@ const EditorContent: Component<EditorProps> = (props) => {
                         menuContainerRef={menuContainerRef}
                         mode={props.mode || "entry"}
                         elementViews={props.elementViews}
+                        assistant={props.assistant}
                         templates={props.templates}
+                        onBlockAdd={props.onBlockAdd}
                       />
                       <BubbleMenu
                         editor={currentEditor}
                         links={props.links}
+                        assistant={props.assistant}
                         comments={props.comments}
                         menuContainerRef={menuContainerRef}
                       />
                       <LinkBubbleMenu
                         editor={currentEditor}
                         links={props.links}
+                        assistant={props.assistant}
                         menuContainerRef={menuContainerRef}
                       />
+                      <GhostTextMenu
+                        editor={currentEditor}
+                        ghostText={props.ghostText}
+                        prompt={props.prompt}
+                      />
                       <DragHandleMenu editor={currentEditor} menuContainerRef={menuContainerRef} />
+                      <AssistantPrompt
+                        editor={currentEditor}
+                        assistant={props.assistant}
+                        menuContainerRef={menuContainerRef}
+                      />
                     </>
                   )}
                 </Show>

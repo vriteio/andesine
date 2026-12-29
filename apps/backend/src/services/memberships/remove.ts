@@ -28,7 +28,7 @@ const removeMemberOperation = async (
       .where(and(eq(memberships.id, memberID), eq(memberships.workspaceID, workspaceID)))
       .for("update");
 
-    if (!membership) {
+    if (!membership || membership.kind === "assistant") {
       throw new ORPCError("NOT_FOUND", { message: "Membership not found" });
     }
 

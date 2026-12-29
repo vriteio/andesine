@@ -97,7 +97,10 @@ const useTrashActions = (): TrashActions => {
       return run(async () => {
         const open = await isOpen(targets);
 
-        await client.trash.restore({ ids: targets.map(({ id }) => id) });
+        await client.trash.restore({
+          ids: targets.map(({ id }) => id),
+          confirmedDataLoss: true
+        });
 
         // An open deleted entry opens again as a working one.
         if (open) {

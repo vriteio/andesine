@@ -1,5 +1,6 @@
 export * from "./trailing-node";
 export * from "./placeholder";
+export * from "./ghost-text";
 export * from "./unique-id";
 export * from "./block-selection";
 export * from "./drop-cursor";
@@ -14,6 +15,7 @@ export * from "./collaboration";
 export { NodeRange } from "@tiptap/extension-node-range";
 export * from "./gap-cursor";
 export * from "./comments";
+export * from "./assistant-target";
 export * from "./suggesting";
 export * from "./suggestion-apply";
 export * from "./suggestion-preview";

@@ -13,7 +13,11 @@ const tokenHighlighter = tagHighlighter([
   { tag: [t.variableName, t.attributeName, t.number, t.operator], class: "value" },
   { tag: [t.string, t.url, t.escape, t.regexp], class: "string" },
   { tag: [t.atom, t.bool, t.null, t.special(t.variableName)], class: "literal" },
-  { tag: [t.comment, t.punctuation], class: "punctuation" }
+  { tag: [t.comment, t.bracket], class: "punctuation" },
+  // The editor leaves these in the text color.
+  { tag: t.punctuation, class: "separator" },
+  { tag: [t.name, t.quote], class: "name" },
+  { tag: [t.heading, t.strong, t.emphasis], class: "heading" }
 ]);
 
 // Tokenizes code without an editor view; line breaks become "\n" tokens.

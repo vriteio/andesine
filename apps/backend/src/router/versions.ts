@@ -1,15 +1,11 @@
-import { getUserAuthorization, type SessionData } from "#backend/lib/policy";
+import { getContributorIDs, getUserAuthorization } from "#backend/lib/policy";
 import { emitPublishingEntryUpdates, emitVersionEvent } from "#backend/events";
 import { authorized } from "#backend/lib/transport/middleware/authorized";
 import { idempotent } from "#backend/lib/transport/middleware/idempotent";
 import { toVersionSummary } from "#backend/lib/versioning/details";
 import { Versions } from "#backend/services/versions";
 import { api } from "./implement";
-const getContributorIDs = (auth: SessionData): string[] => {
-  const memberID = getUserAuthorization(auth)?.memberID;
 
-  return memberID ? [memberID] : [];
-};
 const handlers = api.versions;
 const authorizedHandlers = handlers.use(authorized).use(idempotent);
 const versionsRouter = handlers.router({

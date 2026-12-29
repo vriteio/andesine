@@ -9,12 +9,19 @@ import {
 import { createSlashMenuPlugin, slashMenuPluginKey } from "./plugin";
 import { type Editor } from "@tiptap/core";
 import {
+  createAssistantItems,
   createElementViewItems,
   createSlashMenuItems,
   createTemplateItems,
   withElementItems
 } from "./items";
-import type { EditorMode, EditorTemplates, ElementViews } from "#editor/client-types";
+import type {
+  EditorAssistant,
+  EditorMode,
+  EditorTemplates,
+  ElementViews
+} from "#editor/client-types";
+import type { SlashMenuItem } from "./component";
 import { MobileSlashMenuTrigger } from "./mobile-trigger";
 
 interface SlashMenuProps {
@@ -23,13 +30,26 @@ interface SlashMenuProps {
   mode: EditorMode;
   elementViews?: ElementViews;
   templates?: EditorTemplates;
+  assistant?: EditorAssistant;
+  onBlockAdd?(): void;
 }
 
 const SlashMenu: Component<SlashMenuProps> = (props) => {
   const menuItems = createSlashMenuItems();
   const elementItems = createMemo(() => createElementViewItems(props.elementViews?.list() ?? []));
   const templateItems = createMemo(() => createTemplateItems(props.templates));
-  const items = () => [...withElementItems(menuItems, elementItems()), ...templateItems()];
+  const assistantItems = createMemo(() => createAssistantItems(props.assistant));
+  const blockItems = createMemo(() => {
+    return [...withElementItems(menuItems, elementItems()), ...templateItems()].map((item) => ({
+      ...item,
+      command: (params: Parameters<SlashMenuItem["command"]>[0]) => {
+        props.onBlockAdd?.();
+
+        return item.command(params);
+      }
+    }));
+  });
+  const items = () => [...blockItems(), ...assistantItems()];
 
   createEffect(() => {
     const slashMenuPlugin = createSlashMenuPlugin({

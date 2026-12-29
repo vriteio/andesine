@@ -1,5 +1,5 @@
 import { FormatMenu, type BubbleMenuMode } from "./format";
-import { LinkMenu } from "./link";
+import { LinkMenu, LinkSheet } from "./link";
 import {
   type Accessor,
   type Component,
@@ -13,23 +13,26 @@ import {
   Switch
 } from "solid-js";
 import { type Editor, isTextSelection } from "@tiptap/core";
+import { createMediaQuery } from "@solid-primitives/media";
 import { BubbleMenuPlugin } from "@tiptap/extension-bubble-menu";
 import { Portal } from "solid-js/web";
 import {
+  askAssistant,
   getTextCommentTarget,
   isBlockSelection,
   isSharedRange,
   updateComments
 } from "#editor/extensions";
-import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
+import { EDITOR_MENU_Z_INDEX, TOUCH_MEDIA_QUERY, TOUCH_MENU_OFFSET } from "#editor/ui/constants";
 import { useBlockMenuContext } from "#editor/ui/menus/block-menu";
 import { rangeContainsCode, rangeContainsInheritedField } from "#editor/ui/block-utils";
-import type { EditorComments, EditorLinks } from "#editor/client-types";
+import type { EditorAssistant, EditorComments, EditorLinks } from "#editor/client-types";
 
 interface BubbleMenuProps {
   editor: Editor;
   links?: EditorLinks;
   comments?: EditorComments;
+  assistant?: EditorAssistant;
   /** Only the comment action. */
   readOnly?: boolean;
   menuContainerRef: Accessor<HTMLElement | null>;
@@ -41,6 +44,8 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
   const [opened, setOpened] = createSignal(false);
   const [mode, setMode] = createSignal<BubbleMenuMode>("format");
   const [shared, setShared] = createSignal(true);
+  const [linkSheetOpened, setLinkSheetOpened] = createSignal(false);
+  const md = createMediaQuery("(min-width: 768px)");
   const updateTextMenuSelectionRange = () => {
     const selection = props.editor.state.selection;
 
@@ -56,6 +61,14 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
   const handleHide = () => {
     setOpened(false);
     setTextMenuSelectionRange(null);
+  };
+  const changeMode = (nextMode: BubbleMenuMode) => {
+    if (nextMode === "link" && !md()) {
+      props.editor.view.dispatch(props.editor.state.tr.setMeta("bubbleMenu", "hide"));
+      setLinkSheetOpened(true);
+    } else {
+      setMode(nextMode);
+    }
   };
   const startComment = () => {
     const draft = getTextCommentTarget(props.editor);
@@ -90,10 +103,10 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
         editor: props.editor,
         appendTo: () => props.menuContainerRef()!,
         options: {
-          // iOS's selection handles take taps around them, and its own menu is above the selection.
+          // iOS's own menu is above the selection.
           ...(window.matchMedia(TOUCH_MEDIA_QUERY).matches && {
             placement: "bottom",
-            offset: 32
+            offset: TOUCH_MENU_OFFSET
           }),
           onHide: handleHide,
           onShow: handleShow,
@@ -125,29 +138,39 @@ const BubbleMenu: Component<BubbleMenuProps> = (props) => {
   });
 
   return (
-    <Show when={wrapper()}>
-      <Portal mount={wrapper()!}>
-        <Switch>
-          <Match when={mode() === "link"}>
-            <LinkMenu
-              editor={props.editor}
-              links={props.links}
-              opened={opened()}
-              setMode={setMode}
-            />
-          </Match>
-          <Match when={mode() === "format"}>
-            <FormatMenu
-              editor={props.editor}
-              opened={opened()}
-              readOnly={props.readOnly}
-              onComment={props.comments?.canComment && shared() ? startComment : undefined}
-              setMode={setMode}
-            />
-          </Match>
-        </Switch>
-      </Portal>
-    </Show>
+    <>
+      <Show when={wrapper()}>
+        <Portal mount={wrapper()!}>
+          <Switch>
+            <Match when={mode() === "link"}>
+              <LinkMenu
+                editor={props.editor}
+                links={props.links}
+                opened={opened()}
+                setMode={setMode}
+              />
+            </Match>
+            <Match when={mode() === "format"}>
+              <FormatMenu
+                editor={props.editor}
+                opened={opened()}
+                readOnly={props.readOnly}
+                onComment={props.comments?.canComment && shared() ? startComment : undefined}
+                assistantName={props.assistant?.name}
+                onAsk={() => askAssistant(props.editor, props.assistant)}
+                setMode={changeMode}
+              />
+            </Match>
+          </Switch>
+        </Portal>
+      </Show>
+      <LinkSheet
+        editor={props.editor}
+        links={props.links}
+        opened={linkSheetOpened()}
+        setOpened={setLinkSheetOpened}
+      />
+    </>
   );
 };
 

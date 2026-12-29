@@ -435,6 +435,20 @@
       "when": 1797863939040,
       "tag": "0061_add-hidden-collections",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798408431296,
+      "tag": "0062_add-assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798492795863,
+      "tag": "0063_add-user-text-suggestions",
+      "breakpoints": true
     }
   ]
 }

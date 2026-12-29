@@ -20,7 +20,7 @@ import {
   type AuthorizedCollectionTree
 } from "./authorized-collection-tree";
 import { assertAuthorizationRequirements } from "./permissions";
-import type { SessionData } from "./session";
+import { getActorMemberID, getOnlyEntryID, type SessionData } from "./session";
 import { assertNoActiveSchemaMigration } from "./schema-migration";
 
 interface AuthorizedServiceInput {
@@ -42,7 +42,6 @@ interface CollectionActionRequirement {
 interface EntryActionRequirement {
   action: EntryAction;
   collectionID?: string | null;
-  /** Required for visitors, who can act on the shared entry only. */
   entryID?: string;
 }
 
@@ -126,17 +125,39 @@ type TransactionMode = "atomic" | "locked-workspace" | "snapshot";
 
 const activeAuthorizationScopes = new WeakSet<AuthorizationScope>();
 
-/** Every requirement of a visitor must name the shared entry, and none a collection. */
-const assertVisitorScope = (auth: SessionData, actions?: ServiceAuthorizationActions): void => {
-  const visitorEntryID = auth.visitor && toUUID(auth.visitor.entryID);
-  const isSharedEntry = (entryID?: string) =>
-    Boolean(entryID) && toUUID(entryID!) === visitorEntryID;
-  const isOutsideScope =
-    !actions?.entries?.length ||
-    Boolean(actions.collections?.length) ||
-    !actions.entries.every(({ entryID }) => isSharedEntry(entryID));
+const isSameEntry = (entryID: string | undefined, otherID: string): boolean => {
+  return Boolean(entryID) && toUUID(entryID!) === toUUID(otherID);
+};
+/** With access to one entry, every requirement must name it. */
+const assertEntryScope = (auth: SessionData, actions?: ServiceAuthorizationActions): void => {
+  const onlyEntryID = getOnlyEntryID(auth);
 
-  if (visitorEntryID && isOutsideScope) throw new ORPCError("NOT_FOUND");
+  if (!onlyEntryID) return;
+
+  const isInScope =
+    Boolean(actions?.entries?.length) &&
+    !actions?.collections?.length &&
+    actions?.entries?.every(({ entryID }) => isSameEntry(entryID, onlyEntryID));
+
+  if (!isInScope) throw new ORPCError("NOT_FOUND");
+};
+/** Comments on other entries could show content to people who can't read it. */
+const assertAssistantComments = (
+  { assistant }: SessionData,
+  actions?: ServiceAuthorizationActions
+): void => {
+  if (!assistant?.entryID) return;
+
+  const { entryID: runEntryID } = assistant;
+  const commentsElsewhere = actions?.entries?.some(({ action, entryID }) => {
+    return action.startsWith("comment:") && !isSameEntry(entryID, runEntryID);
+  });
+
+  if (commentsElsewhere) {
+    throw new ORPCError("FORBIDDEN", {
+      message: "The assistant can only comment on the entry of its run"
+    });
+  }
 };
 const assertPlan = <Input>(
   auth: SessionData,
@@ -185,7 +206,9 @@ const getWebhookActor = (auth: SessionData): WebhookActor | null => {
     };
   }
 
-  return auth.session?.memberID ? { type: "member", memberID: auth.session.memberID } : null;
+  const memberID = getActorMemberID(auth);
+
+  return memberID ? { type: "member", memberID } : null;
 };
 function withAuthorization<Input, Resolved = undefined, Result = void>(
   options: WithAuthorizationTreeOptions<Input, Resolved>,
@@ -225,7 +248,7 @@ function withAuthorization<Input, Resolved = undefined, Result = void>(
       });
     }
 
-    // Checked by the operation; assertVisitorScope limits visitors to their entry.
+    // Checked by the operation; assertEntryScope limits visitors to their entry.
     const isVisitorWithoutRequirements = Boolean(auth.visitor) && !permissions;
 
     if (!skipsAuthorization && !isVisitorWithoutRequirements) {
@@ -246,7 +269,11 @@ function withAuthorization<Input, Resolved = undefined, Result = void>(
         : (undefined as Resolved);
       const actions = skipsAuthorization ? undefined : options.actions?.({ input, resolved });
 
-      if (!skipsAuthorization) assertVisitorScope(auth, actions);
+      if (!skipsAuthorization) {
+        assertEntryScope(auth, actions);
+        assertAssistantComments(auth, actions);
+      }
+
       const needsTree = options.tree || actions !== undefined;
       const authorization = needsTree
         ? await loadAuthorizedCollectionTree({

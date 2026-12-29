@@ -15,7 +15,7 @@ import {
   type CommentThreadTarget,
   type SuggestionPatch
 } from "#backend/lib/comments";
-import { createEmptyCollectionTree, withAuthorization } from "#backend/lib/policy";
+import { createEmptyCollectionTree, getOnlyEntryID, withAuthorization } from "#backend/lib/policy";
 
 interface UpdateSuggestionInput extends SuggestionPatch {
   id: string;
@@ -62,8 +62,8 @@ const updateSuggestion = withAuthorization<
     const suggestion = await prepareSuggestion(database, workspaceID, {
       entryID: toEntryID(resolved.entryID),
       schemaRevisionID: resolved.schemaRevisionID,
-      // Visitors can't link to the collection's other entries.
-      authorization: auth.visitor ? createEmptyCollectionTree() : authorization,
+      // With access to one entry, links to other entries aren't allowed.
+      authorization: getOnlyEntryID(auth) ? createEmptyCollectionTree() : authorization,
       document,
       patch: input
     });

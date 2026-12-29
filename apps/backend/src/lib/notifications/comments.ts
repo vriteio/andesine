@@ -15,6 +15,7 @@ interface CommentNotificationInput {
   authorID: string | null;
   visitorID: string | null;
   mentionIDs: string[];
+  visibleToID?: string | null;
   /** Notifies the thread's other participants. */
   reply?: boolean;
 }
@@ -29,6 +30,12 @@ const notifyComment = async (input: CommentNotificationInput): Promise<void> => 
     actorID: input.authorID,
     visitorID: input.visitorID
   };
+
+  if (input.visibleToID) {
+    await notify({ ...base, kind: "reply", recipientIDs: [input.visibleToID] });
+
+    return;
+  }
 
   await notify({
     ...base,

@@ -2,9 +2,11 @@ import { getLinkedEntryID } from "@andesine/components";
 import { combineTransactionSteps, Extension, getChangedRanges, getMarkRange } from "@tiptap/core";
 import { type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { EditorLinks } from "#editor/client-types";
 import { isCursorInLink } from "#editor/lib";
+import { TOUCH_MEDIA_QUERY } from "#editor/ui/constants";
+import { hasAssistantTarget } from "./assistant-target";
 import {
   BOUNDARY_CURSOR_ACTIVE_CLASS,
   createBoundaryCursor,
@@ -121,6 +123,18 @@ const openLink = (href: string, links: EditorLinks | undefined, newTab: boolean)
     window.open(href, "_blank", "noopener,noreferrer");
   }
 };
+const setTappedCaret = (view: EditorView, event: MouseEvent) => {
+  const position = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+
+  if (position === undefined) return;
+
+  view.dispatch(
+    view.state.tr
+      .setSelection(TextSelection.create(view.state.doc, position))
+      .setMeta("pointer", true)
+  );
+  view.focus();
+};
 /**
  * Links: an icon at their start, with the caret on either side of it; `Mod`+click opens a link
  * while editing, a click while reading; app URLs of entries become `entry:` links; entry links
@@ -136,7 +150,9 @@ const Links = Extension.create<LinksOptions>({
     const options = this.options;
     // The icon of the link with the cursor in it shows as active, e.g. in a gradient.
     const withActiveLinkIcon = (state: EditorState, decorations: DecorationSet) => {
-      const range = isCursorInLink(editor)
+      // The assistant's prompt can leave the cursor at the end of a link.
+      const isActive = isCursorInLink(editor) && !hasAssistantTarget(state);
+      const range = isActive
         ? getMarkRange(state.selection.$from, state.schema.marks.link)
         : undefined;
       const icon =
@@ -298,7 +314,12 @@ const Links = Extension.create<LinksOptions>({
 
               event.preventDefault();
 
-              if (editor.isEditable && !isModified) return true;
+              if (editor.isEditable && !isModified) {
+                // iOS doesn't move the caret on a tap on a link.
+                if (window.matchMedia(TOUCH_MEDIA_QUERY).matches) setTappedCaret(view, event);
+
+                return true;
+              }
 
               openLink(
                 anchor.getAttribute("href") || "",

@@ -1,3 +1,4 @@
+import { assistantRunEventType } from "./assistant";
 import { entryEventType } from "./entries";
 import { groupEventType } from "./groups";
 import { keyEventType } from "./keys";
@@ -20,6 +21,7 @@ const workspaceEventType = z.union([
   entryEventType,
   collectionEventType,
   commentThreadEventType,
+  assistantRunEventType,
   notificationEventType,
   groupEventType,
   membershipEventType,

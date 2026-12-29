@@ -7326,7 +7326,7 @@ const commands: APICommand[] = [
     path: "/search/current/ask",
     summary: "Ask AI about current content",
     description:
-      "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
+      "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
     example: {
       question: "How do I install Andesine?"
     },
@@ -7442,7 +7442,7 @@ const commands: APICommand[] = [
     path: "/search/current/ask/stream",
     summary: "Stream an AI answer about current content",
     description:
-      "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
+      "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.",
     security: [
       {
         apiKey: []
@@ -7555,7 +7555,7 @@ const commands: APICommand[] = [
     path: "/search/published/ask",
     summary: "Ask AI about published content",
     description:
-      "Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
+      "Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
     example: {
       question: "How do I install Andesine?",
       channel: "published"
@@ -7684,7 +7684,7 @@ const commands: APICommand[] = [
     path: "/search/published/ask/stream",
     summary: "Stream an AI answer about published content",
     description:
-      "Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
+      "Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.\n\nRequired API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.",
     security: [
       {
         apiKey: []
@@ -8729,7 +8729,7 @@ const commands: APICommand[] = [
     path: "/trash/restore",
     summary: "Restore from the trash",
     description:
-      "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
+      "Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number. When the schema changed since the delete, a restore can start a schema migration, which needs confirmedDataLoss.\n\nRequired API key permissions: entries, collections. Write permissions also grant read access for the same resource.",
     example: {
       ids: ["ent_example"]
     },
@@ -8768,6 +8768,20 @@ const commands: APICommand[] = [
         },
         flag: "ids",
         kind: "json",
+        nullable: false
+      },
+      {
+        name: "confirmedDataLoss",
+        location: "body",
+        required: false,
+        schema: {
+          type: "boolean",
+          default: false,
+          description:
+            "Confirmation that a schema migration caused by the restore can remove content"
+        },
+        flag: "confirmed-data-loss",
+        kind: "boolean",
         nullable: false
       }
     ],

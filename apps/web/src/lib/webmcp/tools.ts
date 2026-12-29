@@ -44,7 +44,8 @@ const registerTools = (options: WebMCPOptions): void => {
     // shortcut: keyword search by default, as in the app's search; agents can pass `semantic`.
     semanticSearch: false,
     clientName: () => "a browser agent",
-    checkpoints: createMemoryCheckpointStore()
+    checkpoints: createMemoryCheckpointStore(),
+    notesHint: ""
   };
   const register = (tool: ModelContextTool): void => {
     modelContext

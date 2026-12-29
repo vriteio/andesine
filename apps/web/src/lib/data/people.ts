@@ -46,6 +46,8 @@ const invitesQuery = query(
   () => collectPages((cursor) => client.memberships.listInvites({ cursor, limit: 100 })),
   "invites"
 );
+const ASSISTANT_PROFILE = { name: "Ande", image: "/favicon.svg" };
+
 const rolesQuery = query(() => client.roles.list(), "roles");
 const groupsQuery = query(() => client.groups.list(), "groups");
 const guestPolicyQuery = query(() => client.memberships.getGuestPolicy(), "guest-policy");
@@ -106,6 +108,7 @@ const useRoleMutations = (input: RoleMutationsInput) => {
 };
 
 export {
+  ASSISTANT_PROFILE,
   isMembershipKind,
   groupAccessQuery,
   membershipAccessQuery,

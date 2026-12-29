@@ -2,8 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { entryPropertyKindType } from "@andesine/contracts/entries";
 import { fromMDX } from "@andesine/converters/mdx";
 import {
+  findSchemaField,
   getEmptyPropertyValue,
-  getSchemaFieldKey,
   getSchemaFieldName,
   SCHEMA_BLOCK_TYPES,
   schemaBlockType,
@@ -63,13 +63,8 @@ const toSchemaField = async (
   draftFields: SchemaField[],
   claimedIDs: Set<string>
 ): Promise<SchemaField> => {
-  const key = getSchemaFieldKey({ kind: field.kind, label: field.name });
   // A field without an ID is the unclaimed one with its key, so its content in entries stays.
-  const current = draftFields.find((draftField) => {
-    if (field.id) return draftField.id === field.id;
-
-    return !claimedIDs.has(draftField.id) && getSchemaFieldKey(draftField) === key;
-  });
+  const current = findSchemaField(draftFields, field, claimedIDs);
   const id = field.id ?? current?.id ?? crypto.randomUUID();
   // An empty label shows as the default name, and sending it back shouldn't rename the field.
   const label =

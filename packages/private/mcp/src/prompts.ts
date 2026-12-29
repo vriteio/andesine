@@ -139,7 +139,7 @@ const registerReleaseNotes = (server: McpServer, context: ToolContext) => {
         `Summarize what changed in ${path} since it was last published` +
           ` on the ${channel || "published"} channel.`,
         "",
-        "If it's a collection, list its entries with get_tree. For each entry, read the current content and the published content (fetch with scope published), and compare them.",
+        "Find what changed with get_publish_status. For each entry with the status changes, read the current content and the published content (fetch with scope published), and compare them.",
         "Write short release notes grouped by entry: what was added, changed, and removed. List new entries that aren't published yet. Skip entries with no changes. Don't publish anything."
       ]);
     }

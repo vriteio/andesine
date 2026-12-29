@@ -45,6 +45,7 @@ interface VisitorEntry {
 }
 interface ListedShare extends Share {
   visitors: number;
+  paused: boolean;
 }
 interface ShareTarget {
   share: ShareRow;
@@ -147,7 +148,13 @@ const listEntryShares = async (
     .groupBy(entryShares.id)
     .orderBy(asc(entryShares.kind), desc(entryShares.createdAt));
 
-  return rows.map(({ share, visitors }) => ({ ...mapShare(share), visitors }));
+  const policy = await loadSharingPolicy(database, workspaceID);
+
+  return rows.map(({ share, visitors }) => ({
+    ...mapShare(share),
+    visitors,
+    paused: !isKindEnabled(policy, share.kind)
+  }));
 };
 const resolveShare = async (
   database: DatabaseClient,
@@ -192,10 +199,11 @@ const loadSharingPolicy = async (
 
   return policy;
 };
+const isKindEnabled = (policy: SharingPolicy, kind: ShareKind) => {
+  return kind === "link" ? policy.linkSharing : policy.emailSharing;
+};
 const assertShareKindEnabled = (policy: SharingPolicy, kind: ShareKind) => {
-  const enabled = kind === "link" ? policy.linkSharing : policy.emailSharing;
-
-  if (!enabled) {
+  if (!isKindEnabled(policy, kind)) {
     throw new ORPCError("FORBIDDEN", {
       message: `${kind === "link" ? "Link" : "Email"} sharing is turned off in the workspace`,
       data: { hints: ["Ask a workspace administrator to turn it on in the sharing settings."] }

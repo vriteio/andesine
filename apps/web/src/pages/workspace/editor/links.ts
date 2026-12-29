@@ -1,4 +1,4 @@
-import type { LinkInputEntry } from "@andesine/components";
+import { type LinkInputEntry, PATH_SEPARATOR } from "@andesine/components";
 import type { EditorLinks } from "@andesine/editor";
 import { useNavigate } from "@solidjs/router";
 import { createMemo } from "solid-js";
@@ -25,7 +25,10 @@ const useLinkEntries = (rootID?: () => string | undefined) => {
       collections.map(({ id, ancestors }) => {
         const ids = [...ancestors, id].filter((collectionID) => collectionID !== TREE_ROOT_ID);
 
-        return [id, ids.flatMap((collectionID) => names.get(collectionID) ?? []).join(" / ")];
+        return [
+          id,
+          ids.flatMap((collectionID) => names.get(collectionID) ?? []).join(PATH_SEPARATOR)
+        ];
       })
     );
 

@@ -3,13 +3,16 @@ import {
   DropdownMenu,
   type MenuItem,
   Spinner,
+  Tip,
   Tooltip,
   useDropdown
 } from "@andesine/components";
+import { createMediaQuery } from "@solid-primitives/media";
 import { createAsync, revalidate, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import clsx from "clsx";
 import { type Component, createEffect, createMemo, createSignal, type JSX, Show } from "solid-js";
+import { useAssistant } from "#web/context/assistant";
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { usePublishing } from "#web/context/publishing";
@@ -92,11 +95,13 @@ const PublishingStatusIcon: Component<PublishingStatusIconProps> = (props) => {
 };
 
 const PublishingMenu: Component<PublishingMenuProps> = (props) => {
-  const { content } = useWorkspace();
+  const { content, currentWorkspace } = useWorkspace();
+  const { closeTip, skipStep, tipStep } = useAssistant();
   const publishing = usePublishing();
   const { closeMobileDropdowns } = useDropdown();
   const [, setSearchParams] = useSearchParams();
   const notify = useNotify();
+  const md = createMediaQuery("(min-width: 768px)");
   const [menuOpened, setMenuOpened] = createSignal(false);
   const entryRevert = useEntryPublishingRevert({
     entryID: () => props.entryID,
@@ -166,6 +171,33 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
     return "not-published";
   };
   const shown = () => !content.offline() && displayStatus();
+  const canManage = () => {
+    return (
+      content.canEntry(entry()?.collectionID || null, "publishing:publish") &&
+      publishingEnabled() &&
+      displayStatus() !== "error" &&
+      displayStatus() !== "loading" &&
+      !content.offline() &&
+      !content.syncing()
+    );
+  };
+  const showTip = () => {
+    const isGuide = entry()?.collectionID === currentWorkspace()?.exampleCollectionID;
+    const canPublish = canManage() && displayStatus() === "not-published" && !isGuide;
+
+    return md() && !menuOpened() && canPublish && tipStep() === "publish";
+  };
+  const tipActions = [
+    {
+      label: "Open the publishing menu",
+      icon: "i-lucide:chevrons-up-down",
+      onClick: () => {
+        closeTip("publish");
+        setMenuOpened(true);
+      }
+    },
+    { label: "Not now", icon: "i-lucide:x", onClick: () => skipStep("publish") }
+  ];
 
   const revalidateChannel = (channel = selectedChannel()) => {
     void revalidate(publishingPublicationsQuery.keyFor({ entryID: props.entryID }));
@@ -269,20 +301,12 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
     const groups: Array<PublishingMenuItem[]> = [];
     const changeOptions: MenuItem[] = [];
     const currentStatus = displayStatus();
-    const collectionID = entry()?.collectionID || null;
-    const canManage =
-      content.canEntry(collectionID, "publishing:publish") &&
-      publishingEnabled() &&
-      currentStatus !== "error" &&
-      currentStatus !== "loading" &&
-      !content.offline() &&
-      !content.syncing();
 
     if (version()) {
       groups.push([{ type: "header", label: "Assigned version" }, renderAssignedVersion]);
     }
 
-    if (canManage && currentStatus !== "published") {
+    if (canManage() && currentStatus !== "published") {
       changeOptions.push({
         disabled: mutationPending(),
         label: "Publish current",
@@ -329,7 +353,7 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
       }
     ]);
 
-    if (!canManage) return groups;
+    if (!canManage()) return groups;
 
     if (currentStatus === "published" || version()) {
       groups.push([
@@ -351,47 +375,58 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
     <>
       <Show when={shown()}>
         {(currentStatus) => (
-          <DropdownMenu
-            title="Publish"
-            cardProps={{ class: "w-52" }}
-            items={options()}
-            opened={menuOpened()}
-            setOpened={(opened) => {
-              setMenuOpened(opened);
+          <Tip
+            opened={showTip()}
+            title="Publishing"
+            icon="i-material-symbols:publish-rounded"
+            text="Publish this entry to the API and your sites. Keep editing without changing what readers see."
+            actions={tipActions}
+            onClose={() => closeTip("publish")}
+            placement="bottom-end"
+            class="w-full"
+          >
+            <DropdownMenu
+              title="Publish"
+              cardProps={{ class: "w-52" }}
+              items={options()}
+              opened={menuOpened()}
+              setOpened={(opened) => {
+                setMenuOpened(opened);
 
-              if (opened && publishingEnabled()) {
-                revalidateChannel();
-              }
-            }}
-            mobileSheetDragFromContent={false}
-            trigger={() => (
-              <Show
-                when={props.triggerVariant === "menu"}
-                fallback={
-                  <Button
-                    class="flex w-full min-w-0 items-center justify-start"
-                    variant="secondary"
-                    aria-label="Publishing status"
-                  >
-                    <PublishingStatusIcon status={currentStatus()} />
-                    <span class="min-w-0 flex-1 truncate px-1 text-start">
-                      {STATUS_LABELS[currentStatus()]}
-                    </span>
-                    <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
-                  </Button>
+                if (opened && publishingEnabled()) {
+                  revalidateChannel();
                 }
-              >
-                <button
-                  type="button"
-                  class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
-                  aria-label="Open publish menu"
+              }}
+              mobileSheetDragFromContent={false}
+              trigger={() => (
+                <Show
+                  when={props.triggerVariant === "menu"}
+                  fallback={
+                    <Button
+                      class="flex w-full min-w-0 items-center justify-start"
+                      variant="secondary"
+                      aria-label="Publishing status"
+                    >
+                      <PublishingStatusIcon status={currentStatus()} />
+                      <span class="min-w-0 flex-1 truncate px-1 text-start">
+                        {STATUS_LABELS[currentStatus()]}
+                      </span>
+                      <div class="i-lucide:chevrons-up-down ml-auto shrink-0 text-base-400" />
+                    </Button>
+                  }
                 >
-                  <PublishingStatusIcon status={currentStatus()} size="large" />
-                  <span class="min-w-0 flex-1 truncate">Publish</span>
-                </button>
-              </Show>
-            )}
-          />
+                  <button
+                    type="button"
+                    class="group relative flex min-h-7.5 w-full flex-1 select-none items-center gap-1 overflow-hidden rounded-lg pl-0.75 text-left font-medium outline-none @hover:bg-gradient-to-r @hover:from-base-500/10 @hover:to-transparent"
+                    aria-label="Open publish menu"
+                  >
+                    <PublishingStatusIcon status={currentStatus()} size="large" />
+                    <span class="min-w-0 flex-1 truncate">Publish</span>
+                  </button>
+                </Show>
+              )}
+            />
+          </Tip>
         )}
       </Show>
     </>

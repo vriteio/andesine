@@ -3,7 +3,7 @@ import { entryName } from "../content/name";
 import { commentContentType, commentThreadType } from "../entities/comments";
 import { id } from "../primitives/id";
 import * as z from "zod";
-import { authenticatedContract, baseContract } from "./base";
+import { authenticatedContract, baseContract, sessionContract } from "./base";
 import { pageInputType, paginationType } from "./schemas/pagination";
 
 const commentBodyType = z.object({
@@ -132,6 +132,18 @@ const commentsContract = baseContract.router({
     })
     .input(z.object({ id: id().describe("ID of the comment") }))
     .output(z.void()),
+  share: sessionContract
+    .route({ method: "POST", path: "/comments/{id}/share" })
+    .input(z.object({ id: id() }))
+    .output(commentThreadType),
+  applyProposal: sessionContract
+    .route({ method: "POST", path: "/comments/{id}/proposal/apply" })
+    .input(z.object({ id: id() }))
+    .output(commentThreadType),
+  dismissProposal: sessionContract
+    .route({ method: "POST", path: "/comments/{id}/proposal/dismiss" })
+    .input(z.object({ id: id() }))
+    .output(commentThreadType),
   resolve: authenticatedContract
     .route({
       summary: "Resolve or reopen a comment thread",

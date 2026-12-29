@@ -5,7 +5,7 @@ import { Comments } from "#backend/services/comments";
 import { Entries } from "#backend/services/entries";
 import { Publishing } from "#backend/services/publishing";
 import { Schema } from "#backend/services/schemas";
-import { type ExampleCollection, type ExampleEntry } from "#backend/lib/onboarding";
+import { type AgentNote, type ExampleCollection, type ExampleEntry } from "#backend/lib/onboarding";
 
 interface SeededCollection {
   id: string;
@@ -101,7 +101,13 @@ const seedEntries = async (context: SeedContext): Promise<void> => {
   }
 };
 
-/** Entries in a built-in, e.g. `.Agent` notes, first entry first. */
+const seedAgentNotes = async (context: SeedContext, notes: AgentNote[]): Promise<void> => {
+  for (const { path, mdx } of notes) {
+    const { entry } = await Entries.create({ auth: context.auth, path, mdx });
+
+    context.entryIDs.push(entry.id);
+  }
+};
 const seedBuiltInEntries = async (
   context: SeedContext,
   collectionPath: string,
@@ -118,5 +124,5 @@ const seedBuiltInEntries = async (
   }
 };
 
-export { seedBuiltInEntries, seedCollection, seedEntries };
+export { seedAgentNotes, seedBuiltInEntries, seedCollection, seedEntries };
 export type { SeedContext };

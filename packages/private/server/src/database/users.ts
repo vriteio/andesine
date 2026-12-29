@@ -15,6 +15,9 @@ import { timestamps } from "./shared";
 import { assets } from "./assets";
 import { workspaces } from "./workspaces";
 
+/** A member of every workspace; the address can't get mail, so nobody signs in. */
+const ASSISTANT_USER_ID = "5e6b1b0e-3f0a-4c57-9d3e-a7de00000001";
+
 const userThemeEnum = pgEnum("user_theme", themeType.enum);
 const users = pgTable(
   "users",
@@ -32,9 +35,10 @@ const users = pgTable(
       onDelete: "set null"
     }),
     theme: userThemeEnum("theme").notNull().default("auto"),
+    textSuggestions: boolean("text_suggestions").notNull().default(true),
     ...timestamps
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)]
 );
 
-export { userThemeEnum, users };
+export { ASSISTANT_USER_ID, userThemeEnum, users };

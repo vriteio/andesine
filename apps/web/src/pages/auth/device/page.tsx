@@ -1,14 +1,14 @@
-import { Button, Card, IconButton, OTPInput, Tooltip } from "@andesine/components";
+import { Button, IconButton, OTPInput, Tooltip } from "@andesine/components";
 import { Title } from "@solidjs/meta";
 import { createAsync, query, useSearchParams } from "@solidjs/router";
 import { createMutation } from "@tanstack/solid-query";
 import { createEffect, createSignal, on, onCleanup, Show, type Component } from "solid-js";
+import { IdentityCard } from "#web/components/identity-card";
 import { useNotify } from "#web/context/notifications";
 import { authClient, client } from "#web/lib/api";
 import { appendRedirectTo } from "#web/lib/navigation";
 import { toUserID } from "#web/lib/primitives";
 import { getRequestError, messages, normalizeUserCode, type DeviceRequestState } from "./state";
-import clsx from "clsx";
 
 const deviceSessionQuery = query(async () => {
   const result = await authClient.getSession();
@@ -135,33 +135,12 @@ const DevicePage: Component = () => {
               <div class="flex flex-col border-b border-base-200 pb-3">
                 Enter the code from the terminal to authorize CLI access to all resources on
                 account:
-                <Card
-                  color="soft"
-                  class={clsx(
-                    "mt-2 rounded-lg flex items-center gap-2 pt-1 pb-1.5 border-0 min-h-12",
-                    user().image ? "px-2" : "px-3"
-                  )}
-                >
-                  <Show when={user().image}>
-                    {(image) => (
-                      <img
-                        src={image()}
-                        alt={`${user().name || user().email} avatar`}
-                        class="h-8 w-8 shrink-0 rounded-md object-contain"
-                      />
-                    )}
-                  </Show>
-                  <div class="flex min-w-0 flex-col justify-center">
-                    <span class="text-sm leading-5 font-medium text-base-900 truncate">
-                      {user().name || user().email}
-                    </span>
-                    <Show when={user().name}>
-                      <span class="text-xs leading-none text-base-500 truncate">
-                        {user().email}
-                      </span>
-                    </Show>
-                  </div>
-                </Card>
+                <IdentityCard
+                  image={user().image}
+                  imageAlt={`${user().name || user().email} avatar`}
+                  title={user().name || user().email}
+                  description={user().name ? user().email : undefined}
+                />
               </div>
             )}
           </Show>
@@ -184,7 +163,7 @@ const DevicePage: Component = () => {
           <Show
             when={session()}
             fallback={
-              <Button link={signInLink()} size="medium" class="w-full mt-1">
+              <Button link={signInLink()} size="medium" class="w-full mt-1 text-center">
                 Sign in to continue
               </Button>
             }

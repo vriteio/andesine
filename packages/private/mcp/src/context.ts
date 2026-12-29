@@ -1,5 +1,7 @@
+import { MAX_BULK_ITEMS } from "@andesine/contracts/limits";
 import type { createClient } from "@andesine/sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import * as z from "zod";
 
 interface ToolContext {
   client: AndesineClient;
@@ -9,10 +11,13 @@ interface ToolContext {
   /** The connected client's name, known after initialization. */
   clientName: () => string;
   checkpoints: CheckpointStore;
+  notesHint: string;
 }
 /** Records which entries have a checkpoint version; claim is true only for the first edit. */
 interface CheckpointStore {
   claim: (entryID: string) => Promise<boolean>;
+  release: (entryID: string) => Promise<void>;
+  saved?: (entryID: string, versionID: string) => void;
 }
 interface APIError extends Error {
   code: unknown;
@@ -23,15 +28,21 @@ type AndesineClient = ReturnType<typeof createClient>;
 
 const COLLECTION_PAGE_SIZE = 100;
 const TRASH_PATH = "/.Trash";
+const targetsSchema = z
+  .array(z.string())
+  .min(1)
+  .max(MAX_BULK_ITEMS)
+  .describe("IDs or paths of the entries, or of the collections");
 
 const toolResult = (value: Record<string, unknown>): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
   structuredContent: value
 });
-/** API errors become tool results with the code, message, and hints, so agents can correct calls. */
-const toolError = (error: unknown): CallToolResult => {
-  // The SDK's `AndesineAPIError` and the web app's `ORPCError` both have `code` and `data`.
-  const apiError = error instanceof Error && "code" in error ? (error as APIError) : undefined;
+/** The SDK's `AndesineAPIError` and the web app's `ORPCError` both have `code` and `data`. */
+const isAPIError = (error: unknown): error is APIError => error instanceof Error && "code" in error;
+/** The code, message, and hints, so agents can correct calls. */
+const getErrorText = (error: unknown): string => {
+  const apiError = isAPIError(error) ? error : undefined;
   const data =
     apiError?.data && typeof apiError.data === "object"
       ? (apiError.data as Record<string, unknown>)
@@ -42,14 +53,17 @@ const toolError = (error: unknown): CallToolResult => {
     : error instanceof Error
       ? error.message
       : String(error);
-  const lines = [
+
+  return [
     message,
     ...(Array.isArray(hints) ? hints.map((hint) => `Hint: ${String(hint)}`) : []),
     ...(Object.keys(details).length ? [`Details: ${JSON.stringify(details)}`] : [])
-  ];
-
-  return { content: [{ type: "text", text: lines.join("\n") }], isError: true };
+  ].join("\n");
 };
+const toolError = (error: unknown): CallToolResult => ({
+  content: [{ type: "text", text: getErrorText(error) }],
+  isError: true
+});
 const runTool = <Input>(handler: (input: Input) => Promise<Record<string, unknown>>) => {
   return async (input: Input): Promise<CallToolResult> => {
     try {
@@ -109,6 +123,19 @@ const resolveCollectionID = async (context: ToolContext, collection: string): Pr
 
   throw new Error(`Collection ${collection} not found`);
 };
+/** Resolves all targets before a change, so a wrong one changes nothing. */
+const resolveTargets = async (
+  context: ToolContext,
+  kind: "entry" | "collection",
+  targets: string[]
+): Promise<string[]> => {
+  const resolve = kind === "entry" ? resolveEntryID : resolveCollectionID;
+  const ids = new Set<string>();
+
+  for (const target of targets) ids.add(await resolve(context, target));
+
+  return [...ids];
+};
 const entryURL = (context: ToolContext, entryID: string): string | undefined => {
   return context.workspaceID ? `${context.appURL}/${context.workspaceID}/${entryID}` : undefined;
 };
@@ -122,63 +149,83 @@ const createMemoryCheckpointStore = (): CheckpointStore => {
       entryIDs.add(entryID);
 
       return first;
+    },
+    release: async (entryID) => {
+      entryIDs.delete(entryID);
     }
   };
 };
 /**
  * Saves a version once per session and entry, before the first edit, so people can restore
- * the content from before an agent's changes. Skipped without the versions permission.
+ * the content from before an agent's changes. Skipped without the versions permission; other
+ * failures stop the edit.
  */
 const saveCheckpoint = async (context: ToolContext, entryID: string): Promise<void> => {
   if (!(await context.checkpoints.claim(entryID))) return;
 
-  await context.client.versions
-    .create({ entryID, name: `Before ${context.clientName()} edits`.slice(0, 100) })
-    .catch(() => undefined);
-};
-/** A trash item by /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
-const findTrashItem = async (
-  context: ToolContext,
-  target: string,
-  kind: "entry" | "collection",
-  byID = false
-) => {
-  const trashPath = target.startsWith(`${TRASH_PATH}/`);
-  const trashID = byID && /^(ent|coll)_/.test(target);
+  try {
+    const name = `Before ${context.clientName()} edits`.slice(0, 100);
+    const { id } = await context.client.versions.create({ entryID, name });
 
-  if (!trashPath && !trashID) return undefined;
+    context.checkpoints.saved?.(entryID, id);
+  } catch (error) {
+    await context.checkpoints.release(entryID);
 
-  // shortcut: lists the whole trash; use a lookup by ID or path when trashes get large.
-  const { data } = await context.client.trash.list({});
-  const matches = data.filter(({ id, path }) => {
-    return [id, `${TRASH_PATH}/${id}`, `${TRASH_PATH}${path}`].includes(target);
-  });
-  const [item] = matches;
+    if (error instanceof Error && "code" in error && error.code === "FORBIDDEN") return;
 
-  if (trashPath && !item) throw new Error(`${target} isn't in the trash`);
-
-  if (matches.length > 1) {
-    const ids = matches.map(({ id }) => `${TRASH_PATH}/${id}`).join(", ");
-
-    throw new Error(`Several trash items have this path; use one of ${ids}`);
+    throw error;
   }
+};
+/** Finds trash items for one tool call, with one list of the trash. */
+const createTrashFinder = ({ client }: Pick<ToolContext, "client">) => {
+  let trash: ReturnType<typeof client.trash.list> | undefined;
 
-  if (item && item.kind !== kind) throw new Error(`${target} is a ${item.kind}, not a ${kind}`);
+  /** By /.Trash path, or by bare ID when `byID`; deletes pass no `byID`, so a retry never purges. */
+  return async (target: string, kind: "entry" | "collection", byID = false) => {
+    const trashPath = target.startsWith(`${TRASH_PATH}/`);
+    const trashID = byID && /^(ent|coll)_/.test(target);
 
-  return item;
+    if (!trashPath && !trashID) return undefined;
+
+    // shortcut: lists the whole trash; use a lookup by ID or path when trashes get large.
+    trash ??= client.trash.list({});
+
+    const { data } = await trash;
+    const matches = data.filter(({ id, path }) => {
+      return [id, `${TRASH_PATH}/${id}`, `${TRASH_PATH}${path}`].includes(target);
+    });
+    const [item] = matches;
+
+    if (trashPath && !item) throw new Error(`${target} isn't in the trash`);
+
+    if (matches.length > 1) {
+      const ids = matches.map(({ id }) => `${TRASH_PATH}/${id}`).join(", ");
+
+      throw new Error(`Several trash items have this path; use one of ${ids}`);
+    }
+
+    if (item && item.kind !== kind) throw new Error(`${target} is a ${item.kind}, not a ${kind}`);
+
+    return item;
+  };
 };
 export {
   TRASH_PATH,
-  findTrashItem,
+  createTrashFinder,
   collectionTarget,
   createMemoryCheckpointStore,
   entrySelector,
   entryURL,
+  getErrorText,
+  isAPIError,
   resolveCollectionID,
   getMigrationSummary,
   resolveEntryID,
+  resolveTargets,
   runTool,
   saveCheckpoint,
-  toolError
+  targetsSchema,
+  toolError,
+  toolResult
 };
 export type { AndesineClient, CheckpointStore, ToolContext };

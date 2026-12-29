@@ -31,7 +31,11 @@ const RATE_LIMITS = {
   visitorWrites: { max: 60, window: 60 },
   visitorWritesPerShare: { max: 1000, window: 3600 },
   invitations: { max: 100, window: 3600 },
-  collaboration: { max: 30, window: 60 }
+  assistantConversation: { max: 20, window: 60 },
+  collaboration: { max: 30, window: 60 },
+  completion: { max: 120, window: 60 },
+  completionContext: { max: 30, window: 60 },
+  completionDaily: { max: 3000, window: 86_400 }
 } as const;
 // Only a last resort against abuse; monthly quotas limit normal use.
 const PLAN_RATE_LIMITS = {

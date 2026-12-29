@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.3
+
+- Ask AI shows only the sources that the answer cites, also while the answer streams.
+- Uses `@andesine/sdk` 0.20.0.
+
 ## 0.12.2
 
 - Uses `@andesine/sdk` 0.19.0 and `@andesine/converters` 0.12.1.

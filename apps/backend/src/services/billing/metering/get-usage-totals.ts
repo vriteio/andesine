@@ -10,25 +10,12 @@ import {
   loadUsageCounters,
   readUsageCounters,
   toUsageDate,
-  type UsageCounters
+  type UsageCounters,
+  type UsageTotals
 } from "#backend/lib/billing";
 import { toUUID } from "@andesine/contracts/primitives";
 import { db } from "#backend/lib/adapters";
 import { and, eq, gte, lte, sum } from "drizzle-orm";
-
-interface MeterTotal {
-  total: number;
-  /** The hard limit on Free, or the pool on Pro. */
-  limit: number;
-}
-
-interface UsageTotals {
-  apiCalls: MeterTotal;
-  aiCredits: MeterTotal;
-  /** In cents. */
-  spendingLimit: number | null;
-  resetDate: Date;
-}
 
 const loadCounters = async (
   workspaceUUID: string,
@@ -87,4 +74,3 @@ const getUsageTotals = async (input: {
 };
 
 export { getUsageTotals };
-export type { UsageTotals };

@@ -2,6 +2,7 @@ export * from "./button";
 export * from "./input";
 export * from "./spinner";
 export * from "./tooltip";
+export * from "./tip";
 export * from "./fragment";
 export * from "./otp-input";
 export * from "./card";

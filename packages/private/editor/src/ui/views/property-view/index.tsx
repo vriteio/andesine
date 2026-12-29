@@ -6,7 +6,8 @@ import {
   type NodeViewComponentProps,
   type UpdateAttributesOptions
 } from "#editor/lib";
-import { PropertyMenu, propertyTypeDetails, type PropertyAttrs } from "./menu";
+import { PropertyMenu, type PropertyAttrs } from "./menu";
+import { propertyTypeDetails } from "./property-types";
 import { PropertyValue } from "./value";
 import { isOptionalField } from "#editor/lib/optional-fields";
 import { InheritedSchemaFieldBadge } from "#editor/ui/inherited-schema-field-badge";

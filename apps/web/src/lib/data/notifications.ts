@@ -1,3 +1,4 @@
+import type { NotificationEmail } from "@andesine/contracts/entities";
 import { createMutation } from "@tanstack/solid-query";
 import { query, revalidate } from "@solidjs/router";
 import { client } from "#web/lib/api";
@@ -13,6 +14,11 @@ type MarkReadInput = Parameters<typeof client.notifications.markRead>[0];
 type NotificationPage = Awaited<ReturnType<typeof client.notifications.list>>;
 type InboxNotification = NotificationPage["data"][number];
 
+const EMAIL_OPTIONS = [
+  { value: "all", label: "Right away" },
+  { value: "daily", label: "Daily summary" },
+  { value: "off", label: "Off" }
+];
 // shortcut: the newest 50 only; add paging if people keep more in the inbox.
 const notificationsQuery = query(async (unread: boolean): Promise<NotificationPage | null> => {
   // Null when the inbox can't load, so it shows empty, not the app's error page.
@@ -65,13 +71,27 @@ const useMuteThreadMutation = () => {
     }
   }));
 };
+const useNotificationEmailMutation = () => {
+  const notify = useNotify();
+
+  return createMutation(() => ({
+    mutationFn: (email: NotificationEmail) => client.notifications.updateSettings({ email }),
+    onSuccess: () => revalidate(notificationSettingsQuery.key),
+    onError: (error) => {
+      console.error(error);
+      notify({ type: "error", text: "Failed to change the notification settings" });
+    }
+  }));
+};
 
 export {
+  EMAIL_OPTIONS,
   entryPeopleQuery,
   mutedThreadsQuery,
   notificationSettingsQuery,
   notificationsQuery,
   useMarkReadMutation,
-  useMuteThreadMutation
+  useMuteThreadMutation,
+  useNotificationEmailMutation
 };
 export type { InboxNotification };

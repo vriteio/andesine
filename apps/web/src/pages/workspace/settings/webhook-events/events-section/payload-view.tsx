@@ -17,7 +17,8 @@ const tokenColors: Record<string, string> = {
   value: "text-[var(--syntax-value)]",
   string: "text-[var(--syntax-string)]",
   literal: "text-[var(--syntax-literal)]",
-  punctuation: "text-[var(--syntax-punctuation)]"
+  punctuation: "text-[var(--syntax-punctuation)]",
+  separator: "text-[var(--syntax-punctuation)]"
 };
 
 const PayloadView: Component<PayloadViewProps> = (props) => {

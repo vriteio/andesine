@@ -1,5 +1,5 @@
 import type { ContentNode, PropertyType } from "@andesine/document";
-import type { Accessor, JSX } from "solid-js";
+import type { Accessor, Component, JSX } from "solid-js";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { Editor as EditorInstance, JSONContent } from "@tiptap/core";
 import type { IconPickerIcons, IconPickerSet, LinkInputEntry } from "@andesine/components";
@@ -244,6 +244,58 @@ interface EditorTemplates {
   load(id: string): Promise<JSONContent>;
   save(name: string, blocks: JSONContent[]): Promise<void>;
 }
+interface EditorGhostTextInput {
+  kind:
+    | "empty_entry"
+    | "section"
+    | "paragraph"
+    | "heading"
+    | "list_item"
+    | "table_cell"
+    | "field"
+    | "continue";
+  title: string;
+  /** In simple Markdown. */
+  before: string;
+  after: string;
+}
+interface EditorGhostTextOutline {
+  title: string;
+  headings: string[];
+}
+interface EditorPrompt {
+  text: string;
+  emptyEntryText?: string;
+  getBlockText(isNextItem: boolean): string | undefined;
+  getHint(isInList: boolean): string | undefined;
+  getTextEnd(isInList: boolean): string | undefined;
+  menuItem?: string;
+  onReplyShown(place: "block" | "hint"): void;
+  onShown(lineID: string): void;
+  onDismiss(): void;
+  onSkipOnboarding(): void;
+}
+/** Tab accepts all, Mod-ArrowRight a word, Escape dismisses. */
+interface EditorGhostText {
+  prepare(outline: EditorGhostTextOutline): Promise<void>;
+  complete(input: EditorGhostTextInput, signal: AbortSignal): AsyncIterable<string>;
+  track(
+    event: "shown" | "accepted" | "dismissed",
+    properties: Record<string, string | number>
+  ): void;
+  turnOff(): void;
+}
+interface EditorAssistantTarget {
+  selection?: string;
+  blockIDs: string[];
+}
+interface EditorAssistant {
+  name: string;
+  readonly opened: boolean;
+  open(target: EditorAssistantTarget): void;
+  close(): void;
+  prompt: Component;
+}
 interface EditorPerson {
   id: string;
   name: string;
@@ -251,6 +303,7 @@ interface EditorPerson {
   /** Only for members who can see it. */
   email?: string;
   guest?: boolean;
+  assistant?: boolean;
 }
 /** Workspace people, for mentions and people properties. */
 interface EditorPeople {
@@ -312,6 +365,29 @@ interface EditorComment {
   editable: boolean;
   /** Own, or any with the resolve permission. */
   deletable: boolean;
+  private?: boolean;
+  proposal?: EditorCommentProposal | null;
+}
+interface EditorCommentProposal {
+  state: "open" | "applying" | "applied" | "failed" | "dismissed";
+  error: string | null;
+  changes: EditorProposalChange[];
+}
+interface EditorProposalChange {
+  tool: string;
+  title: string;
+  detail: string | null;
+  item?: { id: string; path: string };
+  destination?: { id: string; path: string };
+  fields?: EditorProposalField[];
+  done: boolean;
+}
+interface EditorProposalField {
+  name: string;
+  type: string;
+  optional?: boolean;
+  state: "added" | "changed" | "removed" | "kept";
+  note: string | null;
 }
 interface EditorSuggestionPatch {
   /** The replaced blocks; empty for an insertion. */
@@ -343,6 +419,8 @@ interface EditorCommentThread {
   suggestion: EditorCommentSuggestion | null;
   /** Oldest first. */
   comments: EditorComment[];
+  /** The assistant also answers replies without a mention. */
+  followed?: boolean;
 }
 interface EditorCommentPlace {
   threadID: string;
@@ -393,6 +471,11 @@ interface EditorComments {
   update(commentID: string, content: string): Promise<unknown>;
   /** Deleting the first comment deletes the thread. */
   remove(commentID: string): Promise<unknown>;
+  share?(commentID: string): Promise<unknown>;
+  applyProposal?(comment: EditorComment): Promise<unknown>;
+  dismissProposal?(commentID: string): Promise<unknown>;
+  /** Reactive. */
+  isAnswering?(threadID: string): boolean;
   resolve(threadID: string): Promise<unknown>;
   reopen(threadID: string): Promise<unknown>;
   apply(threadID: string): Promise<unknown>;
@@ -431,6 +514,9 @@ interface EditorProps {
   images?: EditorImages;
   links?: EditorLinks;
   templates?: EditorTemplates;
+  ghostText?: EditorGhostText;
+  prompt?: EditorPrompt;
+  assistant?: EditorAssistant;
   people?: EditorPeople;
   icons?: EditorIcons;
   class?: string;
@@ -456,6 +542,7 @@ interface EditorProps {
   onProvider?(provider: EditorProvider): EditorCleanup;
   onProviderSetupError?(error: unknown, provider: EditorProvider): void;
   onEditor?(editor: EditorInstance): EditorCleanup;
+  onBlockAdd?(): void;
   onScrollContainer?(container: HTMLElement | null): void;
   validateTitle?(title: string): string | undefined;
   initialTitle?: string;
@@ -481,6 +568,9 @@ export type {
   EditorCommentInput,
   EditorCommentDraft,
   EditorCommentPlace,
+  EditorCommentProposal,
+  EditorProposalChange,
+  EditorProposalField,
   EditorComments,
   EditorCommentSuggestion,
   EditorCommentsPanel,
@@ -498,6 +588,12 @@ export type {
   EditorLinks,
   EditorTemplate,
   EditorTemplates,
+  EditorAssistant,
+  EditorAssistantTarget,
+  EditorPrompt,
+  EditorGhostText,
+  EditorGhostTextInput,
+  EditorGhostTextOutline,
   EditorPeople,
   EditorPerson,
   EditorCleanup,

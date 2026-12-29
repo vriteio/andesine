@@ -386,7 +386,7 @@ export interface paths {
     put?: never;
     /**
      * Restore from the trash
-     * @description Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number.
+     * @description Restores items, with what was deleted with them, to their old parent. When the parent is gone, they go to the top level; a name in use gets a number. When the schema changed since the delete, a restore can start a schema migration, which needs confirmedDataLoss.
      *
      *     Required API key permissions: entries, collections. Write permissions also grant read access for the same resource.
      */
@@ -1476,7 +1476,7 @@ export interface paths {
     put?: never;
     /**
      * Ask AI about current content
-     * @description Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
+     * @description Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
      *
      *     Required API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.
      */
@@ -1498,7 +1498,7 @@ export interface paths {
     put?: never;
     /**
      * Ask AI about published content
-     * @description Returns a complete answer with numbered sources. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
+     * @description Returns a complete answer with the numbered sources that it cites. Requires explicit ai-answers permission in addition to content read permissions. Accepts up to 1,000 question characters, 10 history messages of up to 4,000 characters each, and 20 property filters. Uses 10 AI credits and the Ask AI rate limit. Use a secret key on your server, or a publishable key for published content.
      *
      *     Required API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.
      */
@@ -1520,7 +1520,7 @@ export interface paths {
     put?: never;
     /**
      * Stream an AI answer about current content
-     * @description Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
+     * @description Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
      *
      *     Required API key permissions: ai-answers, read:entries, read:collections. Write permissions also grant read access for the same resource.
      */
@@ -1542,7 +1542,7 @@ export interface paths {
     put?: never;
     /**
      * Stream an AI answer about published content
-     * @description Emits sources, textDelta, and completed events over SSE. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
+     * @description Emits sources, textDelta, and completed events over SSE. The sources event has all sources that the answer can use, and the completed event only those that it cites. Uses the same inputs, permissions, AI credits, and rate limit as complete answers. Stream errors use SSE error frames. Never reconnect automatically.
      *
      *     Required API key permissions: ai-answers, read:publishing. Write permissions also grant read access for the same resource.
      */
@@ -3909,6 +3909,11 @@ export interface components {
           scopes?: string[];
           /** @description Workspace that an MCP client's access token is for */
           workspaceID?: string;
+          /** @description Workspaces of an MCP client's access token that is for more than one */
+          workspaces?: {
+            id: string;
+            name: string;
+          }[];
           /** @description The OAuth client of the access token, with the name it registered */
           client?: {
             id: string;
@@ -3930,6 +3935,15 @@ export interface components {
       exampleCollectionID?: string;
       /** @description Whether the workspace waits for the welcome page to add its first content */
       onboardingPending: boolean;
+      /** @description The workspace's assistant, Ande */
+      assistant: {
+        /** @description Membership that writes the assistant's comments */
+        memberID: string;
+        /** @description Whether the instance has a model for the assistant */
+        configured: boolean;
+        /** @description Whether members can ask the assistant */
+        enabled: boolean;
+      };
       /** @description Permissions granted to the current member */
       permissions: components["schemas"]["Permission"][];
       /** @description Whether the current member has the system admin role */
@@ -4483,8 +4497,61 @@ export interface components {
         /** @description Name of the visitor, or null for an anonymous visitor */
         name: string | null;
       } | null;
+      /** @description Member that asked the assistant, Ande, for the comment, or null for other comments */
+      onBehalfOfID: string | null;
+      /** @description Whether only you can see the comment */
+      private: boolean;
       /** @description Text of the comment */
       content: string;
+      /** @description Changes that the assistant proposes and a member can apply, or null for none */
+      proposal: {
+        /**
+         * @description open: waits for a person; failed: stopped at the first change that isn't done
+         * @enum {string}
+         */
+        state: "open" | "applying" | "applied" | "failed" | "dismissed";
+        /** @description Why a failed proposal stopped, or null */
+        error: string | null;
+        /** @description Changes in the order they apply */
+        changes: {
+          /** @description MCP tool that makes the change */
+          tool: string;
+          /** @description The change in words */
+          title: string;
+          /** @description Content or effects of the change */
+          detail: string | null;
+          /** @description Existing entry or collection that changes */
+          item?: {
+            id: string;
+            /** @description Path of the item, as in the title */
+            path: string;
+          };
+          /** @description Collection that the item moves to */
+          destination?: {
+            id: string;
+            /** @description Path of the collection, as in the title */
+            path: string;
+          };
+          /** @description Fields of a new schema, compared with the current ones */
+          fields?: {
+            /** @description Name of the field */
+            name: string;
+            /** @description Type of the property, or fragment */
+            type: string;
+            /** @description Whether entries can leave out the field */
+            optional?: boolean;
+            /**
+             * @description What happens to the field
+             * @enum {string}
+             */
+            state: "added" | "changed" | "removed" | "kept";
+            /** @description What changes in the field, one change per line, or null */
+            note: string | null;
+          }[];
+          /** @description Whether the change is applied */
+          done: boolean;
+        }[];
+      } | null;
       /** @description Memberships mentioned in the comment, from its @[ms_...] mentions */
       mentionIDs: string[];
       /** @description Time when the comment was created */
@@ -11031,6 +11098,11 @@ export interface operations {
         "application/json": {
           /** @description IDs of trash items; children of a selected collection come with it */
           ids: string[];
+          /**
+           * @description Confirmation that a schema migration caused by the restore can remove content
+           * @default false
+           */
+          confirmedDataLoss?: boolean;
         };
       };
     };
@@ -29806,6 +29878,8 @@ export interface operations {
               createdAt: string;
               /** @description Visitors who opened the share */
               visitors: number;
+              /** @description Doesn't work, as the workspace turned off shares of its kind */
+              paused: boolean;
             }[];
           };
         };
@@ -30390,6 +30464,8 @@ export interface operations {
                 createdAt: string;
                 /** @description Visitors who opened the share */
                 visitors: number;
+                /** @description Doesn't work, as the workspace turned off shares of its kind */
+                paused: boolean;
               }[];
             }[];
             pagination: components["schemas"]["Pagination"];

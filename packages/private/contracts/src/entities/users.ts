@@ -11,7 +11,8 @@ const userType = z.object({
   createdAt: z.iso.datetime().describe("The creation date of the user record"),
   updatedAt: z.iso.datetime().describe("The date of the last update of the user record"),
   currentWorkspaceID: id().optional().describe("ID of the user's latest active workspace"),
-  theme: themeType
+  theme: themeType,
+  textSuggestions: z.boolean().describe("Whether the user sees text suggestions while writing")
 });
 const userProfileType = userType.pick({
   id: true,

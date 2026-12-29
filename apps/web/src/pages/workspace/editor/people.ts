@@ -1,24 +1,31 @@
 import type { EditorPeople, EditorPerson } from "@andesine/editor";
 import { createAsync } from "@solidjs/router";
 import { type Accessor, createMemo } from "solid-js";
-import { membershipsQuery } from "#web/lib/data/people";
+import { useWorkspace } from "#web/context/workspace";
+import { ASSISTANT_PROFILE, membershipsQuery } from "#web/lib/data/people";
 
-/** All members' names; `list` limits who can be picked, else active members. */
 const createEditorPeople = (list?: Accessor<EditorPerson[]>): EditorPeople => {
+  const { canAskAssistant, currentWorkspace } = useWorkspace();
   const members = createAsync(async () => membershipsQuery().catch(() => []), {
     initialValue: []
   });
+  const assistant = (): EditorPerson[] => {
+    const id = currentWorkspace()?.assistant.memberID;
+
+    return id ? [{ id, ...ASSISTANT_PROFILE, assistant: true }] : [];
+  };
   const people = createMemo(() => {
-    return new Map(
-      members.latest.map(({ id, kind, profile }) => {
+    return new Map<string, EditorPerson>([
+      ...assistant().map((person) => [person.id, person] as const),
+      ...members.latest.map(({ id, kind, profile }) => {
         const name = profile.name || profile.email || "Member";
 
         return [
           id,
           { id, name, image: profile.image, email: profile.email, guest: kind === "guest" }
-        ];
+        ] as const;
       })
-    );
+    ]);
   });
 
   const active = () => {
@@ -27,7 +34,9 @@ const createEditorPeople = (list?: Accessor<EditorPerson[]>): EditorPeople => {
       .map(({ id }) => people().get(id)!);
   };
 
-  return { list: list ?? active, get: (id) => people().get(id) };
+  const mentionable = () => [...(canAskAssistant() ? assistant() : []), ...(list?.() ?? [])];
+
+  return { list: list ? mentionable : active, get: (id) => people().get(id) };
 };
 
 export { createEditorPeople };

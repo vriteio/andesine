@@ -98,3 +98,4 @@ const getSections = (blocks: ContentBlock[], sections: string[]): ContentBlock[]
 };
 
 export { getHeadings, getSections };
+export type { ContentBlock };

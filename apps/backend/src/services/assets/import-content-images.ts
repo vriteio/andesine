@@ -42,6 +42,14 @@ const importContentImages = withAuthorization<
   const assetIDs = new Map<string, string>();
   const deadline = Date.now() + READY_TIMEOUT_MS;
 
+  // An address could carry workspace content out.
+  if (auth.type === "assistant") {
+    throw new ORPCError("FORBIDDEN", {
+      message: "The assistant can't import images by URL",
+      data: { hints: ["Write the content without images by URL, and tell the member."] }
+    });
+  }
+
   for (const url of new Set(input.urls)) {
     const result = await importAssetURL({
       auth,

@@ -1,4 +1,4 @@
-import { memberships, roles, users } from "@andesine/server/database";
+import { isPersonMembership, memberships, roles, users } from "@andesine/server/database";
 import { DEFAULT_PAGE_SIZE } from "@andesine/contracts/limits";
 import { toPage, type Page, type PageInput } from "#backend/lib/api/pagination";
 import { toUUID } from "@andesine/contracts/primitives";
@@ -24,6 +24,7 @@ const listMembersOperation = async (
     .where(
       and(
         eq(memberships.workspaceID, toUUID(input.workspaceID)),
+        isPersonMembership,
         input.cursor ? gt(memberships.id, toUUID(input.cursor)) : undefined
       )
     )

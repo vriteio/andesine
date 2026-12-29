@@ -18,6 +18,7 @@ const subscribeToWorkspaceEvents: SubscribeToEvent<{
 
 export { subscribeToWorkspaceEvents };
 
+export * from "./assistant";
 export * from "./entries";
 export * from "./groups";
 export * from "./collections";

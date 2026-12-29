@@ -1,8 +1,9 @@
 import { CODE_SPAN_PATTERN, MENTION_PATTERN } from "@andesine/document";
-import { memberships } from "@andesine/server/database";
+import { type CommentThread } from "@andesine/contracts/entities";
+import { type DatabaseClient, memberships } from "@andesine/server/database";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
-import { toMembershipUUIDs } from "#backend/lib/content";
+import { loadMemberNames, toMembershipUUIDs } from "#backend/lib/content";
 import { type SessionData } from "#backend/lib/policy";
 
 const MAX_MENTIONS = 50;
@@ -34,4 +35,17 @@ const prepareCommentMentions = async (
   return { content, mentionIDs: rows.map(({ id }) => id) };
 };
 
-export { prepareCommentMentions };
+const loadThreadNames = (
+  database: DatabaseClient,
+  workspaceID: string,
+  { comments }: CommentThread
+): Promise<Map<string, string>> => {
+  const memberIDs = comments.flatMap(({ authorID, mentionIDs }) => [
+    ...(authorID ? [authorID] : []),
+    ...mentionIDs
+  ]);
+
+  return loadMemberNames(database, workspaceID, memberIDs);
+};
+
+export { loadThreadNames, prepareCommentMentions };

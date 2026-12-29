@@ -53,7 +53,9 @@ const updateMember = withAuthorization<UpdateMemberInput, undefined, UpdateMembe
       .where(and(eq(memberships.id, memberID), eq(memberships.workspaceID, workspaceID)))
       .for("update");
 
-    if (!membership) throw new ORPCError("NOT_FOUND", { message: "Membership not found" });
+    if (!membership || membership.kind === "assistant") {
+      throw new ORPCError("NOT_FOUND", { message: "Membership not found" });
+    }
 
     const [existingRole] = await tx
       .select()

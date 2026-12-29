@@ -99,6 +99,32 @@ const configSchema = billingConfigSchema.safeExtend({
   // Passkeys (WebAuthn)
   PASSKEY_RP_ID: z.string().optional().describe("WebAuthn Relying Party ID"),
   PASSKEY_ORIGIN: z.string().optional().describe("WebAuthn expected origin"),
+  ASSISTANT_MODEL: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Model of the assistant, with tool calling; defaults to SEARCH_ASK_MODEL"),
+  ASSISTANT_REASONING_EFFORT: z
+    .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"])
+    .default("high")
+    .describe("Reasoning effort of the assistant"),
+  ASSISTANT_CONTEXT_TOKENS: z.coerce
+    .number()
+    .int()
+    .min(32_000)
+    .default(128_000)
+    .describe("Context size of the assistant's model; long conversations are summarized at half"),
+  ASSISTANT_COMPLETION_MODEL: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Fast model for text suggestions while writing; defaults to ASSISTANT_MODEL"),
+  ASSISTANT_COMPLETION_REASONING_EFFORT: z
+    .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"])
+    .default("none")
+    .describe("Reasoning effort of text suggestions"),
   OPENAI_APPS_CHALLENGE: z
     .string()
     .optional()

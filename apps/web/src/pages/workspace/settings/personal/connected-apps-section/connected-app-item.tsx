@@ -15,6 +15,7 @@ interface ConnectedAppItemProps {
   name: string;
   type: "cli" | "mcp";
   workspaces: Array<{ id: string; name: string }>;
+  allWorkspaces: boolean;
   scopes: string[];
   connectedAt: string;
   lastUsedAt: string | null;
@@ -28,7 +29,8 @@ const ConnectedAppItem: Component<ConnectedAppItemProps> = (props) => {
   const access = () => {
     if (props.type === "cli") return "All workspaces";
 
-    const workspaces = props.workspaces.map(({ name }) => name).join(", ") || "No workspaces";
+    const names = props.workspaces.map(({ name }) => name).join(", ") || "No workspaces";
+    const workspaces = props.allWorkspaces ? "All workspaces" : names;
     const readOnly = !props.scopes.includes("andesine:write");
 
     return readOnly ? `${workspaces} (read only)` : workspaces;

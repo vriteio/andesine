@@ -1,6 +1,7 @@
 import { entryVersionProperties } from "./version-properties";
 import { assetStorageDeletions, assetUploads } from "./asset-uploads";
 import { assetAnalyses, assetFiles, assets, entryAssets, entryVersionAssets } from "./assets";
+import { assistantConversations, assistantMessages, assistantPrompts } from "./assistant";
 import { accounts, passkeys, sessions, verifications } from "./auth";
 import * as oauth from "./oauth";
 import { collections } from "./collections";
@@ -68,6 +69,9 @@ const schema = {
   users,
   sessions,
   accounts,
+  assistantConversations,
+  assistantMessages,
+  assistantPrompts,
   verifications,
   passkeys,
   workspaces,

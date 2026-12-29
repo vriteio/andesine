@@ -1,6 +1,6 @@
 import { loadAccessibleContentPaths } from "#backend/lib/content";
 import { type AskInput, type AskSource } from "@andesine/server/search";
-import { withAuthorization } from "#backend/lib/policy";
+import { getUserAuthorization, withAuthorization } from "#backend/lib/policy";
 import {
   createDocumentAuthorizer,
   createGuestDocumentMapper,
@@ -27,6 +27,7 @@ const prepareCurrentAnswer = withAuthorization<AskInput, undefined, PreparedAnsw
       authorizeDocuments: createDocumentAuthorizer(authorization, database, workspaceID),
       mapDocument: authorization.guest ? createGuestDocumentMapper(paths) : undefined,
       query: input.question,
+      userID: getUserAuthorization(auth)?.userID || undefined,
       scope: "current",
       workspaceID: auth.workspaceID,
       allowedCollectionIDs: getSearchCollectionIDs(authorization, scopeID)

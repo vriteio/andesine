@@ -1,12 +1,14 @@
 import { getAvailableContentName } from "#web/lib/validation/content-name";
 import { type Collection, client } from "#web/lib/api";
 import { fromUUID, generateUUID } from "#web/lib/primitives";
+import { createSignal } from "solid-js";
 import { type WorkspaceContentOperationsInput } from "./types";
 import { createCollectionQueries } from "./collection-queries";
 
 const createCollectionOperations = (input: WorkspaceContentOperationsInput) => {
   const { collectionsCollection, entriesCollection } = input;
   const pendingCreates = new Map<string, Promise<unknown>>();
+  const [lastCreatedID, setLastCreatedID] = createSignal<string>();
   const queries = createCollectionQueries(input);
   const {
     getCollection,
@@ -75,6 +77,7 @@ const createCollectionOperations = (input: WorkspaceContentOperationsInput) => {
     };
 
     applyCollectionCreate(collection);
+    setLastCreatedID(id);
 
     const createRequest = client.collections
       .create({
@@ -332,6 +335,7 @@ const createCollectionOperations = (input: WorkspaceContentOperationsInput) => {
     applyCollectionUpdate,
     applyCollectionDelete,
     createCollection,
+    lastCreatedID,
     updateCollection,
     setCollectionRestricted,
     applyCollectionMove,

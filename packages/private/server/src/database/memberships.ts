@@ -1,4 +1,5 @@
 import { membershipKindType, notificationEmailType } from "@andesine/contracts/entities";
+import { ne } from "drizzle-orm";
 import {
   boolean,
   foreignKey,
@@ -15,7 +16,10 @@ import { timestamps } from "./shared";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
-const membershipKindEnum = pgEnum("membership_kind", membershipKindType.enum);
+const membershipKindEnum = pgEnum("membership_kind", {
+  ...membershipKindType.enum,
+  assistant: "assistant"
+} as const);
 const notificationEmailEnum = pgEnum("notification_email", notificationEmailType.enum);
 
 const memberships = pgTable(
@@ -55,4 +59,6 @@ const memberships = pgTable(
   ]
 );
 
-export { membershipKindEnum, memberships, notificationEmailEnum };
+const isPersonMembership = ne(memberships.kind, "assistant");
+
+export { isPersonMembership, membershipKindEnum, memberships, notificationEmailEnum };

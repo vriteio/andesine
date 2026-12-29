@@ -31,12 +31,57 @@ const commentSuggestionType = z.object({
     .optional()
     .describe("Suggested entry title; its blocks are empty")
 });
+const commentProposalFieldType = z.object({
+  name: z.string().describe("Name of the field"),
+  type: z.string().describe("Type of the property, or fragment"),
+  optional: z.boolean().optional().describe("Whether entries can leave out the field"),
+  state: z.enum(["added", "changed", "removed", "kept"]).describe("What happens to the field"),
+  note: z.string().nullable().describe("What changes in the field, one change per line, or null")
+});
+const commentProposalType = z.object({
+  state: z
+    .enum(["open", "applying", "applied", "failed", "dismissed"])
+    .describe("open: waits for a person; failed: stopped at the first change that isn't done"),
+  error: z.string().nullable().describe("Why a failed proposal stopped, or null"),
+  changes: z
+    .array(
+      z.object({
+        tool: z.string().describe("MCP tool that makes the change"),
+        title: z.string().describe("The change in words"),
+        detail: z.string().nullable().describe("Content or effects of the change"),
+        item: z
+          .object({ id: id(), path: z.string().describe("Path of the item, as in the title") })
+          .optional()
+          .describe("Existing entry or collection that changes"),
+        destination: z
+          .object({
+            id: id(),
+            path: z.string().describe("Path of the collection, as in the title")
+          })
+          .optional()
+          .describe("Collection that the item moves to"),
+        fields: z
+          .array(commentProposalFieldType)
+          .optional()
+          .describe("Fields of a new schema, compared with the current ones"),
+        done: z.boolean().describe("Whether the change is applied")
+      })
+    )
+    .describe("Changes in the order they apply")
+});
 const commentType = z.object({
   id: id().describe("ID of the comment"),
   threadID: id().describe("ID of the comment thread"),
   authorID: id().nullable().describe("Membership that wrote the comment, or null when removed"),
   visitor: visitorType.nullable().describe("Visitor that wrote the comment, or null for members"),
+  onBehalfOfID: id()
+    .nullable()
+    .describe("Member that asked the assistant, Ande, for the comment, or null for other comments"),
+  private: z.boolean().describe("Whether only you can see the comment"),
   content: z.string().describe("Text of the comment"),
+  proposal: commentProposalType
+    .nullable()
+    .describe("Changes that the assistant proposes and a member can apply, or null for none"),
   mentionIDs: z
     .array(id())
     .describe("Memberships mentioned in the comment, from its @[ms_...] mentions"),
@@ -68,14 +113,23 @@ const commentThreadType = z.object({
 type CommentAnchor = z.infer<typeof commentAnchorType>;
 type CommentAnchorStatus = z.infer<typeof commentAnchorStatusType>;
 type Comment = z.infer<typeof commentType>;
+type CommentProposal = z.infer<typeof commentProposalType>;
 type CommentSuggestion = z.infer<typeof commentSuggestionType>;
 type CommentThread = z.infer<typeof commentThreadType>;
 export {
   commentAnchorStatusType,
   commentAnchorType,
   commentContentType,
+  commentProposalType,
   commentSuggestionType,
   commentThreadType,
   commentType
 };
-export type { Comment, CommentAnchor, CommentAnchorStatus, CommentSuggestion, CommentThread };
+export type {
+  Comment,
+  CommentAnchor,
+  CommentAnchorStatus,
+  CommentProposal,
+  CommentSuggestion,
+  CommentThread
+};

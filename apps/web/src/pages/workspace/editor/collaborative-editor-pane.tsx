@@ -8,8 +8,11 @@ import { setReadOnlySnapshot } from "#web/context/workspace/y-indexeddb";
 import { IconButton } from "@andesine/components";
 import {
   Editor,
+  type EditorAssistant,
   type EditorComments,
+  type EditorGhostText,
   type EditorPeople,
+  type EditorPrompt,
   type EditorSuggesting,
   type EditorInstance,
   type EditorMode,
@@ -27,6 +30,7 @@ import {
   Show
 } from "solid-js";
 import { useNotify } from "#web/context/notifications";
+import { useWorkspace } from "#web/context/workspace";
 import { config } from "#web/lib/api";
 import { createElementViews } from "#web/components/extensions/element-views";
 import { createBlockActions } from "#web/components/extensions/block-actions";
@@ -47,6 +51,9 @@ interface CollaborativeEditorPaneProps {
   editable: boolean;
   comments?: EditorComments;
   suggesting?: EditorSuggesting;
+  ghostText?: EditorGhostText;
+  prompt?: EditorPrompt;
+  assistant?: EditorAssistant;
   people?: EditorPeople;
   emptyTitle: string;
   emptyDescription: string;
@@ -61,6 +68,7 @@ interface CollaborativeEditorPaneProps {
   workspaceID: string;
   onBack(): void;
   onEditor?(editor: EditorInstance): (() => void) | void;
+  onBlockAdd?(): void;
   onLoadStateChange?(state: DocumentLoadState): void;
   validateTitle?(title: string, documentID: string): string | undefined;
   initialTitle?: string;
@@ -77,6 +85,7 @@ const ELEMENT_VIEWS_SETTLE_TIME = 50;
 const LOCAL_SKELETON_DELAY = 100;
 const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props) => {
   const notify = useNotify();
+  const { content } = useWorkspace();
   const [viewsRenderedFor, setViewsRenderedFor] = createSignal<string | null>(null);
   // A skeleton already shows while the document is unknown, e.g. on page load, so it continues.
   const [skeletonDelayPassed, setSkeletonDelayPassed] = createSignal(!props.availableDocumentID);
@@ -103,7 +112,10 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
 
     return getCollaborationStatus(state);
   };
-  const collaborationUser = () => getCollaborationUser(props.user);
+  // The editor builds again when it changes, which a reload of the sessions must not cause.
+  const collaborationUser = createMemo(() => getCollaborationUser(props.user), undefined, {
+    equals: (previous, next) => previous.name === next.name && previous.color === next.color
+  });
   const editable = () => {
     const state = documentLoadState();
     const schemaConnected = state.connection === "connected" && state.authenticated;
@@ -299,11 +311,22 @@ const CollaborativeEditorPane: Component<CollaborativeEditorPaneProps> = (props)
                   blockActions={extensionActions?.blockActions}
                   comments={props.comments}
                   suggesting={props.suggesting}
+                  ghostText={props.ghostText}
+                  prompt={props.prompt}
+                  onBlockAdd={props.onBlockAdd}
+                  assistant={props.assistant}
                   people={props.people}
                   staticTitle={props.staticTitle}
                   notify={(type, text) => notify({ type, text })}
                   collaborationUser={collaborationUser()}
-                  beforeProviderAttach={beforeProviderAttach}
+                  beforeProviderAttach={async (provider) => {
+                    const setup = await beforeProviderAttach(provider);
+
+                    // The server refuses connections to entries it doesn't have yet.
+                    await content.entries.whenCreated({ entryID: documentID });
+
+                    return setup;
+                  }}
                   onProvider={handleProvider}
                   onProviderSetupError={(error) => {
                     if (!(error instanceof LocalSnapshotError)) {

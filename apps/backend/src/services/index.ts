@@ -1,3 +1,4 @@
+export * from "./assistant";
 export * from "./assets";
 export * from "./auth";
 export * from "./collections";

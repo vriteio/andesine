@@ -2,13 +2,13 @@ import { workspaces } from "@andesine/server/database";
 import { type WorkspaceTemplate } from "@andesine/contracts/entities";
 import { toUUID } from "@andesine/contracts/primitives";
 import { ORPCError } from "@orpc/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "#backend/lib/adapters";
 import { config } from "#backend/lib/config";
 import { enqueueCurrentEntrySync } from "#backend/lib/queue";
 import {
-  AGENT_NOTES_PATH,
-  createAgentNotes,
+  AGENT_NOTES,
+  PAGES_EXTENSION_NAME,
   TEMPLATE_SEEDS,
   TEMPLATES_PATH,
   workspaceTemplates
@@ -16,14 +16,18 @@ import {
 import { getUserAuthorization, isAdminAuthorization, type SessionData } from "#backend/lib/policy";
 import { Extensions } from "#backend/services/extensions";
 import { Memberships } from "#backend/services/memberships";
-import { seedBuiltInEntries, seedCollection, seedEntries, type SeedContext } from "./seed";
+import {
+  seedAgentNotes,
+  seedBuiltInEntries,
+  seedCollection,
+  seedEntries,
+  type SeedContext
+} from "./seed";
 
 interface ApplyWorkspaceTemplateInput {
   auth: SessionData;
   template: WorkspaceTemplate;
 }
-
-const PAGES_EXTENSION_NAME = "andesine/pages";
 
 const setOnboardingPending = async (
   workspaceID: string,
@@ -72,7 +76,7 @@ const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
 
     // Before the template's entries, so the last entry created is still the template's first.
     await seedBuiltInEntries(context, TEMPLATES_PATH, TEMPLATE_SEEDS[input.template]);
-    await seedBuiltInEntries(context, AGENT_NOTES_PATH, createAgentNotes(input.template));
+    await seedAgentNotes(context, AGENT_NOTES);
     await seedEntries(context);
   } catch (error) {
     // shortcut: content added before the failure stays, so a retry can duplicate it; clean up if failures show up.
@@ -89,7 +93,12 @@ const applyWorkspaceTemplate = async (input: ApplyWorkspaceTemplateInput) => {
   await Memberships.setCurrentEntry({ auth, entryID });
   await db
     .update(workspaces)
-    .set({ exampleCollectionID: toUUID(collectionID) })
+    .set({
+      exampleCollectionID: toUUID(collectionID),
+      template: input.template,
+      // The database's clock, as for the entries' dates.
+      templateAppliedAt: sql`now()`
+    })
     .where(eq(workspaces.id, toUUID(auth.workspaceID)));
   await enqueueCurrentEntrySync({ workspaceID: auth.workspaceID, entryIDs: context.entryIDs });
 

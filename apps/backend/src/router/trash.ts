@@ -19,7 +19,7 @@ const trashRouter = api.trash.router({
   restore: handlers.restore.handler(async ({ context, input }) => {
     const { workspaceID } = context.auth;
     const memberID = getUserAuthorization(context.auth)?.memberID;
-    const restored = await Trash.restore({ auth: context.auth, ids: input.ids });
+    const restored = await Trash.restore({ auth: context.auth, ...input });
     const entryIDs = restored.entries.map(({ id }) => id);
 
     for (const collection of restored.collections) {
