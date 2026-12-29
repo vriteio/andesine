@@ -1,7 +1,7 @@
 {
   "name": "andesine",
   "displayName": "Andesine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Search, read, write, and publish Andesine workspace content from Cursor",
   "author": { "name": "Andesine" },
   "homepage": "https://andesine.app",

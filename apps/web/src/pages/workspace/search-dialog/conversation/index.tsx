@@ -28,7 +28,7 @@ import { setRevealedCollection } from "../../side-panel/explorer/explorer-view";
 import { useOpenPage } from "../commands/use-open-page";
 import { removeCitations } from "./citations";
 import { MESSAGE_ACTIONS_CLASS, Result, splitReplies } from "./result";
-import { getTurns, type Turn } from "./turns";
+import { createPendingTurn, getTurns, type Turn } from "./turns";
 import { useItemLinks } from "./use-item-links";
 import { useSendRequest } from "./use-send-request";
 
@@ -84,10 +84,11 @@ const ConversationTitle: Component = () => {
   const conversations = createAsync(() => conversationsQuery(workspaceID()), { initialValue: [] });
   const title = () => {
     const [first] = conversation.messages();
+    const request = first?.content ?? conversation.pending();
 
     return (
       conversations.latest.find(({ id }) => id === first?.conversationID)?.title ??
-      (first && toPlainPrompt(first.content)) ??
+      (request && toPlainPrompt(request)) ??
       "New conversation"
     );
   };
@@ -264,7 +265,12 @@ const Conversation: Component<ConversationProps> = (props) => {
   const palette = usePalette();
   const conversation = useConversation();
   const { currentEntryID } = useWorkspace();
-  const turns = createMemo(() => getTurns(conversation.messages()));
+  const turns = createMemo(() => {
+    const messages = conversation.messages();
+    const pending = conversation.pending();
+
+    return pending && !messages.length ? [createPendingTurn(pending)] : getTurns(messages);
+  });
   // IDs keep the state of each turn while its answer changes.
   const turnIDs = createMemo(() => turns().map(({ id }) => id));
   const openItem = (path: string) => {

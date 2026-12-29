@@ -1,6 +1,6 @@
 {
   "name": "andesine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Search, read, write, and publish Andesine workspace content from Claude Code",
   "author": {
     "name": "Andesine"

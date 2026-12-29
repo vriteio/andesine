@@ -1,24 +1,29 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { rankBetweenNeighbors } from "@andesine/contracts/primitives";
 import * as z from "zod";
 import {
+  assertOnePlace,
   collectionTarget,
   createTrashFinder,
+  entrySelector,
   entryURL,
   getErrorText,
   getMigrationSummary,
+  MDX_HINT,
+  PAGE_SIZE,
   resolveCollectionID,
   resolveEntryID,
   resolveTargets,
   runTool,
   saveCheckpoint,
   targetsSchema,
+  type MovePlace,
   type ToolContext
 } from "../context";
 
-interface MoveInput {
+interface MoveInput extends MovePlace {
   kind: "entry" | "collection";
   name?: string;
-  to?: string;
   confirmedDataLoss?: boolean;
 }
 
@@ -99,7 +104,7 @@ const registerCreateEntry = (server: McpServer, context: ToolContext) => {
     "create_entry",
     {
       title: "Create an entry",
-      description: `Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images must be asset: references here.${context.notesHint}`,
+      description: `Creates an entry. Give path (/Collection/Entry; missing collections are created) or collection and name. mdx sets the content (the H1 is the title); fields sets schema fields by name. In a collection with a schema, all content goes inside its fields, so use fields, or <Fragment> and <Property> in mdx. template starts from an entry in /.Templates (instead of mdx): its content, or in a collection with a schema, its fields with matching names; fields then override them. Images by URL can't be imported here.${MDX_HINT}${context.notesHint}`,
       inputSchema: {
         path: z.string().optional().describe("Full path of the new entry"),
         collection: z.string().optional().describe("Existing parent collection ID or path"),
@@ -145,7 +150,7 @@ const registerEditEntry = (server: McpServer, context: ToolContext) => {
     "edit_entry",
     {
       title: "Edit an entry",
-      description: `Changes parts of an entry with operations, applied in order; all or none apply. Use this for all changes to existing content. replaceText needs text that occurs once in one block; block IDs come from fetch with format blocks. Live edits by people in other blocks are kept. name also renames the entry.${context.notesHint}`,
+      description: `Changes parts of an entry with operations, applied in order; all or none apply. Use this for all changes to existing content. replaceText needs text that occurs once in one block; block IDs come from fetch with format blocks. Live edits by people in other blocks are kept. name also renames the entry.${MDX_HINT}${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         operations: z.array(operationSchema).min(1),
@@ -187,7 +192,7 @@ const registerWriteEntry = (server: McpServer, context: ToolContext) => {
     "write_entry",
     {
       title: "Replace an entry's content",
-      description: `Replaces the whole content of an entry with MDX. Use only for full rewrites or when asked; prefer edit_entry. Needs expectedHash from fetch. Unchanged blocks keep their IDs.${context.notesHint}`,
+      description: `Replaces the whole content of an entry with MDX. Use only for full rewrites or when asked; prefer edit_entry. Needs expectedHash from fetch. Unchanged blocks keep their IDs.${MDX_HINT}${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         mdx: z.string(),
@@ -230,28 +235,99 @@ const moveAfterRename = async <Result>(renamed: boolean, move: () => Promise<Res
     throw error;
   }
 };
+const loadSiblings = async ({ client }: ToolContext, kind: MoveInput["kind"], target: string) => {
+  const items: Array<{ id: string; order?: string }> = [];
+  const { id, path } = await (kind === "entry"
+    ? client.entries.get(entrySelector(target))
+    : client.collections.get(collectionTarget(target)));
+  const collectionPath = path.slice(0, path.lastIndexOf("/")) || "/";
+
+  let cursor: string | undefined;
+
+  do {
+    const input = { collectionPath, cursor, limit: PAGE_SIZE };
+    const page = await (kind === "entry"
+      ? client.entries.list(input)
+      : client.collections.list(input));
+
+    items.push(...page.data);
+    cursor = page.pagination.nextCursor ?? undefined;
+  } while (cursor);
+
+  return { id, path, collectionPath, items };
+};
+/** Loads the siblings once for all targets, and keeps them current after each move. */
+const createSiblingMover = (context: ToolContext, input: MoveInput) => {
+  const { kind, before, after, confirmedDataLoss } = input;
+
+  let siblings: Awaited<ReturnType<typeof loadSiblings>> | undefined;
+
+  return async (id: string) => {
+    siblings ??= await loadSiblings(context, kind, (before ?? after)!);
+
+    const { collectionPath } = siblings;
+    const items = siblings.items.filter((item) => item.id !== id);
+    const siblingIndex = items.findIndex((item) => item.id === siblings!.id);
+
+    if (siblingIndex === -1) throw new Error(`The item can't be placed next to ${siblings.path}`);
+
+    const index = after ? siblingIndex + 1 : siblingIndex;
+
+    if (kind === "collection") {
+      const moved = await context.client.collections.move({
+        id,
+        newParentPath: collectionPath,
+        index,
+        confirmedDataLoss
+      });
+
+      items.splice(index, 0, { id });
+      siblings.items = items;
+
+      return moved;
+    }
+
+    // Entries are listed from the highest rank to the lowest.
+    const order = rankBetweenNeighbors(items[index]?.order, items[index - 1]?.order);
+    const moved = await context.client.entries.move({
+      id,
+      collectionPath,
+      order,
+      confirmedDataLoss
+    });
+
+    items.splice(index, 0, { id, order: moved.order });
+    siblings.items = items;
+
+    return moved;
+  };
+};
 const moveTarget = async (
   context: ToolContext,
   target: string,
   input: MoveInput,
-  findTrashItem: ReturnType<typeof createTrashFinder>
+  findTrashItem: ReturnType<typeof createTrashFinder>,
+  moveNextToSibling: ReturnType<typeof createSiblingMover>
 ) => {
-  const { kind, name, to, confirmedDataLoss } = input;
+  const { kind, name, to, before, after, confirmedDataLoss } = input;
+  const hasPlace = Boolean(to || before || after);
   const trashItem = await findTrashItem(target, kind, true);
 
   if (trashItem) {
     await context.client.trash.restore({ ids: [trashItem.id], confirmedDataLoss });
 
-    if (!name && !to) return { restored: trashItem.id };
+    if (!name && !hasPlace) return { restored: trashItem.id };
   }
 
   if (kind === "entry") {
     const id = await resolveEntryID(context, trashItem?.id ?? target);
 
     if (name) await context.client.entries.update({ id, name });
-    if (!to) return { id, url: entryURL(context, id) };
+    if (!hasPlace) return { id, url: entryURL(context, id) };
 
     const moved = await moveAfterRename(Boolean(name), () => {
+      if (!to) return moveNextToSibling(id);
+
       return context.client.entries.move({ id, ...collectionTarget(to), confirmedDataLoss });
     });
 
@@ -261,10 +337,13 @@ const moveTarget = async (
   const id = await resolveCollectionID(context, trashItem?.id ?? target);
 
   if (name) await context.client.collections.update({ id, name });
-  if (!to) return { id };
+  if (!hasPlace) return { id };
 
-  const parent = collectionTarget(to);
   const moved = await moveAfterRename(Boolean(name), () => {
+    if (!to) return moveNextToSibling(id);
+
+    const parent = collectionTarget(to);
+
     return context.client.collections.move({
       id,
       ...("collectionID" in parent
@@ -282,12 +361,19 @@ const registerMove = (server: McpServer, context: ToolContext) => {
     {
       title: "Rename or move",
       description:
-        "Moves entries or collections to another collection (to; / is the top level), renames one (name), or both. Targets move one by one: failed lists those that didn't. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move or restore that changes the schema can start a migration of the content, which fails until confirmedDataLoss is true. The result of a move then has the migration; follow it with get_migration. A restore runs its migration in the background and returns no ID.",
+        "Moves entries or collections to another collection (to; / is the top level) or next to a sibling (before or after, also to change the order in a collection), renames one (name), or both. Targets keep their given order next to a sibling. Targets move one by one: failed lists those that didn't. A target in /.Trash is restored first, to its old place (or the top level when that is gone). A move or restore that changes the schema can start a migration of the content, which fails until confirmedDataLoss is true. The result of a move then has the migration; follow it with get_migration. A restore runs its migration in the background and returns no ID.",
       inputSchema: {
         kind: kindSchema,
         targets: targetsSchema,
         name: z.string().optional().describe("New name, with one target"),
         to: z.string().optional().describe("New parent collection ID or path"),
+        before: z
+          .string()
+          .optional()
+          .describe(
+            "ID or path of the item of the same kind to put the targets before, in its collection; use instead of to"
+          ),
+        after: z.string().optional().describe("Like before, but puts the targets after the item"),
         confirmedDataLoss: z
           .boolean()
           .optional()
@@ -304,20 +390,29 @@ const registerMove = (server: McpServer, context: ToolContext) => {
       }
     },
     runTool(async ({ targets, ...input }) => {
+      assertOnePlace(input);
+
       const findTrashItem = createTrashFinder(context);
+      const moveNextToSibling = createSiblingMover(context, input);
 
       if (targets.length === 1) {
-        return { moved: [await moveTarget(context, targets[0], input, findTrashItem)] };
+        return {
+          moved: [await moveTarget(context, targets[0], input, findTrashItem, moveNextToSibling)]
+        };
       }
 
       if (input.name) throw new Error("name needs exactly one target");
 
+      const uniqueTargets = [...new Set(targets)];
       const moved: Array<Awaited<ReturnType<typeof moveTarget>>> = [];
       const failed: Array<{ target: string; error: string }> = [];
 
-      for (const target of new Set(targets)) {
+      // Each one goes directly after the sibling, so the last goes first.
+      if (input.after) uniqueTargets.reverse();
+
+      for (const target of uniqueTargets) {
         try {
-          moved.push(await moveTarget(context, target, input, findTrashItem));
+          moved.push(await moveTarget(context, target, input, findTrashItem, moveNextToSibling));
         } catch (error) {
           failed.push({ target, error: getErrorText(error) });
         }

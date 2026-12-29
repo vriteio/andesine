@@ -292,7 +292,9 @@ const SearchDialog: Component = () => {
   };
   const isEmpty = () => {
     if (view() === "command") return !optionItems().length;
-    if (view() === "conversation") return !conversation.messages().length;
+    if (view() === "conversation") {
+      return !conversation.messages().length && !conversation.pending();
+    }
 
     const hasResults = searching() || response().error || results().length > 0;
     const hasNotice = isShown("entries") && !normalizedQuery();
@@ -417,8 +419,10 @@ const SearchDialog: Component = () => {
     } else if (item?.id === ASK_ITEM_ID) {
       askAssistant();
     } else if (item) {
-      clearQuery();
-      void palette.openConversation(item.id);
+      // Only after it loads, so the list doesn't change before it.
+      void palette.openConversation(item.id).then(() => {
+        if (view() === "conversation") clearQuery();
+      });
       focusInput();
     }
   };
@@ -605,18 +609,11 @@ const SearchDialog: Component = () => {
   const content = () => {
     const [contentHeight, setContentHeight] = createSignal<number>();
     const [resizing, setResizing] = createSignal(false);
-    // Only grows during a search, so it doesn't shrink between results.
-    const resultsHeight = createMemo((previous?: number) => {
+    const resultsHeight = () => {
       const height = contentHeight();
-      const isKept = isWaiting() && !searchSlow();
 
-      if (height === undefined) return undefined;
-
-      const nextHeight = height && height + RESULTS_BOTTOM_PADDING;
-
-      return isKept ? Math.max(previous ?? 0, nextHeight) : nextHeight;
-    });
-
+      return height && height + RESULTS_BOTTOM_PADDING;
+    };
     const maxResultsHeight = () => {
       return MAX_RESULTS_HEIGHT[view() === "conversation" ? "conversation" : "search"];
     };
@@ -662,12 +659,14 @@ const SearchDialog: Component = () => {
       >
         <div class="flex shrink-0 items-center gap-1 px-1 pt-1">
           <Show when={view() !== "search"}>
-            <IconButton
-              icon="i-lucide:arrow-left"
-              variant="ghost"
-              aria-label="Back to search"
-              onClick={showSearch}
-            />
+            <Tooltip content="Back to search" fixed>
+              <IconButton
+                icon="i-lucide:arrow-left"
+                variant="ghost"
+                aria-label="Back to search"
+                onClick={showSearch}
+              />
+            </Tooltip>
           </Show>
           <Show when={view() === "search" && scope()}>
             {(current) => (
@@ -691,19 +690,23 @@ const SearchDialog: Component = () => {
               <>
                 <ConversationTitle />
                 <Show when={conversation.messages().length > 0}>
-                  <IconButton
-                    icon="i-lucide:trash-2"
-                    variant="ghost"
-                    aria-label="Delete conversation"
-                    onClick={() => setDeleting(true)}
-                  />
+                  <Tooltip content="Delete conversation" fixed>
+                    <IconButton
+                      icon="i-lucide:trash-2"
+                      variant="ghost"
+                      aria-label="Delete conversation"
+                      onClick={() => setDeleting(true)}
+                    />
+                  </Tooltip>
                 </Show>
-                <IconButton
-                  icon="i-lucide:message-square-plus"
-                  variant="ghost"
-                  aria-label="New conversation"
-                  onClick={startConversation}
-                />
+                <Tooltip content="New conversation" fixed>
+                  <IconButton
+                    icon="i-lucide:message-square-plus"
+                    variant="ghost"
+                    aria-label="New conversation"
+                    onClick={startConversation}
+                  />
+                </Tooltip>
               </>
             }
           >

@@ -37,13 +37,7 @@ const useTitleMatches = (query: Accessor<string>) => {
   const entries = createMemo((current: Entry[]) => {
     if (!palette.opened()) return current;
 
-    return content
-      .entriesCollection()
-      .find()
-      .fetch()
-      .filter(({ collectionID }) => {
-        return !content.collections.isHidden({ collectionID: collectionID ?? null });
-      });
+    return content.entries.getVisible();
   }, []);
 
   return createMemo(() => getTitleMatches(entries(), query()));

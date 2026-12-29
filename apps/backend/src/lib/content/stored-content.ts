@@ -2,7 +2,7 @@ import { serializeContentDocument } from "@andesine/server/content";
 import { normalizeContentElements, type ContentNode } from "@andesine/document";
 import { applyUpdate, Doc } from "yjs";
 
-/** Normalized as live snapshots are, so the hash matches the one that writes compare against. */
+/** Read from the state as live snapshots are, so the hash matches the one that writes compare. */
 const readStoredContent = (
   state: Uint8Array | null,
   storedDocument: ContentNode | null
@@ -11,7 +11,9 @@ const readStoredContent = (
 
   if (state) applyUpdate(document, new Uint8Array(state));
 
-  const content = normalizeContentElements(storedDocument || serializeContentDocument(document));
+  const content = normalizeContentElements(
+    state || !storedDocument ? serializeContentDocument(document) : storedDocument
+  );
 
   document.destroy();
 

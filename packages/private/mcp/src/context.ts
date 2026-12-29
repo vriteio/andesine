@@ -19,6 +19,11 @@ interface CheckpointStore {
   release: (entryID: string) => Promise<void>;
   saved?: (entryID: string, versionID: string) => void;
 }
+interface MovePlace {
+  to?: string;
+  before?: string;
+  after?: string;
+}
 interface APIError extends Error {
   code: unknown;
   data?: unknown;
@@ -26,7 +31,10 @@ interface APIError extends Error {
 
 type AndesineClient = ReturnType<typeof createClient>;
 
-const COLLECTION_PAGE_SIZE = 100;
+// Also in the tools, as some clients cut the server's instructions before the syntax.
+const MDX_HINT =
+  " In MDX, link to an entry with [text](entry:/Collection/Entry) or [text](entry:ent_...); other relative links don't open in the app. ![alt](asset:ast_...) shows an image, and ![alt]() is an empty image block that a person fills later.";
+const PAGE_SIZE = 100;
 const TRASH_PATH = "/.Trash";
 const targetsSchema = z
   .array(z.string())
@@ -112,7 +120,7 @@ const resolveCollectionID = async (context: ToolContext, collection: string): Pr
     const page = await context.client.collections.list({
       collectionPath: parentPath,
       cursor,
-      limit: COLLECTION_PAGE_SIZE
+      limit: PAGE_SIZE
     });
     const match = page.data.find(({ path }) => path === collectionPath);
 
@@ -135,6 +143,11 @@ const resolveTargets = async (
   for (const target of targets) ids.add(await resolve(context, target));
 
   return [...ids];
+};
+const assertOnePlace = ({ to, before, after }: MovePlace) => {
+  if ([to, before, after].filter(Boolean).length > 1) {
+    throw new Error("Use only one of to, before, and after");
+  }
 };
 const entryURL = (context: ToolContext, entryID: string): string | undefined => {
   return context.workspaceID ? `${context.appURL}/${context.workspaceID}/${entryID}` : undefined;
@@ -210,7 +223,10 @@ const createTrashFinder = ({ client }: Pick<ToolContext, "client">) => {
   };
 };
 export {
+  MDX_HINT,
+  PAGE_SIZE,
   TRASH_PATH,
+  assertOnePlace,
   createTrashFinder,
   collectionTarget,
   createMemoryCheckpointStore,
@@ -228,4 +244,4 @@ export {
   toolError,
   toolResult
 };
-export type { AndesineClient, CheckpointStore, ToolContext };
+export type { MovePlace, AndesineClient, CheckpointStore, ToolContext };

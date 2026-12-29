@@ -4,7 +4,7 @@ export { type ContentBlock, getHeadings } from "./tools/sections";
 export { formatElementsGuide } from "./elements-guide";
 export { findComment } from "./tools/comments";
 export { getUnpublishedChanges } from "./tools/publish";
-export { createMemoryCheckpointStore, createTrashFinder } from "./context";
+export { assertOnePlace, createMemoryCheckpointStore, createTrashFinder } from "./context";
 export type { CheckpointStore } from "./context";
 export type { LocalFile, ReadLocalFile } from "./tools/upload";
 export { readLocalFile } from "./local-file";

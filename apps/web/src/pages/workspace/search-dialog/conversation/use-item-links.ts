@@ -1,6 +1,7 @@
 import type { PromptItem, PromptItems, PromptOption } from "@andesine/editor/prompt";
 import { createMemo } from "solid-js";
 import { useWorkspace } from "#web/context/workspace";
+import { decodeSection } from "#web/lib/search-navigation";
 import { findByName } from "../commands";
 import type { Source } from "./citations";
 
@@ -42,15 +43,18 @@ const useItemLinks = () => {
 
   const getSource = (target: string): Source | undefined => {
     const isPage = URL.canParse(target);
-    const entry = content.entries.get({ entryID: (isPage && getLinkID(target)) || target });
+    const [entryID, ...hash] = target.split("#");
+    const entry = content.entries.get({ entryID: (isPage && getLinkID(target)) || entryID });
 
     if (entry) {
       const isHidden = content.collections.isHidden({ collectionID: entry.collectionID ?? null });
 
       if (isHidden) return;
 
+      const section = decodeSection(hash.join("#"));
+
       return {
-        href: `${location.origin}/${workspaceID()}/${entry.id}`,
+        href: `${location.origin}/${workspaceID()}/${entry.id}${section && `#${encodeURIComponent(section)}`}`,
         name: entry.name || "Untitled",
         icon: "i-lucide:file"
       };
@@ -82,15 +86,7 @@ const useReferenceSearch = (): PromptItems["search"] => {
         return !isRoot && !content.collections.isHidden({ collectionID: id });
       });
   });
-  const entries = createMemo(() => {
-    return content
-      .entriesCollection()
-      .find()
-      .fetch()
-      .filter(({ collectionID }) => {
-        return !content.collections.isHidden({ collectionID: collectionID ?? null });
-      });
-  });
+  const entries = createMemo(() => content.entries.getVisible());
   const getOptions = <Item extends NamedItem>(
     items: Item[],
     query: string,

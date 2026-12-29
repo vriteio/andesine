@@ -38,6 +38,8 @@ interface Conversation {
   messages: Accessor<AssistantMessage[]>;
   running: Accessor<boolean>;
   sending: Accessor<boolean>;
+  /** The request that starts a conversation, until the server has it. */
+  pending: Accessor<string | undefined>;
   queued: Accessor<QueuedRequest | undefined>;
   editQueued(): void;
   draft: Accessor<string>;
@@ -76,6 +78,7 @@ const createConversation = (options: ConversationOptions): Conversation => {
   const { workspaceID } = useWorkspace();
   const [messages, setMessages] = createSignal<AssistantMessage[]>([]);
   const [sending, setSending] = createSignal(false);
+  const [pending, setPending] = createSignal<string>();
   const [draft, setDraft] = createSignal("");
   const conversationID = () => messages()[0]?.conversationID;
   const runningAnswer = () => messages().find(({ state }) => state === "running");
@@ -187,6 +190,7 @@ const createConversation = (options: ConversationOptions): Conversation => {
   const start = (content = "") => {
     viewID += 1;
     setMessages([]);
+    setPending(undefined);
     setDraft(content);
   };
   const load = async (id: string) => {
@@ -239,14 +243,26 @@ const createConversation = (options: ConversationOptions): Conversation => {
     // A conversation that still loads would replace this one.
     viewID += 1;
 
+    const startedViewID = viewID;
+    // The inline prompt has no other place that shows the request.
+    const isPending = !id && !options.inline;
+
+    if (isPending) {
+      setPending(content);
+      setDraft("");
+    }
+
     try {
       const isShown = await sendRequest({ conversationID: id, content, context, commands });
 
       sentTarget = target;
 
-      if (isShown && !updated) setDraft("");
+      if (isShown && !updated && !isPending) setDraft("");
     } catch {
-      // Reported, and the text is still in the field.
+      // Already reported.
+      if (isPending && startedViewID === viewID) addToDraft(content);
+    } finally {
+      setPending(undefined);
     }
   };
   const editQueued = () => {
@@ -357,6 +373,7 @@ const createConversation = (options: ConversationOptions): Conversation => {
     messages,
     running,
     sending,
+    pending,
     queued,
     editQueued,
     draft,

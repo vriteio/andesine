@@ -74,6 +74,20 @@ const getSearchNavigationTarget = (state: unknown): SearchNavigationTarget | und
 
   return searchTarget;
 };
+const decodeSection = (hash: string): string => {
+  const section = hash.replace(/^#/, "");
+
+  try {
+    return decodeURIComponent(section);
+  } catch {
+    return section;
+  }
+};
+const getSectionTarget = (entryID: string, hash: string): SearchNavigationTarget | undefined => {
+  const section = decodeSection(hash);
+
+  return section ? { entryID, headingPath: [section], query: "", snippet: "" } : undefined;
+};
 const scrollToSearchTarget = (editor: EditorInstance, target: SearchNavigationTarget): boolean => {
   if (target.assetID) {
     let position: number | undefined;
@@ -151,5 +165,5 @@ const scrollToSearchTarget = (editor: EditorInstance, target: SearchNavigationTa
   return true;
 };
 
-export { getSearchNavigationTarget, scrollToSearchTarget };
+export { decodeSection, getSearchNavigationTarget, getSectionTarget, scrollToSearchTarget };
 export type { SearchNavigationState, SearchNavigationTarget };

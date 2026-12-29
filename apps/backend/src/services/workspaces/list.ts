@@ -114,8 +114,9 @@ const listWorkspaces = async (input: {
         const collectionID = row.currentEntryCollectionID
           ? toCollectionID(row.currentEntryCollectionID)
           : null;
+        const isHidden = authorization.collections.find(({ id }) => id === collectionID)?.hidden;
 
-        if (authorization.canEntry(collectionID, "entry:read")) {
+        if (!isHidden && authorization.canEntry(collectionID, "entry:read")) {
           currentEntryID = toEntryID(row.currentEntryID);
         }
       }

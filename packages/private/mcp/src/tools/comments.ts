@@ -3,6 +3,7 @@ import { CODE_SPAN_PATTERN } from "@andesine/document";
 import * as z from "zod";
 import {
   entryURL,
+  MDX_HINT,
   resolveEntryID,
   runTool,
   type AndesineClient,
@@ -190,7 +191,7 @@ const registerSuggestEdit = (server: McpServer, context: ToolContext) => {
     "suggest_edit",
     {
       title: "Suggest an edit",
-      description: `Suggests replacing consecutive blocks (blockIDs from fetch with format blocks) with MDX, inserting MDX after a block, or a new entry title (title, with empty blockIDs), for people to review and apply. Empty mdx suggests deleting the blocks. Use it instead of edit_entry to propose changes for review. It joins your own overlapping suggestion when that has no replies or note, and returns that thread.${context.notesHint}`,
+      description: `Suggests replacing consecutive blocks (blockIDs from fetch with format blocks) with MDX, inserting MDX after a block, or a new entry title (title, with empty blockIDs), for people to review and apply. Empty mdx suggests deleting the blocks. Use it instead of edit_entry to propose changes for review. It joins your own overlapping suggestion when that has no replies or note, and returns that thread.${MDX_HINT}${context.notesHint}`,
       inputSchema: {
         entry: entrySchema,
         blockIDs: z.array(z.string()).describe("Consecutive blocks to replace; empty to insert"),

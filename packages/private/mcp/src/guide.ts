@@ -21,7 +21,7 @@ The first line is the title as a level 1 heading: \`# Entry title\`. Use level 2
 
 ## Links to entries
 
-- \`[Text](entry:/Collection/Entry)\` links to another entry by path. Paths become entry IDs when saved, so links survive renames and moves.
+- \`[Text](entry:/Collection/Entry)\` links to another entry by path. Paths become entry IDs when saved, so links survive renames and moves. Other relative links, such as \`/docs/setup\`, stay as they are and don't open in the app.
 - Reads return \`[Text](entry:ent_...)\`; the \`references\` of a read list the linked entries with their paths.
 
 ## Mentions

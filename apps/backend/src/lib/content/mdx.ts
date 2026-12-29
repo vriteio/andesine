@@ -24,6 +24,9 @@ interface MDXParseError {
 type ImageAssetIDs = Map<string, string>;
 
 const ASSET_URL_PREFIX = "asset:";
+// Entry paths can have spaces, which Markdown only allows in angle brackets; code and tags stay as they are.
+const ENTRY_LINK_PATTERN =
+  /(`{3,}|~{3,})[\s\S]*?\1|(`+)(?:(?!\n\s*\n)[\s\S])*?\2|<[A-Za-z][^<>]*>|\]\((entry:(?:[^<>()\n]|\([^<>()\n]*\))*?)([ \t]"[^"\n]*")?\)/g;
 const ID_NODE_TYPES = new Set<string>(DOCUMENT_ID_NODE_TYPES);
 const IMAGE_LAYOUT_ATTRIBUTES = ["aspectRatio", "size"];
 const mdxOptions: MDXOptions = {
@@ -31,6 +34,11 @@ const mdxOptions: MDXOptions = {
   fragments: { default: { as: "element", name: FRAGMENT_ELEMENT_NAME } }
 };
 
+const wrapEntryLinks = (source: string): string => {
+  return source.replace(ENTRY_LINK_PATTERN, (match, _block, _code, href?: string, title = "") => {
+    return href ? `](<${href.trimEnd()}>${title})` : match;
+  });
+};
 const getFieldKey = (node: ContentNode): string | undefined => {
   if (node.type === "property") return getContentFieldKey("property", node.attrs?.label);
   if (node.type === "fragment") return getContentFieldKey("fragment", node.attrs?.name);
@@ -298,7 +306,7 @@ const decodeEntryMDX = async (
   let document: ContentNode;
 
   try {
-    document = await fromMDX(source, {
+    document = await fromMDX(wrapEntryLinks(source), {
       ...mdxOptions,
       imageAssetID: createAssetIDResolver(imageAssetIDs)
     });
@@ -322,7 +330,7 @@ const decodeBlocksMDX = async (
   let document: ContentNode;
 
   try {
-    document = await fromMDX(source, {
+    document = await fromMDX(wrapEntryLinks(source), {
       ...mdxOptions,
       document: "fragment",
       imageAssetID: createAssetIDResolver(imageAssetIDs)

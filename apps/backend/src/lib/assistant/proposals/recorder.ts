@@ -1,4 +1,5 @@
 import {
+  assertOnePlace,
   type CreateMCPServerOptions,
   createTrashFinder,
   findComment,
@@ -10,6 +11,8 @@ import { type FieldInput, getSchemaChanges } from "./schema-changes";
 
 interface ProposalInput {
   access?: "view" | "comment";
+  after?: string;
+  before?: string;
   collection?: string;
   comment?: string;
   confirmedDataLoss?: boolean;
@@ -89,23 +92,36 @@ const getSchemaHash = async (client: Client, collectionID: string): Promise<stri
   return local?.enabled ? local.draftHash : null;
 };
 const describeMove = async (
-  { kind = "entry", targets: [target] = [], name, to }: ProposalInput,
+  { kind = "entry", targets: [target] = [], name, to, before, after }: ProposalInput,
   find: FindTarget,
   findTrashItem: FindTrashItem,
   client: Client,
   changesPlaces: boolean
 ): Promise<ChangeDescription> => {
   const trashItem = await findTrashItem(target, kind, true);
+  const siblingTarget = before ?? after;
 
-  if (!trashItem && !name && !to) throw new Error("Set name, to, or both");
+  assertOnePlace({ to, before, after });
+
+  if (!trashItem && !name && !to && !siblingTarget) {
+    throw new Error("Set name, a place (to, before, or after), or both");
+  }
 
   const item = trashItem ?? (await find(kind, target));
-  const parent = to ? await find("collection", to) : undefined;
+  const sibling = siblingTarget ? await find(kind, siblingTarget) : undefined;
+  const parentTarget = sibling ? getParentPath(sibling.path) : to;
+  const parent = parentTarget ? await find("collection", parentTarget) : undefined;
+  const placeInput = sibling
+    ? { [before ? "before" : "after"]: sibling.id ?? sibling.path }
+    : parent && { to: parent.id ?? parent.path };
   const newPath = joinPath(
     parent?.path ?? getParentPath(item.path),
     name ?? item.path.slice(item.path.lastIndexOf("/") + 1)
   );
-  const place = parent?.path === "/" ? "the top level" : parent?.path;
+  const parentPlace = parent?.path === "/" ? "the top level" : parent?.path;
+  const place = sibling
+    ? `${parentPlace}, ${before ? "before" : "after"} ${sibling.path}`
+    : parentPlace;
 
   if (trashItem) {
     return {
@@ -114,7 +130,7 @@ const describeMove = async (
       destination: parent,
       input: {
         targets: [trashItem.id],
-        ...(parent && { to: parent.id ?? parent.path }),
+        ...placeInput,
         confirmedDataLoss: true
       },
       newPath
@@ -122,7 +138,7 @@ const describeMove = async (
   }
 
   const paths = [getParentPath(item.path), parent?.path ?? "/"];
-  const isSafe = !to || (!changesPlaces && (await hasSameSchema(paths, client)));
+  const isSafe = !parent || (!changesPlaces && (await hasSameSchema(paths, client)));
 
   return {
     title: parent
@@ -135,7 +151,7 @@ const describeMove = async (
     destination: parent,
     input: {
       targets: [item.id ?? item.path],
-      ...(parent && { to: parent.id ?? parent.path, confirmedDataLoss: true })
+      ...(parent && { ...placeInput, confirmedDataLoss: true })
     },
     newPath
   };
@@ -334,6 +350,9 @@ const createProposalRecorder = (client: Client) => {
     if (changes.length + inputs.length > MAX_CHANGES) {
       throw new Error(`A proposal has at most ${MAX_CHANGES} changes`);
     }
+
+    // Applied one by one, each directly after the sibling, so the last goes first.
+    if (tool === "move" && input.after) inputs.reverse();
 
     const hasSingleInput = Boolean(input.name && tool === "move") || Boolean(input.version);
 

@@ -43,7 +43,7 @@ const usePublishingRevert = (props: UsePublishingRevertInput) => {
   const getFallbackEntryID = (deletedEntryIDs: string[]) => {
     const deletedIDs = new Set(deletedEntryIDs);
     const currentEntry = content.entries.get({ entryID: props.currentEntryID() });
-    const entries = content.entriesCollection().find().fetch();
+    const entries = content.entries.getVisible();
     const sameCollectionEntries = currentEntry
       ? content.entries.getInCollection({ collectionID: currentEntry.collectionID || null })
       : [];

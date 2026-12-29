@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0
+
+- `andesine mcp`: `move` takes `before` or `after`, a sibling's ID or path, to set the order of
+  entries and collections.
+- `andesine mcp`: the tools that write MDX describe entry links and empty image blocks
+  (`![alt]()`), for clients that cut the server's instructions.
+
 ## 0.24.0
 
 - `andesine mcp`: `move`, `delete`, `publish` and `unpublish` take `targets`, a list of up to 100

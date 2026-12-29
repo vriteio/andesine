@@ -284,8 +284,12 @@ const storeEntryDocument = async ({
 
     // Editors enforce schemas live; saves are normalized here without rewriting the live document.
     const submittedDocument = normalizeContentElements(serializeContentDocument(persistedDocument));
-    // Revert inspection connections must not migrate unchanged content on disconnect.
-    const normalizedContent = preserveSchemaRevision
+    const unchangedContent =
+      content?.schemaRevisionID === (activeRevision?.id ?? null) &&
+      content.hash === hashContentDocument(submittedDocument);
+    // Connections that only read must not migrate content on disconnect: its hash would change.
+    const preserveContent = preserveSchemaRevision || (!preparingMigration && unchangedContent);
+    const normalizedContent = preserveContent
       ? { changed: false, document: submittedDocument }
       : activeRevision
         ? migrateContentToSchema({

@@ -11,6 +11,7 @@ import { useConversation } from "#web/context/conversation";
 import { usePalette } from "#web/context/palette";
 import { useWorkspace } from "#web/context/workspace";
 import { entryDraftQuery } from "#web/lib/data";
+import { getSectionTarget, type SearchNavigationState } from "#web/lib/search-navigation";
 import { withWorkspacePanelParams } from "../../panel-navigation";
 import { useSchemaActions } from "../../side-panel/explorer/schema-actions";
 import { useCommands } from "../commands";
@@ -210,7 +211,9 @@ const Result: Component<ResultProps> = (props) => {
       return;
     }
 
-    navigate(withWorkspacePanelParams(`${url.pathname}${url.search}`, searchParams));
+    const state: SearchNavigationState = { searchTarget: getSectionTarget(id, url.hash) };
+
+    navigate(withWorkspacePanelParams(`${url.pathname}${url.search}`, searchParams), { state });
     palette.close();
   };
 

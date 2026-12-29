@@ -51,6 +51,13 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       .filter((entry) => getBuiltInName(entry.collectionID ?? null) === ".Templates")
       .sort((a, b) => a.name.localeCompare(b.name));
   };
+  const getVisibleEntries = () => {
+    return input
+      .entriesCollection()
+      .find()
+      .fetch()
+      .filter((entry) => !collectionOperations.getHiddenCollectionID(entry.collectionID ?? null));
+  };
   // Items move only within one built-in, or among visible collections, and never into .Trash.
   const canMoveContent = (move: ContentMove) => {
     const targetID = collectionOperations.getHiddenCollectionID(move.collectionID);
@@ -138,6 +145,7 @@ const createWorkspaceContentOperations = (input: WorkspaceContentOperationsInput
       getLastCreatedID: entryOperations.lastCreatedID,
       whenCreated: ({ entryID }: { entryID: string }) => entryOperations.whenEntryCreated(entryID),
       getTemplates,
+      getVisible: getVisibleEntries,
       update: ({
         entryID,
         updates,

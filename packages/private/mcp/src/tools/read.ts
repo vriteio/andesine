@@ -4,6 +4,7 @@ import {
   collectionTarget,
   entrySelector,
   entryURL,
+  PAGE_SIZE,
   resolveEntryID,
   runTool,
   TRASH_PATH,
@@ -36,7 +37,6 @@ type SearchResult = Awaited<
 
 const MAX_TREE_DEPTH = 3;
 const MAX_TREE_ITEMS = 300;
-const PAGE_SIZE = 100;
 const MAX_SECTIONS = 20;
 const TREE_LEVEL_CONCURRENCY = 5;
 

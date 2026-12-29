@@ -1,4 +1,4 @@
-import { IconButton } from "@andesine/components";
+import { IconButton, Tooltip } from "@andesine/components";
 import type { AssistantMessage } from "@andesine/contracts/entities";
 import { PromptEditor } from "@andesine/editor/prompt";
 import clsx from "clsx";
@@ -97,26 +97,30 @@ const Composer: Component<ComposerProps> = (props) => {
           onSubmit={send}
         />
         <Show when={conversation.running()}>
-          <IconButton
-            class="@hover:bg-base-200"
-            icon="i-lucide:square"
-            variant="ghost"
-            text="base"
-            aria-label="Stop"
-            onClick={conversation.stop}
-          />
+          <Tooltip content="Stop" fixed>
+            <IconButton
+              class="@hover:bg-base-200"
+              icon="i-lucide:square"
+              variant="ghost"
+              text="base"
+              aria-label="Stop"
+              onClick={conversation.stop}
+            />
+          </Tooltip>
         </Show>
         <Show when={!conversation.running() || !isEmpty()}>
-          <IconButton
-            class="@hover:bg-base-200"
-            icon="i-lucide:arrow-up"
-            variant="ghost"
-            text="base"
-            aria-label={conversation.running() ? "Queue" : "Send"}
-            loading={conversation.sending()}
-            disabled={!canSend()}
-            onClick={send}
-          />
+          <Tooltip content={conversation.running() ? "Queue" : "Send"} fixed>
+            <IconButton
+              class="@hover:bg-base-200"
+              icon="i-lucide:arrow-up"
+              variant="ghost"
+              text="base"
+              aria-label={conversation.running() ? "Queue" : "Send"}
+              loading={conversation.sending()}
+              disabled={!canSend()}
+              onClick={send}
+            />
+          </Tooltip>
         </Show>
       </div>
     </div>

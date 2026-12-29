@@ -27,7 +27,7 @@ const isRunning = ({ state, createdAt }: Pick<MessageRow, "state" | "createdAt">
 const toPlainText = (answer: string): string => {
   return answer
     .replace(/\[\[[^\]]*\]\]/g, "")
-    .replace(/[ \t]*\[\^[^\]\n]*\]/g, "")
+    .replace(/[ \t]*\[\^(?:\[[^[\]\n]*\]|[^\]\n])*\]/g, "")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s*(?:#+|[-*>]|\d+\.)\s+/gm, "")
     .replace(/\*\*|`/g, "")

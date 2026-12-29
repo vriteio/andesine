@@ -17,7 +17,7 @@ const EntryPage: Component = () => {
   const publishing = usePublishing();
   const getFallbackEntryID = () => {
     const preferredEntryID = currentEntryID();
-    const entries = content.entriesCollection().find().fetch();
+    const entries = content.entries.getVisible();
 
     if (preferredEntryID && entries.some((entry) => entry.id === preferredEntryID)) {
       return preferredEntryID;
@@ -40,9 +40,11 @@ const EntryPage: Component = () => {
   });
 
   createEffect(() => {
+    if (params.slug || content.loading()) return;
+
     const currentEntryID = getFallbackEntryID();
 
-    if (!params.slug && currentEntryID) {
+    if (currentEntryID) {
       navigate(withWorkspacePanelParams(`/${params.workspaceID}/${currentEntryID}`, searchParams), {
         replace: true
       });

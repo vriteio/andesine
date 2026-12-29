@@ -48,6 +48,7 @@ import { ASSISTANT_PROFILE, membershipsQuery } from "#web/lib/data/people";
 import { formatRelativeTime } from "#web/lib/primitives";
 import {
   getSearchNavigationTarget,
+  getSectionTarget,
   scrollToSearchTarget,
   type SearchNavigationTarget
 } from "#web/lib/search-navigation";
@@ -552,8 +553,12 @@ const EditorPane: Component = () => {
   // Actions depend on permissions, which load after the content.
   const loading = () => content.loading() || content.accessLoading();
   const emptyWorkspace = () => {
-    return !loading() && !content.offline() && content.entriesCollection().find().count() === 0;
+    return !loading() && !content.offline() && content.entries.getVisible().length === 0;
   };
+  // A memo, so other navigation in the entry doesn't scroll to the section again.
+  const sectionTarget = createMemo(() => {
+    return getSectionTarget(selectedEntryID() ?? "", location.hash);
+  });
 
   createEffect(() => commentsPanel.setComments(comments()));
   commentsPanel.setStartComment(() => commentFirstBlock);
@@ -712,7 +717,7 @@ const EditorPane: Component = () => {
   });
   createEffect(() => {
     const editor = editorInstance();
-    const target = getSearchNavigationTarget(location.state);
+    const target = getSearchNavigationTarget(location.state) ?? sectionTarget();
 
     if (
       !editor ||

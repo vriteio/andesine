@@ -43,6 +43,25 @@ const getTurns = (messages: AssistantMessage[]): Turn[] => {
     return [{ id: request.id, request, answer }];
   });
 };
+const createPendingTurn = (content: string): Turn => {
+  const message = {
+    id: "pending",
+    conversationID: "",
+    context: null,
+    steps: [],
+    title: null,
+    changes: [],
+    proposal: null,
+    createdAt: new Date().toISOString(),
+    finishedAt: null
+  };
+
+  return {
+    id: message.id,
+    request: { ...message, role: "user", content, state: "done" },
+    answer: { ...message, role: "assistant", content: "", state: "running" }
+  };
+};
 const getStepNodes = (
   { steps, changes }: Pick<AssistantMessage, "steps" | "changes">,
   getName: (id: string) => string | undefined
@@ -84,5 +103,5 @@ const getStepText = ({ label, targets }: StepNode, isDone: boolean): string => {
   return units && length ? `${text} ${length} ${units[length === 1 ? 0 : 1]}` : text;
 };
 
-export { getCreatedItems, getStepNodes, getStepText, getTurns };
+export { createPendingTurn, getCreatedItems, getStepNodes, getStepText, getTurns };
 export type { StepNode, Turn };

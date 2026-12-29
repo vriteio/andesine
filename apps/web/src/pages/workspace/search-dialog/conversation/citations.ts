@@ -10,7 +10,8 @@ interface CitedText {
 }
 
 /** E.g. [^ent_...] or [^https://...]; other IDs and paths are left out. */
-const CITATION_PATTERN = /[ \t]*\[\^((?:[a-z]+_\w|https?:\/\/|\/\.?\w)[^\]\n]*)\]/g;
+const CITATION_PATTERN =
+  /[ \t]*\[\^((?:[a-z]+_\w|https?:\/\/|\/\.?\w)(?:\[[^[\]\n]*\]|[^\]\n])*)\]/g;
 
 const removeCitations = (text: string): string => text.replace(CITATION_PATTERN, "");
 const citeSources = (
