@@ -2908,6 +2908,14 @@
             "type": "string",
             "description": "URL of the web app; entries open at {appURL}/{workspaceID}/{entryID}"
           },
+          "imageOrigin": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Origin of image file URLs, e.g. for a Content Security Policy; null without storage"
+          },
+          "extensionOrigin": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Origin of extension file URLs, e.g. for a Content Security Policy; null without extensions"
+          },
           "features": {
             "type": "object",
             "properties": {
@@ -2945,7 +2953,7 @@
             ]
           }
         },
-        "required": ["apiVersion", "appURL", "features", "limits"]
+        "required": ["apiVersion", "appURL", "imageOrigin", "extensionOrigin", "features", "limits"]
       },
       "AssetValidationErrorData": {
         "type": "object",
@@ -6693,6 +6701,333 @@
             "lang": "typescript",
             "label": "SDK",
             "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.assets.get({\n  assetID: \"ast_example\",\n  entryID: \"ent_example\"\n});"
+          }
+        ]
+      }
+    },
+    "/assets/entries/{entryID}": {
+      "get": {
+        "operationId": "assets.listForEntry",
+        "summary": "List the images of an entry",
+        "description": "Returns the display file URL of each ready image in the entry's content. Use assets.get for an image's details and other files.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+        "tags": ["assets"],
+        "parameters": [
+          {
+            "name": "entryID",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "ent_example"
+          },
+          {
+            "name": "urlExpiresIn",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "description": "Seconds the file URLs stay valid; 60 by default."
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "example": 3600
+          },
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": { "schema": { "const": "private, no-store" }, "required": true }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": { "assetID": { "type": "string" }, "url": { "type": "string" } },
+                    "required": ["assetID", "url"]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-sdk-example": { "entryID": "ent_example", "urlExpiresIn": 3600 },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "SDK",
+            "source": "import { createClient } from \"@andesine/sdk\";\n\nconst client = createClient({ apiKey: process.env.ANDESINE_API_KEY });\n\nawait client.assets.listForEntry({\n  entryID: \"ent_example\",\n  urlExpiresIn: 3600\n});"
           }
         ]
       }
@@ -20358,6 +20693,807 @@
                     },
                     "required": ["element", "name", "content", "extension", "children"]
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "BAD_REQUEST" },
+                        "status": { "const": 400 },
+                        "message": { "type": "string", "default": "Bad Request" },
+                        "data": { "$ref": "#/components/schemas/ValidationErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "UNAUTHORIZED" },
+                        "status": { "const": 401 },
+                        "message": { "type": "string", "default": "Unauthorized" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "FORBIDDEN" },
+                        "status": { "const": 403 },
+                        "message": { "type": "string", "default": "Forbidden" },
+                        "data": { "$ref": "#/components/schemas/ForbiddenErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "NOT_FOUND" },
+                        "status": { "const": 404 },
+                        "message": { "type": "string", "default": "Not Found" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "CONFLICT" },
+                        "status": { "const": 409 },
+                        "message": { "type": "string", "default": "Conflict" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "TOO_MANY_REQUESTS" },
+                        "status": { "const": 429 },
+                        "message": { "type": "string", "default": "Too Many Requests" },
+                        "data": { "$ref": "#/components/schemas/RateLimitErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "INTERNAL_SERVER_ERROR" },
+                        "status": { "const": 500 },
+                        "message": { "type": "string", "default": "Internal Server Error" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": true },
+                        "code": { "const": "SERVICE_UNAVAILABLE" },
+                        "status": { "const": 503 },
+                        "message": { "type": "string", "default": "Service Unavailable" },
+                        "data": { "$ref": "#/components/schemas/ErrorData" }
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": { "const": false },
+                        "code": { "type": "string" },
+                        "status": { "type": "number" },
+                        "message": { "type": "string" },
+                        "data": {}
+                      },
+                      "required": ["defined", "code", "status", "message"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "x-workspace-id",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+          }
+        ]
+      }
+    },
+    "/extensions/views": {
+      "get": {
+        "operationId": "extensions.listViews",
+        "summary": "List extension views",
+        "description": "The workspace's active extensions, with their files and non-secret configuration, for a read-only page that draws their element views. Without backends and granted permissions.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+        "tags": ["extensions"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "displayName": { "type": "string" },
+                          "icon": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                          "version": { "type": "string" },
+                          "generation": { "type": "number" },
+                          "grant": {
+                            "type": "object",
+                            "properties": {
+                              "permissions": {
+                                "type": "array",
+                                "items": {
+                                  "enum": [
+                                    "entries",
+                                    "read:entries",
+                                    "comments",
+                                    "versions",
+                                    "read:versions",
+                                    "publishing",
+                                    "read:publishing",
+                                    "collections",
+                                    "read:collections",
+                                    "memberships",
+                                    "read:memberships",
+                                    "roles",
+                                    "read:roles",
+                                    "webhooks",
+                                    "read:webhooks",
+                                    "ai-answers",
+                                    "read:restricted_collections",
+                                    "publishable-keys"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "backendURL": {
+                                "anyOf": [{ "type": "string" }, { "type": "null" }],
+                                "description": "Receives webhooks and frontend backend requests"
+                              },
+                              "requests": {
+                                "type": "array",
+                                "items": { "type": "string" },
+                                "description": "URLs that the frontend can request"
+                              }
+                            },
+                            "required": ["permissions", "backendURL", "requests"]
+                          },
+                          "artifacts": {
+                            "type": "object",
+                            "properties": {
+                              "frontend": {
+                                "type": "object",
+                                "properties": {
+                                  "url": { "type": "string" },
+                                  "sha256": { "type": "string" },
+                                  "size": { "type": "number" }
+                                },
+                                "required": ["url", "sha256", "size"],
+                                "additionalProperties": false
+                              },
+                              "styles": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": { "type": "string" },
+                                      "sha256": { "type": "string" },
+                                      "size": { "type": "number" }
+                                    },
+                                    "required": ["url", "sha256", "size"],
+                                    "additionalProperties": false
+                                  },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "icons": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": { "type": "string" },
+                                      "sha256": { "type": "string" },
+                                      "size": { "type": "number" }
+                                    },
+                                    "required": ["url", "sha256", "size"],
+                                    "additionalProperties": false
+                                  },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["frontend", "styles", "icons"]
+                          },
+                          "elementViews": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string" },
+                                "name": { "type": "string" },
+                                "description": { "type": "string" },
+                                "category": { "type": "string" },
+                                "icon": { "type": "string" },
+                                "element": { "type": "string" },
+                                "view": {
+                                  "type": "string",
+                                  "description": "The view of `defineViews` that renders this contribution"
+                                },
+                                "content": { "type": "boolean" },
+                                "accepts": {
+                                  "type": "object",
+                                  "properties": {
+                                    "elements": { "type": "array", "items": { "type": "string" } },
+                                    "blocks": { "type": "array", "items": { "type": "string" } }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "rejects": {
+                                  "type": "object",
+                                  "properties": {
+                                    "elements": { "type": "array", "items": { "type": "string" } },
+                                    "blocks": { "type": "array", "items": { "type": "string" } }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "props": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "title": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "type": { "const": "string" },
+                                          "enum": {
+                                            "type": "array",
+                                            "items": { "type": "string" }
+                                          },
+                                          "control": {
+                                            "enum": [
+                                              "input",
+                                              "textarea",
+                                              "icon",
+                                              "link",
+                                              "select",
+                                              "toggle"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "placeholder": { "type": "string" },
+                                          "minLength": { "type": "number" },
+                                          "maxLength": { "type": "number" },
+                                          "default": { "type": "string" }
+                                        },
+                                        "required": ["name", "type"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "title": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "type": {
+                                            "enum": ["number", "integer"],
+                                            "type": "string"
+                                          },
+                                          "minimum": { "type": "number" },
+                                          "maximum": { "type": "number" },
+                                          "default": { "type": "number" }
+                                        },
+                                        "required": ["name", "type"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "title": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "type": { "const": "boolean" },
+                                          "default": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "type"],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                "children": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "element": { "type": "string" },
+                                      "name": { "type": "string" },
+                                      "description": { "type": "string" },
+                                      "category": { "type": "string" },
+                                      "icon": { "type": "string" },
+                                      "content": { "type": "boolean" },
+                                      "accepts": {
+                                        "type": "object",
+                                        "properties": {
+                                          "elements": {
+                                            "type": "array",
+                                            "items": { "type": "string" }
+                                          },
+                                          "blocks": {
+                                            "type": "array",
+                                            "items": { "type": "string" }
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "rejects": {
+                                        "type": "object",
+                                        "properties": {
+                                          "elements": {
+                                            "type": "array",
+                                            "items": { "type": "string" }
+                                          },
+                                          "blocks": {
+                                            "type": "array",
+                                            "items": { "type": "string" }
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "props": {
+                                        "type": "array",
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "title": { "type": "string" },
+                                                "description": { "type": "string" },
+                                                "type": { "const": "string" },
+                                                "enum": {
+                                                  "type": "array",
+                                                  "items": { "type": "string" }
+                                                },
+                                                "control": {
+                                                  "enum": [
+                                                    "input",
+                                                    "textarea",
+                                                    "icon",
+                                                    "link",
+                                                    "select",
+                                                    "toggle"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                "placeholder": { "type": "string" },
+                                                "minLength": { "type": "number" },
+                                                "maxLength": { "type": "number" },
+                                                "default": { "type": "string" }
+                                              },
+                                              "required": ["name", "type"],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "title": { "type": "string" },
+                                                "description": { "type": "string" },
+                                                "type": {
+                                                  "enum": ["number", "integer"],
+                                                  "type": "string"
+                                                },
+                                                "minimum": { "type": "number" },
+                                                "maximum": { "type": "number" },
+                                                "default": { "type": "number" }
+                                              },
+                                              "required": ["name", "type"],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "title": { "type": "string" },
+                                                "description": { "type": "string" },
+                                                "type": { "const": "boolean" },
+                                                "default": { "type": "boolean" }
+                                              },
+                                              "required": ["name", "type"],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": ["element"],
+                                    "additionalProperties": false
+                                  },
+                                  "default": []
+                                }
+                              },
+                              "required": ["id", "name", "element", "view"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "blockActions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string" },
+                                "label": { "type": "string" },
+                                "icon": { "type": "string" },
+                                "blocks": { "type": "array", "items": { "type": "string" } },
+                                "view": {
+                                  "type": "string",
+                                  "description": "The view of `defineViews` that renders this contribution"
+                                },
+                                "guests": { "type": "boolean" }
+                              },
+                              "required": ["id", "label", "blocks", "view"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "panels": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string" },
+                                    "name": { "type": "string" },
+                                    "icon": { "type": "string" },
+                                    "side": { "const": "left" },
+                                    "view": {
+                                      "type": "string",
+                                      "description": "The view of `defineViews` that renders this contribution"
+                                    }
+                                  },
+                                  "required": ["id", "name", "icon", "side", "view"],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string" },
+                                    "name": { "type": "string" },
+                                    "icon": { "type": "string" },
+                                    "side": { "const": "right" },
+                                    "context": {
+                                      "enum": ["workspace", "collection", "entry"],
+                                      "type": "string"
+                                    },
+                                    "view": {
+                                      "type": "string",
+                                      "description": "The view of `defineViews` that renders this contribution"
+                                    },
+                                    "guests": { "type": "boolean" }
+                                  },
+                                  "required": ["id", "name", "icon", "side", "context", "view"],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "pages": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string" },
+                                "name": { "type": "string" },
+                                "icon": { "type": "string" },
+                                "context": {
+                                  "enum": ["workspace", "collection", "entry"],
+                                  "type": "string"
+                                },
+                                "highlightContext": { "type": "boolean" },
+                                "parent": { "type": "string" },
+                                "when": {
+                                  "type": "object",
+                                  "properties": {
+                                    "publishing": { "type": "boolean" },
+                                    "storage": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": { "type": "string" },
+                                        "exists": { "type": "boolean" }
+                                      },
+                                      "required": ["key", "exists"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "view": {
+                                  "type": "string",
+                                  "description": "The view of `defineViews` that renders this contribution"
+                                },
+                                "guests": { "type": "boolean" }
+                              },
+                              "required": ["id", "name", "icon", "context", "view"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "displayName",
+                          "icon",
+                          "version",
+                          "generation",
+                          "grant",
+                          "artifacts",
+                          "elementViews",
+                          "blockActions",
+                          "panels",
+                          "pages"
+                        ]
+                      },
+                      "description": "Extensions, without backend or permissions"
+                    },
+                    "activeViews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "selector": {
+                            "type": "string",
+                            "description": "The lowercase root element name"
+                          },
+                          "extensionID": { "type": "string" },
+                          "viewID": { "type": "string" }
+                        },
+                        "required": ["selector", "extensionID", "viewID"]
+                      }
+                    },
+                    "configurations": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {
+                          "anyOf": [
+                            { "type": "string" },
+                            { "type": "number" },
+                            { "type": "boolean" },
+                            { "type": "null" },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  { "type": "string" },
+                                  { "type": "number" },
+                                  { "type": "boolean" },
+                                  { "type": "null" },
+                                  {
+                                    "type": "array",
+                                    "items": { "anyOf": [{}, { "type": "null" }] }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": { "type": "string" },
+                                    "additionalProperties": {}
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": {
+                                "anyOf": [
+                                  { "type": "string" },
+                                  { "type": "number" },
+                                  { "type": "boolean" },
+                                  { "type": "null" },
+                                  {
+                                    "type": "array",
+                                    "items": { "anyOf": [{}, { "type": "null" }] }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "propertyNames": { "type": "string" },
+                                    "additionalProperties": {}
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "description": "Field values by key; unset fields use their defaults"
+                      },
+                      "description": "Non-secret configuration values by extension ID"
+                    }
+                  },
+                  "required": ["runtime", "activeViews", "configurations"]
                 }
               }
             }

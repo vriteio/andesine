@@ -7,8 +7,9 @@
   },
   "scripts": {
     "dev": "tsx watch ./src/server/index.ts",
-    "build": "pnpm build:client && pnpm build:server && pnpm build:runtime",
+    "build": "pnpm build:mcp-view && pnpm build:client && pnpm build:server && pnpm build:runtime",
     "build:client": "vite build --outDir dist/client --ssrManifest",
+    "build:mcp-view": "vite build -c vite.mcp-view.config.ts",
     "build:server": "vite build --outDir dist/server --ssr src/entry-server.tsx",
     "build:runtime": "rolldown -c rolldown.config.mjs",
     "start": "NODE_ENV=production node ./dist/server/index.js",
@@ -27,6 +28,7 @@
     "@fastify/middie": "^9.3.3",
     "@fastify/static": "^10.1.2",
     "@iconify/json": "^2.2.562",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",

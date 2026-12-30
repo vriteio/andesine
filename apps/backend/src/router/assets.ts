@@ -100,6 +100,12 @@ const assetsRouter = handlers.router({
       headers: { "Cache-Control": "private, no-store" },
       body: await Asset.get({ ...input, auth: context.auth })
     } as const;
+  }),
+  listForEntry: authorizedHandlers.listForEntry.handler(async ({ context, input }) => {
+    return {
+      headers: { "Cache-Control": "private, no-store" },
+      body: await Asset.listForEntry({ ...input, auth: context.auth })
+    } as const;
   })
 });
 

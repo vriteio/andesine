@@ -17,6 +17,7 @@ import { readTools } from "./tools/read";
 import { schemaTools } from "./tools/schema";
 import { settingsTools } from "./tools/settings";
 import { shareTools } from "./tools/shares";
+import { registerEntryView, showTools } from "./tools/show";
 import { writeTools } from "./tools/write";
 import { createUploadTool, type ReadLocalFile } from "./tools/upload";
 import { registerWorkspaceElements, resources, type ResourceName } from "./resources";
@@ -56,6 +57,7 @@ type RegisterTool = (server: McpServer, context: ToolContext) => void;
 type Identity = Awaited<ReturnType<AndesineClient["auth"]["getIdentity"]>>;
 type ToolName =
   | keyof typeof readTools
+  | keyof typeof showTools
   | keyof typeof writeTools
   | keyof typeof schemaTools
   | keyof typeof publishReadTools
@@ -75,6 +77,8 @@ const TOOL_PERMISSIONS: Record<ToolName, string[]> = {
   search: ["read:entries"],
   search_images: ["read:entries"],
   fetch: ["read:entries"],
+  show_entry: ["read:entries"],
+  reload_entry_view: ["read:entries"],
   get_tree: ["read:collections"],
   get_schema: ["read:collections"],
   get_migration: ["read:collections"],
@@ -151,6 +155,7 @@ const NOTES_HINT =
 
 const TOOL_GROUPS = [
   { tools: readTools, writes: false },
+  { tools: showTools, writes: false },
   { tools: writeTools, writes: true },
   { tools: commentReadTools, writes: false },
   { tools: commentWriteTools, writes: true },
@@ -240,9 +245,12 @@ const createWorkspacesServer = (
         const result = await run!(input);
         const workspace = workspaces.list.find(({ id }) => id === workspaceID);
 
-        return result.structuredContent
-          ? toolResult({ workspace, ...result.structuredContent })
-          : result;
+        if (!result.structuredContent) return result;
+
+        const structuredContent = { workspace, ...result.structuredContent };
+
+        // Results with a view keep their short text and the view's data.
+        return result._meta ? { ...result, structuredContent } : toolResult(structuredContent);
       }
     );
   };
@@ -322,6 +330,9 @@ const createMCPServer = async (options: CreateMCPServerOptions): Promise<McpServ
   const context: ToolContext = {
     client,
     appURL: instance.appURL,
+    imageOrigin: instance.imageOrigin,
+    extensionOrigin: instance.extensionOrigin,
+    canChange: !readOnly && isAllowed(TOOL_PERMISSIONS.apply_suggestion, permissions),
     workspaceID: identity.workspaceID ?? options.workspaceID,
     semanticSearch: instance.features.semanticSearch,
     // Stateless HTTP requests after initialization carry no client info; use the OAuth client's.
@@ -346,7 +357,9 @@ const createMCPServer = async (options: CreateMCPServerOptions): Promise<McpServ
         options.tools?.includes(name as ToolName) === false ||
         !isAllowed(TOOL_PERMISSIONS[name as ToolName], permissions) ||
         (SEARCH_TOOLS.includes(name) && !isAllowed(["read:collections"], permissions)) ||
-        (identity.type === "key" && NOTIFICATION_TOOLS.includes(name));
+        (identity.type === "key" && NOTIFICATION_TOOLS.includes(name)) ||
+        // The assistant's person is in the app already.
+        (options.hold !== undefined && name in showTools);
       const canHold = options.hold && writes;
 
       if (hidden) continue;
@@ -363,6 +376,10 @@ const createMCPServer = async (options: CreateMCPServerOptions): Promise<McpServ
   const uploadAllowed = !readOnly && isAllowed(TOOL_PERMISSIONS.upload_image, permissions);
 
   if (readLocalFile && uploadAllowed) createUploadTool(readLocalFile)(server, context);
+
+  if (!options.hold && isAllowed(TOOL_PERMISSIONS.show_entry, permissions)) {
+    registerEntryView(server, context);
+  }
 
   if (workspaces) {
     resources.guide(server, context);

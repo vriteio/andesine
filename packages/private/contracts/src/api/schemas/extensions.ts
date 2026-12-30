@@ -45,6 +45,7 @@ type ExtensionStoragePage = z.infer<typeof extensionStoragePageType>;
 type ExtensionConfigurationState = z.infer<typeof extensionConfigurationStateType>;
 type ExtensionSelfConfiguration = z.infer<typeof extensionSelfConfigurationType>;
 type ExtensionActiveView = z.infer<typeof extensionActiveViewType>;
+type ExtensionViews = z.infer<typeof extensionViewsType>;
 type ExtensionSelf = z.infer<typeof extensionSelfType>;
 type ExtensionStateResult = z.infer<typeof extensionStateResultType>;
 type ExtensionSession = z.infer<typeof extensionSessionType>;
@@ -274,6 +275,13 @@ const extensionInstallationType = z.object({
 const extensionConfigurationValuesType = z
   .record(z.string(), z.json())
   .describe("Field values by key; unset fields use their defaults");
+const extensionViewsType = z.object({
+  runtime: z.array(extensionRuntimeType).describe("Extensions, without backend or permissions"),
+  activeViews: z.array(extensionActiveViewType),
+  configurations: z
+    .record(z.string(), extensionConfigurationValuesType)
+    .describe("Non-secret configuration values by extension ID")
+});
 const extensionConfigurationStateType = z.object({
   values: extensionConfigurationValuesType.describe("Non-secret values, with defaults"),
   secrets: z
@@ -391,6 +399,7 @@ export {
   extensionDetailsType,
   extensionRuntimeType,
   extensionActiveViewType,
+  extensionViewsType,
   extensionElementType,
   extensionElementViewSettingType,
   extensionStateType,
@@ -435,6 +444,7 @@ export type {
   ExtensionConfigurationState,
   ExtensionSelfConfiguration,
   ExtensionActiveView,
+  ExtensionViews,
   ExtensionSelf,
   ExtensionStateResult,
   ExtensionSession,

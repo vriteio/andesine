@@ -92,8 +92,14 @@ const ImageView = (props: ImageViewProps) => {
     const currentAssetID = assetID();
     const images = props.images();
     const controller = new AbortController();
-    const showFile = (file: Blob) => {
+    const showFile = (file: Blob | string) => {
       if (controller.signal.aborted || objectURL) return;
+
+      if (typeof file === "string") {
+        setURL(file);
+        return;
+      }
+
       objectURL = URL.createObjectURL(file);
       setURL(objectURL);
     };

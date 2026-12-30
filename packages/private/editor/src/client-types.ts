@@ -321,7 +321,12 @@ interface EditorIcons {
 interface EditorImages {
   renderPicker?(props: EditorImagePickerProps): JSX.Element;
   enabled(): boolean;
-  load(assetID: string, signal: AbortSignal, onCached?: (file: Blob) => void): Promise<Blob>;
+  /** The file, or its URL where a `blob:` URL can't be used. */
+  load(
+    assetID: string,
+    signal: AbortSignal,
+    onCached?: (file: Blob) => void
+  ): Promise<Blob | string>;
   /** A temporary URL of the image, e.g. for copying it to other apps. */
   url?(assetID: string, signal: AbortSignal): Promise<string>;
   upload(

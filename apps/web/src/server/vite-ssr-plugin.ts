@@ -40,6 +40,13 @@ const viteSSRPlugin: FastifyPluginAsync = async (app) => {
     done(null, payload);
   });
 
+  // AI apps load the entry view and its fonts from another origin.
+  app.addHook("onRequest", async (request, reply) => {
+    if (/^\/mcp-view\/|\.woff2$/.test(request.url.split("?")[0])) {
+      reply.raw.setHeader("Access-Control-Allow-Origin", "*");
+    }
+  });
+
   if (!isProduction) {
     await app.register(middie);
 

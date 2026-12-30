@@ -36,8 +36,9 @@ import {
   useOpenPrimaryPanel,
   usePrimaryPanel
 } from "./side-panel";
+import { REVEAL_PARAM } from "./panel-navigation";
 import { VerticalResizeHandle } from "./vertical-resize-handle";
-import { revealedItem } from "./side-panel/explorer/explorer-view";
+import { revealedItem, setRevealedItem } from "./side-panel/explorer/explorer-view";
 import { SidePanelFrame } from "./side-panel-frame";
 import { MobilePanelSheet } from "./mobile-panel-sheet";
 import { SnapshotErrorDialog } from "./snapshot-error-dialog";
@@ -113,6 +114,7 @@ const WorkspaceRightSidePanel: Component<WorkspaceRightSidePanelProps> = (props)
 const WorkspaceContent: Component<RouteSectionProps> = (props) => {
   const params = useParams<{ slug?: string; workspaceID: string }>();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams<{ [REVEAL_PARAM]?: string }>();
   const { layout, setLayout } = useLayout();
   const registerShortcuts = useShortcuts();
   const navigate = useNavigate();
@@ -146,6 +148,16 @@ const WorkspaceContent: Component<RouteSectionProps> = (props) => {
 
     openPrimaryPanel(nextPanel, currentEntryID);
   };
+  createEffect(
+    on(
+      () => searchParams[REVEAL_PARAM],
+      (id, previousID) => {
+        // First out of the URL, as opening the explorer changes the URL too.
+        if (id) setSearchParams({ [REVEAL_PARAM]: undefined }, { replace: true });
+        else if (previousID) setRevealedItem({ id: previousID });
+      }
+    )
+  );
   createEffect(
     on(revealedItem, (target) => {
       if (target) openPanel("explorer", target.entryID);

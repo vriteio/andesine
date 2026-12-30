@@ -78,6 +78,20 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      * });
      */
     get: Operation<"assets.get", Workspace>;
+    /**
+     * List the images of an entry
+     *
+     * Returns the display file URL of each ready image in the entry's content. Use assets.get for an image's details and other files.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     *
+     * @example
+     * await client.assets.listForEntry({
+     *   "entryID": "ent_example",
+     *   "urlExpiresIn": 3600
+     * });
+     */
+    listForEntry: Operation<"assets.listForEntry", Workspace>;
   };
   auth: {
     /**
@@ -379,6 +393,14 @@ interface APIResources<Workspace extends WorkspaceTypeMap = WorkspaceTypeMap> {
      * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
      */
     listElements: Operation<"extensions.listElements", Workspace>;
+    /**
+     * List extension views
+     *
+     * The workspace's active extensions, with their files and non-secret configuration, for a read-only page that draws their element views. Without backends and granted permissions.
+     *
+     * Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    listViews: Operation<"extensions.listViews", Workspace>;
   };
   collections: {
     /**
@@ -1822,6 +1844,16 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
       multipart: false,
       binary: false,
       anonymous: false
+    }),
+    listForEntry: operation<"assets.listForEntry", Workspace>(request, {
+      method: "get",
+      path: "/assets/entries/{entryID}",
+      pathParams: ["entryID"],
+      queryParams: ["urlExpiresIn"],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
     })
   },
   auth: {
@@ -2126,6 +2158,16 @@ const createResources = <Workspace extends WorkspaceTypeMap = WorkspaceTypeMap>(
     listElements: operation<"extensions.listElements", Workspace>(request, {
       method: "get",
       path: "/extensions/elements",
+      pathParams: [],
+      queryParams: [],
+      body: false,
+      multipart: false,
+      binary: false,
+      anonymous: false
+    }),
+    listViews: operation<"extensions.listViews", Workspace>(request, {
+      method: "get",
+      path: "/extensions/views",
       pathParams: [],
       queryParams: [],
       body: false,

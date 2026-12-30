@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0
+
+- `andesine mcp`: new `show_entry` tool shows an entry and its open suggestions in a read-only view,
+  in AI apps that support MCP Apps.
+- `andesine mcp`: the elements guide describes the values of icon props.
+- New `api assets list-for-entry` and `api extensions list-views` commands.
+- Uses `@andesine/sdk` 0.21.0.
+
 ## 0.25.0
 
 - `andesine mcp`: `move` takes `before` or `after`, a sibling's ID or path, to set the order of

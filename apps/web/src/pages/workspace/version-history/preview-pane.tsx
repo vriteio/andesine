@@ -16,7 +16,7 @@ import {
   Suspense
 } from "solid-js";
 import { config } from "#web/lib/api";
-import { createElementViews } from "#web/components/extensions/element-views";
+import { createElementViews } from "#web/components/extensions/workspace-element-views";
 import {
   EDITOR_CONTENT_PADDING,
   EditorContentSkeleton,

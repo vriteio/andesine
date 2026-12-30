@@ -109,6 +109,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/assets/entries/{entryID}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the images of an entry
+     * @description Returns the display file URL of each ready image in the entry's content. Use assets.get for an image's details and other files.
+     *
+     *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    get: operations["assets.listForEntry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/identity": {
     parameters: {
       query?: never;
@@ -629,6 +651,28 @@ export interface paths {
      *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
      */
     get: operations["extensions.listElements"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/extensions/views": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List extension views
+     * @description The workspace's active extensions, with their files and non-secret configuration, for a read-only page that draws their element views. Without backends and granted permissions.
+     *
+     *     Required API key permissions: read:entries. Write permissions also grant read access for the same resource.
+     */
+    get: operations["extensions.listViews"];
     put?: never;
     post?: never;
     delete?: never;
@@ -4144,6 +4188,10 @@ export interface components {
       apiVersion: string;
       /** @description URL of the web app; entries open at {appURL}/{workspaceID}/{entryID} */
       appURL: string;
+      /** @description Origin of image file URLs, e.g. for a Content Security Policy; null without storage */
+      imageOrigin: string | null;
+      /** @description Origin of extension file URLs, e.g. for a Content Security Policy; null without extensions */
+      extensionOrigin: string | null;
       /** @description Configured availability; does not imply permission or current service health */
       features: {
         imageStorage: boolean;
@@ -6528,6 +6576,263 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Asset"];
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "assets.listForEntry": {
+    parameters: {
+      query?: {
+        /** @example 3600 */
+        urlExpiresIn?: number;
+      };
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path: {
+        /** @example ent_example */
+        entryID: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          "Cache-Control": "private, no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            assetID: string;
+            url: string;
+          }[];
         };
       };
       /** @description 400 */
@@ -16687,6 +16992,498 @@ export interface operations {
               )[];
             }[];
           }[];
+        };
+      };
+      /** @description 400 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "BAD_REQUEST";
+                /** @constant */
+                status: 400;
+                /** @default Bad Request */
+                message: string;
+                data?: components["schemas"]["ValidationErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 401 */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "UNAUTHORIZED";
+                /** @constant */
+                status: 401;
+                /** @default Unauthorized */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 403 */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "FORBIDDEN";
+                /** @constant */
+                status: 403;
+                /** @default Forbidden */
+                message: string;
+                data?: components["schemas"]["ForbiddenErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 404 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "NOT_FOUND";
+                /** @constant */
+                status: 404;
+                /** @default Not Found */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 409 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "CONFLICT";
+                /** @constant */
+                status: 409;
+                /** @default Conflict */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 429 */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "TOO_MANY_REQUESTS";
+                /** @constant */
+                status: 429;
+                /** @default Too Many Requests */
+                message: string;
+                data?: components["schemas"]["RateLimitErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 500 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "INTERNAL_SERVER_ERROR";
+                /** @constant */
+                status: 500;
+                /** @default Internal Server Error */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+      /** @description 503 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                defined: true;
+                /** @constant */
+                code: "SERVICE_UNAVAILABLE";
+                /** @constant */
+                status: 503;
+                /** @default Service Unavailable */
+                message: string;
+                data?: components["schemas"]["ErrorData"];
+              }
+            | {
+                /** @constant */
+                defined: false;
+                code: string;
+                status: number;
+                message: string;
+                data?: unknown;
+              };
+        };
+      };
+    };
+  };
+  "extensions.listViews": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Required for OAuth: ID of the workspace to access. API keys use their own workspace. */
+        "x-workspace-id"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Extensions, without backend or permissions */
+            runtime: {
+              id: string;
+              name: string;
+              displayName: string;
+              icon: string | null;
+              version: string;
+              generation: number;
+              grant: {
+                permissions: (
+                  | "entries"
+                  | "read:entries"
+                  | "comments"
+                  | "versions"
+                  | "read:versions"
+                  | "publishing"
+                  | "read:publishing"
+                  | "collections"
+                  | "read:collections"
+                  | "memberships"
+                  | "read:memberships"
+                  | "roles"
+                  | "read:roles"
+                  | "webhooks"
+                  | "read:webhooks"
+                  | "ai-answers"
+                  | "read:restricted_collections"
+                  | "publishable-keys"
+                )[];
+                /** @description Receives webhooks and frontend backend requests */
+                backendURL: string | null;
+                /** @description URLs that the frontend can request */
+                requests: string[];
+              };
+              artifacts: {
+                frontend: {
+                  url: string;
+                  sha256: string;
+                  size: number;
+                };
+                styles: {
+                  url: string;
+                  sha256: string;
+                  size: number;
+                } | null;
+                icons: {
+                  url: string;
+                  sha256: string;
+                  size: number;
+                } | null;
+              };
+              elementViews: {
+                id: string;
+                name: string;
+                description?: string;
+                category?: string;
+                icon?: string;
+                element: string;
+                /** @description The view of `defineViews` that renders this contribution */
+                view: string;
+                content?: boolean;
+                accepts?: {
+                  elements?: string[];
+                  blocks?: string[];
+                };
+                rejects?: {
+                  elements?: string[];
+                  blocks?: string[];
+                };
+                props?: (
+                  | {
+                      name: string;
+                      title?: string;
+                      description?: string;
+                      /** @constant */
+                      type: "string";
+                      enum?: string[];
+                      /** @enum {string} */
+                      control?: "input" | "textarea" | "icon" | "link" | "select" | "toggle";
+                      placeholder?: string;
+                      minLength?: number;
+                      maxLength?: number;
+                      default?: string;
+                    }
+                  | {
+                      name: string;
+                      title?: string;
+                      description?: string;
+                      /** @enum {string} */
+                      type: "number" | "integer";
+                      minimum?: number;
+                      maximum?: number;
+                      default?: number;
+                    }
+                  | {
+                      name: string;
+                      title?: string;
+                      description?: string;
+                      /** @constant */
+                      type: "boolean";
+                      default?: boolean;
+                    }
+                )[];
+                /** @default [] */
+                children?: {
+                  element: string;
+                  name?: string;
+                  description?: string;
+                  category?: string;
+                  icon?: string;
+                  content?: boolean;
+                  accepts?: {
+                    elements?: string[];
+                    blocks?: string[];
+                  };
+                  rejects?: {
+                    elements?: string[];
+                    blocks?: string[];
+                  };
+                  props?: (
+                    | {
+                        name: string;
+                        title?: string;
+                        description?: string;
+                        /** @constant */
+                        type: "string";
+                        enum?: string[];
+                        /** @enum {string} */
+                        control?: "input" | "textarea" | "icon" | "link" | "select" | "toggle";
+                        placeholder?: string;
+                        minLength?: number;
+                        maxLength?: number;
+                        default?: string;
+                      }
+                    | {
+                        name: string;
+                        title?: string;
+                        description?: string;
+                        /** @enum {string} */
+                        type: "number" | "integer";
+                        minimum?: number;
+                        maximum?: number;
+                        default?: number;
+                      }
+                    | {
+                        name: string;
+                        title?: string;
+                        description?: string;
+                        /** @constant */
+                        type: "boolean";
+                        default?: boolean;
+                      }
+                  )[];
+                }[];
+              }[];
+              blockActions: {
+                id: string;
+                label: string;
+                icon?: string;
+                blocks: string[];
+                /** @description The view of `defineViews` that renders this contribution */
+                view: string;
+                guests?: boolean;
+              }[];
+              panels: (
+                | {
+                    id: string;
+                    name: string;
+                    icon: string;
+                    /** @constant */
+                    side: "left";
+                    /** @description The view of `defineViews` that renders this contribution */
+                    view: string;
+                  }
+                | {
+                    id: string;
+                    name: string;
+                    icon: string;
+                    /** @constant */
+                    side: "right";
+                    /** @enum {string} */
+                    context: "workspace" | "collection" | "entry";
+                    /** @description The view of `defineViews` that renders this contribution */
+                    view: string;
+                    guests?: boolean;
+                  }
+              )[];
+              pages: {
+                id: string;
+                name: string;
+                icon: string;
+                /** @enum {string} */
+                context: "workspace" | "collection" | "entry";
+                highlightContext?: boolean;
+                parent?: string;
+                when?: {
+                  publishing?: boolean;
+                  storage?: {
+                    key: string;
+                    exists: boolean;
+                  };
+                };
+                /** @description The view of `defineViews` that renders this contribution */
+                view: string;
+                guests?: boolean;
+              }[];
+            }[];
+            activeViews: {
+              /** @description The lowercase root element name */
+              selector: string;
+              extensionID: string;
+              viewID: string;
+            }[];
+            /** @description Non-secret configuration values by extension ID */
+            configurations: {
+              [key: string]: {
+                [key: string]:
+                  | string
+                  | number
+                  | boolean
+                  | null
+                  | (
+                      | string
+                      | number
+                      | boolean
+                      | null
+                      | (unknown | null)[]
+                      | {
+                          [key: string]: unknown;
+                        }
+                    )[]
+                  | {
+                      [key: string]:
+                        | string
+                        | number
+                        | boolean
+                        | null
+                        | (unknown | null)[]
+                        | {
+                            [key: string]: unknown;
+                          };
+                    };
+              };
+            };
+          };
         };
       };
       /** @description 400 */

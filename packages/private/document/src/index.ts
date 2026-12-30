@@ -26,7 +26,7 @@ export {
   MEMBERSHIP_ID_PATTERN,
   MENTION_PATTERN
 } from "./mentions";
-export { rebaseBlocks, rebaseText } from "./rebase";
+export { isSameContent, rebaseBlocks, rebaseText } from "./rebase";
 export type { RebaseOptions } from "./rebase";
 export { contentMarkType, contentNodeType } from "./validation";
 export {

@@ -26,6 +26,7 @@ coverage
 out/
 build
 dist
+/apps/web/public/mcp-view/
 .output
 .vinxi
 

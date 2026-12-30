@@ -1,5 +1,5 @@
 import { MenuSection } from "#web/components/menu-section";
-import { SettingsMenuItemRow } from "#web/pages/workspace/side-panel/settings-menu";
+import { SettingsMenuItemRow } from "#web/pages/workspace/side-panel/settings-menu-item";
 import { type Component, For } from "solid-js";
 import { type HostComponentProps } from "./types";
 

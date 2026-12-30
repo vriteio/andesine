@@ -4,17 +4,13 @@ import {
   type ElementViewRenderer,
   type ElementViews
 } from "@andesine/editor";
-import { useWorkspace } from "#web/context/workspace";
-import { extensionActiveViewsQuery } from "#web/lib/data";
 import {
   createRootFinder,
   getTemplateParents,
-  isExtensionChange,
   matchElementView,
   runningExtensions,
   type RunningExtension
 } from "#web/lib/extensions";
-import { createAsync, revalidate } from "@solidjs/router";
 import {
   type Accessor,
   createEffect,
@@ -362,21 +358,5 @@ const createActiveElementViews = (
   };
 };
 
-const createElementViews = (): HostElementViews => {
-  const { workspaceID, subscribeToUpdates } = useWorkspace();
-  const activeViews = createAsync(async () => {
-    const id = workspaceID();
-
-    return id ? extensionActiveViewsQuery(id) : [];
-  });
-
-  onCleanup(
-    subscribeToUpdates((event) => {
-      if (isExtensionChange(event.action)) void revalidate(extensionActiveViewsQuery.key);
-    })
-  );
-
-  return createActiveElementViews(activeViews);
-};
-
-export { createActiveElementViews, createElementViews };
+export { createActiveElementViews };
+export type { HostElementViews };

@@ -397,6 +397,13 @@ const extensionsRouter = handlers.router({
 
     return Extensions.listElements({ auth: context.auth });
   }),
+  listViews: authorizedHandlers.listViews.handler(({ context }) => {
+    if (!config.PUBLIC_EXTENSIONS_ENABLED) {
+      return { runtime: [], activeViews: [], configurations: {} };
+    }
+
+    return Extensions.listViews({ auth: context.auth });
+  }),
   listElementViews: authorizedHandlers.listElementViews.handler(({ context, input }) => {
     assertExtensionsEnabled();
 

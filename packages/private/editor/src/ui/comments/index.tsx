@@ -128,6 +128,14 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
   const hasPopoverHeader = (group: AnchorGroup) => {
     return group.threads.length > 1 || popoverThreadID(group) !== DRAFT_THREAD_ID;
   };
+  const getPopoverTop = (group: AnchorGroup) => {
+    const headerSpace = hasPopoverHeader(group) ? THREAD_HEADER_SPACE : 0;
+
+    return Math.max(
+      group.center - FIRST_COMMENT_CENTER - headerSpace - POPOVER_INSET,
+      GUTTER_SPACE
+    );
+  };
   const stepThread = (group: AnchorGroup, step: number) => {
     const count = group.threads.length;
 
@@ -399,7 +407,7 @@ const CommentCards: Component<CommentCardsProps> = (props) => {
         class="absolute right-3 scroll-my-4 p-1 overflow-hidden bg-base-0 pointer-events-auto"
         style={{
           "z-index": EDITOR_MENU_Z_INDEX.blockMenu + 2,
-          "top": `${group().center - FIRST_COMMENT_CENTER - (hasPopoverHeader(group()) ? THREAD_HEADER_SPACE : 0) - POPOVER_INSET}px`
+          "top": `${getPopoverTop(group())}px`
         }}
         shade
         data-comment-popover

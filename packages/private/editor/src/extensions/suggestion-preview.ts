@@ -481,12 +481,15 @@ const createSuggestionDecorations = (
   const { start, replaced } = shown;
   // After the cache, as other suggestions' columns change with what's drawn.
   const marks = shown.marks.map((mark) => padTableRow(doc, mark, context.columns));
-  const { blocks: suggested } = shown.suggestion;
+  const { base, blocks: suggested } = shown.suggestion;
   const pos = shown.end;
   const $start = doc.resolve(start);
   const needsParent = marks.some((mark) => "node" in mark && options.needsParent(mark.node));
+  // A suggested parent draws whole, even inside another element.
+  const isInParent =
+    $start.parent.type.name === "element" && suggested.some((node) => options.needsParent(node));
 
-  if (needsParent && $start.depth > 0) {
+  if (needsParent && isInParent) {
     const depth = getParentDepth($start, options);
     const from = $start.before(depth);
 
@@ -499,10 +502,11 @@ const createSuggestionDecorations = (
     };
   }
 
-  // At the top level, e.g. new steps in suggested steps, the suggested blocks draw whole.
   if (needsParent) {
-    const added = suggested.map((node): SuggestionMark => {
-      return { type: "block", at: pos, change: "added", node };
+    const added = alignBlocks(base, suggested).flatMap(({ main, fork }): SuggestionMark[] => {
+      const change = main ? "changed" : "added";
+
+      return fork ? [{ type: "block", at: pos, change, node: fork, base: main }] : [];
     });
 
     return {

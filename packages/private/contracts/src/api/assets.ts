@@ -11,6 +11,13 @@ import {
   assetUploadRegistrationType
 } from "./schemas/assets";
 
+const urlLifetimeType = z
+  .number()
+  .int()
+  .min(60)
+  .max(3600)
+  .optional()
+  .describe("Seconds the file URLs stay valid; 60 by default.");
 const createAssetsContract = (maxUploadBytes: number) => {
   return baseContract.prefix("/assets").router({
     search: authenticatedContract
@@ -229,19 +236,32 @@ const createAssetsContract = (maxUploadBytes: number) => {
         z.object({
           assetID: publicID("ast"),
           entryID: publicID("ent").optional(),
-          urlExpiresIn: z
-            .number()
-            .int()
-            .min(60)
-            .max(3600)
-            .optional()
-            .describe("Seconds the file URLs stay valid; 60 by default.")
+          urlExpiresIn: urlLifetimeType
         })
       )
       .output(
         z.object({
           headers: assetHeadersType,
           body: assetDetailsType
+        })
+      ),
+    listForEntry: authenticatedContract
+      .route({
+        summary: "List the images of an entry",
+        description:
+          "Returns the display file URL of each ready image in the entry's content. Use assets.get for an image's details and other files.",
+        tags: ["assets"],
+        method: "GET",
+        path: "/entries/{entryID}",
+        outputStructure: "detailed"
+      })
+      .meta({ example: { entryID: "ent_example", urlExpiresIn: 3600 } })
+      .meta({ required: { guest: true, session: true, key: ["read:entries"] } })
+      .input(z.object({ entryID: publicID("ent"), urlExpiresIn: urlLifetimeType }))
+      .output(
+        z.object({
+          headers: assetHeadersType,
+          body: z.array(z.object({ assetID: publicID("ast"), url: z.url() }))
         })
       )
   });

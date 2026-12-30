@@ -1,0 +1,65 @@
+// Structure
+html,
+#app {
+  @apply bg-transparent;
+  // AI apps size the view by its content
+  height: 600px;
+}
+html {
+  // The app's mobile size is larger
+  font-size: 16px;
+}
+// ChatGPT sets its own font on the page; the body also has the menus
+:root body,
+#app {
+  font-family: "NunitoVariable", sans-serif;
+}
+
+// Document title
+@media (max-width: 767px) {
+  #app header[data-type="title"] {
+    @apply text-4xl;
+  }
+}
+
+// Parts on the AI app's background, whose color is unknown
+[data-scroll-shadow="base"],
+.code-block-node .cm-editor > [aria-hidden="true"] {
+  @apply hidden;
+}
+#app .code-block-node .cm-editor::before,
+#app .code-block-node .cm-gutters {
+  @apply bg-transparent;
+}
+// Without a background, code would show under fixed line numbers
+#app .code-block-node .cm-gutters {
+  @apply static!;
+}
+
+// Scroll fade; the second layer keeps the scrollbar visible
+[data-editor-scrollable-container] {
+  --fade-top: 0rem;
+  --fade-bottom: 0rem;
+  mask:
+    linear-gradient(transparent, #000 var(--fade-top) calc(100% - var(--fade-bottom)), transparent)
+      left / calc(100% - 0.75rem) 100% no-repeat,
+    linear-gradient(#000 0 0) right / 0.75rem 100% no-repeat;
+
+  &:is([data-scroll-state="mid"], [data-scroll-state="end"]) {
+    --fade-top: 4rem;
+  }
+  &:is([data-scroll-state="start"], [data-scroll-state="mid"]) {
+    --fade-bottom: 4rem;
+  }
+  &::-webkit-scrollbar {
+    @apply bg-transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply border-transparent bg-clip-padding;
+  }
+}
+
+// Heading marks, which have no space left of the text
+.prose-editor :is(h1, h2, h3, h4, h5, h6)::before {
+  @apply hidden!;
+}

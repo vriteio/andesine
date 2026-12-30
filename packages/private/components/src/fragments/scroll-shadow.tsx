@@ -105,6 +105,7 @@ const ScrollShadow: Component<ScrollShadowProps> = (props) => {
 
     if (scrollableContainer) {
       processScrollState(scrollableContainer);
+      scrollableContainer.dataset.scrollState = scrollState();
     }
   });
   onMount(() => {
@@ -145,6 +146,7 @@ const ScrollShadow: Component<ScrollShadowProps> = (props) => {
   return (
     <>
       <div
+        data-scroll-shadow={props.color ?? "base"}
         class={clsx(
           "pointer-events-none absolute z-1 duration-150 transition-opacity",
           props.direction === "horizontal" && "h-full w-8 bg-gradient-to-r",
@@ -161,6 +163,7 @@ const ScrollShadow: Component<ScrollShadowProps> = (props) => {
         }}
       />
       <div
+        data-scroll-shadow={props.color ?? "base"}
         class={clsx(
           "pointer-events-none absolute z-1 duration-150 transition-opacity",
           props.direction === "horizontal" && "h-full w-8 bg-gradient-to-l",

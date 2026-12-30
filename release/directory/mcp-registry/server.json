@@ -3,7 +3,7 @@
   "name": "app.andesine/andesine",
   "title": "Andesine",
   "description": "Search, read, write, comment on, and publish content in an Andesine knowledge base, CMS, and docs workspace.",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "websiteUrl": "https://andesine.app",
   "repository": {
     "url": "https://github.com/vriteio/andesine",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "andesine",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }],

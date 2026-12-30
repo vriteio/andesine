@@ -25,6 +25,8 @@ const bindings: Record<
     client.assets.get(input as OperationInput<"assets.get">, options),
   "assets.importURL": (client, input, options) =>
     client.assets.importURL(input as OperationInput<"assets.importURL">, options),
+  "assets.listForEntry": (client, input, options) =>
+    client.assets.listForEntry(input as OperationInput<"assets.listForEntry">, options),
   "assets.register": (client, input, options) =>
     client.assets.register(input as OperationInput<"assets.register">, options),
   "assets.search": (client, input, options) =>
@@ -99,6 +101,8 @@ const bindings: Record<
     client.entries.update(input as OperationInput<"entries.update">, options),
   "extensions.listElements": (client, input, options) =>
     client.extensions.listElements(input as OperationInput<"extensions.listElements">, options),
+  "extensions.listViews": (client, input, options) =>
+    client.extensions.listViews(input as OperationInput<"extensions.listViews">, options),
   "instance.get": (client, input, options) =>
     client.instance.get(input as OperationInput<"instance.get">, options),
   "memberships.invite": (client, input, options) =>

@@ -219,7 +219,7 @@ const placeThreads = (
     const first =
       index < 0
         ? Math.max(getRestingTop(group), bottom + CARD_GAP)
-        : natural - offset - THREAD_HEADER_SPACE;
+        : Math.max(natural - offset - THREAD_HEADER_SPACE, GUTTER_SPACE);
     const placedBottom = place(group, first);
 
     if (placedBottom === null) continue;

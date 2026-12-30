@@ -36,6 +36,9 @@ const formatProps = (element: ElementChild): string[] => {
     const options = "enum" in field ? field.enum : undefined;
     const details = [
       field.type,
+      ...("control" in field && field.control === "icon"
+        ? ['icon class, e.g. "i-lucide:book"']
+        : []),
       ...(options ? [`one of ${options.map((value) => `"${value}"`).join(", ")}`] : []),
       ...(field.default === undefined ? [] : [`default ${JSON.stringify(field.default)}`])
     ];

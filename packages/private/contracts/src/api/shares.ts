@@ -10,11 +10,7 @@ import {
 import { id, publicID } from "../primitives/id";
 import { assetDetailsType } from "./schemas/assets";
 import { pageInputType, paginationType } from "./schemas/pagination";
-import {
-  extensionActiveViewType,
-  extensionConfigurationValuesType,
-  extensionRuntimeType
-} from "./schemas/extensions";
+import { extensionViewsType } from "./schemas/extensions";
 import { type } from "@orpc/contract";
 import * as z from "zod";
 import { authenticatedContract, baseContract, sessionContract } from "./base";
@@ -218,15 +214,9 @@ const sharesContract = baseContract.router({
     .input(z.object({ name: visitorNameType.nullable() }))
     .output(visitorType),
   /** For element views; without backend or permissions. */
-  extensions: visitorContract.route({ method: "GET", path: "/shares/current/extensions" }).output(
-    z.object({
-      runtime: z.array(extensionRuntimeType),
-      activeViews: z.array(extensionActiveViewType),
-      configurations: z
-        .record(id(), extensionConfigurationValuesType)
-        .describe("Non-secret configuration values by extension ID")
-    })
-  ),
+  extensions: visitorContract
+    .route({ method: "GET", path: "/shares/current/extensions" })
+    .output(extensionViewsType),
   /** An image of the shared entry. */
   getAsset: visitorContract
     .route({ method: "GET", path: "/shares/current/assets/{assetID}" })

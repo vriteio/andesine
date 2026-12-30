@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+
+- New `assets.listForEntry`: the display file URL of each ready image in an entry's content.
+- New `extensions.listViews`: the workspace's active extensions, with their files and non-secret
+  configuration, for read-only pages that draw their element views.
+- `instance.get` returns `imageOrigin` and `extensionOrigin`, e.g. for a Content Security Policy.
+
 ## 0.20.0
 
 - `trash.restore` takes `confirmedDataLoss`. When the schema changed since the delete, a restore can

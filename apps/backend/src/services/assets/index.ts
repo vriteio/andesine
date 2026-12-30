@@ -6,6 +6,7 @@ import { attachAsset } from "./attach";
 import { grantContentAssets } from "./grant-content";
 import { importContentImages } from "./import-content-images";
 import { getAsset } from "./get";
+import { listEntryAssets } from "./list-for-entry";
 import { registerAsset } from "./register";
 import { storeAssetUpload } from "./upload";
 
@@ -17,6 +18,7 @@ const Asset = {
   importContentImages,
   importURL: importAssetURL,
   get: getAsset,
+  listForEntry: listEntryAssets,
   getPublished: getPublishedAsset,
   register: registerAsset,
   upload: storeAssetUpload

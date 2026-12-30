@@ -8,6 +8,7 @@ import {
 import { type instanceInfoType } from "@andesine/contracts/instance";
 import type * as z from "zod";
 import { config } from "#backend/lib/config";
+import { getAssetOrigin } from "#backend/lib/assets/client";
 import { getAssetStorageLimit } from "#backend/lib/assets/quota";
 import { type SessionData } from "#backend/lib/policy";
 
@@ -18,6 +19,12 @@ const getInstance = async ({
 }): Promise<z.infer<typeof instanceInfoType>> => ({
   apiVersion: API_VERSION,
   appURL: config.PUBLIC_APP_URL,
+  // Without it, only the images of entry views are missing.
+  imageOrigin: await getAssetOrigin().catch(() => null),
+  extensionOrigin:
+    config.PUBLIC_EXTENSIONS_ENABLED && config.EXTENSIONS_REGISTRY_URL
+      ? new URL(config.EXTENSIONS_REGISTRY_URL).origin
+      : null,
   features: {
     imageStorage: Boolean(config.ASSET_S3_BUCKET),
     semanticSearch: Boolean(

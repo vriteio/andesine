@@ -37,6 +37,7 @@ export default tseslint.config(
       "**/.wrangler/**",
       "**/coverage/**",
       "**/dist/**",
+      "apps/web/public/mcp-view/**",
       "**/node_modules/**"
     ]
   },

@@ -6,6 +6,10 @@ import * as z from "zod";
 interface ToolContext {
   client: AndesineClient;
   appURL: string;
+  imageOrigin?: string | null;
+  extensionOrigin?: string | null;
+  /** Whether the connection has the tools that apply and reject suggestions. */
+  canChange?: boolean;
   workspaceID?: string;
   semanticSearch: boolean;
   /** The connected client's name, known after initialization. */

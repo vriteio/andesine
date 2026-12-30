@@ -136,6 +136,9 @@ export type AssetsGetOutput = OperationOutput<"assets.get">;
 export type AssetsImportURLError = OperationError<"assets.importURL">;
 export type AssetsImportURLInput = OperationInput<"assets.importURL">;
 export type AssetsImportURLOutput = OperationOutput<"assets.importURL">;
+export type AssetsListForEntryError = OperationError<"assets.listForEntry">;
+export type AssetsListForEntryInput = OperationInput<"assets.listForEntry">;
+export type AssetsListForEntryOutput = OperationOutput<"assets.listForEntry">;
 export type AssetsRegisterError = OperationError<"assets.register">;
 export type AssetsRegisterInput = OperationInput<"assets.register">;
 export type AssetsRegisterOutput = OperationOutput<"assets.register">;
@@ -293,6 +296,9 @@ export type ExtensionsListSelfStorageEntriesInput =
   OperationInput<"extensions.listSelfStorageEntries">;
 export type ExtensionsListSelfStorageEntriesOutput =
   OperationOutput<"extensions.listSelfStorageEntries">;
+export type ExtensionsListViewsError = OperationError<"extensions.listViews">;
+export type ExtensionsListViewsInput = OperationInput<"extensions.listViews">;
+export type ExtensionsListViewsOutput = OperationOutput<"extensions.listViews">;
 export type ExtensionsSetSelfStorageEntryError = OperationError<"extensions.setSelfStorageEntry">;
 export type ExtensionsSetSelfStorageEntryInput = OperationInput<"extensions.setSelfStorageEntry">;
 export type ExtensionsSetSelfStorageEntryOutput = OperationOutput<"extensions.setSelfStorageEntry">;

@@ -177,16 +177,6 @@ const EditorContent: Component<EditorProps> = (props) => {
             canChangeImages: () => props.images?.enabled() ?? false,
             document: fork?.document ?? currentProvider.document
           }),
-          SuggestionPreview.configure({
-            shown: () => untrack(() => props.comments?.showSuggestions ?? false),
-            owner,
-            renderBlock: SuggestedBlock,
-            needsParent: (node) => {
-              const name = node.type === "element" ? String(node.attrs?.name) : null;
-
-              return Boolean(name && untrack(() => props.elementViews?.parents(name)));
-            }
-          }),
           ...(fork
             ? [
                 Suggesting.configure({
@@ -345,6 +335,16 @@ const EditorContent: Component<EditorProps> = (props) => {
       Comments,
       AssistantTarget,
       ...diffExtensions,
+      SuggestionPreview.configure({
+        shown: () => untrack(() => props.comments?.showSuggestions ?? false),
+        owner,
+        renderBlock: SuggestedBlock,
+        needsParent: (node) => {
+          const name = node.type === "element" ? String(node.attrs?.name) : null;
+
+          return Boolean(name && untrack(() => props.elementViews?.parents(name)));
+        }
+      }),
       ...collaborationExtensions,
       TrailingNode.configure({ mode: editorMode }),
       Placeholder.configure({ mode: editorMode, prompt: () => untrack(() => props.prompt) }),
@@ -446,9 +446,10 @@ const EditorContent: Component<EditorProps> = (props) => {
     if (currentEditor) untrack(() => updateComments(currentEditor, { threads }));
   });
 
+  // Some suggested elements draw only inside their parent's view, which can start later.
   createEffect(
     on(
-      () => props.comments?.showSuggestions,
+      () => [props.comments?.showSuggestions, props.elementViews?.list()],
       () => editor()?.commands.updateDecorations("suggestionPreview"),
       { defer: true }
     )

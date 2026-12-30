@@ -19,7 +19,8 @@ interface ItemBadgeProps {
   label: string;
   icon: string;
   menu?: ItemMenu;
-  onClick(): void;
+  link?: string;
+  onClick?(): void;
 }
 interface ParentsTriggerProps {
   opened?: boolean;
@@ -41,7 +42,8 @@ const ItemBadge: Component<ItemBadgeProps> = (props) => (
       variant="ghost"
       class="group/item flex h-7 min-w-0 max-w-64 items-center gap-1 px-1.5"
       title={props.label}
-      onClick={() => props.onClick()}
+      link={props.link}
+      onClick={() => props.onClick?.()}
     >
       <span
         class={clsx(

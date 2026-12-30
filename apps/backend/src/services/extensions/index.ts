@@ -17,6 +17,7 @@ import { listActiveViews } from "./list-active-views";
 import { listElements } from "./list-elements";
 import { listCatalog } from "./list-catalog";
 import { listElementViews } from "./list-element-views";
+import { listViews } from "./list-views";
 import { redeliverWebhook } from "./redeliver-webhook";
 import { sendWebhookTest } from "./send-webhook-test";
 import { setConfiguration } from "./set-configuration";
@@ -46,6 +47,7 @@ const Extensions = {
   listElementViews,
   listInstallations,
   listRuntime,
+  listViews,
   listWebhooks,
   redeliverWebhook,
   sendWebhookTest,

@@ -139,6 +139,7 @@ export type {
   ExtensionDelivery,
   ExtensionWebhookState,
   ExtensionActiveView,
+  ExtensionViews,
   ExtensionElementViewSetting,
   ExtensionSelf,
   ExtensionStateResult,

@@ -387,5 +387,5 @@ const rebaseText = (
   return merged.map(({ text }) => text ?? "").join("");
 };
 
-export { rebaseBlocks, rebaseText };
+export { isSame as isSameContent, rebaseBlocks, rebaseText };
 export type { RebaseOptions };

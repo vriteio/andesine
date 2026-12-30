@@ -387,26 +387,26 @@ header[data-type="title"] {
 }
 
 .version-diff-added {
-  --version-diff-tint: rgb(34 197 94 / 0.1);
+  --version-diff-tint: theme("colors.green.500 / 10%");
 
   :root.dark & {
-    --version-diff-tint: rgb(34 197 94 / 0.18);
+    --version-diff-tint: theme("colors.green.500 / 18%");
   }
 }
 
 .version-diff-removed {
-  --version-diff-tint: rgb(239 68 68 / 0.1);
+  --version-diff-tint: theme("colors.red.500 / 10%");
 
   :root.dark & {
-    --version-diff-tint: rgb(239 68 68 / 0.18);
+    --version-diff-tint: theme("colors.red.500 / 18%");
   }
 }
 
 .version-diff-modified {
-  --version-diff-tint: rgb(59 130 246 / 0.1);
+  --version-diff-tint: theme("colors.blue.500 / 10%");
 
   :root.dark & {
-    --version-diff-tint: rgb(59 130 246 / 0.18);
+    --version-diff-tint: theme("colors.blue.500 / 18%");
   }
 }
 
@@ -489,18 +489,32 @@ header[data-type="title"] {
 // Suggestion previews
 .suggestion-added,
 .suggestion-removed {
-  @apply cursor-pointer rounded-t-sm border-b-2 border-solid transition-colors;
+  @apply cursor-pointer pb-0.5;
 
+  // At most the line's height, so marks don't overlap in titles.
+  background: linear-gradient(to top, var(--suggestion-line) 2px, var(--suggestion-tint) 2px)
+    center / 100% min(100%, 1lh) no-repeat;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 .suggestion-added {
-  @apply border-green-500 bg-green-500/15 dark:bg-green-500/22;
+  --suggestion-line: theme("colors.green.500");
+  --suggestion-tint: theme("colors.green.500 / 15%");
+
+  :root.dark & {
+    --suggestion-tint: theme("colors.green.500 / 22%");
+  }
 }
 
 .suggestion-removed {
-  @apply border-red-500 bg-red-500/15 dark:bg-red-500/22 line-through decoration-red-500;
+  @apply line-through decoration-red-500;
+  --suggestion-line: theme("colors.red.500");
+  --suggestion-tint: theme("colors.red.500 / 15%");
+
+  :root.dark & {
+    --suggestion-tint: theme("colors.red.500 / 22%");
+  }
 }
 
 .suggestion-removed + .suggestion-added,
@@ -519,19 +533,19 @@ header[data-type="title"] {
 }
 
 .suggestion-added-block {
-  --suggestion-tint: rgb(34 197 94 / 0.1);
+  --suggestion-tint: theme("colors.green.500 / 10%");
 
   :root.dark & {
-    --suggestion-tint: rgb(34 197 94 / 0.18);
+    --suggestion-tint: theme("colors.green.500 / 18%");
   }
 }
 
 .suggestion-removed-block {
   @apply line-through decoration-red-500;
-  --suggestion-tint: rgb(239 68 68 / 0.1);
+  --suggestion-tint: theme("colors.red.500 / 10%");
 
   :root.dark & {
-    --suggestion-tint: rgb(239 68 68 / 0.18);
+    --suggestion-tint: theme("colors.red.500 / 18%");
   }
 }
 
@@ -588,30 +602,41 @@ hr.suggestion-removed-block {
 .suggestion-faded:not(:hover) {
   &.suggestion-added,
   .suggestion-added {
-    @apply border-green-500/40 bg-green-500/8 dark:bg-green-500/12;
+    --suggestion-line: theme("colors.green.500 / 40%");
+    --suggestion-tint: theme("colors.green.500 / 8%");
+
+    :root.dark & {
+      --suggestion-tint: theme("colors.green.500 / 12%");
+    }
   }
 
   &.suggestion-removed,
   .suggestion-removed {
-    @apply border-red-500/40 bg-red-500/8 dark:bg-red-500/12 decoration-red-500/70;
+    @apply decoration-red-500/70;
+    --suggestion-line: theme("colors.red.500 / 40%");
+    --suggestion-tint: theme("colors.red.500 / 8%");
+
+    :root.dark & {
+      --suggestion-tint: theme("colors.red.500 / 12%");
+    }
   }
 
   &.suggestion-added-block,
   .suggestion-added-block {
-    --suggestion-tint: rgb(34 197 94 / 0.04);
+    --suggestion-tint: theme("colors.green.500 / 4%");
 
     :root.dark & {
-      --suggestion-tint: rgb(34 197 94 / 0.08);
+      --suggestion-tint: theme("colors.green.500 / 8%");
     }
   }
 
   &.suggestion-removed-block,
   .suggestion-removed-block {
     @apply decoration-red-500/70;
-    --suggestion-tint: rgb(239 68 68 / 0.04);
+    --suggestion-tint: theme("colors.red.500 / 4%");
 
     :root.dark & {
-      --suggestion-tint: rgb(239 68 68 / 0.08);
+      --suggestion-tint: theme("colors.red.500 / 8%");
     }
   }
 

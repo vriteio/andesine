@@ -18,6 +18,7 @@ import {
   extensionDetailsType,
   extensionRuntimeType,
   extensionActiveViewType,
+  extensionViewsType,
   extensionElementType,
   extensionElementViewSettingType,
   extensionSelfType,
@@ -329,6 +330,17 @@ const extensionsContract = baseContract.prefix("/extensions").router({
     })
     .meta({ required: { guest: true, session: true, key: ["read:entries"] } })
     .output(z.array(extensionElementType)),
+  listViews: baseContract
+    .route({
+      method: "GET",
+      path: "/views",
+      summary: "List extension views",
+      description:
+        "The workspace's active extensions, with their files and non-secret configuration, for a read-only page that draws their element views. Without backends and granted permissions.",
+      tags: ["extensions"]
+    })
+    .meta({ required: { session: true, key: ["read:entries"] } })
+    .output(extensionViewsType),
   listElementViews: guestContract
     .route({ method: "GET", path: "/{extensionID}/element-views" })
     .input(z.object({ extensionID: publicID("ext") }))
@@ -355,6 +367,7 @@ export {
   extensionNotificationType,
   extensionSessionTokenType,
   extensionActiveViewType,
+  extensionViewsType,
   extensionElementViewSettingType
 } from "./schemas/extensions";
 export type {
@@ -378,6 +391,7 @@ export type {
   ExtensionConfigurationState,
   ExtensionSelfConfiguration,
   ExtensionActiveView,
+  ExtensionViews,
   ExtensionSelf,
   ExtensionStateResult,
   ExtensionSession,

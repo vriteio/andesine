@@ -163,6 +163,68 @@ const commands: APICommand[] = [
     response: "json"
   },
   {
+    id: "assets.listForEntry",
+    group: "assets",
+    command: "list-for-entry",
+    method: "get",
+    path: "/assets/entries/{entryID}",
+    summary: "List the images of an entry",
+    description:
+      "Returns the display file URL of each ready image in the entry's content. Use assets.get for an image's details and other files.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+    example: {
+      entryID: "ent_example",
+      urlExpiresIn: 3600
+    },
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "entryID",
+        location: "path",
+        required: true,
+        schema: {
+          type: "string"
+        },
+        flag: "entry-id",
+        kind: "string",
+        nullable: false
+      },
+      {
+        name: "urlExpiresIn",
+        location: "query",
+        required: false,
+        schema: {
+          type: "number",
+          description: "Seconds the file URLs stay valid; 60 by default."
+        },
+        flag: "url-expires-in",
+        kind: "number",
+        nullable: false
+      },
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json"
+  },
+  {
     id: "assets.register",
     group: "assets",
     command: "register",
@@ -3887,6 +3949,41 @@ const commands: APICommand[] = [
     summary: "List custom elements",
     description:
       "The custom elements that the workspace's active extensions draw in the editor, e.g. Tabs: their props, whether they have content, which child blocks their content accepts, and the elements that belong inside them. Write them in MDX as <Name prop=\"value\">content</Name>. The editor guides edits by these rules and offers a clean-up; the API doesn't enforce them.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
+    security: [
+      {
+        apiKey: []
+      },
+      {
+        oauth: []
+      }
+    ],
+    fields: [
+      {
+        name: "x-workspace-id",
+        location: "header",
+        required: false,
+        schema: {
+          type: "string",
+          description:
+            "Required for OAuth: ID of the workspace to access. API keys use their own workspace."
+        },
+        flag: "x-workspace-id",
+        kind: "string",
+        nullable: false
+      }
+    ],
+    conditional: false,
+    response: "json"
+  },
+  {
+    id: "extensions.listViews",
+    group: "extensions",
+    command: "list-views",
+    method: "get",
+    path: "/extensions/views",
+    summary: "List extension views",
+    description:
+      "The workspace's active extensions, with their files and non-secret configuration, for a read-only page that draws their element views. Without backends and granted permissions.\n\nRequired API key permissions: read:entries. Write permissions also grant read access for the same resource.",
     security: [
       {
         apiKey: []

@@ -32,7 +32,7 @@ import {
 import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { config } from "#web/lib/api";
-import { createElementViews } from "#web/components/extensions/element-views";
+import { createElementViews } from "#web/components/extensions/workspace-element-views";
 import { createBlockActions } from "#web/components/extensions/block-actions";
 import { CollaborationStatusIndicator } from "./collaboration-status-indicator";
 import { type DocumentLoadState, useDocumentLoadState } from "./document-load-state";

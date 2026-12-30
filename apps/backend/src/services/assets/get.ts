@@ -9,11 +9,9 @@ import {
 } from "@andesine/server/database";
 import { getDeliveryFiles } from "@andesine/server/assets";
 import { type assetDeliveryVariants } from "@andesine/contracts/assets";
-import { requireAssetStorage } from "#backend/lib/assets/client";
+import { DEFAULT_ASSET_URL_LIFETIME, getAssetFileURL } from "#backend/lib/assets/client";
 import { withAuthorization } from "#backend/lib/policy";
 import { toAssetID, toUUID } from "@andesine/contracts/primitives";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { loadAssetWorkspace, type AssetInput } from "#backend/lib/assets/access";
@@ -114,8 +112,7 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
       asset.status === "ready"
         ? await database.select().from(assetFiles).where(eq(assetFiles.assetID, assetID))
         : [];
-    const storage = requireAssetStorage();
-    const expiresIn = input.urlExpiresIn ?? 60;
+    const expiresIn = input.urlExpiresIn ?? DEFAULT_ASSET_URL_LIFETIME;
     const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
     return {
@@ -132,17 +129,7 @@ const getAsset = withAuthorization<AssetInput, undefined, AssetDetails>(
           width: file.width,
           height: file.height,
           expiresAt,
-          url: await getSignedUrl(
-            storage.client,
-            new GetObjectCommand({
-              Bucket: storage.bucket,
-              Key: file.objectKey,
-              ResponseContentType: `image/${file.format}`,
-              ResponseCacheControl: "private, no-store",
-              ResponseContentDisposition: "inline"
-            }),
-            { expiresIn }
-          )
+          url: await getAssetFileURL(file, expiresIn)
         }))
       )
     };

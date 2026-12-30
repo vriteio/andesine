@@ -18,7 +18,7 @@ import {
   Show
 } from "solid-js";
 import { createActiveElementViews } from "#web/components/extensions/element-views";
-import { runExtensions } from "#web/components/extensions/extension-loader";
+import { runExtensions } from "#web/components/extensions/run-extensions";
 import { ORPCError } from "@orpc/client";
 import { useNotify } from "#web/context/notifications";
 import { config, createVisitorClient } from "#web/lib/api";

@@ -117,12 +117,11 @@ const DocumentLoadError: Component<DocumentLoadErrorProps> = (props) => {
 
 const EditorContentSkeleton: Component<EditorContentSkeletonProps> = (props) => (
   <div class={clsx("absolute inset-0 z-10 bg-base-50", props.class)}>
-    <div class="relative mx-auto flex w-full max-w-[44rem] flex-col gap-2">
+    <div
+      class="mx-auto flex w-full max-w-[44rem] flex-col gap-2"
+      style={{ mask: "linear-gradient(to bottom, #000 15%, transparent 100%)" }}
+    >
       <Skeleton class={["h-12 w-4/5", "h-32 w-full", "h-24 w-full", "h-8 w-3/5", "h-40 w-full"]} />
-      <div
-        class="pointer-events-none absolute inset-0 text-base-50"
-        style={{ background: "linear-gradient(to bottom, transparent 15%, currentColor 100%)" }}
-      />
     </div>
   </div>
 );
