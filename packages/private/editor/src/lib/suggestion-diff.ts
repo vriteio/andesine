@@ -63,7 +63,7 @@ const LEAF_BLOCK_TYPES = new Set(["codeBlock", "image", "horizontalRule", "prope
 const ATTRIBUTE_LABELS: Record<string, string> = { alt: "Alt text" };
 // Shown as the suggested look, not a chip, e.g. a heading's level.
 const VISUAL_ATTRIBUTES = new Set(["level", "checked", "start", "size"]);
-// Not shown as changes: identity, layout and derived values.
+// Not shown as changes: identity, layout, schema and derived values.
 const HIDDEN_ATTRIBUTES = new Set([
   "id",
   "name",
@@ -74,7 +74,8 @@ const HIDDEN_ATTRIBUTES = new Set([
   "colwidth",
   "colspan",
   "rowspan",
-  "align"
+  "align",
+  "multiple"
 ]);
 
 const formatAttribute = (value: unknown) => {
