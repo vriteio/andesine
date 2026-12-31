@@ -1,11 +1,12 @@
 import { collections, entries, memberships } from "@andesine/server/database";
+import { loadCollectionTree } from "@andesine/server/data";
 import { createStructureWebhookRecorder } from "@andesine/server/webhooks/recording";
 import { webhookRetentionPolicy } from "#backend/lib/webhooks/policy";
 import { toCollectionID, toEntryID, toUUID } from "@andesine/contracts/primitives";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { withAuthorization } from "#backend/lib/policy";
-import { assertNotBuiltInCollection, loadHiddenScope } from "#backend/lib/content";
+import { assertNotBuiltInCollection, createHiddenScope } from "#backend/lib/content";
 
 interface DeletedContent {
   collectionIDs: string[];
@@ -44,7 +45,8 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
       throw new ORPCError("NOT_FOUND");
     }
 
-    const hiddenScope = await loadHiddenScope(database, workspaceID);
+    const collectionTree = await loadCollectionTree(workspaceID, true, database);
+    const hiddenScope = createHiddenScope(collectionTree.rows);
 
     for (const id of ids) assertNotBuiltInCollection(hiddenScope, id, "deleted");
 
@@ -58,7 +60,8 @@ const deleteCollections = withAuthorization<DeleteCollectionsInput, undefined, D
       database,
       workspaceID,
       collectionIDs: ids,
-      includeDescendants: true
+      includeDescendants: true,
+      collectionTree
     });
     // One time for the subtree, so restoring it brings back only what this delete removed.
     const deletedAt = new Date();

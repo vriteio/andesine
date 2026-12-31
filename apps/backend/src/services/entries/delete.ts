@@ -95,7 +95,8 @@ const deleteEntries = withAuthorization<
           ),
           resources: [{ ...context.subject, before: context.scope, after: null }]
         };
-      })
+      }),
+      recorder.before
     );
 
     return { entryIDs: deleted.map(({ id }) => toEntryID(id)) };

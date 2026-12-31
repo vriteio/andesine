@@ -124,6 +124,7 @@ type Database = DatabaseTransaction;
 type TransactionMode = "atomic" | "locked-workspace" | "snapshot";
 
 const activeAuthorizationScopes = new WeakSet<AuthorizationScope>();
+const workspaceQueues = new Map<string, Promise<unknown>>();
 
 const isSameEntry = (entryID: string | undefined, otherID: string): boolean => {
   return Boolean(entryID) && toUUID(entryID!) === toUUID(otherID);
@@ -175,6 +176,22 @@ const assertPlan = <Input>(
       hints: ["Ask a workspace administrator to check the subscription plan."]
     }
   });
+};
+/** Runs a workspace's locked transactions one by one, so waiting ones don't use up the pool. */
+const runInWorkspaceQueue = <Result>(
+  workspaceID: string,
+  run: () => Promise<Result>
+): Promise<Result> => {
+  const previous = workspaceQueues.get(workspaceID) ?? Promise.resolve();
+  const result = previous.then(run, run);
+  const clear = () => {
+    if (workspaceQueues.get(workspaceID) === result) workspaceQueues.delete(workspaceID);
+  };
+
+  workspaceQueues.set(workspaceID, result);
+  result.then(clear, clear);
+
+  return result;
 };
 const lockWorkspace = async (
   database: DatabaseTransaction,
@@ -330,14 +347,18 @@ function withAuthorization<Input, Resolved = undefined, Result = void>(
 
     if (!options.transaction) return execute(db);
 
-    return db.transaction(
-      async (transaction) => {
-        if (options.transaction === "locked-workspace") {
+    if (options.transaction === "locked-workspace") {
+      return runInWorkspaceQueue(workspaceID, () => {
+        return db.transaction(async (transaction) => {
           await lockWorkspace(transaction, workspaceID);
-        }
 
-        return execute(transaction);
-      },
+          return execute(transaction);
+        });
+      });
+    }
+
+    return db.transaction(
+      execute,
       options.transaction === "snapshot" ? { isolationLevel: "repeatable read" } : undefined
     );
   };

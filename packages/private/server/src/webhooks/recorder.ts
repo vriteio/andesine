@@ -14,7 +14,12 @@ import { outboundConfigurationType } from "@andesine/contracts/webhooks";
 import { generateUUID } from "../primitives/id";
 import { toUUID } from "@andesine/contracts/primitives";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { loadWebhookScopeIndex, type WebhookScopeIndex } from "./scope";
+import {
+  createWebhookScopeIndex,
+  loadWebhookScopeIndex,
+  type CollectionTree,
+  type WebhookScopeIndex
+} from "./scope";
 import { createWebhookOperation, type WebhookOperation } from "./operation";
 import { encodeWebhookPayload, projectWebhookEvent } from "./projection";
 import {
@@ -29,10 +34,13 @@ interface CreateWebhookRecorderInput {
   retentionPolicy: WebhookRetentionPolicy;
   database: Database;
   operation: WebhookOperation;
+  /** Preloaded within the workspace lock, with deleted collections. */
+  collectionTree?: CollectionTree;
 }
 interface WebhookRecorder {
   before: WebhookScopeIndex;
-  record: (changes: Iterable<WebhookEventChange>) => Promise<void>;
+  /** Pass `after` when it is loaded, or `before` when the changes keep the collections. */
+  record: (changes: Iterable<WebhookEventChange>, after?: WebhookScopeIndex) => Promise<void>;
 }
 
 const INSERT_BATCH_SIZE = 250;
@@ -100,17 +108,21 @@ const createWebhookRecorder = async (
 
     return { ...endpoint, configuration };
   });
-  const before = await loadWebhookScopeIndex({
-    database,
-    workspaceID: operation.workspaceID,
-    includeDeleted: true
-  });
-  const record = async (changes: Iterable<WebhookEventChange>): Promise<void> => {
-    const index = await loadWebhookScopeIndex({
+  const loadIndex = (): Promise<WebhookScopeIndex> => {
+    return loadWebhookScopeIndex({
       database,
       workspaceID: operation.workspaceID,
       includeDeleted: true
     });
+  };
+  const before = input.collectionTree
+    ? createWebhookScopeIndex(operation.workspaceID, input.collectionTree.collections)
+    : await loadIndex();
+  const record = async (
+    changes: Iterable<WebhookEventChange>,
+    after?: WebhookScopeIndex
+  ): Promise<void> => {
+    const index = after ?? (await loadIndex());
     const createdAt = await getDeliveryTime(database);
     const retention = getWebhookDeliveryRetention(
       workspace.subscriptionPlan,

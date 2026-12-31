@@ -134,21 +134,11 @@ await app.register(corsPlugin, {
 await app.register(websocketPlugin, {
   options: { maxPayload: 1048576 }
 });
+// Without Postgres and Redis checks: a failure restarts the instance, which can't repair them.
 app.get("/health", async (_request, reply) => {
-  const [postgresResult, redisResult] = await Promise.allSettled([
-    pool.query("SELECT 1"),
-    redis.ping()
-  ]);
-  const checks = {
-    postgres: postgresResult.status === "fulfilled" ? "ok" : "unavailable",
-    redis: redisResult.status === "fulfilled" ? "ok" : "unavailable"
-  } as const;
-  const ready = !isShuttingDown && checks.postgres === "ok" && checks.redis === "ok";
-
-  return reply.status(ready ? 200 : 503).send({
-    status: ready ? "ok" : "unavailable",
-    checks
-  });
+  return reply
+    .status(isShuttingDown ? 503 : 200)
+    .send({ status: isShuttingDown ? "unavailable" : "ok" });
 });
 app.get(
   "/collab",

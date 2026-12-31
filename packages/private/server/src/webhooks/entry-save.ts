@@ -74,7 +74,7 @@ const recordSavedEntryWebhooks = async (input: RecordSavedEntryWebhooksInput): P
     });
   }
 
-  await recorder.record(changes);
+  await recorder.record(changes, recorder.before);
 };
 
 export { recordSavedEntryWebhooks };

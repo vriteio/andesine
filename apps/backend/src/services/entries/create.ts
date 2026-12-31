@@ -10,8 +10,9 @@ import {
 import {
   assertContentNameAvailable,
   getAvailableContentName,
-  loadCurrentContentPaths
+  createContentPaths
 } from "@andesine/server/content";
+import { loadCollectionTree } from "@andesine/server/data";
 import { getResolvedSchemaDefinition, migrateSchemaContentState } from "@andesine/server/schema";
 import {
   createOutboundEvent,
@@ -20,11 +21,11 @@ import {
   getWebhookEntryContext
 } from "@andesine/server/webhooks/recording";
 import { webhookRetentionPolicy } from "#backend/lib/webhooks/policy";
-import { syncEntryAssets } from "@andesine/server/assets";
+import { getContentAssetIDs, syncEntryAssets } from "@andesine/server/assets";
 import { Asset } from "#backend/services/assets";
 import {
   assertCanAddToCollection,
-  loadHiddenScope,
+  createHiddenScope,
   applyContentOperations,
   applyTemplateContent,
   decodeEntryMDX,
@@ -223,7 +224,13 @@ const createEntryInTransaction = withAuthorization<
           });
     const collectionID = pathTarget ? pathTarget.collectionID : resolved.collectionID;
 
-    const hiddenScope = await loadHiddenScope(database, workspaceID);
+    const collectionTree = await loadCollectionTree(workspaceID, true, database);
+    const currentCollections = collectionTree.rows.filter(({ deletedAt }) => !deletedAt);
+    const hiddenScope = createHiddenScope(currentCollections);
+    const paths = createContentPaths(
+      currentCollections,
+      currentCollections.find(({ parentID }) => parentID === null)?.id
+    );
 
     assertCanAddToCollection(hiddenScope, collectionID);
 
@@ -231,7 +238,8 @@ const createEntryInTransaction = withAuthorization<
     const recorder = await createWebhookRecorder({
       retentionPolicy: webhookRetentionPolicy,
       database,
-      operation
+      operation,
+      collectionTree
     });
     const [activeRevision] = collectionID
       ? await database
@@ -388,6 +396,7 @@ const createEntryInTransaction = withAuthorization<
               authorization,
               collectionID: created.collectionID,
               hiddenScope,
+              paths,
               schemaRevisionID: activeRevision?.id ?? null,
               document: await applyContentOperations(
                 initialDocument,
@@ -403,12 +412,14 @@ const createEntryInTransaction = withAuthorization<
         if (initialDocument) {
           content = initialContent.document;
 
-          await Asset.grantContent({
-            auth,
-            entryID: toEntryID(created.id),
-            document: initialContent.document,
-            skipAuthorization: authorizationScope
-          });
+          if (getContentAssetIDs(initialContent.document).length) {
+            await Asset.grantContent({
+              auth,
+              entryID: toEntryID(created.id),
+              document: initialContent.document,
+              skipAuthorization: authorizationScope
+            });
+          }
         }
 
         await database
@@ -437,26 +448,28 @@ const createEntryInTransaction = withAuthorization<
 
         const context = getWebhookEntryContext(recorder.before, created);
 
-        await recorder.record([
-          {
-            event: createOutboundEvent(operation, "created", {
-              type: "entry.created",
-              subject: context.subject,
-              data: {
-                name: created.name,
-                collectionID: context.collectionID,
-                ...(initialContent && { contentHash: initialContent.hash })
-              }
-            }),
-            resources: [{ ...context.subject, before: null, after: context.scope }]
-          }
-        ]);
+        await recorder.record(
+          [
+            {
+              event: createOutboundEvent(operation, "created", {
+                type: "entry.created",
+                subject: context.subject,
+                data: {
+                  name: created.name,
+                  collectionID: context.collectionID,
+                  ...(initialContent && { contentHash: initialContent.hash })
+                }
+              }),
+              resources: [{ ...context.subject, before: null, after: context.scope }]
+            }
+          ],
+          recorder.before
+        );
       }
 
       return created;
     })();
 
-    const paths = await loadCurrentContentPaths(database, workspaceID);
     const mappedEntry = {
       id: toEntryID(entry.id),
       name: entry.name,

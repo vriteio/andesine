@@ -95,16 +95,19 @@ const renameEntry = withAuthorization<UpdateEntryInput, ResolvedUpdateEntry, Upd
 
     if (!updated) throw new ORPCError("NOT_FOUND");
 
-    await recorder.record([
-      {
-        event: createOutboundEvent(operation, "updated", {
-          type: "entry.updated",
-          subject: context.subject,
-          data: { collectionID: context.collectionID, changedFields: ["name"] }
-        }),
-        resources: [{ ...context.subject, before: context.scope, after: context.scope }]
-      }
-    ]);
+    await recorder.record(
+      [
+        {
+          event: createOutboundEvent(operation, "updated", {
+            type: "entry.updated",
+            subject: context.subject,
+            data: { collectionID: context.collectionID, changedFields: ["name"] }
+          }),
+          resources: [{ ...context.subject, before: context.scope, after: context.scope }]
+        }
+      ],
+      recorder.before
+    );
 
     return { createdVersions: [], webhookOperation: operation };
   }

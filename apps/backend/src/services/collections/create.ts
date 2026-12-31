@@ -1,6 +1,6 @@
 import { collections, effectiveSchemaRevisions } from "@andesine/server/database";
 import { createStructureWebhookRecorder } from "@andesine/server/webhooks/recording";
-import { loadCurrentContentPaths, getAvailableContentName } from "@andesine/server/content";
+import { createContentPaths, getAvailableContentName } from "@andesine/server/content";
 import { loadCollectionTree } from "@andesine/server/data";
 import { webhookRetentionPolicy } from "#backend/lib/webhooks/policy";
 import { rankBetweenNeighbors, toCollectionID, toUUID } from "@andesine/contracts/primitives";
@@ -10,7 +10,7 @@ import { ORPCError } from "@orpc/server";
 import { loadAuthorizedCollectionTree, withAuthorization } from "#backend/lib/policy";
 import {
   assertCanAddToCollection,
-  loadHiddenScope,
+  createHiddenScope,
   resolveCollectionTarget
 } from "#backend/lib/content";
 import { normalizeCollectionName, ROOT_COLLECTION_NAME } from "@andesine/contracts/content";
@@ -92,7 +92,9 @@ const createCollection = withAuthorization<
 
     if (!parent) throw new ORPCError("BAD_REQUEST", { message: "Parent collection not found" });
 
-    assertCanAddToCollection(await loadHiddenScope(database, workspaceID), parentID);
+    const collectionTree = await loadCollectionTree(workspaceID, true, database);
+
+    assertCanAddToCollection(createHiddenScope(collectionTree.rows), parentID);
 
     const name = await getAvailableContentName(database, workspaceID, {
       kind: "collection",
@@ -118,7 +120,8 @@ const createCollection = withAuthorization<
       retentionPolicy: webhookRetentionPolicy,
       database,
       workspaceID,
-      collectionIDs: [collectionID]
+      collectionIDs: [collectionID],
+      collectionTree
     });
     const [created] = await database
       .insert(collections)
@@ -179,7 +182,8 @@ const createCollection = withAuthorization<
 
     await webhooks.record();
 
-    const paths = await loadCurrentContentPaths(database, workspaceID);
+    const paths = createContentPaths(tree.rows, root.id);
+
     return {
       ...result,
       path: paths.collectionPath(collectionID),

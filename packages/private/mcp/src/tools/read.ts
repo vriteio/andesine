@@ -4,13 +4,14 @@ import {
   collectionTarget,
   entrySelector,
   entryURL,
+  isAPIError,
   PAGE_SIZE,
   resolveEntryID,
   runTool,
   TRASH_PATH,
   type ToolContext
 } from "../context";
-import { getEntryNotePath } from "@andesine/contracts/content";
+import { getEntryNotePath, isHiddenCollectionName } from "@andesine/contracts/content";
 import {
   getSchemaFieldKey,
   getSchemaFieldName,
@@ -30,7 +31,13 @@ interface TreeCollection {
   collections?: TreeCollection[];
   entries?: Array<{ id: string; name: string; path: string }>;
 }
+interface TreeListing {
+  collections: Array<{ id: string; name: string; path: string; hidden: boolean }>;
+  entries: Array<{ id: string; name: string; path: string }>;
+  truncated: boolean;
+}
 
+type TypeMetadata = Awaited<ReturnType<ToolContext["client"]["typeMetadata"]["getCurrent"]>>;
 type SearchResult = Awaited<
   ReturnType<ToolContext["client"]["search"]["current"]>
 >["results"][number];
@@ -283,6 +290,52 @@ const listCollections = async (context: ToolContext, path: string) => {
 
   return { collections, truncated: Boolean(cursor) };
 };
+const listEntries = async (context: ToolContext, path: string) => {
+  try {
+    const page = await context.client.entries.list({ collectionPath: path, limit: PAGE_SIZE });
+
+    return { entries: page.data, truncated: page.pagination.hasMore };
+  } catch (error) {
+    const data = isAPIError(error) ? (error.data as { action?: string } | undefined) : undefined;
+
+    // Guests can't read the root's entries, only the collections shared with them.
+    if (path === "/" && data?.action === "entry:read") return { entries: [], truncated: false };
+
+    throw error;
+  }
+};
+const listTreeNode = async (context: ToolContext, path: string): Promise<TreeListing> => {
+  const [{ collections, truncated }, listed] = await Promise.all([
+    listCollections(context, path),
+    listEntries(context, path)
+  ]);
+
+  return { collections, entries: listed.entries, truncated: truncated || listed.truncated };
+};
+/** The same listings as listTreeNode, by collection ID, as guests can have equal paths. */
+const getMetadataListings = (metadata: TypeMetadata | null): Map<string, TreeListing> => {
+  const collections = new Map(metadata?.collections.map((item) => [item.id, item]));
+  const entries = new Map(metadata?.entries?.map((item) => [item.id, item]));
+
+  return new Map(
+    metadata?.tree?.map(({ collectionID, collectionIDs, entryIDs }) => [
+      collectionID ?? "",
+      {
+        collections: collectionIDs.map((id) => {
+          const { name, path } = collections.get(id)!;
+
+          return { id, name, path, hidden: isHiddenCollectionName(path.split("/")[1]!) };
+        }),
+        // Entry lists start with the highest rank, the tree with the lowest.
+        entries: entryIDs
+          .slice(-PAGE_SIZE)
+          .reverse()
+          .map((id) => entries.get(id)!),
+        truncated: entryIDs.length > PAGE_SIZE
+      }
+    ])
+  );
+};
 const registerGetTree = (server: McpServer, context: ToolContext) => {
   server.registerTool(
     "get_tree",
@@ -317,13 +370,20 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
       }
 
       const metadata = await context.client.typeMetadata
-        .getCurrent(root.path === "/" ? {} : { collections: [root.path] })
+        .getCurrent({
+          ...(root.path !== "/" && { collections: [root.path] }),
+          // One level needs only two lists, which cost less than all entries of a workspace.
+          includeTree: depth > 1
+        })
         .catch(() => null);
+      const listings = getMetadataListings(metadata);
       const schemaEnabled = new Map(
-        (metadata?.collections ?? []).map(({ path: collectionPath, schemaRevisionIDs }) => {
-          return [collectionPath, schemaRevisionIDs.some(Boolean)];
+        (metadata?.collections ?? []).map(({ id, schemaRevisionIDs }) => {
+          return [id, schemaRevisionIDs.some(Boolean)];
         })
       );
+
+      root.id = metadata?.collections.find((item) => item.path === root.path)?.id ?? "";
 
       let level = [root];
       let items = 0;
@@ -338,13 +398,9 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
 
           await Promise.all(
             level.slice(start, start + TREE_LEVEL_CONCURRENCY).map(async (node) => {
-              const [listed, page] = await Promise.all([
-                listCollections(context, node.path),
-                context.client.entries.list({ collectionPath: node.path, limit: PAGE_SIZE })
-              ]);
-
+              const listed = listings.get(node.id) ?? (await listTreeNode(context, node.path));
               const listedCollections = listed.collections.slice(0, MAX_TREE_ITEMS - items);
-              const listedEntries = page.data.slice(
+              const listedEntries = listed.entries.slice(
                 0,
                 MAX_TREE_ITEMS - items - listedCollections.length
               );
@@ -357,7 +413,7 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
                   name,
                   path: collectionPath,
                   ...(hidden && { hidden }),
-                  schemaEnabled: schemaEnabled.get(collectionPath)
+                  schemaEnabled: schemaEnabled.get(id)
                 };
               });
               node.entries = listedEntries.map(({ id, name, path: entryPath }) => {
@@ -366,9 +422,8 @@ const registerGetTree = (server: McpServer, context: ToolContext) => {
               items += node.collections.length + node.entries.length;
               truncated ||=
                 listed.truncated ||
-                page.pagination.hasMore ||
                 listedCollections.length < listed.collections.length ||
-                listedEntries.length < page.data.length;
+                listedEntries.length < listed.entries.length;
             })
           );
         }

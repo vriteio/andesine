@@ -112,11 +112,12 @@ const collectionTarget = (collection: string) => {
 
   throw new Error(`Use a collection ID (coll_...) or a path that starts with /, not ${collection}`);
 };
+const getParentPath = (path: string): string => path.replace(/\/[^/]+\/?$/, "") || "/";
 const resolveCollectionID = async (context: ToolContext, collection: string): Promise<string> => {
   if (collection.startsWith("coll_")) return collection;
 
   const collectionPath = collectionTarget(collection).collectionPath!;
-  const parentPath = collectionPath.replace(/\/[^/]+\/?$/, "") || "/";
+  const parentPath = getParentPath(collectionPath);
 
   let cursor: string | undefined;
 
@@ -135,6 +136,43 @@ const resolveCollectionID = async (context: ToolContext, collection: string): Pr
 
   throw new Error(`Collection ${collection} not found`);
 };
+/** IDs of targets that share a parent collection, from its lists; can leave out some targets. */
+const listTargetIDs = async (
+  { client }: ToolContext,
+  kind: "entry" | "collection",
+  targets: string[]
+): Promise<Map<string, string>> => {
+  const ids = new Map<string, string>();
+  const siblings = new Map<string, string[]>();
+
+  for (const target of new Set(targets)) {
+    if (!target.startsWith("/")) continue;
+
+    const parentPath = getParentPath(target);
+
+    siblings.set(parentPath, [...(siblings.get(parentPath) ?? []), target]);
+  }
+
+  for (const [collectionPath, paths] of siblings) {
+    let cursor: string | undefined;
+
+    // Fewer pages than targets, so a large collection at most doubles the single lookups.
+    for (let pages = 1; pages < paths.length; pages += 1) {
+      const input = { collectionPath, cursor, limit: PAGE_SIZE };
+      const page = await (kind === "entry"
+        ? client.entries.list(input)
+        : client.collections.list(input));
+
+      for (const { id, path } of page.data) ids.set(path, id);
+
+      cursor = page.pagination.nextCursor ?? undefined;
+
+      if (!cursor || paths.every((path) => ids.has(path))) break;
+    }
+  }
+
+  return ids;
+};
 /** Resolves all targets before a change, so a wrong one changes nothing. */
 const resolveTargets = async (
   context: ToolContext,
@@ -142,9 +180,12 @@ const resolveTargets = async (
   targets: string[]
 ): Promise<string[]> => {
   const resolve = kind === "entry" ? resolveEntryID : resolveCollectionID;
+  const listedIDs = await listTargetIDs(context, kind, targets);
   const ids = new Set<string>();
 
-  for (const target of targets) ids.add(await resolve(context, target));
+  for (const target of targets) {
+    ids.add(listedIDs.get(target) ?? (await resolve(context, target)));
+  }
 
   return [...ids];
 };

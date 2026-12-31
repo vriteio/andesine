@@ -1,7 +1,7 @@
 import { type DatabaseTransaction as Database } from "@andesine/server/database";
 import type { WebhookRetentionPolicy } from "../retention";
 import { toCollectionID, toUUID, toWorkspaceID } from "@andesine/contracts/primitives";
-import { loadWebhookScopeIndex } from "../scope";
+import { loadWebhookScopeIndex, type CollectionTree } from "../scope";
 import { createWebhookOperation, type WebhookOperation } from "../operation";
 import { createWebhookRecorder } from "../recorder";
 import type { WebhookEventChange } from "../recording-context";
@@ -16,6 +16,7 @@ interface CreateStructureWebhookRecorderInput {
   entryIDs?: string[];
   includeDescendants?: boolean;
   operation?: WebhookOperation;
+  collectionTree?: CollectionTree;
 }
 interface StructureWebhookRecorder {
   operation: WebhookOperation;
@@ -38,7 +39,8 @@ const createStructureWebhookRecorder = async (
   const recorder = await createWebhookRecorder({
     database,
     operation,
-    retentionPolicy: input.retentionPolicy
+    retentionPolicy: input.retentionPolicy,
+    collectionTree: input.collectionTree
   });
   const roots = new Set(input.collectionIDs.map((id) => toCollectionID(toUUID(id))));
   const collectionIDs = new Set(input.collectionIDs.map(toUUID));
@@ -103,7 +105,7 @@ const createStructureWebhookRecorder = async (
       }
     }
 
-    await recorder.record(changes());
+    await recorder.record(changes(), afterIndex);
   };
 
   return { operation, record };

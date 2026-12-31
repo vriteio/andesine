@@ -32,6 +32,8 @@ interface LoadWebhookScopeIndexInput {
   includeDeleted?: boolean;
 }
 
+type CollectionTree = Awaited<ReturnType<typeof loadCollectionTree>>;
+
 const createWebhookScopeIndex = (
   workspaceID: string,
   collections: Collection[]
@@ -144,4 +146,4 @@ export {
   matchesWebhookCollections,
   createWebhookScopeAccess
 };
-export type { WebhookResourceScope, WebhookScopeIndex, WebhookScopeAccess };
+export type { CollectionTree, WebhookResourceScope, WebhookScopeIndex, WebhookScopeAccess };
