@@ -1,7 +1,7 @@
 ---
 import type { Element, RootContent } from "hast";
 import { toHtml } from "hast-util-to-html";
-import { isElement, readElement } from "../runtime.js";
+import { getText, isElement, readElement } from "../runtime.js";
 
 interface Props {
   nodes: RootContent[];
@@ -74,6 +74,12 @@ const getCodeLabels = (items: Element[]): string[] => {
           {(index: number) => <Astro.self nodes={[children[index]!]} components={components} />}
         </Component>
       );
+    }
+
+    if (custom?.name === "Mermaid") {
+      const Component = getComponent("Mermaid");
+
+      return <Component code={children.map(getText).join("\n")} />;
     }
 
     if (custom) {

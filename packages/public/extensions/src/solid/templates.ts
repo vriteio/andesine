@@ -13,6 +13,8 @@ interface ElementChild {
   language?: string;
   /** A code block's title, e.g. its tab label in a code group. */
   title?: string;
+  /** A code block's code. */
+  code?: string;
   /** Whether the editor's text cursor or a text selection is in it. */
   hasSelection: boolean;
   /** Whether a block selection selects it, e.g. after a right click on it, not the element around it. */
@@ -57,7 +59,10 @@ interface ElementProps<T> {
 interface BlockProps {
   /** The child block's node type, e.g. `codeBlock`. */
   type: string;
-  /** `plain` blocks have no frame or background of their own, e.g. code blocks in a code group. */
+  /**
+   * `plain` blocks have no frame or background of their own, e.g. code blocks in a code group. Put
+   * code blocks in a card with `bg-base-0 overflow-clip`: long code scrolls to the card's edges.
+   */
   children(block: ElementChild): { hidden?: boolean; plain?: boolean };
 }
 

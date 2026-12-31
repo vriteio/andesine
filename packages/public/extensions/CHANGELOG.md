@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0
+
+- Element views and their `children` take `structure`, in place of `accepts` and `rejects`: all
+  blocks of their content, in order, with `repeat`, `optional`, and `oneOf`, e.g.
+  `[{ block: "heading" }, { element: "Step", repeat: true }]`. A new element gets the blocks that it
+  needs, a deleted one comes back empty, and blocks that don't fit are refused. Other content gets a
+  warning, and the clean-up corrects it. `append` puts a block in its place in the structure.
+- `structure` can fix an element's `props` and a block's `attrs`, e.g.
+  `[{ block: "codeBlock", attrs: { language: "mermaid" } }]`: the editor sets the values and doesn't
+  let people change them there.
+- `ElementChild` has `code`, a code block's code, e.g. to draw a diagram from it.
+- `Figure` takes image data URLs, e.g. an SVG that the view draws.
+- Large changes go to the app in several messages, so many images no longer stop an extension.
+
 ## 0.13.1
 
 - The README uses pnpm.

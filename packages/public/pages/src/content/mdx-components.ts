@@ -89,6 +89,20 @@ const prepareCodeGroup: Handler = (node) => {
 
   return withValues(node, labels, children);
 };
+/** `<Mermaid>` gets the code of its code fence as a prop, before highlighting. */
+const prepareMermaid: Handler = (node) => {
+  const blocks = (node.children ?? []).filter((child) => child.type === "code");
+  const code = blocks.map((block) => block.value).join("\n");
+
+  if (!blocks.length) throw new Error("<Mermaid> needs a code block with Mermaid code.");
+
+  return {
+    type: node.type,
+    name: node.name,
+    attributes: [stringAttribute("code", code)],
+    children: []
+  };
+};
 /** The web page shows only human content; agent content is in the Markdown outputs. */
 const applyVisibility = (node: MdastNode, context: VisitorContext): void => {
   const audience = getAttribute(node, "for");
@@ -101,19 +115,23 @@ const applyVisibility = (node: MdastNode, context: VisitorContext): void => {
 };
 const handlers: Record<string, Handler> = {
   Tabs: prepareTabs,
-  CodeGroup: prepareCodeGroup
+  CodeGroup: prepareCodeGroup,
+  Mermaid: prepareMermaid
 };
 
-/**
- * Sätteri plugin that prepares the MDX components that need data from their children, and
- * applies `<Visibility>`.
- */
+/** Sätteri plugin that applies `<Visibility>`; runs first, as a plugin doesn't visit nodes it adds. */
+const mdxVisibility = {
+  name: "andesine-mdx-visibility",
+  mdxJsxFlowElement(node: MdastNode, context: VisitorContext): void {
+    if (node.name === "Visibility") applyVisibility(node, context);
+  }
+};
+/** Sätteri plugin that prepares the MDX components that need data from their children. */
 const mdxComponents = {
   name: "andesine-mdx-components",
-  mdxJsxFlowElement(node: MdastNode, context: VisitorContext): MdastNode | void {
-    if (node.name === "Visibility") return applyVisibility(node, context);
+  mdxJsxFlowElement(node: MdastNode): MdastNode | void {
     if (node.name) return handlers[node.name]?.(node);
   }
 };
 
-export { mdxComponents };
+export { mdxVisibility, mdxComponents };

@@ -1,6 +1,6 @@
 {
   "name": "@andesine/pages",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "description": "Astro documentation framework for Andesine and local content",
   "type": "module",
   "license": "MIT",
@@ -83,7 +83,7 @@
     "rolldown-plugin-dts": "^0.28.6",
     "satori": "^0.33.5",
     "typescript": "6.0.3",
-    "vite": "8.3.6"
+    "vite": "8.3.8"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

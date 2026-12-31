@@ -56,6 +56,7 @@ interface ElementChild {
   language?: string;
   /** A code block's title, e.g. its tab label in a code group. */
   title?: string;
+  code?: string;
   /** Whether the text cursor or a text selection is in it. */
   hasSelection: boolean;
   /** Whether a block selection selects it, e.g. after a right click on it, not the element around it. */
@@ -191,12 +192,26 @@ interface ElementAccepts {
   /** Standard blocks by node type, e.g. `codeBlock`. */
   blocks?: string[];
 }
+/** A standard block by node type, with the attributes that it always has. */
+interface ElementStructureNode {
+  block: string;
+  attrs?: ElementFixedValues;
+}
+/** An element by name, with the props that it always has. */
+interface ElementStructureElement {
+  element: string;
+  props?: ElementFixedValues;
+  /** From the element's own view: the values of props that it doesn't have. */
+  defaults?: Record<string, unknown>;
+}
 /** An element's content rules: the direct child blocks that fit. */
 interface ElementContentRules {
   /** Without it, any blocks. */
   accepts?: ElementAccepts;
   /** Blocks that don't fit, even if `accepts` has them, e.g. no nested `Accordion`. */
   rejects?: ElementAccepts;
+  /** All blocks of the content, in order, in place of `accepts` and `rejects`. */
+  structure?: ElementStructureItem[];
 }
 /** What the editor knows about an element from its view, e.g. its content rules. */
 interface ElementViewDescription extends ElementContentRules {
@@ -559,6 +574,13 @@ interface EditorProps {
  * optional, and clearing one with a `default` restores the default.
  */
 type ElementPropsSchema = ElementPropField[];
+type ElementFixedValues = Record<string, string | number | boolean>;
+type ElementStructureBlock = ElementStructureNode | ElementStructureElement;
+/** One block of an element's structure; `repeat` allows more of it, and `optional` none. */
+type ElementStructureItem = (ElementStructureBlock | { oneOf: ElementStructureBlock[] }) & {
+  repeat?: boolean;
+  optional?: boolean;
+};
 type BlockMenuPlacement = `${"top" | "bottom" | "left" | "right"}${"" | "-start" | "-end"}`;
 type EditorMode = "entry" | "schema";
 type EditorSchemaField = EditorSchemaFragment | EditorSchemaProperty;
@@ -629,5 +651,8 @@ export type {
   ChildPresentation,
   ElementAccepts,
   ElementContentRules,
+  ElementFixedValues,
+  ElementStructureBlock,
+  ElementStructureItem,
   ElementViewDescription
 };

@@ -1237,8 +1237,12 @@ header:only-of-type.is-empty:first-child::before,
 .prose-editor [data-element-plain].code-block-node .cm-editor::before {
   @apply hidden;
 }
+// The card's color, as code scrolls under these.
 .prose-editor [data-element-plain].code-block-node .cm-gutters {
-  @apply bg-transparent;
+  @apply bg-base-0;
+}
+.prose-editor [data-element-plain].code-block-node .cm-editor > [aria-hidden="true"] {
+  @apply from-base-0 to-base-0/0;
 }
 
 /* Code block panel-wide scroll viewport */

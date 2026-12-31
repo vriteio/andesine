@@ -180,7 +180,7 @@ const dataComponents: Pick<
         />
         <div class="min-w-0 flex-1 basis-40 py-0.5">
           <Show when={props.props.title}>
-            <p class="font-medium">{props.props.title}</p>
+            <p class="not-prose font-medium">{props.props.title}</p>
           </Show>
           <For each={text()}>{(node) => props.renderNode(node.id)}</For>
         </div>
@@ -215,7 +215,10 @@ const dataComponents: Pick<
   Figure: (props) => (
     <figure class="flex min-w-0 flex-col gap-1">
       <Show
-        when={isDeclaredURL(props.props.src, props.sources)}
+        when={
+          props.props.src?.startsWith("data:image/") ||
+          isDeclaredURL(props.props.src, props.sources)
+        }
         fallback={
           <div class="rounded-lg bg-base-100 p-4 text-center text-xs text-base-500">
             {props.props.alt}
@@ -240,13 +243,13 @@ const dataComponents: Pick<
 
     return (
       // No width of its own: long lines scroll inside it instead of widening the page.
-      <div class="group/code relative min-w-0 [contain:inline-size]">
+      <div class="group/code not-prose relative min-w-0 [contain:inline-size]">
         {/* A log is plain, as the app's webhook payloads: no box, at most 60% of the window high. */}
         <pre
           class={clsx(
             "font-mono text-xs",
             props.props.log
-              ? "max-h-[60vh] overflow-auto whitespace-pre scrollbar-sm scrollbar-nested"
+              ? "max-h-[60vh] overflow-auto whitespace-pre !rounded-none scrollbar-sm scrollbar-nested"
               : "overflow-x-auto rounded-lg bg-base-100 p-3 scrollbar-contrast"
           )}
         >

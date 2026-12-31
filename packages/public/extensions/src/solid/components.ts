@@ -374,7 +374,10 @@ interface StepProps extends ParentProps {
   title: string;
 }
 interface FigureProps {
-  /** An `https:` image URL within the extension's declared request URLs. */
+  /**
+   * An `https:` image URL within the extension's declared request URLs, or a base64 image data URL,
+   * e.g. of a generated SVG, with up to 250,000 characters.
+   */
   src: string;
   alt: string;
   caption?: string;

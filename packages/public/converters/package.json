@@ -1,6 +1,6 @@
 {
   "name": "@andesine/converters",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "description": "TypeScript content converters for Andesine",
   "type": "module",
   "license": "MIT",
@@ -68,7 +68,7 @@
     "remark-stringify": "11.0.0",
     "remark-gfm": "4.0.1",
     "remark-mdx": "3.1.1",
-    "hast-util-from-html": "2.0.3",
+    "hast-util-from-html": "2.1.0",
     "hast-util-to-html": "9.0.5",
     "yaml": "2.9.0",
     "acorn": "8.18.0",

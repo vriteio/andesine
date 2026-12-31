@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+- `<Mermaid>` with a `mermaid` code block, in MDX pages and Andesine content. The template needs a
+  `Mermaid` component, which gets the `code`; new projects have one that draws the diagram at build
+  time.
+- MDX pages can have `Tabs` and `CodeGroup` inside `Visibility`; before, they stopped the build.
+- An empty paragraph in `Tabs`, `Steps`, `CodeGroup`, or `FileTree` in Andesine content no longer
+  stops the build.
+- Uses `@andesine/sdk` 0.22.0 and `@andesine/converters` 0.12.2.
+
 ## 0.12.3
 
 - Ask AI shows only the sources that the answer cites, also while the answer streams.

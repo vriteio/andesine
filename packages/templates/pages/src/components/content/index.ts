@@ -8,6 +8,7 @@ import File from "./file.astro";
 import FileTree from "./file-tree.astro";
 import Folder from "./folder.astro";
 import Figure from "./figure.astro";
+import Mermaid from "./mermaid.astro";
 import Step from "./step.astro";
 import Steps from "./steps.astro";
 import Tab from "./tab.astro";
@@ -25,6 +26,7 @@ const components = {
   FileTree,
   Figure,
   Folder,
+  Mermaid,
   Operation,
   Step,
   Steps,

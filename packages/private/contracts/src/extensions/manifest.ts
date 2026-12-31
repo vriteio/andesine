@@ -7,7 +7,8 @@ import { extensionConfigurationType } from "./configuration";
 import {
   extensionContributionsType,
   extensionIconType,
-  extensionStableIDType
+  extensionStableIDType,
+  findInvalidStructureProps
 } from "./contributions";
 import { MAX_EXTENSION_WEBHOOKS, extensionWebhookType } from "./webhooks";
 
@@ -134,6 +135,14 @@ const createManifestType = (protocols: string[]) => {
 
       if (!uniqueItems(contributionIDs)) {
         context.addIssue({ code: "custom", message: "Contribution IDs must be unique" });
+      }
+
+      for (const prop of findInvalidStructureProps(manifest.elementViews)) {
+        context.addIssue({
+          code: "custom",
+          path: ["elementViews"],
+          message: `A structure sets ${prop} to a value that the prop doesn't take`
+        });
       }
 
       if (hasUnusedRestrictedGrant) {

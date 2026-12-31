@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- `extensions.listElements` returns `structure`: all blocks of an element's content, in order.
+
 ## 0.21.0
 
 - New `assets.listForEntry`: the display file URL of each ready image in an entry's content.

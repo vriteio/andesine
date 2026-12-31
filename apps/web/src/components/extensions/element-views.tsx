@@ -313,6 +313,7 @@ const createActiveElementViews = (
         ? {
             accepts: found.accepts,
             rejects: found.rejects,
+            structure: found.structure,
             content: found.content,
             props: getElementPropDefaults(found.props)
           }

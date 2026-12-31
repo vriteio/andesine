@@ -66,7 +66,7 @@ const htmlAdapter: FormatAdapter<HTMLNode> = {
         return tag("p", children);
       case "heading":
         return tag(
-          `h${Math.max(1, Math.min(6, Number(attrs.level || 1)))}`,
+          `h${Math.max(1, Math.min(6, Math.round(Number(attrs.level)) || 1))}`,
           children,
           context.anchor ? { id: context.anchor } : {}
         );

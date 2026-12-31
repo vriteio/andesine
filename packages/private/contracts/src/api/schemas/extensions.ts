@@ -3,6 +3,7 @@ import { extensionElementPropFieldsType } from "../../extensions/element-props";
 import {
   extensionBlockActionType,
   extensionElementAcceptsType,
+  extensionElementStructureType,
   extensionElementViewType,
   extensionPageType,
   extensionPanelType
@@ -142,6 +143,9 @@ const extensionElementChildType = z.object({
   ),
   rejects: extensionElementAcceptsType.describe(
     "The direct child blocks that its content doesn't accept, even if `accepts` lists them"
+  ),
+  structure: extensionElementStructureType.describe(
+    "All direct child blocks of its content, in order, in place of `accepts` and `rejects`"
   ),
   props: extensionElementPropFieldsType
     .optional()

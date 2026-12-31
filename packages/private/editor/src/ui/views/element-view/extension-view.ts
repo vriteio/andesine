@@ -19,7 +19,13 @@ import { dragTarget } from "#editor/ui/drag-handle/drag-handler";
 import { dropTargetPluginKey } from "#editor/extensions/drop-target";
 import { getViewTargetAtPoint } from "#editor/ui/element-view-target";
 import { MAX_CONTENT_SIZE, toEditorContent } from "#editor/lib/block-action-target";
-import { acceptsBlock, getAccepts } from "#editor/lib/element-content";
+import {
+  acceptsBlocksAt,
+  getAccepts,
+  getElementViews,
+  getLockedValues
+} from "#editor/lib/element-content";
+import { alignBlocks, hasPlaceholder, toKind } from "#editor/lib/element-structure";
 
 interface ElementExtensionViewOptions {
   dom: HTMLElement;
@@ -83,6 +89,13 @@ const updateElementProps = (
 
   if (typeof pos !== "number" || node?.type.name !== "element") return false;
 
+  const locked = getLockedValues(editor.state.doc, pos, getElementViews(editor));
+  const changesLocked = Object.entries(locked).some(([name, value]) => {
+    return props[name] !== value && props[name] !== node.attrs.props[name];
+  });
+
+  if (changesLocked) return false;
+
   try {
     const data = {
       name: node.attrs.name as string,
@@ -108,7 +121,7 @@ const updateElementProps = (
   }
 };
 /**
- * Adds a block at the end of the content, e.g. a card or a code block, with the cursor in its
+ * Adds a block at the last place that takes it, e.g. a card or a code block, with the cursor in its
  * text. An element without content gets an empty paragraph, unless it's self-closing. An only empty
  * paragraph makes room for it, and an empty self-closing element, e.g. `<CardGrid />` from MDX,
  * gets content. The element's content rules apply.
@@ -126,23 +139,30 @@ const appendChildBlock = (
   if (typeof pos !== "number" || !node || !canHoldChildren) return false;
 
   try {
-    const { paragraph } = editor.schema.nodes;
     const isEmptyElement =
       block.type === "element" && !block.content?.length && block.attrs?.selfClosing !== true;
     const content = isEmptyElement ? { ...block, content: [{ type: "paragraph" }] } : block;
     const created = editor.schema.nodeFromJSON(toEditorContent(content));
     const rules = elementViews ? getAccepts(editor.state.doc, pos, elementViews) : null;
     const isTooLarge = JSON.stringify(block).length > MAX_CONTENT_SIZE;
+    const isInStructure =
+      rules?.structure && alignBlocks(node.children, rules.structure).items[0] !== null;
+    const isEmpty = hasPlaceholder(node) && !isInStructure;
+    const places = [...Array(isEmpty ? 1 : node.childCount + 1).keys()];
+    const index = places.findLast((place) => {
+      const range = { from: place, to: isEmpty ? 1 : place };
 
-    if (isTooLarge || (rules && !acceptsBlock(rules, created))) return false;
+      return !rules || acceptsBlocksAt(rules, node, range, [toKind(created)]);
+    });
+
+    if (isTooLarge || index === undefined) return false;
 
     created.check();
 
-    const end = pos + node.nodeSize - 1;
-    const isEmpty =
-      node.childCount === 1 && node.firstChild?.type === paragraph && !node.firstChild.content.size;
-    const from = isEmpty ? pos + 1 : end;
-    const tr = editor.state.tr.replaceWith(from, end, created);
+    const offset = node.children.slice(0, index).reduce((size, { nodeSize }) => size + nodeSize, 0);
+    const from = pos + 1 + offset;
+    const to = isEmpty ? from + node.content.size : from;
+    const tr = editor.state.tr.replaceWith(from, to, created);
 
     if (node.attrs.selfClosing) {
       const data = { name: node.attrs.name, props: node.attrs.props, selfClosing: false };
@@ -158,6 +178,8 @@ const appendChildBlock = (
 
     editor.view.dispatch(tr);
 
+    // The content rules can refuse it, e.g. next to text that doesn't fit.
+    if (editor.state.doc === tr.before) return false;
     if (hasText) editor.view.focus();
 
     return true;

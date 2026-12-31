@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2
+
+- Uses `hast-util-from-html` 2.1.0.
+- HTML headings with an invalid level become `h1`, and other levels are rounded.
+
 ## 0.12.1
 
 - No changes; released with `@andesine/sdk` 0.19.0.

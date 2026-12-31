@@ -16901,6 +16901,43 @@ export interface operations {
               elements?: string[];
               blocks?: string[];
             };
+            /** @description All direct child blocks of its content, in order, in place of `accepts` and `rejects` */
+            structure?: (
+              | {
+                  block: string;
+                  attrs?: {
+                    [key: string]: string | number | boolean;
+                  };
+                  repeat?: boolean;
+                  optional?: boolean;
+                }
+              | {
+                  element: string;
+                  props?: {
+                    [key: string]: string | number | boolean;
+                  };
+                  repeat?: boolean;
+                  optional?: boolean;
+                }
+              | {
+                  oneOf: (
+                    | {
+                        block: string;
+                        attrs?: {
+                          [key: string]: string | number | boolean;
+                        };
+                      }
+                    | {
+                        element: string;
+                        props?: {
+                          [key: string]: string | number | boolean;
+                        };
+                      }
+                  )[];
+                  repeat?: boolean;
+                  optional?: boolean;
+                }
+            )[];
             /** @description The props, with their defaults, which a new element gets */
             props?: (
               | {
@@ -16955,6 +16992,43 @@ export interface operations {
                 elements?: string[];
                 blocks?: string[];
               };
+              /** @description All direct child blocks of its content, in order, in place of `accepts` and `rejects` */
+              structure?: (
+                | {
+                    block: string;
+                    attrs?: {
+                      [key: string]: string | number | boolean;
+                    };
+                    repeat?: boolean;
+                    optional?: boolean;
+                  }
+                | {
+                    element: string;
+                    props?: {
+                      [key: string]: string | number | boolean;
+                    };
+                    repeat?: boolean;
+                    optional?: boolean;
+                  }
+                | {
+                    oneOf: (
+                      | {
+                          block: string;
+                          attrs?: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                      | {
+                          element: string;
+                          props?: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                    )[];
+                    repeat?: boolean;
+                    optional?: boolean;
+                  }
+              )[];
               /** @description The props, with their defaults, which a new element gets */
               props?: (
                 | {
@@ -17308,6 +17382,42 @@ export interface operations {
                   elements?: string[];
                   blocks?: string[];
                 };
+                structure?: (
+                  | {
+                      block: string;
+                      attrs?: {
+                        [key: string]: string | number | boolean;
+                      };
+                      repeat?: boolean;
+                      optional?: boolean;
+                    }
+                  | {
+                      element: string;
+                      props?: {
+                        [key: string]: string | number | boolean;
+                      };
+                      repeat?: boolean;
+                      optional?: boolean;
+                    }
+                  | {
+                      oneOf: (
+                        | {
+                            block: string;
+                            attrs?: {
+                              [key: string]: string | number | boolean;
+                            };
+                          }
+                        | {
+                            element: string;
+                            props?: {
+                              [key: string]: string | number | boolean;
+                            };
+                          }
+                      )[];
+                      repeat?: boolean;
+                      optional?: boolean;
+                    }
+                )[];
                 props?: (
                   | {
                       name: string;
@@ -17358,6 +17468,42 @@ export interface operations {
                     elements?: string[];
                     blocks?: string[];
                   };
+                  structure?: (
+                    | {
+                        block: string;
+                        attrs?: {
+                          [key: string]: string | number | boolean;
+                        };
+                        repeat?: boolean;
+                        optional?: boolean;
+                      }
+                    | {
+                        element: string;
+                        props?: {
+                          [key: string]: string | number | boolean;
+                        };
+                        repeat?: boolean;
+                        optional?: boolean;
+                      }
+                    | {
+                        oneOf: (
+                          | {
+                              block: string;
+                              attrs?: {
+                                [key: string]: string | number | boolean;
+                              };
+                            }
+                          | {
+                              element: string;
+                              props?: {
+                                [key: string]: string | number | boolean;
+                              };
+                            }
+                        )[];
+                        repeat?: boolean;
+                        optional?: boolean;
+                      }
+                  )[];
                   props?: (
                     | {
                         name: string;

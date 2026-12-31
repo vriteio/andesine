@@ -56,11 +56,12 @@ lists them; add a component there before you use it.
 | `CardGrid`, `Card` | Links with `title`, `icon` (an icon class), and `href`     |
 | `Accordion`        | Content that opens on click, with a `title`                |
 | `Figure`           | An image (as content) with a `caption`                     |
+| `Mermaid`          | The diagram of its `mermaid` code block                    |
 | `Operation`        | An API operation: `source` and `id` of an OpenAPI source   |
 | `Visibility`       | Content for one audience; see below                        |
 
-Leave an empty line around Markdown content inside `CodeGroup`. Icon classes come from
-Lucide, Tabler, or Simple Icons, e.g. `i-lucide:book`.
+Leave an empty line around Markdown content inside `CodeGroup` and `Mermaid`. Icon
+classes come from Lucide, Tabler, or Simple Icons, e.g. `i-lucide:book`.
 
 ## Visibility
 

@@ -55,10 +55,30 @@ const formatBlocks = (list: NonNullable<ElementChild["accepts"]>) => {
 
   return new Intl.ListFormat("en", { type: "disjunction" }).format(names);
 };
+const formatValues = (values: Record<string, string | number | boolean> = {}): string => {
+  return Object.entries(values)
+    .map(([name, value]) => ` ${name}=${JSON.stringify(value)}`)
+    .join("");
+};
+const formatStructure = (structure: NonNullable<ElementChild["structure"]>): string => {
+  const items = structure.map((item) => {
+    const names = ("oneOf" in item ? item.oneOf : [item]).map((choice) => {
+      return "element" in choice
+        ? `<${choice.element}${formatValues(choice.props)}>`
+        : `${choice.block}${formatValues(choice.attrs)}`;
+    });
+    const count = `${item.optional ? "optionally " : ""}${item.repeat ? "one or more" : "one"}`;
+
+    return `${count} ${new Intl.ListFormat("en", { type: "disjunction" }).format(names)}`;
+  });
+
+  return `Exactly this, in order: ${items.join("; then ")}.`;
+};
 const formatContent = (element: ElementChild): string => {
   const rejects = element.rejects ? ` Not ${formatBlocks(element.rejects)}.` : "";
 
   if (!element.content) return "No content; write it self-closing.";
+  if (element.structure) return formatStructure(element.structure);
   if (!element.accepts) return `Any blocks.${rejects}`;
 
   return `Only ${formatBlocks(element.accepts)}, directly inside it.${rejects}`;

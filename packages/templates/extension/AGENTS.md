@@ -142,6 +142,16 @@ Declare what the content takes, so the editor offers, accepts, and pastes only t
 - `accepts: { elements: ["Step"] }` for wrappers of child elements, or
   `accepts: { blocks: ["paragraph"] }` for text-only content.
 - `rejects: { elements: ["Accordion"] }` for "anything but", e.g. no nested accordion.
+- `structure` in place of both, for a fixed layout: all blocks of the content, in order, e.g.
+  `structure: [{ block: "heading" }, { element: "Step", repeat: true }]`. An item is there once;
+  `repeat` allows more, `optional` allows none, and `oneOf` takes any of its blocks, e.g.
+  `{ oneOf: [{ element: "Folder" }, { element: "File" }], repeat: true }`. `props` of an element and
+  `attrs` of a block are values that it always has there, e.g.
+  `{ element: "Layout", props: { orientation: "horizontal" } }` or
+  `{ block: "codeBlock", attrs: { language: "mermaid" } }`. A new element gets the
+  blocks that it needs, and a deleted one comes back empty. Add optional and repeated blocks with the
+  view's own button and `append`, which finds their place. A view can still get other content, e.g.
+  from the API, so handle that.
 
 Child elements listed in a view's `children` and drawn with `<Element tag>` belong in that view's
 element; the editor keeps them there. Give a child that can nest in itself an `accepts`, e.g. a

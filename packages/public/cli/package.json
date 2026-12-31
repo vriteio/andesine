@@ -1,6 +1,6 @@
 {
   "name": "andesine",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Command-line tools for Andesine",
   "mcpName": "app.andesine/andesine",
   "type": "module",
@@ -41,6 +41,7 @@
     "@iconify-json/tabler": "^1.2.47",
     "@iconify/utils": "^3.1.7",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@orpc/contract": "^1.14.14",
     "@orpc/zod": "^1.14.14",
     "babel-preset-solid": "^1.9.12",
     "base-x": "^5.0.1",

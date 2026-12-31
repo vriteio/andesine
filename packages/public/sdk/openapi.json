@@ -20536,6 +20536,110 @@
                         "additionalProperties": false,
                         "description": "The direct child blocks that its content doesn't accept, even if `accepts` lists them"
                       },
+                      "structure": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "block": { "type": "string" },
+                                "attrs": {
+                                  "type": "object",
+                                  "propertyNames": { "type": "string" },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      { "type": "string" },
+                                      { "type": "number" },
+                                      { "type": "boolean" }
+                                    ]
+                                  }
+                                },
+                                "repeat": { "type": "boolean" },
+                                "optional": { "type": "boolean" }
+                              },
+                              "required": ["block"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "element": { "type": "string" },
+                                "props": {
+                                  "type": "object",
+                                  "propertyNames": { "type": "string" },
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      { "type": "string" },
+                                      { "type": "number" },
+                                      { "type": "boolean" }
+                                    ]
+                                  }
+                                },
+                                "repeat": { "type": "boolean" },
+                                "optional": { "type": "boolean" }
+                              },
+                              "required": ["element"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "oneOf": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "block": { "type": "string" },
+                                          "attrs": {
+                                            "type": "object",
+                                            "propertyNames": { "type": "string" },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                { "type": "number" },
+                                                { "type": "boolean" }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": ["block"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "element": { "type": "string" },
+                                          "props": {
+                                            "type": "object",
+                                            "propertyNames": { "type": "string" },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                { "type": "number" },
+                                                { "type": "boolean" }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "required": ["element"],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                "repeat": { "type": "boolean" },
+                                "optional": { "type": "boolean" }
+                              },
+                              "required": ["oneOf"],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "description": "All direct child blocks of its content, in order, in place of `accepts` and `rejects`"
+                      },
                       "props": {
                         "type": "array",
                         "items": {
@@ -20623,6 +20727,110 @@
                               },
                               "additionalProperties": false,
                               "description": "The direct child blocks that its content doesn't accept, even if `accepts` lists them"
+                            },
+                            "structure": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "block": { "type": "string" },
+                                      "attrs": {
+                                        "type": "object",
+                                        "propertyNames": { "type": "string" },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            { "type": "string" },
+                                            { "type": "number" },
+                                            { "type": "boolean" }
+                                          ]
+                                        }
+                                      },
+                                      "repeat": { "type": "boolean" },
+                                      "optional": { "type": "boolean" }
+                                    },
+                                    "required": ["block"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "element": { "type": "string" },
+                                      "props": {
+                                        "type": "object",
+                                        "propertyNames": { "type": "string" },
+                                        "additionalProperties": {
+                                          "anyOf": [
+                                            { "type": "string" },
+                                            { "type": "number" },
+                                            { "type": "boolean" }
+                                          ]
+                                        }
+                                      },
+                                      "repeat": { "type": "boolean" },
+                                      "optional": { "type": "boolean" }
+                                    },
+                                    "required": ["element"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "oneOf": {
+                                        "type": "array",
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "block": { "type": "string" },
+                                                "attrs": {
+                                                  "type": "object",
+                                                  "propertyNames": { "type": "string" },
+                                                  "additionalProperties": {
+                                                    "anyOf": [
+                                                      { "type": "string" },
+                                                      { "type": "number" },
+                                                      { "type": "boolean" }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "required": ["block"],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "element": { "type": "string" },
+                                                "props": {
+                                                  "type": "object",
+                                                  "propertyNames": { "type": "string" },
+                                                  "additionalProperties": {
+                                                    "anyOf": [
+                                                      { "type": "string" },
+                                                      { "type": "number" },
+                                                      { "type": "boolean" }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "required": ["element"],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "repeat": { "type": "boolean" },
+                                      "optional": { "type": "boolean" }
+                                    },
+                                    "required": ["oneOf"],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "description": "All direct child blocks of its content, in order, in place of `accepts` and `rejects`"
                             },
                             "props": {
                               "type": "array",
@@ -21117,6 +21325,109 @@
                                   },
                                   "additionalProperties": false
                                 },
+                                "structure": {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "block": { "type": "string" },
+                                          "attrs": {
+                                            "type": "object",
+                                            "propertyNames": { "type": "string" },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                { "type": "number" },
+                                                { "type": "boolean" }
+                                              ]
+                                            }
+                                          },
+                                          "repeat": { "type": "boolean" },
+                                          "optional": { "type": "boolean" }
+                                        },
+                                        "required": ["block"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "element": { "type": "string" },
+                                          "props": {
+                                            "type": "object",
+                                            "propertyNames": { "type": "string" },
+                                            "additionalProperties": {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                { "type": "number" },
+                                                { "type": "boolean" }
+                                              ]
+                                            }
+                                          },
+                                          "repeat": { "type": "boolean" },
+                                          "optional": { "type": "boolean" }
+                                        },
+                                        "required": ["element"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "oneOf": {
+                                            "type": "array",
+                                            "items": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "block": { "type": "string" },
+                                                    "attrs": {
+                                                      "type": "object",
+                                                      "propertyNames": { "type": "string" },
+                                                      "additionalProperties": {
+                                                        "anyOf": [
+                                                          { "type": "string" },
+                                                          { "type": "number" },
+                                                          { "type": "boolean" }
+                                                        ]
+                                                      }
+                                                    }
+                                                  },
+                                                  "required": ["block"],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "element": { "type": "string" },
+                                                    "props": {
+                                                      "type": "object",
+                                                      "propertyNames": { "type": "string" },
+                                                      "additionalProperties": {
+                                                        "anyOf": [
+                                                          { "type": "string" },
+                                                          { "type": "number" },
+                                                          { "type": "boolean" }
+                                                        ]
+                                                      }
+                                                    }
+                                                  },
+                                                  "required": ["element"],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "repeat": { "type": "boolean" },
+                                          "optional": { "type": "boolean" }
+                                        },
+                                        "required": ["oneOf"],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
                                 "props": {
                                   "type": "array",
                                   "items": {
@@ -21221,6 +21532,109 @@
                                           }
                                         },
                                         "additionalProperties": false
+                                      },
+                                      "structure": {
+                                        "type": "array",
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "block": { "type": "string" },
+                                                "attrs": {
+                                                  "type": "object",
+                                                  "propertyNames": { "type": "string" },
+                                                  "additionalProperties": {
+                                                    "anyOf": [
+                                                      { "type": "string" },
+                                                      { "type": "number" },
+                                                      { "type": "boolean" }
+                                                    ]
+                                                  }
+                                                },
+                                                "repeat": { "type": "boolean" },
+                                                "optional": { "type": "boolean" }
+                                              },
+                                              "required": ["block"],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "element": { "type": "string" },
+                                                "props": {
+                                                  "type": "object",
+                                                  "propertyNames": { "type": "string" },
+                                                  "additionalProperties": {
+                                                    "anyOf": [
+                                                      { "type": "string" },
+                                                      { "type": "number" },
+                                                      { "type": "boolean" }
+                                                    ]
+                                                  }
+                                                },
+                                                "repeat": { "type": "boolean" },
+                                                "optional": { "type": "boolean" }
+                                              },
+                                              "required": ["element"],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "oneOf": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "block": { "type": "string" },
+                                                          "attrs": {
+                                                            "type": "object",
+                                                            "propertyNames": { "type": "string" },
+                                                            "additionalProperties": {
+                                                              "anyOf": [
+                                                                { "type": "string" },
+                                                                { "type": "number" },
+                                                                { "type": "boolean" }
+                                                              ]
+                                                            }
+                                                          }
+                                                        },
+                                                        "required": ["block"],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "element": { "type": "string" },
+                                                          "props": {
+                                                            "type": "object",
+                                                            "propertyNames": { "type": "string" },
+                                                            "additionalProperties": {
+                                                              "anyOf": [
+                                                                { "type": "string" },
+                                                                { "type": "number" },
+                                                                { "type": "boolean" }
+                                                              ]
+                                                            }
+                                                          }
+                                                        },
+                                                        "required": ["element"],
+                                                        "additionalProperties": false
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "repeat": { "type": "boolean" },
+                                                "optional": { "type": "boolean" }
+                                              },
+                                              "required": ["oneOf"],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
                                       },
                                       "props": {
                                         "type": "array",

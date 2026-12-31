@@ -64,7 +64,10 @@ const OverviewSection: Component<OverviewSectionProps> = (props) => {
               </Show>
             </div>
           </Setting>
-          <AccessSummary grant={props.extension.grant} />
+          <AccessSummary
+            grant={props.extension.grant}
+            elementViews={props.extension.details.elementViews}
+          />
         </div>
         <Show when={pending()}>
           {(grant) => (

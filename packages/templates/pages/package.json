@@ -1,6 +1,6 @@
 {
   "name": "@andesine/pages-template",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -26,6 +26,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "astro": "7.3.8",
     "clsx": "^2.1.1",
+    "pele": "1.13.0",
     "satori": "^0.33.5",
     "solid-js": "^1.9.18"
   },

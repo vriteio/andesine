@@ -1,9 +1,19 @@
-import { ELEMENT_BLOCKS, ELEMENT_TAG_NAME } from "@andesine/document";
+import {
+  ELEMENT_BLOCKS,
+  ELEMENT_NAME,
+  ELEMENT_TAG_NAME,
+  RESERVED_ELEMENT_NAMES
+} from "@andesine/document";
 import * as z from "zod";
 import { uniqueItems } from "../webhooks/events";
-import { extensionElementPropsType } from "./element-props";
+import { extensionElementPropsType, isElementPropValue } from "./element-props";
 import { extensionStorageLimits } from "./storage";
 
+interface ElementContentFields {
+  accepts?: z.output<typeof extensionElementAcceptsType>;
+  rejects?: z.output<typeof extensionElementAcceptsType>;
+  structure?: z.output<typeof extensionElementStructureType>;
+}
 interface ExtensionSurfaces {
   blockActions: ExtensionBlockAction[];
   panels: ExtensionPanel[];
@@ -43,7 +53,11 @@ const labelType = z.string().min(1).max(60);
 const elementNameType = z
   .string()
   .max(100)
-  .regex(ELEMENT_TAG_NAME, "Use an element name, e.g. Accordion");
+  .regex(ELEMENT_TAG_NAME, "Use an element name, e.g. Accordion")
+  .refine((name) => !RESERVED_ELEMENT_NAMES.includes(name), "This element name is reserved");
+const contentBlockType = z
+  .string()
+  .refine((block) => block !== "element" && ELEMENT_BLOCKS.includes(block), "Unknown block type");
 /** The element's direct child blocks that its content accepts; without it, any blocks. */
 const extensionElementAcceptsType = z
   .strictObject({
@@ -55,19 +69,60 @@ const extensionElementAcceptsType = z
       .optional(),
     /** Standard blocks, e.g. `codeBlock`; elements are listed in `elements`. */
     blocks: z
-      .array(
-        z
-          .string()
-          .refine(
-            (block) => block !== "element" && ELEMENT_BLOCKS.includes(block),
-            "Unknown block type"
-          )
-      )
+      .array(contentBlockType)
       .max(ELEMENT_BLOCKS.length)
       .refine(uniqueItems, "Blocks must be unique")
       .optional()
   })
   .optional();
+const fixedValuesType = z
+  .record(
+    z.string().max(100).regex(ELEMENT_NAME, "Use a name, e.g. orientation"),
+    z.union([z.string().max(1000), z.number(), z.boolean()])
+  )
+  .refine((values) => Object.keys(values).length <= 20, "Use at most 20 values")
+  .optional();
+const structureBlockType = z.strictObject({
+  block: contentBlockType,
+  /** Attributes that the block always has there; IDs and ones that it doesn't support are ignored. */
+  attrs: fixedValuesType
+});
+const structureElementType = z.strictObject({
+  element: elementNameType,
+  /** Props that the element always has there, e.g. `{ orientation: "horizontal" }`. */
+  props: fixedValuesType
+});
+/** An item is there once, without these. */
+const structureCountShape = {
+  /** One or more; with `optional`, any number. */
+  repeat: z.boolean().optional(),
+  optional: z.boolean().optional()
+};
+/** All direct child blocks of the content, in order; a new element gets the first of a `oneOf`. */
+const extensionElementStructureType = z
+  .array(
+    z.union([
+      structureBlockType.extend(structureCountShape),
+      structureElementType.extend(structureCountShape),
+      z.strictObject({
+        oneOf: z
+          .array(z.union([structureBlockType, structureElementType]))
+          .min(2)
+          .max(20),
+        ...structureCountShape
+      })
+    ])
+  )
+  .min(1)
+  .max(20)
+  .optional();
+const hasOneContentRule = ({ accepts, rejects, structure }: ElementContentFields): boolean => {
+  return !structure || (!accepts && !rejects);
+};
+const oneContentRuleError = {
+  message: "Use `structure`, or `accepts` and `rejects`, not both",
+  path: ["structure"]
+};
 /**
  * `children` are the descendant elements that the view draws with `<Element>` templates, inside
  * this root (nearest root first); they override those elements' own root views there.
@@ -88,24 +143,32 @@ const extensionElementViewType = z
     accepts: extensionElementAcceptsType,
     /** Blocks that don't fit, even with `accepts`, e.g. no nested `Accordion`. */
     rejects: extensionElementAcceptsType,
+    structure: extensionElementStructureType,
     /** The props, in the menu's order; a new element gets their defaults. The view renders them. */
     props: extensionElementPropsType.optional(),
     children: z
       .array(
-        z.strictObject({
-          element: elementNameType,
-          /** Offers the element in the slash menu, inside its root. */
-          name: labelType.optional(),
-          description: z.string().min(1).max(200).optional(),
-          /** Defaults to the root's category. */
-          category: z.string().trim().min(1).max(50).optional(),
-          icon: extensionIconType.optional(),
-          /** Defaults to true. */
-          content: z.boolean().optional(),
-          accepts: extensionElementAcceptsType,
-          rejects: extensionElementAcceptsType,
-          props: extensionElementPropsType.optional()
-        })
+        z
+          .strictObject({
+            element: elementNameType,
+            /** Offers the element in the slash menu, inside its root. */
+            name: labelType.optional(),
+            description: z.string().min(1).max(200).optional(),
+            /** Defaults to the root's category. */
+            category: z.string().trim().min(1).max(50).optional(),
+            icon: extensionIconType.optional(),
+            /** Defaults to true. */
+            content: z.boolean().optional(),
+            accepts: extensionElementAcceptsType,
+            rejects: extensionElementAcceptsType,
+            structure: extensionElementStructureType,
+            props: extensionElementPropsType.optional()
+          })
+          .refine(hasOneContentRule, oneContentRuleError)
+          .refine(({ content, structure }) => content !== false || !structure, {
+            message: "An element with a structure needs content",
+            path: ["content"]
+          })
       )
       .max(20)
       .refine(
@@ -117,7 +180,36 @@ const extensionElementViewType = z
   .refine((view) => view.content !== false || !view.children.some(({ name }) => name), {
     message: "Named children are inserted in the content, so the view needs content",
     path: ["content"]
+  })
+  .refine(hasOneContentRule, oneContentRuleError)
+  .refine(({ children, content, structure }) => !structure || (content ?? children.length > 0), {
+    message: "An element with a structure needs content",
+    path: ["content"]
   });
+/** Only the extension's own elements can be checked; props that they don't declare are allowed. */
+const findInvalidStructureProps = (views: ExtensionElementView[]): string[] => {
+  const elements = views.flatMap((view) => [view, ...view.children]);
+  const choices = elements
+    .flatMap(({ structure }) => structure ?? [])
+    .flatMap((item) => ("oneOf" in item ? item.oneOf : [item]));
+
+  return choices.flatMap((choice) => {
+    if (!("element" in choice)) return [];
+
+    const name = choice.element.toLowerCase();
+    const fields = elements
+      .filter(({ element }) => element.toLowerCase() === name)
+      .flatMap(({ props }) => props ?? []);
+
+    return Object.entries(choice.props ?? {}).flatMap(([key, value]) => {
+      const declared = fields.filter((field) => field.name === key);
+      const isValid =
+        !declared.length || declared.some((field) => isElementPropValue(field, value));
+
+      return isValid ? [] : [`<${choice.element}> ${key}`];
+    });
+  });
+};
 const extensionBlockActionType = z.strictObject({
   id: extensionStableIDType,
   label: labelType,
@@ -296,6 +388,8 @@ export {
   extensionIconType,
   extensionElementViewType,
   extensionElementAcceptsType,
+  extensionElementStructureType,
+  findInvalidStructureProps,
   extensionBlockActionType,
   extensionPanelType,
   extensionPageType,

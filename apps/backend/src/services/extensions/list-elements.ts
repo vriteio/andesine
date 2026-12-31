@@ -17,6 +17,7 @@ const toChild = (child: ElementChild): ExtensionElement["children"][number] => (
   content: child.content ?? true,
   accepts: child.accepts,
   rejects: child.rejects,
+  structure: child.structure,
   props: child.props
 });
 /** The custom elements of the active element views, e.g. for MCP clients that write MDX. */
@@ -49,6 +50,7 @@ const listElements = withAuthorization<Record<never, never>, undefined, Extensio
           content: view.content ?? view.children.length > 0,
           accepts: view.accepts,
           rejects: view.rejects,
+          structure: view.structure,
           props: view.props,
           children: view.children.map(toChild)
         }

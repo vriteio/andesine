@@ -102,7 +102,11 @@ const InstallReview: Component<InstallReviewProps> = (props) => {
         </div>
       </div>
       <SettingsSection label="What it can do">
-        <AccessSummary grant={props.item.grant} canGrant={canGrant} />
+        <AccessSummary
+          grant={props.item.grant}
+          elementViews={props.item.elementViews}
+          canGrant={canGrant}
+        />
       </SettingsSection>
       <Show when={props.item.configuration?.length}>
         <SettingsSection label="Settings">

@@ -21,6 +21,7 @@ interface ElementViewMatch<T> {
   props?: ExtensionElementPropFields;
   accepts?: ExtensionElementView["accepts"];
   rejects?: ExtensionElementView["rejects"];
+  structure?: ExtensionElementView["structure"];
   /** False for elements without content, e.g. `<File />`. */
   content: boolean;
 }
@@ -63,6 +64,7 @@ const matchElementView = <T>(
         props: child.props,
         accepts: child.accepts,
         rejects: child.rejects,
+        structure: child.structure,
         content: child.content ?? true
       };
     }
@@ -79,11 +81,23 @@ const matchElementView = <T>(
         props: own.view.props,
         accepts: own.view.accepts,
         rejects: own.view.rejects,
+        structure: own.view.structure,
         content: own.view.content ?? own.view.children.length > 0
       }
     : null;
 };
 
+const getListedElements = ({
+  accepts,
+  structure = []
+}: Pick<ExtensionElementView, "accepts" | "structure">): string[] => {
+  const items = structure.flatMap((item) => ("oneOf" in item ? item.oneOf : [item]));
+
+  return [
+    ...(accepts?.elements ?? []),
+    ...items.flatMap((item) => ("element" in item ? [item.element] : []))
+  ];
+};
 /**
  * Where an element that only a root view's template draws may be: directly inside that root, or
  * inside another of its templates that accepts it, e.g. a `Folder` in a `Folder`. Null for
@@ -105,7 +119,7 @@ const getTemplateParents = <T>(
     return [
       root.view.element,
       ...root.view.children
-        .filter(({ accepts }) => accepts?.elements?.some((item) => sameName(item, name)))
+        .filter((child) => getListedElements(child).some((item) => sameName(item, name)))
         .map(({ element }) => element)
     ];
   });

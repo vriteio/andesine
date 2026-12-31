@@ -56,6 +56,33 @@ yarn install
 
 </CodeGroup>
 
+## Diagrams
+
+`Mermaid` draws the diagram of its [Mermaid](https://mermaid.js.org) code block when the site builds.
+Invalid code stops the build.
+
+<Mermaid>
+
+```mermaid
+flowchart LR
+  write[Write a page] --> build{Build}
+  build -->|valid| publish[Publish]
+  build -->|error| write
+```
+
+</Mermaid>
+
+````mdx
+<Mermaid>
+
+```mermaid
+flowchart LR
+  write[Write a page] --> build{Build}
+```
+
+</Mermaid>
+````
+
 ## Tabs
 
 <Tabs syncKey="platform">

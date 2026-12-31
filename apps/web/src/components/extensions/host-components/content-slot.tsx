@@ -123,7 +123,8 @@ const ContentSlot: Component<HostComponentProps<"ContentSlot">> = (props) => {
   return (
     <div
       ref={wrapper}
-      class={clsx("relative min-w-0", props.props.class)}
+      // Ghost text, e.g. Ande's suggestion, shows instead of the placeholder, as in the editor.
+      class={clsx("relative min-w-0 [&:has([data-ghost-text])>span]:hidden", props.props.class)}
       data-empty={empty() ? "" : undefined}
     >
       <Show when={props.props.placeholder && empty()}>

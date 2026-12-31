@@ -37,6 +37,18 @@ body button {
   }
 }
 
+/* Mermaid diagrams, drawn by Pele */
+.pele {
+  --pele-bg: theme("colors.base.0");
+  --pele-fg: theme("colors.base.700");
+  --pele-muted: theme("colors.base.500");
+  --pele-line: theme("colors.base.400");
+  --pele-surface: theme("colors.base.50");
+  --pele-surface-alt: theme("colors.base.100");
+  --pele-border: theme("colors.base.300");
+  --pele-accent: theme("colors.tertiary");
+}
+
 [hidden] {
   @apply hidden!;
 }

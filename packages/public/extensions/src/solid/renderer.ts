@@ -13,6 +13,8 @@ interface ViewNode {
 type PatchSender = (patches: ViewPatch[]) => void;
 
 const MAX_PATCHES_PER_MESSAGE = 1000;
+// Below the app's limit of 256 KB, which includes the message around the patches.
+const MAX_PATCHES_SIZE = 250_000;
 const MAX_JSON_DEPTH = 8;
 const callbacks = new Map<number, (...args: unknown[]) => unknown>();
 // Solid moves nodes by removal and insertion; removals wait for the flush to skip reinserted nodes.
@@ -41,12 +43,28 @@ const flush = (): void => {
 
   const patches = queue;
 
+  let message: ViewPatch[] = [];
+  let messageSize = 0;
+
   flushScheduled = false;
   queue = [];
 
-  for (let index = 0; index < patches.length; index += MAX_PATCHES_PER_MESSAGE) {
-    sendPatches(patches.slice(index, index + MAX_PATCHES_PER_MESSAGE));
+  for (const patch of patches) {
+    const size = JSON.stringify(patch).length + 1;
+    const isFull =
+      message.length === MAX_PATCHES_PER_MESSAGE || messageSize + size > MAX_PATCHES_SIZE;
+
+    if (message.length && isFull) {
+      sendPatches(message);
+      message = [];
+      messageSize = 0;
+    }
+
+    message.push(patch);
+    messageSize += size;
   }
+
+  if (message.length) sendPatches(message);
 };
 const scheduleFlush = (): void => {
   if (flushScheduled) return;

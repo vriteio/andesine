@@ -6,7 +6,16 @@ import {
   type ExtensionComponentName
 } from "@andesine/contracts/extensions";
 import { type ExtensionHost } from "#web/lib/extensions";
-import { type Component, For, Match, Show, Switch } from "solid-js";
+import {
+  type Component,
+  createEffect,
+  ErrorBoundary,
+  For,
+  Match,
+  on,
+  Show,
+  Switch
+} from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { hostComponents } from "./host-components";
 
@@ -42,26 +51,38 @@ const ExtensionNodeView: Component<ExtensionNodeViewProps> = (props) => {
         <Switch>
           <Match when={node().component === "#text"}>{node().text}</Match>
           <Match when={node().component !== "#root"}>
-            <Dynamic
-              component={hostComponents[node().component as ExtensionComponentName]}
-              id={props.id}
-              props={node().props as never}
-              emit={emit}
-              hasEvent={(event: string) => node().callbacks[event] !== undefined}
-              childNodes={() => node().children.map((id) => props.host.tree.state.nodes[id])}
-              renderNode={(id: number) => <ExtensionNodeView host={props.host} id={id} />}
-              getNode={(id: number) => props.host.tree.state.nodes[id]}
-              emitNode={(id: number, event: string, ...args: unknown[]) => {
-                emitEvent(props.host, id, event, args);
+            {/* Extensions can leave out required props, which would break the whole page. */}
+            <ErrorBoundary
+              fallback={(error, reset) => {
+                console.error(`Failed to render ${node().component} of ${props.host.name}`, error);
+                createEffect(on(() => Object.values(node().props), reset, { defer: true }));
+
+                return (
+                  <p class="not-prose p-2 text-sm text-base-500">Couldn't show this extension.</p>
+                );
               }}
-              hasRecentInteraction={props.host.hasRecentInteraction}
-              sources={props.host.sources}
-              extension={props.host.name}
             >
-              <For each={node().children}>
-                {(id) => <ExtensionNodeView host={props.host} id={id} />}
-              </For>
-            </Dynamic>
+              <Dynamic
+                component={hostComponents[node().component as ExtensionComponentName]}
+                id={props.id}
+                props={node().props as never}
+                emit={emit}
+                hasEvent={(event: string) => node().callbacks[event] !== undefined}
+                childNodes={() => node().children.map((id) => props.host.tree.state.nodes[id])}
+                renderNode={(id: number) => <ExtensionNodeView host={props.host} id={id} />}
+                getNode={(id: number) => props.host.tree.state.nodes[id]}
+                emitNode={(id: number, event: string, ...args: unknown[]) => {
+                  emitEvent(props.host, id, event, args);
+                }}
+                hasRecentInteraction={props.host.hasRecentInteraction}
+                sources={props.host.sources}
+                extension={props.host.name}
+              >
+                <For each={node().children}>
+                  {(id) => <ExtensionNodeView host={props.host} id={id} />}
+                </For>
+              </Dynamic>
+            </ErrorBoundary>
           </Match>
         </Switch>
       )}

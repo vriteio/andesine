@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import type { PagesConfig } from "./config";
 import { createWebMCPContext } from "./context";
-import { mdxComponents } from "./content/mdx-components";
+import { mdxVisibility, mdxComponents } from "./content/mdx-components";
 import { shikiCodeTitle } from "./content/shiki-code-title";
 import { copyAssets, serveAssets } from "./integration/assets";
 import { loadConfig } from "./integration/load-config";
@@ -80,6 +80,7 @@ const andesine = (options: AndesineOptions = {}): AstroIntegration => {
         if (processor?.name === "satteri") {
           processor.options.mdastPlugins = [
             ...(processor.options.mdastPlugins ?? []),
+            mdxVisibility,
             mdxComponents
           ];
         } else {

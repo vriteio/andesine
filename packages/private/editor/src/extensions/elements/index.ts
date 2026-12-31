@@ -11,6 +11,7 @@ import { createElementPresentationPlugin } from "../element-presentation";
 import { createDropTargetPlugin, dropTargetPluginKey, EMPTY_DROP_TARGET } from "../drop-target";
 import { canDrop, getInvalidElementInsertion, unwrapOpenElements } from "./insertion";
 import { createViewGapPlugin, findGapAtClick, handleElementKeys, showsView } from "./navigation";
+import { createStructurePlugin } from "./structure";
 import { getDropSlot } from "#editor/ui/element-view-drop";
 import type { ElementViews } from "#editor/client-types";
 import {
@@ -39,6 +40,14 @@ const Elements = Extension.create<ElementsOptions>({
       createElementPresentationPlugin(),
       createDropTargetPlugin(),
       createViewGapPlugin(editor),
+      ...(options.elementViews
+        ? [
+            createStructurePlugin({
+              notify: options.notify,
+              elementViews: options.elementViews
+            })
+          ]
+        : []),
       new Plugin({
         props: {
           handleKeyDown: (view, event) => handleElementKeys(editor, view, event),
@@ -108,7 +117,7 @@ const Elements = Extension.create<ElementsOptions>({
             }
           });
 
-          if (!valid || !elementViews) return valid;
+          if (!valid || !elementViews || transaction.getMeta("elementCleanUp")) return valid;
 
           // Elements with content rules take only blocks they accept; content already there stays.
           const addsRejected = addsRejectedChildren(transaction, elementViews, true);

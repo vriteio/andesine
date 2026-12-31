@@ -1,10 +1,16 @@
-import { type ExtensionGrant, type ExtensionPermission } from "@andesine/contracts/extensions";
+import {
+  type ExtensionElementView,
+  type ExtensionGrant,
+  type ExtensionPermission
+} from "@andesine/contracts/extensions";
 import clsx from "clsx";
 import { type Component, For, type JSX, Show } from "solid-js";
 import { describeExtensionPermission, getURLHost, type GrantChanges } from "#web/lib/extensions";
 
 interface AccessSummaryProps {
   grant: ExtensionGrant;
+  /** The views get their elements' props and code, also without a permission. */
+  elementViews?: ExtensionElementView[];
   /** Shows only what an update adds to the approved access. */
   changes?: GrantChanges;
   /** Whether the current member can give a permission; others are marked. */
@@ -64,18 +70,28 @@ const PermissionList: Component<PermissionListProps> = (props) => (
 );
 
 /**
- * What an extension can do, in plain words: its permissions and whether it sends workspace data
- * to its developer. With `changes`, only what an update adds.
+ * What an extension can do, in plain words: its permissions, the elements that it reads, and where
+ * it can send workspace data. With `changes`, only what an update adds.
  */
 const AccessSummary: Component<AccessSummaryProps> = (props) => (
   <Show
     when={props.changes}
     fallback={
       <>
+        <Show when={props.elementViews?.length}>
+          <AccessLine icon="i-lucide:component" label="Elements">
+            Reads and changes {props.elementViews!.map(({ element }) => element).join(", ")} in
+            entries, with the code in them
+          </AccessLine>
+        </Show>
         <AccessLine icon="i-lucide:key-round" label="Permissions">
           <Show
             when={props.grant.permissions.length}
-            fallback="Doesn't read or change workspace content"
+            fallback={
+              props.elementViews?.length
+                ? "Doesn't read or change other workspace content"
+                : "Doesn't read or change workspace content"
+            }
           >
             <PermissionList permissions={props.grant.permissions} canGrant={props.canGrant} />
           </Show>
@@ -86,6 +102,11 @@ const AccessSummary: Component<AccessSummaryProps> = (props) => (
               {getURLHost(url())}
             </AccessLine>
           )}
+        </Show>
+        <Show when={props.grant.requests.length}>
+          <AccessLine icon="i-lucide:link" label="Connections">
+            {formatHosts(props.grant.requests)}
+          </AccessLine>
         </Show>
       </>
     }

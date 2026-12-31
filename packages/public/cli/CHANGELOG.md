@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0
+
+- `extensions build` and `dev` validate manifests with the `@andesine/extensions` 0.14.0 rules:
+  `structure` on element views and their `children`.
+- `andesine mcp`: the elements guide describes the `structure` of elements.
+- The `pages init` template has a `Mermaid` component, which draws a Mermaid code block at build time.
+- Declares its `@orpc/contract` dependency; without it, the CLI could fail to start.
+- Uses `@andesine/sdk` 0.22.0 and `@andesine/converters` 0.12.2.
+
 ## 0.26.0
 
 - `andesine mcp`: new `show_entry` tool shows an entry and its open suggestions in a read-only view,

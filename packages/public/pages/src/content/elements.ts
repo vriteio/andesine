@@ -33,6 +33,7 @@ const elementSchemas = {
   File: z.object({ name: z.string().min(1) }).strict(),
   FileTree: noProps,
   Folder: z.object({ name: z.string().min(1) }).strict(),
+  Mermaid: noProps,
   // An API operation from an OpenAPI source; `id` is its operation ID.
   Operation: z
     .object({
@@ -59,6 +60,7 @@ const childRules: Partial<Record<ElementName, string[]>> = {
   CodeGroup: ["pre"],
   FileTree: ["Folder", "File"],
   Folder: ["Folder", "File"],
+  Mermaid: ["pre"],
   Steps: ["Step"],
   Tabs: ["Tab"]
 };
@@ -67,6 +69,14 @@ const getElementName = (node: Element): string | undefined => {
   const name = node.properties.dataAndesineElement;
 
   return typeof name === "string" ? name : undefined;
+};
+/** The editor leaves empty paragraphs also in elements that can't contain them. */
+const removeEmptyParagraphs = (node: Element): void => {
+  if (!childRules[getElementName(node) as ElementName]) return;
+
+  node.children = node.children.filter((child) => {
+    return child.type !== "element" || child.tagName !== "p" || child.children.length;
+  });
 };
 /** Reads and validates a custom element from the converters' HTML output. */
 const readElement = (node: Element): ContentElement | undefined => {
@@ -99,5 +109,5 @@ const readElement = (node: Element): ContentElement | undefined => {
   return { name: name as ElementName, props: result.data };
 };
 
-export { readElement };
+export { readElement, removeEmptyParagraphs };
 export type { ContentElement, ElementName };

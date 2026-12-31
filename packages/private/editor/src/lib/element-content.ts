@@ -1,14 +1,36 @@
-import { formatElement, parseElement, type ElementValue } from "@andesine/document";
-import type { Node as ProseMirrorNode, Schema } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import type {
   ElementAccepts,
   ElementContentRules,
+  ElementFixedValues,
   ElementViewDescription,
   ElementViews
 } from "#editor/client-types";
+import {
+  alignBlocks,
+  arrangeBlocks,
+  canReplaceBlocks,
+  createElement,
+  createStructureBlock,
+  getChoices,
+  getDefaultBlock,
+  getFixedAttrs,
+  getSharedValues,
+  getStructure,
+  hasPlaceholder,
+  isEmptyParagraph,
+  MAX_NEW_BLOCKS,
+  sameName,
+  toKind,
+  type BlockKind
+} from "./element-structure";
 
+interface Sibling {
+  node: ProseMirrorNode;
+  pos: number;
+}
 interface Wrapper {
   name: string;
   description: ElementViewDescription;
@@ -28,9 +50,6 @@ const PARENT_LIST = new Intl.ListFormat("en", { type: "disjunction" });
 const getElementViews = (editor: Editor): ElementViews | undefined => {
   return editor.extensionManager.extensions.find(({ name }) => name === "elements")?.options
     .elementViews;
-};
-const sameName = (left: string, right: string): boolean => {
-  return left.toLowerCase() === right.toLowerCase();
 };
 /** The names of the elements that enclose the position, nearest first. */
 const getElementAncestors = (doc: ProseMirrorNode, pos: number | undefined): string[] => {
@@ -70,11 +89,30 @@ const acceptsBlock = (rules: ElementContentRules, block: ProseMirrorNode): boole
 
   return acceptsType(rules, block.type.name, element);
 };
+/** Whether the rules take the blocks in place of the element's ones from `from` to `to`. */
+const acceptsBlocksAt = (
+  rules: ElementContentRules,
+  element: ProseMirrorNode,
+  range: { from: number; to: number },
+  blocks: BlockKind[]
+): boolean => {
+  if (rules.structure) return canReplaceBlocks(rules.structure, element.children, range, blocks);
+
+  return blocks.every(({ block, element: name }) => acceptsType(rules, block, name));
+};
 /** The content rules of a view's description; null without rules. */
 const getRules = (description?: ElementViewDescription | null): ElementContentRules | null => {
-  if (!description?.accepts && !description?.rejects) return null;
+  const { accepts, rejects, structure } = description ?? {};
 
-  return { accepts: description.accepts, rejects: description.rejects };
+  if (structure) {
+    const choices = structure.flatMap(getChoices);
+    const elements = choices.flatMap((choice) => ("element" in choice ? [choice.element] : []));
+    const blocks = choices.flatMap((choice) => ("block" in choice ? [choice.block] : []));
+
+    return { accepts: { elements, blocks }, structure };
+  }
+
+  return accepts || rejects ? { accepts, rejects } : null;
 };
 /** The element's content rules, from its view; null without rules. */
 const getAccepts = (
@@ -89,9 +127,9 @@ const getAccepts = (
   return getRules(elementViews.describe(node.attrs.name, getElementAncestors(doc, pos)));
 };
 /**
- * The element's child blocks that its rules don't accept. An only empty paragraph is how an empty
- * element holds its cursor, so it fits; while `typing`, an only paragraph with text fits too, e.g.
- * a slash command that inserts an accepted block.
+ * The element's child blocks that its rules don't accept, or that have no room in its structure. An
+ * only empty paragraph is how an empty element holds its cursor, so it fits; while `typing`, an
+ * only paragraph with text fits too, e.g. a slash command that inserts an accepted block.
  */
 const getRejectedChildren = (
   doc: ProseMirrorNode,
@@ -105,11 +143,14 @@ const getRejectedChildren = (
 
   if (!node || !rules) return rejected;
 
-  node.forEach((child) => {
+  const items = rules.structure && alignBlocks(node.children, rules.structure).items;
+
+  node.forEach((child, _offset, index) => {
     const isPlaceholder =
       child.type.name === "paragraph" && (!child.content.size || (typing && node.childCount === 1));
+    const fits = items ? items[index] !== null : acceptsBlock(rules, child);
 
-    if (!isPlaceholder && !acceptsBlock(rules, child)) rejected.push(child);
+    if (!isPlaceholder && !fits) rejected.push(child);
   });
 
   return rejected;
@@ -131,6 +172,58 @@ const getMisplacedParents = (
 
   return parents && !isPlaced ? parents : null;
 };
+const formatKind = ({ block, element }: BlockKind): string => {
+  if (element) return `<${element}>`;
+
+  return block.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+};
+const getStructureIssue = (
+  doc: ProseMirrorNode,
+  pos: number,
+  elementViews: ElementViews
+): string | null => {
+  const node = doc.nodeAt(pos);
+
+  if (node?.type.name !== "element") return null;
+
+  const { name } = node.attrs;
+  const ancestors = getElementAncestors(doc, pos);
+  const structure = getStructure(elementViews, name, ancestors) ?? [];
+  const { items, missing } = alignBlocks(node.children, structure);
+  const missingNames = missing.map((item) => {
+    const block = getDefaultBlock(structure[item], [name, ...ancestors])!;
+
+    return formatKind("element" in block ? { block: "element", element: block.element } : block);
+  });
+  const changed = node.children.filter((child, index) => {
+    const item = items[index];
+
+    return item !== null && getFixedAttrs(child, structure[item]);
+  });
+  const changedNames = new Set(changed.map((child) => formatKind(toKind(child))));
+
+  if (missing.length) return `Missing in ${name}: ${missingNames.join(", ")}.`;
+
+  return changed.length ? `Wrong settings in ${name}: ${[...changedNames].join(", ")}.` : null;
+};
+/** The attributes or props that the element around the block sets, so they can't change there. */
+const getLockedValues = (
+  doc: ProseMirrorNode,
+  pos: number,
+  elementViews?: ElementViews
+): ElementFixedValues => {
+  const $pos = doc.resolve(pos);
+  const { parent } = $pos;
+  const index = $pos.index();
+
+  if (!elementViews || parent.type.name !== "element") return {};
+
+  const ancestors = getElementAncestors(doc, pos).slice(1);
+  const structure = getStructure(elementViews, parent.attrs.name, ancestors) ?? [];
+  const item = alignBlocks(parent.children, structure).items[index];
+
+  return item === null ? {} : getSharedValues(structure[item], toKind(parent.child(index)));
+};
 /** What's wrong with an element's place or content, for its gutter warning; the clean-up fixes it. */
 const getElementIssue = (
   doc: ProseMirrorNode,
@@ -149,7 +242,11 @@ const getElementIssue = (
     };
   }
 
-  return rejected ? { message: `${blocks} belong in ${name}.`, cleanable: true } : null;
+  if (rejected) return { message: `${blocks} belong in ${name}.`, cleanable: true };
+
+  const message = getStructureIssue(doc, pos, elementViews);
+
+  return message ? { message, cleanable: true } : null;
 };
 /**
  * All child blocks in the document that their elements' rules don't accept, see above, and the
@@ -222,21 +319,11 @@ const addsRejectedChildren = (
 
   return countRejectedChildren(tr.doc, elementViews, typing, ranges?.after) > before;
 };
-/** A new element with the blocks as its content, e.g. a `Tab` for paragraphs in `Tabs`. */
-const createElement = (schema: Schema, wrapper: Wrapper, blocks: ProseMirrorNode[]) => {
-  const source = formatElement({
-    name: wrapper.name,
-    props: (wrapper.description.props ?? {}) as Record<string, ElementValue>,
-    selfClosing: false
-  });
-  const { name, props } = parseElement(source);
-
-  return schema.nodes.element.create({ name, props, selfClosing: false, source }, blocks);
-};
 /**
  * Makes the element's content fit its rules: neighboring blocks that don't fit go into a new
  * accepted child that holds them, e.g. paragraphs in `Tabs` into a `Tab`; other blocks move to right
- * after the element. Empty paragraphs are removed. False if the element has no rules.
+ * after the element. Empty paragraphs are removed, and a structure's blocks are put in order
+ * and added. False if the element has no rules.
  */
 const cleanUpElementContent = (
   tr: Transaction,
@@ -260,13 +347,16 @@ const cleanUpElementContent = (
     return description?.content ? [{ name, description }] : [];
   });
   const closeGroup = () => {
-    if (group) kept.push(createElement(schema, group.wrapper, group.blocks));
+    if (group) {
+      const { name, description } = group.wrapper;
+
+      kept.push(createElement(schema, { name, props: description.props, blocks: group.blocks }));
+    }
 
     group = null;
   };
 
   node.forEach((child) => {
-    const isEmptyParagraph = child.type.name === "paragraph" && !child.content.size;
     const wrapper = wrappers.find(({ description }) => {
       const wrapperRules = getRules(description);
 
@@ -280,7 +370,7 @@ const cleanUpElementContent = (
       return;
     }
 
-    if (isEmptyParagraph) return;
+    if (isEmptyParagraph(child)) return;
 
     if (!wrapper) {
       closeGroup();
@@ -289,7 +379,11 @@ const cleanUpElementContent = (
       return;
     }
 
-    if (group?.wrapper.name !== wrapper.name) {
+    const structure = getRules(wrapper.description)?.structure;
+    const blocks = [...(group?.blocks ?? []), child];
+    const hasRoom = !structure || !alignBlocks(blocks, structure).items.includes(null);
+
+    if (group?.wrapper.name !== wrapper.name || !hasRoom) {
       closeGroup();
       group = { wrapper, blocks: [] };
     }
@@ -299,9 +393,16 @@ const cleanUpElementContent = (
   closeGroup();
 
   const end = pos + node.nodeSize;
+  const structure = getStructure(elementViews, node.attrs.name, ancestors.slice(1));
+  const budget = { left: MAX_NEW_BLOCKS };
+  const { arranged, rest } = structure
+    ? arrangeBlocks(kept, structure, (item) => {
+        return createStructureBlock(schema, item, elementViews, ancestors, budget);
+      })
+    : { arranged: kept, rest: [] };
 
-  tr.insert(end, movedOut);
-  tr.replaceWith(pos + 1, end - 1, kept.length ? kept : [schema.nodes.paragraph.create()]);
+  tr.insert(end, [...rest, ...movedOut]);
+  tr.replaceWith(pos + 1, end - 1, arranged.length ? arranged : [schema.nodes.paragraph.create()]);
 
   return true;
 };
@@ -313,25 +414,14 @@ const cleanUpElementContent = (
 const cleanUpElementPlace = (tr: Transaction, pos: number, elementViews: ElementViews): boolean => {
   const parents = getMisplacedParents(tr.doc, pos, elementViews);
   const $pos = tr.doc.resolve(pos);
-  const siblings: Array<{ node: ProseMirrorNode; pos: number }> = [];
+  const siblings: Sibling[] = [];
 
   if (!parents) return false;
 
-  const isAllowed = (node?: ProseMirrorNode) => {
-    return node?.type.name === "element" && parents.some((name) => sameName(name, node.attrs.name));
-  };
-  const isInRun = ({ pos: siblingPos }: { pos: number }) => {
+  const isInRun = ({ pos: siblingPos }: Sibling) => {
     const siblingParents = getMisplacedParents(tr.doc, siblingPos, elementViews);
 
     return Boolean(siblingParents?.some((name) => sameName(name, parents[0])));
-  };
-  // Only an empty paragraph: a placeholder that the moved elements take the place of.
-  const hasPlaceholder = (node: ProseMirrorNode) => {
-    return (
-      node.childCount === 1 &&
-      node.firstChild!.type.name === "paragraph" &&
-      !node.firstChild!.content.size
-    );
   };
 
   $pos.parent.forEach((node, offset) => siblings.push({ node, pos: $pos.start() + offset }));
@@ -347,13 +437,21 @@ const cleanUpElementPlace = (tr: Transaction, pos: number, elementViews: Element
   const to = siblings[last].pos + siblings[last].node.nodeSize;
   const before = siblings[first - 1];
   const after = siblings[last + 1];
+  const canHoldRun = ({ node, pos: siblingPos }: Sibling, index: number) => {
+    const isAllowed =
+      node.type.name === "element" && parents.some((name) => sameName(name, node.attrs.name));
+    const rules = getAccepts(tr.doc, siblingPos, elementViews);
+    const range = hasPlaceholder(node) ? { from: 0, to: 1 } : { from: index, to: index };
 
-  if (before && isAllowed(before.node)) {
+    return isAllowed && (!rules?.structure || acceptsBlocksAt(rules, node, range, run.map(toKind)));
+  };
+
+  if (before && canHoldRun(before, before.node.childCount)) {
     const end = before.pos + before.node.nodeSize - 1;
 
     tr.delete(from, to);
     tr.replaceWith(hasPlaceholder(before.node) ? before.pos + 1 : end, end, run);
-  } else if (after && isAllowed(after.node)) {
+  } else if (after && canHoldRun(after, 0)) {
     const start = after.pos + 1;
     const end = hasPlaceholder(after.node) ? after.pos + after.node.nodeSize - 1 : start;
 
@@ -361,10 +459,13 @@ const cleanUpElementPlace = (tr: Transaction, pos: number, elementViews: Element
     tr.delete(from, to);
   } else {
     const ancestors = getElementAncestors(tr.doc, pos);
-    const description = elementViews.describe(parents[0], ancestors) ?? {};
-    const wrapper = { name: parents[0], description: description as ElementViewDescription };
+    const props = elementViews.describe(parents[0], ancestors)?.props;
 
-    tr.replaceWith(from, to, createElement(tr.doc.type.schema, wrapper, run));
+    tr.replaceWith(
+      from,
+      to,
+      createElement(tr.doc.type.schema, { name: parents[0], props, blocks: run })
+    );
   }
 
   return true;
@@ -381,25 +482,26 @@ const cleanUpElement = (editor: Editor, pos: number, elementViews: ElementViews)
   if (isMisplaced) {
     if (!cleanUpElementPlace(tr, pos, elementViews)) return false;
   } else {
-    if (!getRejectedChildren(tr.doc, pos, elementViews).length) return false;
+    if (!getElementIssue(tr.doc, pos, elementViews)) return false;
     if (!cleanUpElementContent(tr, pos, elementViews)) return false;
   }
 
-  editor.view.dispatch(tr);
+  // The content rules would refuse a step of the clean-up, e.g. a block that moves out.
+  editor.view.dispatch(tr.setMeta("elementCleanUp", true));
 
   return true;
 };
 
 export {
   acceptsBlock,
+  acceptsBlocksAt,
   addsRejectedChildren,
-  acceptsType,
   cleanUpElement,
   cleanUpElementContent,
   getAccepts,
   getElementAncestors,
   getElementViews,
   getElementIssue,
-  getMisplacedParents,
-  getRejectedChildren
+  getLockedValues,
+  getMisplacedParents
 };

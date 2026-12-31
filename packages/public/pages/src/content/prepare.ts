@@ -5,7 +5,7 @@ import type { Element, ElementContent, Root } from "hast";
 import { bundledLanguages, codeToHast, type BundledLanguage } from "shiki";
 import type { HeadingContext } from "../context";
 import { isEntryLink, isWebURL } from "../navigation/links";
-import { readElement } from "./elements";
+import { readElement, removeEmptyParagraphs } from "./elements";
 import { getText } from "./hast";
 import { createIconCSS } from "./icons";
 
@@ -90,6 +90,8 @@ const prepareContent = async (
   };
   const visitChild = async (child: Root["children"][number]): Promise<ElementContent[]> => {
     if (child.type !== "element") return [child as ElementContent];
+
+    removeEmptyParagraphs(child);
 
     const element = readElement(child);
 

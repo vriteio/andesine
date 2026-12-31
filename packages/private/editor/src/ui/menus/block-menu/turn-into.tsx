@@ -4,7 +4,13 @@ import type { Editor } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { isBlockSelection } from "#editor/extensions/block-selection";
 import { isPositionInInheritedField } from "#editor/ui/block-utils";
-import { acceptsBlock, getAccepts, getElementViews } from "#editor/lib/element-content";
+import {
+  acceptsBlocksAt,
+  getAccepts,
+  getElementViews,
+  getLockedValues
+} from "#editor/lib/element-content";
+import { toKind } from "#editor/lib/element-structure";
 
 interface ConversionOption {
   name: string;
@@ -196,6 +202,7 @@ const createTurnIntoMenuItem = (editor: Editor): NonNullable<MenuItem["items"]> 
     break;
   }
 
+  const { level: lockedLevel } = getLockedValues(doc, selection.from, elementViews);
   const items = options.flatMap((option): MenuItem[] => {
     const selected = nodes.every((node) => isConverted(node, option));
     const content = getConvertedBlocks(editor, nodes, option);
@@ -204,6 +211,7 @@ const createTurnIntoMenuItem = (editor: Editor): NonNullable<MenuItem["items"]> 
       ?.options.enabledLevels;
 
     if (option.level && enabledLevels && !enabledLevels.includes(option.level)) return [];
+    if (option.level && lockedLevel && option.level !== lockedLevel) return [];
     if (!content || !parent.canReplace(selection.$from.index(), selection.$to.index(), content))
       return [];
 
@@ -211,7 +219,8 @@ const createTurnIntoMenuItem = (editor: Editor): NonNullable<MenuItem["items"]> 
       return [];
     }
 
-    const fits = !accepts || content.content.every((converted) => acceptsBlock(accepts, converted));
+    const range = { from: selection.$from.index(), to: selection.$to.index() };
+    const fits = !accepts || acceptsBlocksAt(accepts, parent, range, content.content.map(toKind));
 
     if (!selected && !fits) return [];
 

@@ -463,10 +463,10 @@ const extensionComponentDefinitions = {
     children: true,
     parents: ["Steps"]
   },
-  /** The image must be within the extension's declared request URLs. */
+  /** An HTTPS image must be within the extension's declared request URLs. */
   Figure: {
     props: z.strictObject({
-      src: httpsURLType,
+      src: z.union([httpsURLType, imageDataURLType]),
       alt: z.string().max(500),
       caption: z.string().max(500).optional()
     }),

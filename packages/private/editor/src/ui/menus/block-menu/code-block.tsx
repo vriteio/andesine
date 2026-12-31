@@ -2,6 +2,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Combobox, type MenuItem } from "@andesine/components";
 import type { Editor } from "@tiptap/core";
 import { codeLanguageOptions, findCodeLanguage } from "../../../lib/code-languages";
+import { getElementViews, getLockedValues } from "../../../lib/element-content";
 import { isPositionInInheritedField } from "../../block-utils";
 import { formatCodeBlock, getCodeFormatParser } from "../../../lib/code-format";
 import { MenuField } from "./menu-field";
@@ -31,6 +32,7 @@ const createCodeBlockMenuItems = (
     currentLanguage && !knownLanguage
       ? [...codeLanguageOptions, { label: currentLanguage, value: currentLanguage }]
       : codeLanguageOptions;
+  const locked = getLockedValues(doc, pos, getElementViews(editor));
   const findCurrent = (): CodeBlockTarget | null => {
     const results: CodeBlockTarget[] = [];
 
@@ -43,57 +45,65 @@ const createCodeBlockMenuItems = (
 
   return [
     [
-      () => (
-        <div class="flex w-full min-w-0 flex-col gap-1 p-1 md:max-w-60">
-          <Combobox
-            class="w-full min-w-0"
-            closeOnSelect
-            displaySelectedLabel
-            label="Language"
-            openOnFocus={false}
-            preventAutoFocus
-            options={options}
-            value={value}
-            placeholder="Select language"
-            surfaceClass="!bg-base-50"
-            scrollableContainerClass="scrollbar-base max-h-56"
-            setValue={(language) => {
-              const current = findCurrent();
-              if (
-                !current ||
-                !editor.isEditable ||
-                isPositionInInheritedField(editor.state.doc, current.pos)
-              )
-                return;
-              editor.view.dispatch(
-                editor.state.tr.setNodeMarkup(current.pos, undefined, {
-                  ...current.node.attrs,
-                  language: language === "plaintext" ? null : language
-                })
-              );
-            }}
-          />
-        </div>
-      ),
-      () => (
-        <MenuField
-          label="Title"
-          placeholder="Add a title"
-          value={() => String(findCurrent()?.node.attrs.title || "")}
-          commit={(title) => {
-            const current = findCurrent();
+      ...("language" in locked
+        ? []
+        : [
+            () => (
+              <div class="flex w-full min-w-0 flex-col gap-1 p-1 md:max-w-60">
+                <Combobox
+                  class="w-full min-w-0"
+                  closeOnSelect
+                  displaySelectedLabel
+                  label="Language"
+                  openOnFocus={false}
+                  preventAutoFocus
+                  options={options}
+                  value={value}
+                  placeholder="Select language"
+                  surfaceClass="!bg-base-50"
+                  scrollableContainerClass="scrollbar-base max-h-56"
+                  setValue={(language) => {
+                    const current = findCurrent();
+                    if (
+                      !current ||
+                      !editor.isEditable ||
+                      isPositionInInheritedField(editor.state.doc, current.pos)
+                    )
+                      return;
+                    editor.view.dispatch(
+                      editor.state.tr.setNodeMarkup(current.pos, undefined, {
+                        ...current.node.attrs,
+                        language: language === "plaintext" ? null : language
+                      })
+                    );
+                  }}
+                />
+              </div>
+            )
+          ]),
+      ...("title" in locked
+        ? []
+        : [
+            () => (
+              <MenuField
+                label="Title"
+                placeholder="Add a title"
+                value={() => String(findCurrent()?.node.attrs.title || "")}
+                commit={(title) => {
+                  const current = findCurrent();
 
-            if (!current || !editor.isEditable) return;
+                  if (!current || !editor.isEditable) return;
 
-            editor.view.dispatch(
-              editor.state.tr.setNodeMarkup(current.pos, undefined, {
-                ...current.node.attrs,
-                title: title.trim() || null
-              })
-            );
-          }}
-        />
-      )
+                  editor.view.dispatch(
+                    editor.state.tr.setNodeMarkup(current.pos, undefined, {
+                      ...current.node.attrs,
+                      title: title.trim() || null
+                    })
+                  );
+                }}
+              />
+            )
+          ])
     ],
     [
       ...(getCodeFormatParser(currentLanguage)

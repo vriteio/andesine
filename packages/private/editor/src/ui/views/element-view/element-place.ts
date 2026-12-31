@@ -116,6 +116,7 @@ const getElementPlace = (editor: Editor, pos: number | undefined): ElementPlace 
         ...(isElement && { element: child.attrs.name, props: child.attrs.props }),
         ...(child.attrs.language && { language: child.attrs.language }),
         ...(child.attrs.title && { title: child.attrs.title }),
+        ...(child.type.name === "codeBlock" && { code: child.textContent }),
         hasSelection: isSelected && !isBlockSelection(selection),
         blockSelected: isBlockSelected,
         handleTarget: handleTarget === from,

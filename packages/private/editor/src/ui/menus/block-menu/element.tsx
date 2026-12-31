@@ -3,8 +3,9 @@ import type { ElementViews } from "#editor/client-types";
 import {
   cleanUpElement,
   getElementAncestors,
-  getMisplacedParents,
-  getRejectedChildren
+  getElementIssue,
+  getLockedValues,
+  getMisplacedParents
 } from "#editor/lib/element-content";
 import { ElementPropsForm, type ElementPropsSources } from "./element-props";
 import { isSourceShown, toggleSourceShown } from "#editor/ui/views/element-view/source-mode";
@@ -50,12 +51,13 @@ const createElementMenuItems = (
     }
 
     const ancestors = getElementAncestors(doc, selection.from);
-    const schema = elementViews?.schema(node.attrs.name, ancestors);
+    const locked = getLockedValues(doc, selection.from, elementViews);
+    const schema = elementViews
+      ?.schema(node.attrs.name, ancestors)
+      ?.filter(({ name }) => !Object.hasOwn(locked, name));
     const hasView = Boolean(elementViews?.resolve(node.attrs.name, ancestors));
     const sourceShown = isSourceShown(node.attrs.id);
-    const hasRejected = Boolean(
-      elementViews && getRejectedChildren(doc, selection.from, elementViews).length
-    );
+    const hasIssue = Boolean(elementViews && getElementIssue(doc, selection.from, elementViews));
     const isMisplaced = Boolean(
       elementViews && getMisplacedParents(doc, selection.from, elementViews)
     );
@@ -76,8 +78,8 @@ const createElementMenuItems = (
         onClick: () => editor.commands.editElement(selection.from)
       },
       // Puts a misplaced element where it belongs, else wraps or moves out the blocks that the
-      // element's content rules don't accept.
-      ...(isMisplaced || hasRejected
+      // element's content rules don't accept, and adds the ones that they require.
+      ...(hasIssue
         ? [
             {
               label: isMisplaced ? "Clean up placement" : "Clean up content",

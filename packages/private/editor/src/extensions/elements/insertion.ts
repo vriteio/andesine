@@ -8,6 +8,7 @@ import { Slice, type ResolvedPos } from "@tiptap/pm/model";
 import { dropPoint } from "@tiptap/pm/transform";
 import type { ElementViews } from "#editor/client-types";
 import { addsRejectedChildren } from "#editor/lib/element-content";
+import { removesNeededBlocks } from "./structure";
 
 /** Whether the editor's own drag drops at the point, by the element rules that a drop checks. */
 const canDrop = (
@@ -21,7 +22,7 @@ const canDrop = (
   if (!dragging?.slice || !position) return true;
 
   const target = dropPoint(state.doc, position.pos, dragging.slice) ?? position.pos;
-  const tr = state.tr;
+  const tr = state.tr.setMeta("uiEvent", "drop");
   const { from, to } = state.selection;
   // Moved blocks don't drop into themselves, e.g. a callout into its own content.
   const isInsideMoved = dragging.move && target > from && target < to;
@@ -38,7 +39,7 @@ const canDrop = (
     return false;
   }
 
-  return !addsRejectedChildren(tr, elementViews, true);
+  return !addsRejectedChildren(tr, elementViews, true) && !removesNeededBlocks(tr, elementViews);
 };
 /**
  * A copy within one element's content is that content, not the element around it: the element is

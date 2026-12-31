@@ -1,0 +1,34 @@
+---
+import { createHash } from "node:crypto";
+import { render } from "pele";
+
+interface Props {
+  /** Mermaid code, added by the Andesine MDX plugin or content renderer. */
+  code: string;
+}
+
+const { code } = Astro.props;
+// The IDs in the SVG must be unique on the page.
+const idPrefix = `mermaid-${createHash("sha256").update(code).digest("hex").slice(0, 8)}-`;
+const draw = (): string => {
+  try {
+    return render(code, { idPrefix }).svg;
+  } catch (error) {
+    // One line, as hosted builds show only the last line of an error.
+    const message = (error as Error).message.replace(/\s+/g, " ");
+
+    throw new Error(`Invalid code in <Mermaid> on ${Astro.url.pathname}: ${message}`, {
+      cause: error
+    });
+  }
+};
+---
+
+{
+  code.trim() && (
+    <div
+      class="not-prose my-2 rounded-xl border border-base-200 bg-base-0 p-4 [&>svg]:mx-auto"
+      set:html={draw()}
+    />
+  )
+}

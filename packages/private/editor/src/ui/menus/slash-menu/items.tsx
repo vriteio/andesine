@@ -7,7 +7,7 @@ import type {
 } from "#editor/client-types";
 import { askAssistant } from "#editor/extensions/assistant-target";
 import { getTemplateBlocks, insertTemplateBlocks } from "#editor/lib/templates";
-import { acceptsType, getAccepts, getElementViews } from "#editor/lib/element-content";
+import { acceptsBlocksAt, getAccepts, getElementViews } from "#editor/lib/element-content";
 import { capitalize, normalizeCategory } from "#editor/lib/labels";
 import {
   getSchemaFields,
@@ -430,6 +430,8 @@ const getAvailableSlashMenuItems = (
   if (isInsideTableCell($from)) return [];
 
   if (accepts) {
+    const index = $from.index($from.depth - 1);
+
     return availableItems.filter((item) => {
       // Structure items, e.g. fragments and properties, are only for the top level.
       const isBlock = item.schemaKind === "block";
@@ -439,7 +441,9 @@ const getAvailableSlashMenuItems = (
       if (!isBlock) return false;
       if (isAnyElement) return !accepts.accepts;
 
-      return acceptsType(accepts, item.schemaBlockType ?? "paragraph", item.element);
+      return acceptsBlocksAt(accepts, $from.node($from.depth - 1), { from: index, to: index + 1 }, [
+        { block: item.schemaBlockType ?? "paragraph", element: item.element }
+      ]);
     });
   }
 
