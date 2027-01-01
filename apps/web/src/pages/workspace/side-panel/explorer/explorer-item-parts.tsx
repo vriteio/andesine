@@ -220,7 +220,7 @@ const ExplorerItemIcon: ParentComponent<ExplorerItemIconProps> = (props) => (
   <div class="relative flex h-full w-full items-center justify-center">
     <div
       class={clsx(
-        "h-5 w-5 text-base-400 transition-transform",
+        "h-5 w-5 text-base-400 transition-transform group-data-[awaits-tap]:bg-gradient-to-tr",
         props.icon,
         props.highlighted && "bg-gradient-to-tr"
       )}

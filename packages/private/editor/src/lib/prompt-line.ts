@@ -20,9 +20,7 @@ const cursorKey = new PluginKey<CursorState>("promptCursor");
 const LEAVABLE_BLOCKS = ["listItem", "taskItem", "blockquote"];
 
 const getPlace = (editor: Editor, $pos: ResolvedPos): PromptPlace | null => {
-  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-
-  if (!editor.isEditable || !editor.isFocused || !isDesktop || !$pos.depth) return null;
+  if (!editor.isEditable || !editor.isFocused || !$pos.depth) return null;
 
   const type = $pos.parent.type.name;
   const container = $pos.node(-1);
@@ -70,7 +68,9 @@ const getLineText = (editor: Editor, { selection }: EditorState): string | null 
   return isLineEnd && getPlace(editor, $from) ? $from.parent.textContent : null;
 };
 const getMenuItemRest = (editor: Editor, state: EditorState, item = ""): string => {
-  const line = getLineText(editor, state);
+  // Mobile has no / menu.
+  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+  const line = isDesktop ? getLineText(editor, state) : null;
   const query = line?.startsWith("/") ? line.slice(1) : null;
   const isStart = query !== null && item.toLowerCase().startsWith(query.toLowerCase());
 

@@ -31,6 +31,7 @@ interface SlashMenuProps {
   elementViews?: ElementViews;
   templates?: EditorTemplates;
   assistant?: EditorAssistant;
+  suggestedItem?: string;
   onBlockAdd?(): void;
 }
 
@@ -43,13 +44,23 @@ const SlashMenu: Component<SlashMenuProps> = (props) => {
     return [...withElementItems(menuItems, elementItems()), ...templateItems()].map((item) => ({
       ...item,
       command: (params: Parameters<SlashMenuItem["command"]>[0]) => {
+        const result = item.command(params);
+
+        // After the change, or the next onboarding prompt would count as shown on the replaced line.
         props.onBlockAdd?.();
 
-        return item.command(params);
+        return result;
       }
     }));
   });
-  const items = () => [...blockItems(), ...assistantItems()];
+  const items = () => {
+    const allItems = [...blockItems(), ...assistantItems()];
+    const suggested = allItems.find(({ label }) => label === props.suggestedItem);
+
+    if (!suggested) return allItems;
+
+    return [{ ...suggested, group: "Suggested" }, ...allItems.filter((item) => item !== suggested)];
+  };
 
   createEffect(() => {
     const slashMenuPlugin = createSlashMenuPlugin({

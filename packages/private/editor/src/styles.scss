@@ -799,6 +799,13 @@ header:only-of-type.is-empty:first-child::before,
   @apply hidden;
 }
 
+@screen lt-md {
+  // Room for the add button
+  #editor-container[data-mobile-slash-menu-trigger] [data-ghost-text] {
+    @apply pl-10;
+  }
+}
+
 // Core editor layout
 .prose-editor {
   img.ProseMirror-separator {

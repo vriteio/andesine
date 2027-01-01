@@ -20,10 +20,12 @@ const MobilePanelSheet: ParentComponent<MobilePanelSheetProps> = (props) => {
         target instanceof Element && target.closest('a, [data-explorer-item="entry"]');
       const menuTriggerTarget =
         target instanceof Element && target.closest("[data-explorer-menu-trigger]");
+      const renameTarget = target instanceof Element && target.closest("[data-tree-rename]");
       const mobilePanelTarget = target instanceof Element && target.closest("[data-mobile-panel]");
+      const staysOpen = menuTriggerTarget || renameTarget;
 
       // With the sheets below it, e.g. the account menu it opened from.
-      if (navigationTarget && mobilePanelTarget && !menuTriggerTarget) closeMobileDropdowns();
+      if (navigationTarget && mobilePanelTarget && !staysOpen) closeMobileDropdowns();
     };
 
     document.addEventListener("click", closeOnNavigation, true);

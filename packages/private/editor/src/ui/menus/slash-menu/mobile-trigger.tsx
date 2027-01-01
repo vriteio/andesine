@@ -11,6 +11,8 @@ import type { EditorMode } from "#editor/client-types";
 interface Position {
   left: number;
   top: number;
+  /** Leaves the line's room to an onboarding prompt. */
+  compact: boolean;
 }
 
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
@@ -35,7 +37,8 @@ const MobileSlashMenuTrigger: Component<{
         (previous !== null &&
           next !== null &&
           previous.left === next.left &&
-          previous.top === next.top)
+          previous.top === next.top &&
+          previous.compact === next.compact)
       );
     }
   });
@@ -111,11 +114,15 @@ const MobileSlashMenuTrigger: Component<{
 
     const paragraphRect = paragraphElement.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
+    // A prompt can wrap; the button stays at its first line.
+    const lineHeight = parseFloat(getComputedStyle(paragraphElement).lineHeight) || Infinity;
+    const firstLineHeight = Math.min(paragraphRect.height, lineHeight);
 
     setActiveParagraphElement(paragraphElement);
     setPosition({
       left: paragraphRect.left - containerRect.left + 4,
-      top: paragraphRect.top + paragraphRect.height / 2 - containerRect.top
+      top: paragraphRect.top + firstLineHeight / 2 - containerRect.top,
+      compact: Boolean(paragraphElement.querySelector("[data-ghost-text]"))
     });
   };
   const schedulePositionUpdate = () => {
@@ -183,7 +190,7 @@ const MobileSlashMenuTrigger: Component<{
                     class={focused() || opened() ? undefined : "hidden"}
                     data-menu
                     icon="i-lucide:plus"
-                    label="Add block"
+                    label={currentPosition().compact ? undefined : "Add block"}
                     variant="ghost"
                     onPointerDown={(event) => {
                       if (event.button !== 0) return;

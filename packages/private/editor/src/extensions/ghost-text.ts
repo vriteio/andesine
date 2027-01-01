@@ -66,7 +66,6 @@ const LIST_ITEMS = ["listItem", "taskItem"];
 const TABLE_CELLS = ["tableCell", "tableHeader"];
 
 const ghostTextKey = new PluginKey<GhostTextState | null>("ghostText");
-const isDesktop = () => window.matchMedia("(min-width: 768px)").matches;
 const isComplete = (parent: ProseMirrorNode, lead: string): boolean => {
   if (parent.type.name === "heading") return lead.length > MAX_OPEN_HEADING_LENGTH;
 
@@ -274,7 +273,7 @@ const createRequester = (editor: Editor, view: EditorView, options: GhostTextOpt
     const ghostText = options.ghostText();
     const outline = getOutline(view.state.doc);
 
-    if (!ghostText || !view.editable || !outline.title || !isDesktop()) return;
+    if (!ghostText || !view.editable || !outline.title) return;
 
     const key = JSON.stringify(outline);
     const isFresh = prepared?.key === key && performance.now() - prepared.at < PREPARED_FOR;
@@ -303,7 +302,7 @@ const createRequester = (editor: Editor, view: EditorView, options: GhostTextOpt
     const ghostText = options.ghostText();
     const state = ghostTextKey.getState(view.state);
 
-    if (!ghostText || !state || !isDesktop() || view.composing) return;
+    if (!ghostText || !state || view.composing) return;
     if (isPromptFirst(editor, view.state, options.prompt?.())) return;
 
     const { doc } = view.state;
@@ -441,12 +440,14 @@ const GhostText = Extension.create<GhostTextOptions>({
 
             if (!text) return null;
 
+            const key = options.ghostText()?.acceptKey;
+
             return DecorationSet.create(state.doc, [
               Decoration.widget(
                 ghostText.pos,
-                () => createGhostTextElement(text, { hoverable: true }),
+                () => createGhostTextElement(text, { key, hoverable: true }),
                 {
-                  key: `ghost-text-${text}`,
+                  key: `ghost-text-${key}-${text}`,
                   side: 1
                 }
               )

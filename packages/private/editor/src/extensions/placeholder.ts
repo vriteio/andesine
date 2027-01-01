@@ -75,7 +75,7 @@ const Placeholder = Extension.create<PlaceholderOptions>({
 
         if (!prompt || !getPromptText(editor, editor.state, prompt)) return false;
 
-        prompt.onDismiss();
+        prompt.onSkip();
 
         return true;
       }
@@ -162,7 +162,7 @@ const Placeholder = Extension.create<PlaceholderOptions>({
 
               if (event.key === "Escape" && ghost?.kind === "textEnd") {
                 event.preventDefault();
-                prompt?.onDismiss();
+                prompt?.onSkip();
 
                 return true;
               }
@@ -177,7 +177,7 @@ const Placeholder = Extension.create<PlaceholderOptions>({
           decorations: (state) => {
             const desktop = window.matchMedia("(min-width: 768px)").matches;
 
-            if (!editor.isEditable || !desktop) return null;
+            if (!editor.isEditable) return null;
 
             const decorations: Decoration[] = [];
             const emptyDocument = isNodeEmpty(state.doc);
@@ -195,6 +195,9 @@ const Placeholder = Extension.create<PlaceholderOptions>({
                 })
               );
             }
+
+            // The mobile add button takes the place of the placeholders.
+            if (!desktop) return DecorationSet.create(state.doc, decorations);
 
             state.doc.descendants((node, pos) => {
               if (["table", "codeBlock"].includes(node.type.name)) return false;

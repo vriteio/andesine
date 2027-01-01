@@ -96,7 +96,7 @@ const PublishingStatusIcon: Component<PublishingStatusIconProps> = (props) => {
 
 const PublishingMenu: Component<PublishingMenuProps> = (props) => {
   const { content, currentWorkspace } = useWorkspace();
-  const { closeTip, skipStep, tipStep } = useAssistant();
+  const { closeTip, skipStep, tipStep, trackTip } = useAssistant();
   const publishing = usePublishing();
   const { closeMobileDropdowns } = useDropdown();
   const [, setSearchParams] = useSearchParams();
@@ -381,6 +381,7 @@ const PublishingMenu: Component<PublishingMenuProps> = (props) => {
             icon="i-material-symbols:publish-rounded"
             text="Publish this entry to the API and your sites. Keep editing without changing what readers see."
             actions={tipActions}
+            onOpen={() => trackTip("publish")}
             onClose={() => closeTip("publish")}
             placement="bottom-end"
             class="w-full"

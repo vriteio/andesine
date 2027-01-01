@@ -16,6 +16,8 @@ interface ApplySchemaInput extends AuthorizedServiceInput {
   confirmedDataLoss: boolean;
   definition?: SchemaDefinition;
   expectedHash?: string;
+  /** The first schema of a new, empty collection; applied without the live draft and the worker. */
+  initialDefinition?: SchemaDefinition;
   name?: string;
   schemaID: string;
 }
@@ -29,6 +31,15 @@ const applySchema = async (input: ApplySchemaInput): Promise<SchemaApplicationRe
           "Review the affected content first. Set confirmedDataLoss to true only after accepting the possible data loss."
         ]
       }
+    });
+  }
+
+  if (input.initialDefinition) {
+    return createSchemaApplicationPlan({
+      auth: input.auth,
+      schemaID: input.schemaID,
+      definition: input.initialDefinition,
+      skipMigration: true
     });
   }
 

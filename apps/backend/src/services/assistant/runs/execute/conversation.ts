@@ -23,7 +23,7 @@ import {
   toMessage
 } from "#backend/lib/assistant";
 import { resolveUserAuthorization } from "#backend/lib/auth/user-authorization";
-import { loadOnboarding } from "#backend/lib/onboarding";
+import { loadOnboarding, PROMPTS_DURATION_MS } from "#backend/lib/onboarding";
 import { isAdminAuthorization, type SessionData } from "#backend/lib/policy";
 import { type ConversationRunJobData } from "#backend/lib/queue";
 import { Entries } from "#backend/services/entries";
@@ -168,7 +168,7 @@ const answerConversation = async (
         membershipID: toUUID(memberID),
         userID: toUUID(userID)
       };
-      const onboarding = await loadOnboarding(db, member, true);
+      const onboarding = await loadOnboarding(db, member, true, PROMPTS_DURATION_MS);
 
       return onboarding ? formatOnboarding(onboarding) : "";
     } catch (error) {

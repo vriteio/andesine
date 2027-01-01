@@ -36,7 +36,8 @@ const recordPrompt = withAuthorization<RecordPromptInput, undefined>(
     const now = new Date();
     const inserted = await database
       .insert(assistantPrompts)
-      .values({ membershipID, kind })
+      // Equal to acceptedAt when the step was done before its prompt showed.
+      .values({ membershipID, kind, shownAt: now })
       .onConflictDoNothing()
       .returning({ kind: assistantPrompts.kind });
 
@@ -62,7 +63,10 @@ const recordPrompt = withAuthorization<RecordPromptInput, undefined>(
       )
       .returning({ kind: assistantPrompts.kind });
 
-    if (answered && action !== "skipped") trackPrompt(auth, kind, action);
+    const isUnprompted = action === "accepted" && inserted.length > 0;
+    const isAnswer = action !== "skipped" && !isUnprompted;
+
+    if (answered && isAnswer) trackPrompt(auth, kind, action);
   }
 );
 

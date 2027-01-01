@@ -28,6 +28,8 @@ interface PlanSchemaApplicationInput {
   schemaID: string;
   name?: string;
   definition: SchemaDefinition;
+  /** Activates the schema at once; only for collections without entries. */
+  skipMigration?: boolean;
 }
 
 const createSchemaApplicationPlan = withAuthorization<
@@ -99,7 +101,7 @@ const createSchemaApplicationPlan = withAuthorization<
         hash: definitionHash,
         name: input.name,
         reason: "manual",
-        active: false,
+        active: Boolean(input.skipMigration),
         appliedBy
       })
       .returning();
@@ -132,6 +134,7 @@ const createSchemaApplicationPlan = withAuthorization<
     const plan = await createEffectiveSchemaChange({
       database,
       initiatedBy: appliedBy,
+      preserveEntryContent: input.skipMigration,
       rootCollectionIDs: [resolved.collectionID],
       schemaID: resolved.id,
       schemaVersionID: createdVersion.id,
@@ -148,7 +151,7 @@ const createSchemaApplicationPlan = withAuthorization<
 
     authorization.assertCollectionSources(plan.affectedCollectionIDs, "collection:update");
 
-    if (!plan.migrationID) {
+    if (!plan.migrationID && !input.skipMigration) {
       throw new ORPCError("INTERNAL_SERVER_ERROR", {
         message: "Failed to create an effective schema revision"
       });
@@ -156,7 +159,7 @@ const createSchemaApplicationPlan = withAuthorization<
 
     return {
       changed: true,
-      migrationID: toSchemaMigrationID(plan.migrationID),
+      migrationID: plan.migrationID && toSchemaMigrationID(plan.migrationID),
       schemaVersionID: toSchemaVersionID(createdVersion.id),
       affectedCollectionIDs: plan.affectedCollectionIDs.map(toCollectionID),
       totalEntries: plan.totalEntries

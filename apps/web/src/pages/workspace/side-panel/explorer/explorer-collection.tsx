@@ -61,7 +61,7 @@ const BUILT_INS: Record<string, BuiltInDetails> = {
 };
 
 const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
-  const { closeTip, collectionTip, skipStep, tipStep } = useAssistant();
+  const { closeTip, collectionTip, skipStep, tipStep, trackTip } = useAssistant();
   const { layout } = useLayout();
   const navigate = useNavigate();
   const publishing = usePublishing();
@@ -131,6 +131,11 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
       },
       { label: "Not now", icon: "i-lucide:x", onClick: () => skipStep(tip.step) }
     ];
+  };
+  const trackShownTip = () => {
+    const tip = shownTip();
+
+    if (tip) trackTip(tip.step);
   };
   const closeShownTip = () => {
     const tip = shownTip();
@@ -212,6 +217,7 @@ const ExplorerCollection: Component<ExplorerCollectionProps> = (props) => {
           icon={tipDetails().icon}
           text={tipDetails().text}
           actions={tipActions()}
+          onOpen={trackShownTip}
           onClose={closeShownTip}
           placement="right-start"
         >

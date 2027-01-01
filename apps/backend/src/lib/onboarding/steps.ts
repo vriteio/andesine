@@ -51,11 +51,14 @@ interface OnboardingStepState {
   done: boolean;
   skipped: boolean;
   prompted: boolean;
+  promptShown: boolean;
 }
 interface Onboarding {
   template: WorkspaceTemplate;
   steps: OnboardingStepState[];
   restarted: boolean;
+  /** Whether the app can still bring up steps by itself. */
+  prompting: boolean;
 }
 interface StepEvent {
   name: "onboarding_step_completed" | "onboarding_step_skipped" | "onboarding_finished";
@@ -64,9 +67,12 @@ interface StepEvent {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PROMPTS_DURATION_MS = DAY_MS;
+const CHECKLIST_DURATION_MS = 7 * DAY_MS;
 const PAGES_EXTENSION_NAME = "andesine/pages";
 const BASIC_STEPS: OnboardingStep[] = [
   "write_line",
+  "accept_suggestion",
   "add_block",
   "ask_assistant",
   "open_palette",
@@ -86,7 +92,7 @@ const TEMPLATE_STEPS: Record<WorkspaceTemplate, TemplateSteps> = {
     optional: ["edit_schema", "publish", "invite"]
   }
 };
-const ASSISTANT_STEPS: OnboardingStep[] = ["ask_assistant", "ask_content"];
+const ASSISTANT_STEPS: OnboardingStep[] = ["accept_suggestion", "ask_assistant", "ask_content"];
 
 const isEditedBy = (
   database: DatabaseClient,
@@ -164,11 +170,11 @@ const loadEditedEntries = async (
     })
   };
 };
-const hasRow = async (query: PromiseLike<unknown[]>): Promise<boolean> => (await query).length > 0;
 const loadOnboarding = async (
   database: DatabaseClient,
   member: OnboardingMember,
-  assistantConfigured: boolean
+  assistantConfigured: boolean,
+  maxAge = CHECKLIST_DURATION_MS
 ): Promise<Onboarding | null> => {
   const { workspaceID, membershipID, userID } = member;
   const [[workspace], prompts] = await Promise.all([
@@ -176,13 +182,15 @@ const loadOnboarding = async (
       .select({
         template: workspaces.template,
         templateAppliedAt: workspaces.templateAppliedAt,
-        assistantEnabled: workspaces.assistantEnabled
+        assistantEnabled: workspaces.assistantEnabled,
+        textSuggestions: users.textSuggestions
       })
       .from(workspaces)
+      .innerJoin(users, eq(users.id, userID))
       .where(eq(workspaces.id, workspaceID)),
     database.select().from(assistantPrompts).where(eq(assistantPrompts.membershipID, membershipID))
   ]);
-  const { templateAppliedAt, assistantEnabled } = workspace ?? {};
+  const { templateAppliedAt, assistantEnabled, textSuggestions } = workspace ?? {};
   const restart = prompts.find(({ kind }) => kind === "checklist");
   const startedAt = restart?.shownAt ?? templateAppliedAt;
   const template = workspace?.template ?? "guide";
@@ -191,29 +199,15 @@ const loadOnboarding = async (
   };
 
   if (!startedAt || isDismissed("checklist")) return null;
-  if (Date.now() - startedAt.getTime() > DAY_MS) return null;
 
-  const edited = await loadEditedEntries(database, member, startedAt);
-  const isPublished = () => {
-    return hasRow(
-      database
-        .select({ id: publishingSnapshotEntries.entryID })
-        .from(publishingSnapshotEntries)
-        .where(eq(publishingSnapshotEntries.workspaceID, workspaceID))
-        .limit(1)
-    );
-  };
-  const isInvited = () => {
-    return hasRow(
-      database
-        .select({ id: invitations.id })
-        .from(invitations)
-        .where(eq(invitations.workspaceID, workspaceID))
-        .limit(1)
-    );
-  };
+  const age = Date.now() - startedAt.getTime();
+  const isSelfGuided = prompts.some(({ kind }) => kind === "self_guided");
+  const isPrompting = age <= PROMPTS_DURATION_MS && !isSelfGuided;
+
+  if (age > maxAge) return null;
+
   const hasAsked = (condition?: SQL) => {
-    return hasRow(
+    return exists(
       database
         .select({ id: assistantMessages.id })
         .from(assistantMessages)
@@ -229,129 +223,146 @@ const loadOnboarding = async (
             condition
           )
         )
-        .limit(1)
     );
   };
-  // Recorded by the app, as opening an entry can also change it.
-  const checks: Partial<Record<OnboardingStep, () => boolean | Promise<boolean>>> = {
-    ask_assistant: () => hasAsked(),
-    new_entry: () => edited.created,
-    write_rule: () => edited.agentRule,
-    publish: isPublished,
-    invite: isInvited,
-    ask_content: () => hasAsked(sql`${assistantMessages.context} -> 'blockIDs' is null`),
-    add_collection: () => {
-      return hasRow(
-        database
-          .select({ id: collections.id })
-          .from(collections)
-          .where(
-            and(
-              eq(collections.workspaceID, workspaceID),
-              isNull(collections.deletedAt),
-              gt(collections.createdAt, startedAt)
-            )
+  // Without edit_entry, which only the app records, as opening an entry can also change it.
+  const conditions: Partial<Record<OnboardingStep, SQL>> = {
+    ask_assistant: hasAsked(),
+    publish: exists(
+      database
+        .select({ id: publishingSnapshotEntries.entryID })
+        .from(publishingSnapshotEntries)
+        .where(eq(publishingSnapshotEntries.workspaceID, workspaceID))
+    ),
+    invite: exists(
+      database
+        .select({ id: invitations.id })
+        .from(invitations)
+        .where(eq(invitations.workspaceID, workspaceID))
+    ),
+    ask_content: hasAsked(sql`${assistantMessages.context} -> 'blockIDs' is null`),
+    add_collection: exists(
+      database
+        .select({ id: collections.id })
+        .from(collections)
+        .where(
+          and(
+            eq(collections.workspaceID, workspaceID),
+            isNull(collections.deletedAt),
+            gt(collections.createdAt, startedAt)
           )
-          .limit(1)
-      );
-    },
-    edit_schema: () => {
-      return hasRow(
-        database
-          .select({ id: schemaVersions.id })
-          .from(schemaVersions)
-          .where(
-            and(
-              eq(schemaVersions.workspaceID, workspaceID),
-              gt(schemaVersions.createdAt, startedAt)
-            )
-          )
-          .limit(1)
-      );
-    },
+        )
+    ),
+    edit_schema: exists(
+      database
+        .select({ id: schemaVersions.id })
+        .from(schemaVersions)
+        .where(
+          and(eq(schemaVersions.workspaceID, workspaceID), gt(schemaVersions.createdAt, startedAt))
+        )
+    ),
     // Pages keeps each site under its collection, e.g. site:col_1.
-    create_site: () => {
-      return hasRow(
-        database
-          .select({ key: extensionStorage.key })
-          .from(extensionStorage)
-          .innerJoin(extensions, eq(extensions.id, extensionStorage.extensionID))
-          .where(
-            and(
-              eq(extensions.workspaceID, workspaceID),
-              eq(extensions.name, PAGES_EXTENSION_NAME),
-              like(extensionStorage.key, "site:%")
+    create_site: exists(
+      database
+        .select({ key: extensionStorage.key })
+        .from(extensionStorage)
+        .innerJoin(extensions, eq(extensions.id, extensionStorage.extensionID))
+        .where(
+          and(
+            eq(extensions.workspaceID, workspaceID),
+            eq(extensions.name, PAGES_EXTENSION_NAME),
+            like(extensionStorage.key, "site:%")
+          )
+        )
+    ),
+    create_api_key: exists(
+      database
+        .select({ id: apiKeys.id })
+        .from(apiKeys)
+        .where(and(eq(apiKeys.workspaceID, workspaceID), isNull(apiKeys.extensionID)))
+    ),
+    comment: exists(
+      database
+        .select({ id: comments.id })
+        .from(comments)
+        .where(
+          and(
+            eq(comments.workspaceID, workspaceID),
+            eq(comments.authorID, membershipID),
+            gt(comments.createdAt, startedAt)
+          )
+        )
+    ),
+    connect_agent: exists(
+      database
+        .select({ id: oauthConsents.id })
+        .from(oauthConsents)
+        .where(
+          and(
+            eq(oauthConsents.userId, userID),
+            or(
+              eq(oauthConsents.referenceId, "all"),
+              sql`${toWorkspaceID(workspaceID)} = any(string_to_array(${oauthConsents.referenceId}, ','))`
             )
           )
-          .limit(1)
-      );
-    },
-    create_api_key: () => {
-      return hasRow(
-        database
-          .select({ id: apiKeys.id })
-          .from(apiKeys)
-          .where(and(eq(apiKeys.workspaceID, workspaceID), isNull(apiKeys.extensionID)))
-          .limit(1)
-      );
-    },
-    comment: () => {
-      return hasRow(
-        database
-          .select({ id: comments.id })
-          .from(comments)
-          .where(
-            and(
-              eq(comments.workspaceID, workspaceID),
-              eq(comments.authorID, membershipID),
-              gt(comments.createdAt, startedAt)
-            )
-          )
-          .limit(1)
-      );
-    },
-    connect_agent: () => {
-      return hasRow(
-        database
-          .select({ id: oauthConsents.id })
-          .from(oauthConsents)
-          .where(
-            and(
-              eq(oauthConsents.userId, userID),
-              or(
-                eq(oauthConsents.referenceId, "all"),
-                sql`${toWorkspaceID(workspaceID)} = any(string_to_array(${oauthConsents.referenceId}, ','))`
-              )
-            )
-          )
-          .limit(1)
-      );
-    }
+        )
+    )
   };
   const { required, optional } = TEMPLATE_STEPS[template];
   const steps = [...BASIC_STEPS, ...required, ...optional].filter((step) => {
+    if (step === "accept_suggestion" && !textSuggestions) return false;
+
     return !ASSISTANT_STEPS.includes(step) || (assistantConfigured && assistantEnabled);
   });
+  const states = steps.map((step) => {
+    const prompt = prompts.find(({ kind }) => kind === step);
+    const { acceptedAt, dismissedAt, shownAt } = prompt ?? {};
+    // Equal times mark a skipped step.
+    const isSkipped = Boolean(acceptedAt) && acceptedAt?.getTime() === dismissedAt?.getTime();
+
+    return {
+      step,
+      isSkipped,
+      isRecorded: Boolean(acceptedAt) && !isSkipped,
+      // Equal times mark a step done before its prompt showed.
+      promptShown: Boolean(shownAt) && shownAt?.getTime() !== acceptedAt?.getTime()
+    };
+  });
+  const openSteps = states.filter(({ isRecorded }) => !isRecorded).map(({ step }) => step);
+  const openConditions = Object.fromEntries(
+    openSteps
+      .filter((step) => conditions[step])
+      .map((step) => [step, sql<boolean>`${conditions[step]}`])
+  );
+  const needsEntries = openSteps.some((step) => ["new_entry", "write_rule"].includes(step));
+  const [edited, [results]] = await Promise.all([
+    needsEntries ? loadEditedEntries(database, member, startedAt) : null,
+    Object.keys(openConditions).length
+      ? database.select(openConditions).from(workspaces).where(eq(workspaces.id, workspaceID))
+      : []
+  ]);
+  const found: Partial<Record<OnboardingStep, boolean>> = {
+    ...results,
+    new_entry: edited?.created,
+    write_rule: edited?.agentRule
+  };
 
   return {
     template,
     restarted: Boolean(restart),
-    steps: await Promise.all(
-      steps.map(async (step) => {
-        const { acceptedAt, dismissedAt } = prompts.find(({ kind }) => kind === step) ?? {};
-        // Equal times mark a skipped step.
-        const isSkipped = Boolean(acceptedAt) && acceptedAt?.getTime() === dismissedAt?.getTime();
-        const isDone = (acceptedAt && !isSkipped) || Boolean(await checks[step]?.());
+    prompting: isPrompting,
+    steps: states.map(({ step, isRecorded, isSkipped, promptShown }) => {
+      const isDone = isRecorded || Boolean(found[step]);
 
-        return {
-          step,
-          optional: optional.includes(step),
-          done: isDone || isSkipped,
-          skipped: isSkipped && !isDone,
-          prompted: !isDismissed(step)
-        };
-      })
-    )
+      return {
+        step,
+        optional: optional.includes(step),
+        done: isDone || isSkipped,
+        skipped: isSkipped && !isDone,
+        prompted: isPrompting && !isDismissed(step),
+        promptShown
+      };
+    })
   };
 };
 const isOnboardingOpen = ({ steps }: Onboarding): boolean => {
@@ -384,7 +395,7 @@ const trackOnboardingSteps = async (
     events.map(({ key }) => {
       const redisKey = `analytics:onboarding:${member.membershipID}:${key}`;
 
-      return incrementWithExpiry(redis, redisKey, (2 * DAY_MS) / 1000);
+      return incrementWithExpiry(redis, redisKey, (CHECKLIST_DURATION_MS + DAY_MS) / 1000);
     })
   );
   const newEvents = events.filter((_, index) => counts[index].count === 1);
@@ -398,11 +409,15 @@ const trackOnboardingSteps = async (
   const days = Math.floor((Date.now() - user.createdAt.getTime()) / DAY_MS);
 
   for (const { name, step } of newEvents) {
+    const state = onboarding.steps.find((current) => current.step === step);
+
     capture(name, {
       userID: toUserID(member.userID),
       workspaceID: toWorkspaceID(member.workspaceID),
       properties: {
-        ...(step ? { step } : { skipped_steps: skippedSteps.length }),
+        ...(step
+          ? { step, prompt_shown: state?.promptShown }
+          : { skipped_steps: skippedSteps.length }),
         use_case: onboarding.template,
         days_since_signup: days
       }
@@ -410,5 +425,11 @@ const trackOnboardingSteps = async (
   }
 };
 
-export { isOnboardingOpen, loadOnboarding, PAGES_EXTENSION_NAME, trackOnboardingSteps };
+export {
+  isOnboardingOpen,
+  loadOnboarding,
+  PAGES_EXTENSION_NAME,
+  PROMPTS_DURATION_MS,
+  trackOnboardingSteps
+};
 export type { Onboarding, OnboardingMember };

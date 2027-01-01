@@ -55,6 +55,8 @@ const TreeItem: Component<TreeItemProps> = (props) => {
   const [currentName, setCurrentName] = createSignal("");
   const [lastValidName, setLastValidName] = createSignal(props.label);
   const [cancelledRef, setCancelledRef] = createRef(false);
+  const [renameRef, setRenameRef] = createRef<HTMLElement | null>(null);
+  const [tapAwaited, setTapAwaited] = createSignal(false);
   // An item of another group starts a new selection, as a marquee would.
   const isOtherGroup = (selection: string[]) => {
     const group = getSelectionGroup(props.id);
@@ -66,6 +68,8 @@ const TreeItem: Component<TreeItemProps> = (props) => {
       ? props.selectionState === true
       : isSelected(props.id);
   };
+  const awaitsTap = () => isRenaming(props.id) && tapAwaited();
+  const highlighted = () => (props.highlighted || awaitsTap()) && !selected();
   const focusItem = () => {
     setFocusedItem(props.id, "hover");
   };
@@ -173,6 +177,19 @@ const TreeItem: Component<TreeItemProps> = (props) => {
     setRenaming("");
   };
 
+  createEffect(() => {
+    if (!awaitsTap()) return;
+
+    // Without focus, the field has no blur to end the rename.
+    const submitOnClickOutside = ({ target }: MouseEvent) => {
+      const isInside = target instanceof Node && renameRef()?.contains(target);
+
+      if (!isInside) submitRename();
+    };
+
+    document.addEventListener("click", submitOnClickOutside, true);
+    onCleanup(() => document.removeEventListener("click", submitOnClickOutside, true));
+  });
   onMount(() => {
     const id = props.id;
 
@@ -207,7 +224,7 @@ const TreeItem: Component<TreeItemProps> = (props) => {
         (props.selectable || (keyboardItems && focusedSource() === "keyboard")) &&
           isFocused(props.id) &&
           !selected() &&
-          !props.highlighted &&
+          !highlighted() &&
           ":base: bg-gradient-to-r from-base-500/10 to-transparent",
         props.topLevel && ":base: rounded-l-lg",
         props.class
@@ -226,11 +243,12 @@ const TreeItem: Component<TreeItemProps> = (props) => {
       onPointerEnter={focusItem}
       onPointerLeave={clearHoverFocus}
       data-tree-item={props.id}
+      data-awaits-tap={awaitsTap() ? "" : undefined}
       {...Object.fromEntries(
         Object.entries(props.dataAttributes || {}).map(([k, v]) => [`data-${k}`, v])
       )}
     >
-      <Show when={props.highlighted && !selected()}>
+      <Show when={highlighted()}>
         <div
           class={clsx(
             "left-0 -z-10 rounded-r-lg absolute h-full w-full opacity-10 dark:opacity-20 from-secondary via-primary to-transparent bg-gradient-to-r",
@@ -282,52 +300,82 @@ const TreeItem: Component<TreeItemProps> = (props) => {
           <Show
             when={!isRenaming(props.id)}
             fallback={
-              <input
+              <label
                 data-tree-rename
-                ref={(el) => {
-                  setCurrentName(props.label);
-                  queueMicrotask(() => {
-                    el.focus({ preventScroll: true });
-                    el.select();
-                  });
-                }}
-                type="text"
-                value={currentName()}
-                maxLength={props.labelMaxLength}
-                aria-invalid={Boolean(renameError())}
-                title={renameError()}
-                class="min-w-0 w-0 flex-1 cursor-text select-text overflow-hidden whitespace-nowrap bg-transparent outline-none"
-                style={{ "-webkit-touch-callout": "default" }}
-                onInput={(e) => {
-                  const name = e.currentTarget.value;
+                ref={setRenameRef}
+                class="flex min-w-0 flex-1 items-center gap-1"
+                // The row's click would open it.
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input
+                  ref={(el) => {
+                    setCurrentName(props.label);
 
-                  setCurrentName(name);
+                    // iOS leaves a field focused from code behind the keyboard, so it waits for a tap.
+                    if (!window.matchMedia("(hover: hover)").matches) {
+                      setTapAwaited(true);
+                      requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
 
-                  if (!props.validateName?.(name)) setLastValidName(name);
-                }}
-                onBlur={() => {
-                  if (cancelledRef()) return;
+                      return;
+                    }
 
-                  submitRename();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setCancelledRef(true);
+                    queueMicrotask(() => {
+                      el.focus({ preventScroll: true });
+                      el.select();
+                    });
+                  }}
+                  type="text"
+                  value={currentName()}
+                  maxLength={props.labelMaxLength}
+                  aria-invalid={Boolean(renameError())}
+                  title={renameError()}
+                  class={clsx(
+                    "scroll-mt-[20dvh] min-w-0 w-0 flex-1 cursor-text select-text overflow-hidden whitespace-nowrap bg-transparent outline-none",
+                    tapAwaited() && "text-base-400"
+                  )}
+                  style={{ "-webkit-touch-callout": "default" }}
+                  onClick={(e) => {
+                    if (!tapAwaited()) return;
+
+                    setTapAwaited(false);
+                    e.currentTarget.select();
+                  }}
+                  onInput={(e) => {
+                    const name = e.currentTarget.value;
+
+                    setCurrentName(name);
+
+                    if (!props.validateName?.(name)) setLastValidName(name);
+                  }}
+                  onBlur={() => {
+                    if (cancelledRef()) return;
+
                     submitRename();
-                    if (keyboardItems) element?.focus({ preventScroll: true });
-                  }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setCancelledRef(true);
+                      submitRename();
+                      if (keyboardItems) element?.focus({ preventScroll: true });
+                    }
 
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setRenaming("");
-                    setCancelledRef(true);
-                    if (keyboardItems) element?.focus({ preventScroll: true });
-                  }
-                }}
-              />
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setRenaming("");
+                      setCancelledRef(true);
+                      if (keyboardItems) element?.focus({ preventScroll: true });
+                    }
+                  }}
+                />
+                <Show when={tapAwaited()}>
+                  <span class="shrink-0 bg-gradient-to-tr bg-clip-text text-xs font-medium text-transparent">
+                    Tap to rename
+                  </span>
+                </Show>
+              </label>
             }
           >
             <span class="min-w-0 flex-1 truncate">{props.label}</span>

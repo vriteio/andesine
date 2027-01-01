@@ -15,8 +15,11 @@ interface TipProps {
   icon: string;
   text: string;
   actions: TipAction[];
+  /** In place of the children, for elements rendered elsewhere. */
+  anchor?: HTMLElement;
   placement?: Placement;
   class?: string;
+  onOpen?(): void;
   onClose(): void;
 }
 
@@ -25,7 +28,7 @@ const Tip: ParentComponent<TipProps> = (props) => {
   const [cardRef, setCardRef] = createSignal<HTMLElement>();
 
   createEffect(() => {
-    const anchor = anchorRef();
+    const anchor = props.anchor ?? anchorRef();
     const card = cardRef();
     const placement = props.placement ?? "bottom";
 
@@ -41,13 +44,18 @@ const Tip: ParentComponent<TipProps> = (props) => {
       Object.assign(card.style, { left: `${x}px`, top: `${y}px` });
     };
 
-    const closeOnPress = (event: PointerEvent) => {
+    // On click, as a touch that scrolls also starts with a press.
+    const closeOnClick = (event: MouseEvent) => {
       if (!card.contains(event.target as Node)) props.onClose();
     };
 
-    document.addEventListener("pointerdown", closeOnPress, true);
+    document.addEventListener("click", closeOnClick, true);
     onCleanup(autoUpdate(anchor, card, updatePosition));
-    onCleanup(() => document.removeEventListener("pointerdown", closeOnPress, true));
+    onCleanup(() => document.removeEventListener("click", closeOnClick, true));
+  });
+
+  createEffect(() => {
+    if (props.opened) props.onOpen?.();
   });
 
   return (

@@ -319,22 +319,37 @@ const Result: Component<ResultProps> = (props) => {
       <Show when={!running() && cited().sources.length > 0}>
         <ol class="flex min-w-0 flex-col text-sm" aria-label="Sources">
           <For each={cited().sources}>
-            {({ href, name, icon }, index) => (
-              <li>
+            {({ href, name, icon, footnotes }) => (
+              <li class={clsx("flex min-h-7 items-center", SHADED_ROW_CLASS)}>
                 <a
                   href={href}
                   title={name}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class={clsx("flex min-h-7 items-center gap-1.5 pr-1", SHADED_ROW_CLASS)}
+                  class="flex min-h-7 min-w-0 flex-1 items-center gap-1.5"
                   onClick={(event) => openLink(href, event)}
                 >
                   <div class="flex w-5 shrink-0 items-center justify-center">
                     <div class={clsx("h-4 w-4 text-base-400", icon)} />
                   </div>
                   <span class="min-w-0 flex-1 truncate font-medium">{name}</span>
-                  <span class="shrink-0 font-mono text-xs text-base-400">[{index() + 1}]</span>
                 </a>
+                <div class="flex max-w-1/2 shrink-0 flex-wrap justify-end">
+                  <For each={footnotes}>
+                    {(footnote) => (
+                      <a
+                        href={footnote.href}
+                        aria-label={`Source ${footnote.number}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex min-h-7 items-center px-1 font-mono text-xs text-base-400 @hover:text-base-700"
+                        onClick={(event) => openLink(footnote.href, event)}
+                      >
+                        [{footnote.number}]
+                      </a>
+                    )}
+                  </For>
+                </div>
               </li>
             )}
           </For>

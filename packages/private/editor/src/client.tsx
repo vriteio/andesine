@@ -631,6 +631,7 @@ const EditorContent: Component<EditorProps> = (props) => {
                         elementViews={props.elementViews}
                         assistant={props.assistant}
                         templates={props.templates}
+                        suggestedItem={props.prompt?.menuItem}
                         onBlockAdd={props.onBlockAdd}
                       />
                       <BubbleMenu

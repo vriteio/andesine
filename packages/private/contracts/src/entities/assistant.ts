@@ -4,6 +4,7 @@ import * as z from "zod";
 
 const onboardingStepType = z.enum([
   "write_line",
+  "accept_suggestion",
   "add_block",
   "ask_assistant",
   "open_palette",
@@ -20,7 +21,7 @@ const onboardingStepType = z.enum([
   "invite",
   "connect_agent"
 ]);
-const assistantPromptKindType = z.enum([...onboardingStepType.options, "checklist"]);
+const assistantPromptKindType = z.enum([...onboardingStepType.options, "checklist", "self_guided"]);
 const completionKindType = z.enum([
   "empty_entry",
   "section",

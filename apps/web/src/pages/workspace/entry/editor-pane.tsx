@@ -1,4 +1,4 @@
-import { createRef } from "@andesine/components";
+import { createRef, Tip } from "@andesine/components";
 import type {
   EditorAssistant,
   EditorCommentInput,
@@ -45,6 +45,7 @@ import {
   useMuteThreadMutation
 } from "#web/lib/data/notifications";
 import { ASSISTANT_PROFILE, membershipsQuery } from "#web/lib/data/people";
+import { getStartText } from "#web/lib/onboarding";
 import { formatRelativeTime } from "#web/lib/primitives";
 import {
   getSearchNavigationTarget,
@@ -64,6 +65,7 @@ import {
 import { CollaborativeEditorPane } from "../editor/collaborative-editor-pane";
 import type { DocumentLoadState } from "../editor/document-load-state";
 import { createGhostText } from "../editor/ghost-text";
+import { landingDraftsOpened } from "../landing-drafts-dialog";
 import { AssistantPrompt } from "./assistant-prompt";
 import { createEditorPeople } from "../editor/people";
 import { RIGHT_SIDE_PANEL_PARAM } from "../panel-navigation";
@@ -75,6 +77,10 @@ interface MappedThread {
   source: string;
   context: object;
   thread: EditorCommentThread;
+}
+interface StartLine {
+  element: HTMLElement;
+  end: number;
 }
 
 type EditorDocument = EditorInstance["state"]["doc"];
@@ -99,10 +105,10 @@ const EditorPane: Component = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const [editorInstance, setEditorInstance] = createRef<EditorInstance | null>(null);
+  const [editorInstance, setEditorInstance] = createSignal<EditorInstance | null>(null);
   // The live content, for statuses before the threads reload.
   const [liveDocument, setLiveDocument] = createSignal<EditorDocument | null>(null);
-  const [documentLoadState, setDocumentLoadState] = createRef<DocumentLoadState | null>(null);
+  const [documentLoadState, setDocumentLoadState] = createSignal<DocumentLoadState | null>(null);
   const [handledSearchTarget, setHandledSearchTarget] = createRef<SearchNavigationTarget | null>(
     null
   );
@@ -503,7 +509,7 @@ const EditorPane: Component = () => {
 
     if (!palette.available() || palette.target() || !entryID || !canUpdate()) return undefined;
 
-    return createGhostText(entryID, notify, textSuggestionsSetting);
+    return createGhostText(entryID, notify, textSuggestionsSetting, assistant);
   });
   const editorPrompt = () => {
     const isAsking = Boolean(palette.target());
@@ -549,6 +555,56 @@ const EditorPane: Component = () => {
 
     return !content.syncing() && !content.hasActiveSchemaMigration(collectionID()) && canEdit;
   });
+  const getStartLine = (): StartLine | undefined => {
+    const editor = editorInstance();
+
+    let position: number | undefined;
+
+    editor?.state.doc.forEach(({ type }, offset) => {
+      if (type.name === "paragraph") position ??= offset;
+    });
+
+    if (!editor || editor.isDestroyed || position === undefined) return undefined;
+
+    const element = editor.view.nodeDOM(position);
+    const end = position + editor.state.doc.nodeAt(position)!.nodeSize;
+
+    return element instanceof HTMLElement ? { element, end } : undefined;
+  };
+  const showStartTip = () => {
+    const startID = currentWorkspace()?.exampleCollectionID;
+    const isStartEntry = Boolean(startID) && collectionID() === startID;
+    const isReady = contentReady() && editable() && Boolean(getStartLine());
+    const isBusy = assistant.editorFocused() || landingDraftsOpened();
+
+    return isStartEntry && isReady && !isBusy && assistant.tipStep() === "write_line";
+  };
+  const addFirstLine = () => {
+    const editor = editorInstance();
+    const startLine = getStartLine();
+
+    if (!editor || !startLine) return;
+
+    const { end } = startLine;
+    const next = editor.state.doc.nodeAt(end);
+    const isLineReady = next?.type.name === "paragraph" && next.content.size === 0;
+    const chain = editor.chain();
+
+    if (!isLineReady) chain.insertContentAt(end, { type: "paragraph" });
+
+    chain.focus(end + 1).run();
+  };
+  const startTipActions = [
+    {
+      label: "Write the first line",
+      icon: "i-lucide:pencil-line",
+      onClick: () => {
+        assistant.closeTip("write_line");
+        addFirstLine();
+      }
+    },
+    { label: "Not now", icon: "i-lucide:x", onClick: () => assistant.skipStep("write_line") }
+  ];
   const workspaceID = () => params.workspaceID || currentWorkspace()?.id || "unknown";
   // Actions depend on permissions, which load after the content.
   const loading = () => content.loading() || content.accessLoading();
@@ -696,27 +752,6 @@ const EditorPane: Component = () => {
   });
   createEffect(() => {
     const editor = editorInstance();
-    const isStart = assistant.promptStep() === "write_line";
-    const startID = currentWorkspace()?.exampleCollectionID;
-    const collectionID = content.entries.get({ entryID: availableEntryID() ?? "" })?.collectionID;
-    const isStartEntry = Boolean(collectionID) && collectionID === startID;
-
-    if (!editor || !isStart || !isStartEntry || !contentReady()) return;
-
-    // Never takes the focus from another input.
-    const timeout = setTimeout(() => {
-      const { lastChild } = editor.state.doc;
-      const endsWithEmptyLine = lastChild?.type.name === "paragraph" && !lastChild.content.size;
-
-      if (!endsWithEmptyLine || document.activeElement !== document.body) return;
-
-      editor.commands.focus("end", { scrollIntoView: false });
-    });
-
-    onCleanup(() => clearTimeout(timeout));
-  });
-  createEffect(() => {
-    const editor = editorInstance();
     const target = getSearchNavigationTarget(location.state) ?? sectionTarget();
 
     if (
@@ -742,6 +777,18 @@ const EditorPane: Component = () => {
         loading={deletingThread()}
         onConfirm={deleteThread}
         onClose={() => !deletingThread() && setThreadDeletion(null)}
+      />
+      <Tip
+        opened={showStartTip()}
+        title="Start here"
+        icon="i-lucide:pencil-line"
+        text={getStartText(assistant.onboarding()?.template ?? "guide")}
+        actions={startTipActions}
+        anchor={getStartLine()?.element}
+        placement="bottom-start"
+        class="hidden"
+        onOpen={() => assistant.trackTip("write_line")}
+        onClose={() => assistant.closeTip("write_line")}
       />
       <CollaborativeEditorPane
         documentID={selectedEntryID()}

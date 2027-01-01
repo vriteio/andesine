@@ -59,7 +59,7 @@ const Explorer = () => {
   const palette = usePalette();
   const { layout } = useLayout();
   const md = createMediaQuery("(min-width: 768px)");
-  const { closeTip, editorFocused, skipStep, tipStep } = useAssistant();
+  const { closeTip, editorFocused, skipStep, tipStep, trackTip } = useAssistant();
   const actions = useExplorerActions();
   const [dropRef, setDropRef] = createRef<HTMLElement | null>(null);
   const [scrollableContainerRef, setScrollableContainerRef] = createRef<HTMLElement | null>(null);
@@ -360,6 +360,7 @@ const Explorer = () => {
                         text="Your content lives in entries, such as a page, a post or a guide. Start one of your own."
                         actions={entryTipActions}
                         placement="right-start"
+                        onOpen={() => trackTip("new_entry")}
                         onClose={() => closeTip("new_entry")}
                       >
                         <ExplorerHeaderMenu
@@ -387,7 +388,12 @@ const Explorer = () => {
               </>
             }
           >
-            <div ref={setContentContainerRef} class="relative flex flex-1 flex-col" style={{ gap }}>
+            <div
+              ref={setContentContainerRef}
+              // While renaming on touch, room to scroll the last rows above the virtual keyboard.
+              class="relative flex flex-1 flex-col media-touch:[&:has([data-tree-rename])]:pb-[50dvh]"
+              style={{ gap }}
+            >
               <TreeSelection />
               <Show when={!loading()} fallback={<TreeSkeleton itemHeight={itemHeight} />}>
                 <ExplorerLazyItems container={scrollableContainerRef()}>

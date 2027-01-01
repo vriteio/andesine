@@ -28,6 +28,7 @@ import {
   releaseHoverCard,
   takeHoverCard
 } from "#editor/lib";
+import { trackAcceptSwipe } from "#editor/lib/accept-swipe";
 import { EDITOR_MENU_Z_INDEX } from "#editor/ui/constants";
 
 interface CardAction {
@@ -53,7 +54,7 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
   let left = 0;
   let rect = new DOMRect();
 
-  const getText = () => props.editor.view.dom.querySelector("[data-ghost-text]");
+  const getText = () => props.editor.view.dom.querySelector<HTMLElement>("[data-ghost-text]");
   const getTextRect = () => getText()?.getBoundingClientRect();
   const getShown = (): ShownKind | undefined => {
     const { editor, prompt } = props;
@@ -86,15 +87,16 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
       ];
     }
 
-    const skip = { label: "Skip onboarding", run: () => props.prompt?.onSkipOnboarding() };
+    const skip = { label: "Skip", run: () => props.prompt?.onSkip() };
+    const skipAll = { label: "Skip onboarding", run: () => props.prompt?.onSkipOnboarding() };
 
-    if (kind === "hint") return [skip];
+    if (kind === "hint") return [skip, skipAll];
 
     if (kind === "menuItem") {
-      return [{ label: "Accept", shortcut: "tab", run: acceptMenuItem }, skip];
+      return [{ label: "Accept", shortcut: "tab", run: acceptMenuItem }, skip, skipAll];
     }
 
-    return [{ label: "Dismiss", shortcut: "esc", run: () => props.prompt?.onDismiss() }, skip];
+    return [{ ...skip, shortcut: "esc" }, skipAll];
   };
   const cancelShow = () => {
     clearTimeout(showTimer);
@@ -177,7 +179,10 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
             >
               {label}
               <Show when={shortcut}>
-                <Shortcut class="opacity-50 font-mono text-[80%]" shortcut={shortcut!} />
+                <Shortcut
+                  class="opacity-50 font-mono text-[80%] max-md:hidden"
+                  shortcut={shortcut!}
+                />
               </Show>
             </button>
           )}
@@ -241,6 +246,12 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
       if (!event.buttons && isOverText(event)) enter();
       else leave();
     };
+    // Touch has no hover, so a tap on the text opens the card.
+    const handleClick = (event: MouseEvent) => {
+      const isTouch = !window.matchMedia("(hover: hover)").matches;
+
+      if (isTouch && isOverText(event)) enter();
+    };
     // The text gets a new element each time it changes.
     const updatePopup = ({ transaction }: { transaction: Transaction }) => {
       if (!popup?.state.isVisible) return;
@@ -272,13 +283,21 @@ const GhostTextMenu: Component<GhostTextMenuProps> = (props) => {
     });
     editorElement.addEventListener("mousemove", handleMouseMove);
     editorElement.addEventListener("mouseleave", leave);
+    editorElement.addEventListener("click", handleClick);
     editor.on("transaction", updatePopup);
+    onCleanup(
+      trackAcceptSwipe(editorElement, {
+        getText: () => (isGhostTextShown(editor.state) ? getText() : null),
+        accept: () => acceptGhostText(editor, props.ghostText, "all")
+      })
+    );
     onCleanup(() => {
       cancelShow();
       cancelLeave();
       releaseHoverCard(hideNow);
       editorElement.removeEventListener("mousemove", handleMouseMove);
       editorElement.removeEventListener("mouseleave", leave);
+      editorElement.removeEventListener("click", handleClick);
       editor.off("transaction", updatePopup);
       popup?.destroy();
     });

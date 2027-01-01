@@ -9,9 +9,10 @@ interface TemplateTexts {
   schemaCollection?: string;
 }
 interface PromptInput {
-  step: EditorStep;
+  step: OnboardingStep;
   previousStep?: OnboardingStep;
   template: WorkspaceTemplate;
+  isDesktop: boolean;
 }
 interface PromptTextInput extends PromptInput {
   assistantAvailable: boolean;
@@ -21,11 +22,11 @@ interface PromptTextInput extends PromptInput {
 }
 
 type ChecklistStep = Exclude<OnboardingStep, "invite">;
-type EditorStep = Exclude<OnboardingStep, "publish">;
 
 const BLANK = "___";
 const STEP_LABELS: Record<ChecklistStep, string> = {
   write_line: "Write a line in the editor",
+  accept_suggestion: "Accept a text suggestion",
   add_block: "Add a block with /",
   ask_assistant: `Ask ${ASSISTANT_PROFILE.name}`,
   open_palette: "Search and run commands",
@@ -42,6 +43,7 @@ const STEP_LABELS: Record<ChecklistStep, string> = {
   connect_agent: "Connect an AI app"
 };
 const STEP_REPLIES: Partial<Record<OnboardingStep, string>> = {
+  accept_suggestion: "Nice, that saves typing.",
   add_block: "Block added.",
   ask_assistant: `${ASSISTANT_PROFILE.name} is there anytime.`,
   open_palette: "That's the quickest way around.",
@@ -102,10 +104,11 @@ const getPromptText = (input: PromptTextInput): string => {
   const { name } = ASSISTANT_PROFILE;
   const { question } = TEMPLATE_TEXTS[template];
   const pressEnter = getEnterText(isInList);
-  const texts: Record<EditorStep, string> = {
+  const texts: Record<OnboardingStep, string> = {
     write_line: atTextEnd
       ? `This is the editor. ${question} ${pressEnter} here, and write it in one line`
       : `This is the editor. ${question} Write it in one line`,
+    accept_suggestion: `Write a few words, then pause. ${name} suggests the rest, and Tab accepts it`,
     add_block: atTextEnd
       ? `${pressEnter} here for a new line, then type / to add a list, an image or a table`
       : "Type / to add a list, an image or a table",
@@ -123,26 +126,61 @@ const getPromptText = (input: PromptTextInput): string => {
     write_rule:
       "Add an entry to Agent rules in the side panel, on how AI tools should work for you",
     comment: "Select some text, and pick the comment button to discuss it",
+    // Only for mobile, as desktop has a pop-up.
+    publish:
+      template === "guide"
+        ? "Swipe a collection in Explorer to the left, and pick Enable publishing to publish its entries"
+        : `Open an entry from ${template === "docs" ? "Docs" : "Blog"} in Explorer, tap the three dots at the top, then its publishing status`,
     create_site:
       "Open the menu of Docs in the side panel, and pick Andesine Pages to create your docs site",
     create_api_key: "Create an API key in Settings, so your site can read this content",
     invite: `Working with a team? Press ${mod}K, and pick Invite member`,
     connect_agent: "Connect an AI app to your content. The guide is in Help"
   };
+  const mobileTexts: Partial<Record<OnboardingStep, string>> = {
+    accept_suggestion: `Write a few words, then pause. ${name} suggests the rest. Swipe right on it to accept`,
+    add_block: atTextEnd
+      ? `${pressEnter} here for a new line, then tap + to add a list, an image or a table`
+      : "Tap + to add a list, an image or a table",
+    ask_assistant: atTextEnd
+      ? `${pressEnter} here for a new line, then tap + to ask ${name} for help`
+      : `Tap + to ask ${name} for help`,
+    open_palette: assistantAvailable
+      ? `Tap Search at the bottom to find content, run a command or ask ${name}`
+      : "Tap Search at the bottom to find content or run a command",
+    new_entry: "Open Explorer at the bottom, and tap + for a new entry",
+    edit_entry: "Open your new entry in Explorer, and write its first line",
+    add_collection:
+      "Open Explorer at the bottom, and tap + for a new collection, to group your entries",
+    ask_content: "Tap Search at the bottom, and ask a question about your content",
+    edit_schema:
+      "Swipe a collection in Explorer to the left, and pick Add schema to give its entries fields",
+    write_rule: "Add an entry to Agent rules in Explorer, on how AI tools should work for you",
+    create_site:
+      "Swipe Docs in Explorer to the left, and pick Andesine Pages to create your docs site",
+    invite: "Working with a team? Tap Search at the bottom, and pick Invite member"
+  };
+  const text = (!input.isDesktop && mobileTexts[step]) || texts[step];
   const reply = input.replied ? undefined : getReply(input);
 
-  return reply ? `${reply} ${texts[step]}` : texts[step];
+  return reply ? `${reply} ${text}` : text;
+};
+const getStartText = (template: WorkspaceTemplate): string => {
+  const { question } = TEMPLATE_TEXTS[template];
+
+  return `${question} Write it in one line, and ${ASSISTANT_PROFILE.name} shows you what's next.`;
 };
 const getEmptyEntryText = (input: PromptInput, assistantAvailable: boolean): string => {
   const reply = getReply(input);
   const text = assistantAvailable
-    ? `Write your first line here, or type / to ask ${ASSISTANT_PROFILE.name} for a draft`
+    ? `Write your first line here, or ${input.isDesktop ? "type /" : "tap +"} to ask ${ASSISTANT_PROFILE.name} for a draft`
     : "Write your first line here";
 
   return reply ? `${reply} ${text}` : text;
 };
-const getNextText = (step: EditorStep): string | undefined => {
-  const texts: Partial<Record<EditorStep, string>> = {
+const getNextText = (step: OnboardingStep): string | undefined => {
+  const texts: Partial<Record<OnboardingStep, string>> = {
+    accept_suggestion: `and let's have ${ASSISTANT_PROFILE.name} finish your next line`,
     add_block: "and let's add more than text",
     ask_assistant: `and let's get ${ASSISTANT_PROFILE.name} to help`,
     open_palette: "to see how to find anything here",
@@ -153,6 +191,7 @@ const getNextText = (step: EditorStep): string | undefined => {
     edit_schema: "and let's set the fields of your content",
     write_rule: "and let's add a rule for AI tools",
     comment: "to see how to discuss it",
+    publish: "and let's publish an entry",
     create_site: "and let's put it on a site",
     create_api_key: "to see how your site can read it",
     invite: "and let's bring in your team",
@@ -164,7 +203,7 @@ const getNextText = (step: EditorStep): string | undefined => {
 const joinNextText = (keyText: string, next: string): string => {
   return `${keyText}${next.startsWith("and") ? "," : ""} ${next}`;
 };
-const getBlockText = (step: EditorStep, isNextItem: boolean): string => {
+const getBlockText = (step: OnboardingStep, isNextItem: boolean): string => {
   const next = getNextText(step);
 
   if (isNextItem && next) return joinNextText("Press Enter again", next);
@@ -188,6 +227,7 @@ export {
   getEmptyEntryText,
   getPromptHint,
   getPromptText,
+  getStartText,
   STEP_LABELS,
   TEMPLATE_TEXTS
 };

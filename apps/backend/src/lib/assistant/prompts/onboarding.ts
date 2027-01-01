@@ -30,7 +30,7 @@ const ONBOARDING_RULES = `- The steps are only ideas for what to offer. Never do
 - Never mention these steps, or that the member is new.`;
 
 const formatOnboarding = (onboarding: Onboarding): string => {
-  const { steps, template } = onboarding;
+  const { prompting, steps, template } = onboarding;
   const formatSteps = (done: boolean, skipped = false) => {
     return steps
       .filter(({ step, ...state }) => {
@@ -43,7 +43,7 @@ const formatOnboarding = (onboarding: Onboarding): string => {
   const openSteps = formatSteps(false);
   const skippedSteps = formatSteps(true, true);
 
-  if (!isOnboardingOpen(onboarding) || !openSteps) return "";
+  if (!prompting || !isOnboardingOpen(onboarding) || !openSteps) return "";
 
   return [
     `The member is new to the app. Their workspace started from the template for ${TEMPLATE_NAMES[template]}.`,

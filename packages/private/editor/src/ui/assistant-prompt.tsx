@@ -1,3 +1,5 @@
+import { Dropdown } from "@andesine/components";
+import { createMediaQuery } from "@solid-primitives/media";
 import type { Editor } from "@tiptap/core";
 import {
   type Accessor,
@@ -5,7 +7,8 @@ import {
   createEffect,
   createSignal,
   onCleanup,
-  Show
+  Show,
+  untrack
 } from "solid-js";
 import { Dynamic, Portal } from "solid-js/web";
 import type { EditorAssistant } from "#editor/client-types";
@@ -43,7 +46,9 @@ const measurePlace = ({ view }: Editor, scrollContainer: HTMLElement): PromptPla
 };
 /** Not in the text, so changes keep its focus. */
 const AssistantPrompt: Component<AssistantPromptProps> = (props) => {
+  const md = createMediaQuery("(min-width: 768px)");
   const [place, setPlace] = createSignal<PromptPlace | null>(null);
+  const [sheetOpened, setSheetOpened] = createSignal(false);
   const close = () => {
     props.assistant?.close();
     props.editor.commands.focus(undefined, { scrollIntoView: false });
@@ -94,39 +99,72 @@ const AssistantPrompt: Component<AssistantPromptProps> = (props) => {
       if (!editor.isDestroyed) clearAssistantTarget(editor);
     });
   });
+  createEffect(() => {
+    if (md() || !props.assistant?.opened) {
+      setSheetOpened(false);
+
+      return;
+    }
+
+    // Once the menu it opens from starts to close, as that closes all open sheets.
+    const timeout = setTimeout(() => setSheetOpened(true));
+
+    onCleanup(() => clearTimeout(timeout));
+  });
   onCleanup(() => props.assistant?.close());
 
   return (
-    <Show when={props.menuContainerRef()}>
-      {(menuContainer) => (
-        <Portal mount={menuContainer()}>
-          <Show when={place() && props.assistant}>
-            {(assistant) => (
-              <div
-                ref={followSize}
-                role="dialog"
-                aria-label={assistant().name}
-                data-menu
-                class="absolute scroll-mt-4 pb-6 pointer-events-auto"
-                style={{
-                  "z-index": EDITOR_MENU_Z_INDEX.blockMenu + 2,
-                  "left": `${place()?.left}px`,
-                  "top": `${place()?.top}px`,
-                  "width": `${place()?.width}px`
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
+    <Show
+      when={md()}
+      fallback={
+        <Dropdown
+          title={props.assistant?.name}
+          class="absolute"
+          anchorPoint={{ x: 0, y: 0 }}
+          opensOnContextMenu={false}
+          mobileSheetDragFromContent={false}
+          opened={sheetOpened()}
+          setOpened={(opened) => {
+            if (!opened && untrack(sheetOpened)) close();
+          }}
+          cardProps={{ style: { "min-height": "60dvh" } }}
+          portal
+        >
+          <Dynamic component={props.assistant?.prompt} />
+        </Dropdown>
+      }
+    >
+      <Show when={props.menuContainerRef()}>
+        {(menuContainer) => (
+          <Portal mount={menuContainer()}>
+            <Show when={place() && props.assistant}>
+              {(assistant) => (
+                <div
+                  ref={followSize}
+                  role="dialog"
+                  aria-label={assistant().name}
+                  data-menu
+                  class="absolute scroll-mt-4 pb-6 pointer-events-auto"
+                  style={{
+                    "z-index": EDITOR_MENU_Z_INDEX.blockMenu + 2,
+                    "left": `${place()?.left}px`,
+                    "top": `${place()?.top}px`,
+                    "width": `${place()?.width}px`
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Escape") return;
 
-                  event.stopPropagation();
-                  close();
-                }}
-              >
-                <Dynamic component={assistant().prompt} />
-              </div>
-            )}
-          </Show>
-        </Portal>
-      )}
+                    event.stopPropagation();
+                    close();
+                  }}
+                >
+                  <Dynamic component={assistant().prompt} />
+                </div>
+              )}
+            </Show>
+          </Portal>
+        )}
+      </Show>
     </Show>
   );
 };

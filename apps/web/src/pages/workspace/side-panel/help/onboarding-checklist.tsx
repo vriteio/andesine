@@ -1,3 +1,4 @@
+import { Button } from "@andesine/components";
 import { createMediaQuery } from "@solid-primitives/media";
 import { useNavigate } from "@solidjs/router";
 import clsx from "clsx";
@@ -19,8 +20,15 @@ interface OnboardingChecklistProps {
 }
 
 const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
-  const { checklist, findCollectionTip, offerStep, onboarding, request, restartOnboarding } =
-    useAssistant();
+  const {
+    checklist,
+    findCollectionTip,
+    offerStep,
+    onboarding,
+    request,
+    restartOnboarding,
+    skipStep
+  } = useAssistant();
   const navigate = useNavigate();
   const notify = useNotify();
   const md = createMediaQuery("(min-width: 768px)");
@@ -58,7 +66,10 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
     if (entry) openPage(entry.id);
     else props.openExplorer();
   };
-  const openStartEntry = () => openEntryIn(currentWorkspace()?.exampleCollectionID);
+  const openStartEntry = (step: ChecklistStep) => {
+    offerStep(step);
+    openEntryIn(currentWorkspace()?.exampleCollectionID);
+  };
   const guideStep = (step: ChecklistStep, mobileGuide: string) => {
     offerStep(step);
 
@@ -94,8 +105,9 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
     props.openExplorer();
   };
   const actions: Record<ChecklistStep, () => void> = {
-    write_line: openStartEntry,
-    add_block: openStartEntry,
+    write_line: () => openStartEntry("write_line"),
+    accept_suggestion: () => openStartEntry("accept_suggestion"),
+    add_block: () => openStartEntry("add_block"),
     ask_assistant: () => palette.open({ content: request() }),
     open_palette: () => palette.open(),
     new_entry: () => {
@@ -108,7 +120,7 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
     ask_content: () => palette.open({ content: "What does our content say about " }),
     edit_schema: openSchema,
     write_rule: () => props.openExplorer(),
-    comment: openStartEntry,
+    comment: () => openStartEntry("comment"),
     publish: () => {
       const isDocs = onboarding()?.template === "docs";
       const collectionID = findCollectionID(isDocs ? ["Docs", "Getting started"] : ["Blog"]);
@@ -151,35 +163,51 @@ const OnboardingChecklist: Component<OnboardingChecklistProps> = (props) => {
             <MenuSection label={section.label}>
               <For each={section.steps}>
                 {({ step, done }) => (
-                  <button
-                    type="button"
-                    class={HELP_ROW_CLASS}
-                    onClick={() => {
-                      batch(() => {
-                        props.close?.();
-                        actions[step]();
-                      });
-                    }}
-                  >
-                    <div class="flex h-6 w-6 items-center justify-center">
-                      <div
-                        class={clsx(
-                          "h-5 w-5",
-                          done
-                            ? "i-lucide:circle-check text-base-300"
-                            : "i-lucide:circle text-base-400"
-                        )}
-                      />
-                    </div>
-                    <span
-                      class={clsx("min-w-0 flex-1 truncate", done && "text-base-400 line-through")}
+                  <div class="flex items-center">
+                    <button
+                      type="button"
+                      class={HELP_ROW_CLASS}
+                      onClick={() => {
+                        batch(() => {
+                          props.close?.();
+                          actions[step]();
+                        });
+                      }}
                     >
-                      {STEP_LABELS[step]}
-                    </span>
-                    <Show when={done}>
-                      <span class="sr-only">Done</span>
+                      <div class="flex h-6 w-6 items-center justify-center">
+                        <div
+                          class={clsx(
+                            "h-5 w-5",
+                            done
+                              ? "i-lucide:circle-check text-base-300"
+                              : "i-lucide:circle text-base-400"
+                          )}
+                        />
+                      </div>
+                      <span
+                        class={clsx(
+                          "min-w-0 flex-1 truncate",
+                          done && "text-base-400 line-through"
+                        )}
+                      >
+                        {STEP_LABELS[step]}
+                      </span>
+                      <Show when={done}>
+                        <span class="sr-only">Done</span>
+                      </Show>
+                    </button>
+                    {/* On desktop, the step's pop-up or prompt has this. */}
+                    <Show when={!done && !md()}>
+                      <Button
+                        variant="ghost"
+                        text="soft"
+                        aria-label={`Skip: ${STEP_LABELS[step]}`}
+                        onClick={() => skipStep(step)}
+                      >
+                        Skip
+                      </Button>
                     </Show>
-                  </button>
+                  </div>
                 )}
               </For>
             </MenuSection>

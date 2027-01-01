@@ -12,10 +12,18 @@ interface SearchNavigationState {
   searchTarget?: SearchNavigationTarget;
 }
 interface SearchTextBlock {
-  heading: boolean;
+  id?: string;
+  /** Texts of a heading and its parents. */
+  path?: string[];
   position: number;
   text: string;
 }
+interface ParentHeading {
+  level: number;
+  text: string;
+}
+
+const HEADING_SEPARATOR = " > ";
 
 const normalizeSearchText = (value: string): string => {
   return value
@@ -37,33 +45,57 @@ const findPhrasePosition = (blocks: SearchTextBlock[], phrases: string[]): numbe
     return blocks.find(({ text }) => text.includes(phrase))?.position ?? null;
   }, null);
 };
+const getHeadingKey = (value: string): string => {
+  const key = value
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
+
+  return key || value.trim();
+};
+/** By block ID, or by the heading's text, alone or with its parents. */
+const findHeadings = (blocks: SearchTextBlock[], headingPath: string[]): SearchTextBlock[] => {
+  const section = headingPath.join(HEADING_SEPARATOR);
+  const headingWithID = blocks.find(({ id, path }) => path && id === section);
+
+  if (headingWithID) return [headingWithID];
+
+  // The parents can be outdated, so the last heading alone is the fallback.
+  for (const name of [section, headingPath.at(-1)!]) {
+    // Exact text first, as e.g. "C++" and "C#" have the same key.
+    for (const getKey of [(value: string) => value.trim(), getHeadingKey]) {
+      const headings = blocks.filter(({ path }) => {
+        return path?.some((_, index) => {
+          return getKey(path.slice(index).join(HEADING_SEPARATOR)) === getKey(name);
+        });
+      });
+
+      if (headings.length > 0) return headings;
+    }
+  }
+
+  return [];
+};
 const findHeadingSectionPosition = (
   blocks: SearchTextBlock[],
-  heading: string,
+  headingPath: string[],
   phrases: string[]
 ): number | null => {
-  let fallbackPosition: number | null = null;
+  const headings = findHeadings(blocks, headingPath);
 
-  for (let index = 0; index < blocks.length; index += 1) {
-    const block = blocks[index];
-
-    if (!block?.heading || block.text !== heading) continue;
-
-    const nextHeadingIndex = blocks.findIndex((candidate, candidateIndex) => {
-      return candidateIndex > index && candidate.heading;
-    });
-    const sectionBlocks = blocks.slice(
-      index + 1,
-      nextHeadingIndex < 0 ? undefined : nextHeadingIndex
+  for (const heading of headings) {
+    const sectionBlocks = blocks.slice(blocks.indexOf(heading) + 1);
+    const nextHeadingIndex = sectionBlocks.findIndex(({ path }) => path);
+    const phrasePosition = findPhrasePosition(
+      sectionBlocks.slice(0, nextHeadingIndex < 0 ? undefined : nextHeadingIndex),
+      phrases
     );
-    const phrasePosition = findPhrasePosition(sectionBlocks, phrases);
-
-    fallbackPosition ??= block.position;
 
     if (phrasePosition !== null) return phrasePosition;
   }
 
-  return fallbackPosition;
+  return headings[0]?.position ?? null;
 };
 const getSearchNavigationTarget = (state: unknown): SearchNavigationTarget | undefined => {
   if (!state || typeof state !== "object" || !("searchTarget" in state)) return;
@@ -86,7 +118,9 @@ const decodeSection = (hash: string): string => {
 const getSectionTarget = (entryID: string, hash: string): SearchNavigationTarget | undefined => {
   const section = decodeSection(hash);
 
-  return section ? { entryID, headingPath: [section], query: "", snippet: "" } : undefined;
+  if (!section) return;
+
+  return { entryID, headingPath: section.split(HEADING_SEPARATOR), query: "", snippet: "" };
 };
 const scrollToSearchTarget = (editor: EditorInstance, target: SearchNavigationTarget): boolean => {
   if (target.assetID) {
@@ -115,13 +149,13 @@ const scrollToSearchTarget = (editor: EditorInstance, target: SearchNavigationTa
   const phrases = [query, ...getSnippetPhrases(target.snippet)].filter(
     (phrase) => phrase.length > 0
   );
-  const heading = normalizeSearchText(target.headingPath.at(-1) || "");
   const textBlocks: SearchTextBlock[] = [];
+
+  let parents: ParentHeading[] = [];
 
   editor.state.doc.descendants((node, position) => {
     if (node.type.name === "element") {
       textBlocks.push({
-        heading: false,
         position,
         text: normalizeSearchText(getElementSearchText(getElementData(node.attrs)))
       });
@@ -130,20 +164,32 @@ const scrollToSearchTarget = (editor: EditorInstance, target: SearchNavigationTa
     }
     if (!node.isTextblock) return;
 
+    const isHeading = node.type.name === "heading";
+
+    if (isHeading) {
+      const { level } = node.attrs;
+
+      parents = [
+        ...parents.filter((parent) => parent.level < level),
+        { level, text: node.textContent }
+      ];
+    }
+
     textBlocks.push({
-      heading: node.type.name === "heading",
+      id: node.attrs.id,
+      path: isHeading ? parents.map(({ text }) => text) : undefined,
       position,
       text: normalizeSearchText(node.textContent)
     });
   });
 
-  const firstHeadingIndex = textBlocks.findIndex(({ heading }) => heading);
+  const firstHeadingIndex = textBlocks.findIndex(({ path }) => path);
   const rootSectionBlocks = textBlocks.slice(
     0,
     firstHeadingIndex < 0 ? undefined : firstHeadingIndex
   );
-  const sectionPosition = heading
-    ? findHeadingSectionPosition(textBlocks, heading, phrases)
+  const sectionPosition = target.headingPath.length
+    ? findHeadingSectionPosition(textBlocks, target.headingPath, phrases)
     : findPhrasePosition(rootSectionBlocks, phrases);
   const position = sectionPosition ?? findPhrasePosition(textBlocks, phrases);
 

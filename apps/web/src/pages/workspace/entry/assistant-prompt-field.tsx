@@ -11,6 +11,7 @@ import { matchesQuery, type PaletteOption } from "../search-dialog/commands";
 import { Composer } from "../search-dialog/conversation/composer";
 import { useSendRequest } from "../search-dialog/conversation/use-send-request";
 import { PaletteItems, toConversationOption } from "../search-dialog/palette-items";
+import { SearchResultNotice } from "../search-dialog/search/results";
 
 interface AssistantPromptFieldProps {
   ref(input: HTMLElement): void;
@@ -125,7 +126,21 @@ const AssistantPromptField: Component<AssistantPromptFieldProps> = (props) => {
           suggestion={hasMessages() ? undefined : assistant.suggestedRequest()}
         />
       </div>
-      <Show when={items().length > 0}>
+      <Show
+        when={items().length > 0}
+        fallback={
+          <Show when={!hasMessages()}>
+            {/* The mobile sheet keeps its height without items. */}
+            <div class="select-none px-1 pb-1 md:hidden">
+              <SearchResultNotice
+                icon="i-lucide:message-square-text"
+                label="Ask in your own words"
+                sublabel={`${ASSISTANT_PROFILE.name} can write, edit and answer questions here`}
+              />
+            </div>
+          </Show>
+        }
+      >
         <div
           role="listbox"
           aria-label="Conversations and commands"

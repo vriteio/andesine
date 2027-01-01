@@ -284,14 +284,17 @@ interface EditorPrompt {
   getBlockText(isNextItem: boolean): string | undefined;
   getHint(isInList: boolean): string | undefined;
   getTextEnd(isInList: boolean): string | undefined;
+  /** The label of the block menu's item for this step, suggested first in the menu. */
   menuItem?: string;
   onReplyShown(place: "block" | "hint"): void;
   onShown(lineID: string): void;
-  onDismiss(): void;
+  onSkip(): void;
   onSkipOnboarding(): void;
 }
 /** Tab accepts all, Mod-ArrowRight a word, Escape dismisses. */
 interface EditorGhostText {
+  /** Shown after the suggestion, for people who are new to it. */
+  readonly acceptKey?: string;
   prepare(outline: EditorGhostTextOutline): Promise<void>;
   complete(input: EditorGhostTextInput, signal: AbortSignal): AsyncIterable<string>;
   track(

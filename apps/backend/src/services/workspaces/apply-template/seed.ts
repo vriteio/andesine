@@ -18,36 +18,19 @@ interface SeedContext {
   entryIDs: string[];
 }
 
-const MIGRATION_TIMEOUT_MS = 20_000;
-const MIGRATION_POLL_MS = 250;
-
-/** Entries can't be created while the worker migrates the collection to the schema. */
 const applyExampleSchema = async (
   auth: SessionData,
   collectionID: string,
   definition: SchemaDefinition
 ): Promise<void> => {
   const { schema } = await Schema.create({ auth, collectionID, definition });
-  const { migrationID } = await Schema.Migrations.apply({
+
+  await Schema.Migrations.apply({
     auth,
     schemaID: schema.id,
-    confirmedDataLoss: true
+    confirmedDataLoss: true,
+    initialDefinition: definition
   });
-  const deadline = Date.now() + MIGRATION_TIMEOUT_MS;
-
-  while (migrationID) {
-    const { status } = await Schema.Migrations.get({ auth, migrationID });
-
-    const stopped = status === "failed" || Date.now() > deadline;
-
-    if (status === "completed") return;
-
-    if (stopped) {
-      throw new Error(`Example schema migration didn't complete (${status})`);
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, MIGRATION_POLL_MS));
-  }
 };
 
 /** Collections show in creation order, so they're created first, in order. */

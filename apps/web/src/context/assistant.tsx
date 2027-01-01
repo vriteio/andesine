@@ -61,6 +61,7 @@ interface AssistantContextValue {
   suggestedRequest: Accessor<string | undefined>;
   completeStep(step: OnboardingStep): void;
   offerStep(step: OnboardingStep): void;
+  trackTip(step: OnboardingStep): void;
   closeTip(step: OnboardingStep): void;
   skipStep(step: OnboardingStep): void;
   skipOnboarding(): void;
@@ -75,7 +76,7 @@ type Onboarding = NonNullable<Awaited<ReturnType<typeof client.assistant.onboard
 type StepState = Onboarding["steps"][number];
 
 const UPDATE_DELAY = 2000;
-const CHECK_INTERVAL = 30_000;
+const RETRY_DELAY = 30_000;
 const MAX_PROMPT_LINES = 3;
 const MIN_LINE_LENGTH = 4;
 const MAX_LINE_LENGTH = 1000;
@@ -87,6 +88,7 @@ const MENU_ITEMS: Partial<Record<OnboardingStep, string>> = {
 };
 const SHOWN_PROMPT_KEY = "onboarding-prompt";
 const PAGES_EXTENSION_NAME = "andesine/pages";
+const AGENT_RULES_COLLECTION_NAME = "Agent rules";
 const SUBJECT_KEY = "onboarding-subject";
 const RESTART_KEY = "onboarding-restart";
 
@@ -201,13 +203,17 @@ const AssistantProvider: ParentComponent = (props) => {
     return collection && { step, collectionID: collection.id };
   };
   const canShowTip = (step: OnboardingStep) => {
-    return isDesktop() && !tipsPaused() && !closedTips().includes(step);
+    // On mobile, only the first step has a tip, as its prompt shows once the editor is focused.
+    const isSupported = isDesktop() || step === "write_line";
+
+    return isSupported && !tipsPaused() && !closedTips().includes(step);
+  };
+  const hasOnlyTip = (step: OnboardingStep) => {
+    return isDesktop() && (step === "publish" || Boolean(findCollectionTip(step)));
   };
   const promptStep = createMemo(() => {
     const steps = (onboarding()?.steps ?? []).filter(({ done, step }) => {
-      const hasOnlyTip = step === "publish" || Boolean(findCollectionTip(step));
-
-      return !done && (!hasOnlyTip || canShowTip(step));
+      return !done && (!hasOnlyTip(step) || canShowTip(step));
     });
     const offered = steps.find(({ step }) => step === offeredStep());
 
@@ -221,7 +227,7 @@ const AssistantProvider: ParentComponent = (props) => {
   const collectionTip = createMemo(() => {
     const step = promptStep();
 
-    return step && findCollectionTip(step);
+    return step && isDesktop() ? findCollectionTip(step) : undefined;
   });
   const request = () => {
     const text = texts().request.replace(BLANK, subject() ?? texts().subject);
@@ -233,6 +239,7 @@ const AssistantProvider: ParentComponent = (props) => {
   let answer: string | undefined;
   let isAnswerFinished = false;
   let earlierSteps: OnboardingStep[] = [];
+  let shownTips: OnboardingStep[] = [];
   let writtenLine: WrittenLine | undefined;
   let recorded: Promise<void> = Promise.resolve();
   let updateTimer: ReturnType<typeof setTimeout> | undefined;
@@ -275,8 +282,11 @@ const AssistantProvider: ParentComponent = (props) => {
     completeStep("write_line");
 
     const { collectionID } = content.entries.get({ entryID: line.entryID }) ?? {};
+    const collection = collectionID ? content.collections.get({ collectionID }) : undefined;
 
     if (collectionID !== currentWorkspace()?.exampleCollectionID) completeStep("edit_entry");
+    // At once, as typed text sends no update.
+    if (collection?.name === AGENT_RULES_COLLECTION_NAME) completeStep("write_rule");
   };
   const dismissPrompt = (step: OnboardingStep) => {
     setOfferedStep(undefined);
@@ -284,12 +294,22 @@ const AssistantProvider: ParentComponent = (props) => {
     record(step, "dismissed");
   };
   const offerStep = (step: OnboardingStep) => {
+    // Its prompt can show on new lines again.
+    store(SHOWN_PROMPT_KEY, "");
     setTipsPaused(false);
     setClosedTips((steps) => steps.filter((closed) => closed !== step));
     setOfferedStep(step);
   };
+  const trackTip = (step: OnboardingStep) => {
+    if (shownTips.includes(step)) return;
+
+    shownTips = [...shownTips, step];
+    record(step, "shown");
+  };
   const closeTip = (step: OnboardingStep) => {
-    setOfferedStep(undefined);
+    // The first step goes on with a prompt in the editor.
+    if (step !== "write_line") setOfferedStep(undefined);
+
     setTipsPaused(true);
     setClosedTips((steps) => [...steps, step]);
   };
@@ -368,12 +388,18 @@ const AssistantProvider: ParentComponent = (props) => {
     const step = promptStep();
     const template = onboarding()?.template;
 
-    if (!step || !template || step === "publish" || collectionTip()) return undefined;
+    if (!step || !template || hasOnlyTip(step)) return undefined;
 
     const steps = onboarding()!.steps;
     const previous = steps[steps.findIndex((state) => state.step === step) - 1];
     const isDoneNow = previous?.done && !earlierSteps.includes(previous.step);
-    const input = { step, template, previousStep: isDoneNow ? previous.step : undefined };
+    const input = {
+      step,
+      template,
+      isDesktop: isDesktop(),
+      previousStep: isDoneNow ? previous.step : undefined
+    };
+
     const isUnseen = () => !readShownPrompt(getPromptKey(step)).lineIDs.length;
     const replyPlace = () => {
       const reply = shownReply();
@@ -400,7 +426,12 @@ const AssistantProvider: ParentComponent = (props) => {
       getBlockText: (isNextItem) => {
         const isNewBlock = input.previousStep === "add_block" && isUnseen();
 
-        return isNewBlock ? getBlockText(step, isNextItem) : undefined;
+        if (isNewBlock) return getBlockText(step, isNextItem);
+
+        // On desktop, text suggestions use these lines.
+        return isDesktop()
+          ? undefined
+          : getPromptText({ ...textInput, atTextEnd: true, replied: true });
       },
       getHint: (isInList) => {
         return isUnseen() ? getPromptHint(input, replyPlace() === "block", isInList) : undefined;
@@ -413,7 +444,11 @@ const AssistantProvider: ParentComponent = (props) => {
         showPrompt(step, lineID);
         loadWrittenSubject(true);
       },
-      onDismiss: () => dismissPrompt(step),
+      onSkip: () => {
+        skipStep(step);
+        // Unlike after a closed tip, the next one can show.
+        setTipsPaused(false);
+      },
       onSkipOnboarding: skipOnboarding
     };
   });
@@ -447,9 +482,15 @@ const AssistantProvider: ParentComponent = (props) => {
       setOnboarding(result);
     } catch (error) {
       console.error("Failed to load the onboarding", error);
+
+      // Nothing shows before the first result.
+      if (id === checkID && onboarding() === undefined) scheduleCheck(RETRY_DELAY);
     }
   };
-
+  const scheduleCheck = (delay = UPDATE_DELAY) => {
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(check, delay);
+  };
   const reset = () => {
     checkID += 1;
     answer = undefined;
@@ -461,6 +502,7 @@ const AssistantProvider: ParentComponent = (props) => {
     setOfferedStep(undefined);
     setClosedTips([]);
     setTipsPaused(false);
+    shownTips = [];
     void check();
   };
   const restart = async () => {
@@ -530,16 +572,14 @@ const AssistantProvider: ParentComponent = (props) => {
     })
   );
   createEffect(() => {
-    const interval = setInterval(check, CHECK_INTERVAL);
+    const handleFocus = () => scheduleCheck();
 
-    onCleanup(() => clearInterval(interval));
+    // For steps done elsewhere, e.g. connecting an AI app, and updates missed while hidden.
+    window.addEventListener("focus", handleFocus);
+    onCleanup(() => window.removeEventListener("focus", handleFocus));
   });
-  onCleanup(
-    subscribeToUpdates(() => {
-      clearTimeout(updateTimer);
-      updateTimer = setTimeout(check, UPDATE_DELAY);
-    })
-  );
+  createEffect(on(isOffline, (offline) => !offline && scheduleCheck(), { defer: true }));
+  onCleanup(subscribeToUpdates(() => scheduleCheck()));
   onCleanup(() => {
     checkID += 1;
     clearTimeout(updateTimer);
@@ -562,6 +602,7 @@ const AssistantProvider: ParentComponent = (props) => {
         suggestedRequest,
         completeStep,
         offerStep,
+        trackTip,
         closeTip,
         skipStep,
         skipOnboarding,

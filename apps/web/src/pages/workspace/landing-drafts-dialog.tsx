@@ -5,7 +5,7 @@ import { useNotify } from "#web/context/notifications";
 import { useWorkspace } from "#web/context/workspace";
 import { Dialog } from "@andesine/components";
 import { createMutation } from "@tanstack/solid-query";
-import { type Component, createSignal, onMount } from "solid-js";
+import { type Component, createEffect, createSignal, onMount } from "solid-js";
 
 interface LandingDraft {
   content: { type: "doc" };
@@ -28,6 +28,7 @@ interface LandingWorkspace {
 
 // Written by the landing page's editor demo (`apps/landing/src/components/shell/drafts.ts`).
 const STORAGE_KEY = "andesine:workspace";
+const [landingDraftsOpened, setLandingDraftsOpened] = createSignal(false);
 
 // Collections holding the drafts, with their parents; a loop in the parents ends at a repeat.
 const getUsedCollections = (workspace: LandingWorkspace): LandingCollection[] => {
@@ -80,6 +81,9 @@ const LandingDraftsDialog: Component = () => {
   const [dismissed, setDismissed] = createSignal(false);
 
   const drafts = (): number => workspace().entries.length;
+  const opened = (): boolean => {
+    return drafts() > 0 && !dismissed() && Boolean(currentWorkspace()?.admin);
+  };
   // An added collection deleted before a retry is added again.
   const isStillAdded = (addedID?: string): addedID is string => {
     if (!addedID) return false;
@@ -155,12 +159,13 @@ const LandingDraftsDialog: Component = () => {
     }
   }));
 
+  createEffect(() => setLandingDraftsOpened(opened()));
   // Deferred, as the dialog misses an opening set before its own mount finishes.
   onMount(() => setTimeout(() => setWorkspace(readLandingWorkspace())));
 
   return (
     <Dialog
-      opened={drafts() > 0 && !dismissed() && Boolean(currentWorkspace()?.admin)}
+      opened={opened()}
       onOverlayClick={() => setDismissed(true)}
       size="small"
       aria-label="Add your drafts?"
@@ -182,4 +187,4 @@ const LandingDraftsDialog: Component = () => {
   );
 };
 
-export { LandingDraftsDialog };
+export { LandingDraftsDialog, landingDraftsOpened };

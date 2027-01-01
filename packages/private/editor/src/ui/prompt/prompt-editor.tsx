@@ -5,6 +5,7 @@ import { HardBreak, Paragraph, Text } from "@andesine/document/tiptap";
 import type { EditorPeople } from "#editor/client-types";
 import { createMentionExtensions } from "#editor/extensions/mentions";
 import { TextFieldDocument, TextFieldHistory } from "#editor/extensions/text-field";
+import { trackAcceptSwipe } from "#editor/lib/accept-swipe";
 import { parsePrompt, type PromptItems, serializePrompt } from "./content";
 import { createReferenceExtensions } from "./references";
 
@@ -42,8 +43,17 @@ const PromptEditor: Component<PromptEditorProps> = (props) => {
     return serializePrompt(content, (id) => props.people.get(id)?.name);
   };
   const createContent = () => parsePrompt(props.value, props.items.get);
+  const acceptSuggestion = () => {
+    if (props.value || !props.suggestion) return false;
+
+    props.setValue(props.suggestion);
+
+    return true;
+  };
 
   let element: HTMLDivElement | undefined;
+  let wrapperElement: HTMLDivElement | undefined;
+  let suggestionElement: HTMLSpanElement | undefined;
 
   onMount(() => {
     const instance: Editor = new Editor({
@@ -59,13 +69,7 @@ const PromptEditor: Component<PromptEditorProps> = (props) => {
         ...createReferenceExtensions(props.items),
         PromptKeys.configure({
           submit: () => props.onSubmit(),
-          acceptSuggestion: () => {
-            if (props.value || !props.suggestion) return false;
-
-            props.setValue(props.suggestion);
-
-            return true;
-          }
+          acceptSuggestion
         })
       ],
       editorProps: {
@@ -114,6 +118,12 @@ const PromptEditor: Component<PromptEditorProps> = (props) => {
         { defer: true }
       )
     );
+    onCleanup(
+      trackAcceptSwipe(wrapperElement!, {
+        getText: () => (props.suggestion && !props.value ? suggestionElement : null),
+        accept: acceptSuggestion
+      })
+    );
     onCleanup(() => instance.destroy());
   });
 
@@ -124,12 +134,25 @@ const PromptEditor: Component<PromptEditorProps> = (props) => {
         props.class
       )}
     >
-      <div class="relative">
+      <div ref={wrapperElement} class="relative">
         <Show when={!props.value}>
-          <span class="pointer-events-none absolute left-0 top-0 whitespace-nowrap text-base-400">
-            {props.suggestion ?? props.placeholder}
+          {/* Above the field, which would take the button's taps. */}
+          <span class="pointer-events-none absolute left-0 top-0 z-1 flex max-w-full items-center whitespace-nowrap text-base-400">
+            <span ref={suggestionElement} class="min-w-0 truncate">
+              {props.suggestion ?? props.placeholder}
+            </span>
             <Show when={props.suggestion}>
-              <kbd class="ml-1.5 rounded border border-base-200 px-1 font-sans text-xs">Tab</kbd>
+              <kbd class="ml-1.5 hidden rounded border border-base-200 px-1 font-sans text-xs md:inline">
+                Tab
+              </kbd>
+              <button
+                type="button"
+                aria-label="Use the suggestion"
+                class="pointer-events-auto ml-1.5 rounded-md bg-base-100 px-2 text-sm font-medium leading-6 text-base-700 md:hidden"
+                onClick={acceptSuggestion}
+              >
+                Use
+              </button>
             </Show>
           </span>
         </Show>
